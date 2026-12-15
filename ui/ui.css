@@ -1,0 +1,206 @@
+/* EnglishTown interface kit. Spec: plans/ui-spec.md (approved 15 December 2026).
+   Paper panels, Jersey 15 for titles, buttons, numbers and key caps, Andika for every word she learns.
+   Every class starts with et- so this file changes nothing until an element opts in.
+   Sizes are in interface units: one unit (--u) = stage width / 640, rounded down to whole pixels.
+   UIKit.fit(stageEl) in kit.js sets --u and the snapped Jersey sizes; without it --u falls back to 2px.
+   Fonts load from ./fonts next to this file. No network. */
+
+@font-face { font-family: "Andika"; font-style: normal; font-weight: 400; font-display: block; src: url("fonts/andika-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Andika"; font-style: normal; font-weight: 700; font-display: block; src: url("fonts/andika-latin-700-normal.woff2") format("woff2"); }
+/* Jersey 15 has one weight. Declared for 400 to 700 so the browser never fakes a bold. */
+@font-face { font-family: "Jersey 15"; font-style: normal; font-weight: 400 700; font-display: block; src: url("fonts/jersey-15-latin-400-normal.woff2") format("woff2"); }
+
+:root {
+  --et-ink: #2a1a12;
+  --et-paper: #fbf0d6;
+  --et-paper-2: #ead7ae;   /* paper shade */
+  --et-paper-3: #d2b580;   /* paper deep */
+  --et-wood: #54301c;      /* small notes on paper */
+  --et-red: #b8382f;   --et-red-d: #7f2220;
+  --et-teal: #2f8f73;  --et-teal-d: #1f6350;  --et-teal-l: #d6efdf;
+  --et-navy: #3c5687;  --et-navy-d: #1f2d4a;
+  --et-gold: #f2b632;  --et-gold-d: #c9861a;
+  --et-grey: #a39c8f;  --et-grey-d: #6a645b;
+  --et-white: #fffaf0;
+  --et-me: #dcecf7;        /* her chat bubbles */
+  --et-f-px: "Jersey 15", ui-monospace, monospace;
+  --et-f-read: "Andika", "Segoe UI", sans-serif;
+  /* the tick, cross and down arrow as images, for CSS-only use (background-image, ::before) */
+  --et-i-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges' viewBox='0 0 10 8'%3E%3Crect x='8' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='9' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='7' y='1' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='8' y='1' width='1.02' height='1.02' fill='%233fa283'/%3E%3Crect x='9' y='1' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='6' y='2' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='7' y='2' width='1.02' height='1.02' fill='%233fa283'/%3E%3Crect x='8' y='2' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='0' y='3' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='3' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='5' y='3' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='6' y='3' width='1.02' height='1.02' fill='%233fa283'/%3E%3Crect x='7' y='3' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='0' y='4' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='4' width='1.02' height='1.02' fill='%233fa283'/%3E%3Crect x='2' y='4' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='4' y='4' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='5' y='4' width='1.02' height='1.02' fill='%233fa283'/%3E%3Crect x='6' y='4' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='5' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='5' width='1.02' height='1.02' fill='%233fa283'/%3E%3Crect x='3' y='5' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='4' y='5' width='1.02' height='1.02' fill='%233fa283'/%3E%3Crect x='5' y='5' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='6' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='3' y='6' width='1.02' height='1.02' fill='%233fa283'/%3E%3Crect x='4' y='6' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='3' y='7' width='1.02' height='1.02' fill='%232a1a12'/%3E%3C/svg%3E");
+  --et-i-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges' viewBox='0 0 8 8'%3E%3Crect x='0' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='6' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='7' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='0' y='1' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='1' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='2' y='1' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='5' y='1' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='6' y='1' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='7' y='1' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='2' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='2' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='3' y='2' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='4' y='2' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='5' y='2' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='6' y='2' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='3' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='3' y='3' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='4' y='3' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='5' y='3' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='4' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='3' y='4' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='4' y='4' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='5' y='4' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='5' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='5' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='3' y='5' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='4' y='5' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='5' y='5' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='6' y='5' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='0' y='6' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='6' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='2' y='6' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='5' y='6' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='6' y='6' width='1.02' height='1.02' fill='%23d2483c'/%3E%3Crect x='7' y='6' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='0' y='7' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='7' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='6' y='7' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='7' y='7' width='1.02' height='1.02' fill='%232a1a12'/%3E%3C/svg%3E");
+  --et-i-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges' viewBox='0 0 9 6'%3E%3Crect x='0' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='3' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='4' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='5' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='6' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='7' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='8' y='0' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='0' y='1' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='1' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='2' y='1' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='3' y='1' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='4' y='1' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='5' y='1' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='6' y='1' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='7' y='1' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='8' y='1' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='1' y='2' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='2' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='3' y='2' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='4' y='2' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='5' y='2' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='6' y='2' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='7' y='2' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='2' y='3' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='3' y='3' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='4' y='3' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='5' y='3' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='6' y='3' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='3' y='4' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='4' y='4' width='1.02' height='1.02' fill='%23f2b632'/%3E%3Crect x='5' y='4' width='1.02' height='1.02' fill='%232a1a12'/%3E%3Crect x='4' y='5' width='1.02' height='1.02' fill='%232a1a12'/%3E%3C/svg%3E");
+}
+
+/* ---------- root: put .et on the element that sits over the game canvas ---------- */
+.et {
+  --u: 2px;
+  --b: calc(var(--u) * 2);                 /* outline: 2 units */
+  /* Jersey sizes. kit.js replaces these with sizes snapped to whole font pixels. */
+  --et-px-key: calc(var(--u) * 13);
+  --et-px-btn: calc(var(--u) * 16);
+  --et-px-big: calc(var(--u) * 20);
+  --et-px-title: calc(var(--u) * 20);
+  font-family: var(--et-f-read);
+  font-size: calc(var(--u) * 14);
+  line-height: 1.35;
+  color: var(--et-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.et *, .et *::before, .et *::after { box-sizing: border-box; }
+.et-layer { position: absolute; inset: 0; pointer-events: none; }
+.et-layer > * { pointer-events: auto; }
+.et-row { display: flex; align-items: center; gap: calc(var(--u) * 6); }
+.et-col { display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+.et-grow { flex: 1; min-width: 0; }
+.et-dim { position: absolute; inset: 0; background: #1c120cb0; }
+.et-ic { display: block; flex: none; shape-rendering: crispEdges; image-rendering: pixelated; }
+.et-hide { visibility: hidden; }
+
+/* ---------- text ---------- */
+.et-px { font-family: var(--et-f-px); font-weight: 400; line-height: 1; }
+.et-title { font-family: var(--et-f-px); font-size: var(--et-px-title); line-height: 1; }
+.et-big { font-family: var(--et-f-px); font-size: var(--et-px-big); line-height: 1; }
+.et-num { font-family: var(--et-f-px); font-size: var(--et-px-big); line-height: 1; font-variant-numeric: tabular-nums; }
+.et-read { font-family: var(--et-f-read); }
+.et-line { font-family: var(--et-f-read); font-size: calc(var(--u) * 16); line-height: 1.4; }      /* dialogue line */
+.et-body { font-family: var(--et-f-read); font-size: calc(var(--u) * 14); line-height: 1.35; }     /* tasks, bubbles */
+.et-small { font-family: var(--et-f-read); font-size: calc(var(--u) * 11); line-height: 1.3; color: var(--et-wood); } /* never smaller */
+.et-word { font-family: var(--et-f-read); font-weight: 700; font-size: calc(var(--u) * 20); line-height: 1.2; } /* answer word */
+.et-new { font-weight: 700; background: linear-gradient(var(--et-gold), var(--et-gold)) 0 100% / 100% calc(var(--u) * 3) no-repeat; padding-bottom: calc(var(--u) * 1); }
+
+/* ---------- panel: paper, 2-unit ink outline with notched corners, hard shadow 5 units below ---------- */
+.et-panel {
+  position: relative;
+  background: var(--et-paper);
+  color: var(--et-ink);
+  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+  box-shadow:
+    0 calc(var(--b) * -1) 0 0 var(--et-ink), 0 var(--b) 0 0 var(--et-ink),
+    calc(var(--b) * -1) 0 0 0 var(--et-ink), var(--b) 0 0 0 var(--et-ink),
+    0 calc(var(--u) * 5) 0 0 #0007,
+    inset 0 var(--b) 0 0 #ffffff59,
+    inset 0 calc(var(--b) * -1) 0 0 var(--et-paper-2);
+}
+.et-strip { background: var(--et-paper-2); box-shadow: 0 0 0 var(--u) var(--et-ink); padding: calc(var(--u) * 8); }
+
+/* ---------- buttons ---------- */
+.et-btn {
+  --bg: var(--et-paper); --lip: var(--et-paper-3); --fg: var(--et-ink);
+  appearance: none; border: 0; margin: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6);
+  min-height: calc(var(--u) * 26);
+  padding: 0 calc(var(--u) * 10) calc(var(--u) * 4);
+  font-family: var(--et-f-px); font-weight: 400; font-size: var(--et-px-btn); line-height: 1;
+  color: var(--fg); background: var(--bg); white-space: nowrap; text-align: left;
+  box-shadow:
+    0 calc(var(--b) * -1) 0 0 var(--et-ink), 0 var(--b) 0 0 var(--et-ink),
+    calc(var(--b) * -1) 0 0 0 var(--et-ink), var(--b) 0 0 0 var(--et-ink),
+    inset 0 var(--b) 0 0 #ffffff55,
+    inset 0 calc(var(--u) * -4) 0 0 var(--lip);
+}
+.et-btn.red  { --bg: var(--et-red);  --lip: var(--et-red-d);  --fg: var(--et-white); }
+.et-btn.teal { --bg: var(--et-teal); --lip: var(--et-teal-d); --fg: var(--et-white); }
+.et-btn.navy { --bg: var(--et-navy); --lip: var(--et-navy-d); --fg: var(--et-white); }
+.et-btn.sq { padding-left: 0; padding-right: 0; width: calc(var(--u) * 28); }
+.et-btn.wide { justify-content: flex-start; }
+/* chosen: gold outline 2 units away. Keyboard focus looks the same. */
+.et-btn.sel, .et-btn:focus-visible { outline: var(--b) solid var(--et-gold); outline-offset: var(--b); }
+.et-btn:focus:not(:focus-visible):not(.sel) { outline: none; }
+/* pressed: lip gone, moves down 2 units */
+.et-btn.down, .et-btn:active:not(:disabled):not(.off) {
+  transform: translateY(calc(var(--u) * 2));
+  padding-bottom: 0;
+  box-shadow:
+    0 calc(var(--b) * -1) 0 0 var(--et-ink), 0 var(--b) 0 0 var(--et-ink),
+    calc(var(--b) * -1) 0 0 0 var(--et-ink), var(--b) 0 0 0 var(--et-ink),
+    inset 0 var(--b) 0 0 #0003;
+}
+/* locked */
+.et-btn.off, .et-btn:disabled { --bg: var(--et-grey); --lip: var(--et-grey-d); --fg: #fffaf0b3; cursor: default; }
+
+/* ---------- key cap: the same white cap everywhere ---------- */
+.et-key {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  min-width: calc(var(--u) * 16); height: calc(var(--u) * 16);
+  padding: 0 calc(var(--u) * 4) calc(var(--u) * 3);
+  font-family: var(--et-f-px); font-weight: 400; font-size: var(--et-px-key); line-height: 1;
+  color: var(--et-ink); background: var(--et-white);
+  box-shadow:
+    0 calc(var(--u) * -1) 0 0 var(--et-ink), 0 var(--u) 0 0 var(--et-ink),
+    calc(var(--u) * -1) 0 0 0 var(--et-ink), var(--u) 0 0 0 var(--et-ink),
+    inset 0 calc(var(--u) * -3) 0 0 var(--et-paper-3);
+}
+
+/* ---------- name tab on the dialogue panel ---------- */
+.et-tab {
+  position: absolute; left: calc(var(--u) * 10); top: calc(var(--u) * -14);
+  padding: calc(var(--u) * 2) calc(var(--u) * 8) calc(var(--u) * 3);
+  background: var(--et-red); color: var(--et-white);
+  font-family: var(--et-f-px); font-size: var(--et-px-key); line-height: 1;
+  box-shadow:
+    0 calc(var(--b) * -1) 0 0 var(--et-ink), 0 var(--b) 0 0 var(--et-ink),
+    calc(var(--b) * -1) 0 0 0 var(--et-ink), var(--b) 0 0 0 var(--et-ink);
+}
+
+/* ---------- tick box (12 units) and task rows ---------- */
+.et-box { width: calc(var(--u) * 12); height: calc(var(--u) * 12); flex: none; display: grid; place-items: center; background: var(--et-white); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+.et-task { display: flex; align-items: center; gap: calc(var(--u) * 6); padding: calc(var(--u) * 2) calc(var(--u) * 4); margin: 0 calc(var(--u) * -4); }
+/* Every item has the same text. Only the tick marks done; the current task gets the gold arrow and a shaded strip. */
+.et-task > .et-pt { width: calc(var(--u) * 6); flex: none; display: grid; place-items: center; }
+.et-task.now { background: var(--et-paper-2); box-shadow: inset 0 calc(var(--u) * -1) 0 0 var(--et-paper-3); }
+
+/* ---------- progress bar: 8 units, gold on paper deep ---------- */
+.et-bar { height: calc(var(--u) * 8); background: var(--et-paper-3); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+.et-bar > i { display: block; height: 100%; background: var(--et-gold); box-shadow: inset 0 calc(var(--u) * -2) 0 var(--et-gold-d); }
+
+/* ---------- portrait: 96 by 96 art in a 2-unit outline. 72 in dialogue, 34 in chat, 96 in the menu ---------- */
+.et-port { flex: none; width: calc(var(--u) * 72); height: calc(var(--u) * 72); background: var(--et-paper-2); box-shadow: 0 0 0 var(--b) var(--et-ink); overflow: hidden; display: grid; place-items: end center; }
+.et-port.s { width: calc(var(--u) * 34); height: calc(var(--u) * 34); }
+.et-port.l { width: calc(var(--u) * 96); height: calc(var(--u) * 96); }
+.et-port > img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
+
+/* ---------- chat bubbles: square corners, white for characters, pale blue for her ---------- */
+.et-chat { display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 9); overflow: hidden; }
+.et-msg { display: flex; align-items: flex-end; gap: calc(var(--u) * 6); }
+.et-msg.me { justify-content: flex-end; }
+.et-bub { max-width: 78%; padding: calc(var(--u) * 5) calc(var(--u) * 9); background: var(--et-white); color: var(--et-ink); box-shadow: 0 0 0 var(--b) var(--et-ink); font-size: calc(var(--u) * 14); overflow-wrap: anywhere; }
+.et-msg.me .et-bub { background: var(--et-me); }
+
+/* ---------- answer card: 120 wide, picture 72 tall, key cap top-left, word hidden until she answers ---------- */
+/* The picture sits in the exact middle of the card: the key cap overlays the top-left corner and the word overlays the bottom, so neither pushes it. */
+.et-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(var(--u) * 26) calc(var(--u) * 8); width: calc(var(--u) * 120); cursor: pointer; }
+.et-card > .et-key { position: absolute; left: calc(var(--u) * 6); top: calc(var(--u) * 6); }
+.et-card .et-pic { width: calc(var(--u) * 72); height: calc(var(--u) * 72); width: round(nearest, calc(var(--u) * 72), 48px); height: round(nearest, calc(var(--u) * 72), 48px); display: grid; place-items: center; font-size: calc(var(--u) * 56); line-height: 1; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.et-card .et-pic > img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.et-card .et-pic > .et-swatch { width: calc(var(--u) * 56); height: calc(var(--u) * 56); box-shadow: 0 0 0 var(--b) var(--et-ink); }
+.et-card .et-word { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 2); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 4); min-height: calc(var(--u) * 24); }
+.et-card:not(.ok):not(.no):not(.show) .et-word { visibility: hidden; }
+.et-card.sel { outline: var(--b) solid var(--et-gold); outline-offset: var(--b); }
+.et-card.ok { background: var(--et-teal-l); outline: var(--b) solid var(--et-teal); outline-offset: var(--b); }
+.et-card.ok .et-word { color: var(--et-teal-d); }
+.et-card .et-mark { position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 6); }
+
+/* placed parts: after .et-panel so absolute wins over its relative */
+.et-abs, .et-panel.et-abs { position: absolute; }
+
+/* ---------- star map ---------- */
+.et-map-row { display: flex; justify-content: space-between; position: relative; padding: 0 calc(var(--u) * 20); }
+.et-map-row::before { content: ""; position: absolute; left: calc(var(--u) * 50); right: calc(var(--u) * 50); top: calc(var(--u) * 27); border-top: calc(var(--u) * 4) dashed var(--et-wood); }
+.et-stop { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 5); width: calc(var(--u) * 60); }
+.et-stop > .et-cur, .et-stop > .et-curgap { height: calc(var(--u) * 6); }
+.et-node { width: calc(var(--u) * 34); height: calc(var(--u) * 34); display: grid; place-items: center; background: var(--et-paper-3); position: relative; z-index: 1;
+  box-shadow: 0 calc(var(--b) * -1) 0 0 var(--et-ink), 0 var(--b) 0 0 var(--et-ink), calc(var(--b) * -1) 0 0 0 var(--et-ink), var(--b) 0 0 0 var(--et-ink), 0 calc(var(--u) * 5) 0 0 #0005; }
+.et-node.open { background: var(--et-gold); }
+.et-node.done { background: var(--et-teal); }
+.et-node.paper { background: var(--et-paper); }
+.et-stop.locked > .et-px { opacity: .6; }
+.et-stop.sel .et-node { outline: var(--b) solid var(--et-gold); outline-offset: var(--b); }
+
+/* ---------- sound meter (conversation bar) ---------- */
+.et-meter { display: flex; align-items: flex-end; justify-content: flex-end; gap: calc(var(--u) * 3); height: calc(var(--u) * 20); }
+.et-meter > span { width: calc(var(--u) * 5); background: var(--et-teal); box-shadow: 0 0 0 var(--u) var(--et-ink); min-height: calc(var(--u) * 2); }
+
+/* ---------- cursor: a gold arrow that bobs 2 units, two frames, about once a second ---------- */
+.et-cur { animation: et-bob 1s steps(1, end) infinite; }
+@keyframes et-bob { 0% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -2)); } }
+@media (prefers-reduced-motion: reduce) { .et-cur { animation: none; } }

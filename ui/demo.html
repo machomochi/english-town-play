@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EnglishTown interface kit</title>
+<meta name="claude:search" content="A working demo of the interface kit for a cozy pixel-art English learning game: paper panels, pixel-font buttons, key caps, dialogue box, picture answer cards, chat bubbles, pause menu and a twelve-month star map. Step through the screens and press the game keys to try them. Also called a UI kit or component library for the game.">
+<link rel="stylesheet" href="ui.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #1c1917; overflow: hidden; }
+  #pick { --u: 1px; position: fixed; z-index: 9; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px 8px; align-items: center; background: #292421e6; transition: opacity .3s; }
+  #pick.gone { opacity: 0; pointer-events: none; }
+  #pick .hint { font-family: "Andika", sans-serif; color: #efe6d6; font-size: 13px; margin-left: 6px; }
+  #wrap { position: fixed; inset: 0; display: grid; place-items: center; }
+  #stage { position: relative; overflow: hidden; background: #000; }
+  #world { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div id="pick" class="et" style="--u:1px"></div>
+<div id="wrap"><div id="stage"><canvas id="world" width="320" height="180"></canvas><div id="ui" class="et-layer"></div></div></div>
+<script src="icons.js"></script>
+<script src="kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = UIKit, stage = document.getElementById('stage'), ui = document.getElementById('ui');
+
+  /* The stage keeps 16:9 inside the window, like the game. */
+  function size() {
+    var wrap = document.getElementById('wrap');
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    if (w / h > 16 / 9) { w = Math.floor(h * 16 / 9); } else { h = Math.floor(w * 9 / 16); }
+    stage.style.width = w + 'px'; stage.style.height = h + 'px';
+    K.fit(stage);
+  }
+  window.addEventListener('resize', size);
+
+  /* A stand-in world: a café floor in 16-pixel tiles. The real game draws its own canvas here. */
+  (function () {
+    var c = document.getElementById('world').getContext('2d');
+    for (var y = 0; y < 12; y++) for (var x = 0; x < 20; x++) {
+      c.fillStyle = (x + y) % 2 ? '#b8763e' : '#a8682f'; c.fillRect(x * 16, y * 16, 16, 16);
+      c.fillStyle = '#9a5e2a'; c.fillRect(x * 16, y * 16 + 15, 16, 1);
+    }
+    c.fillStyle = '#7a4a2a'; c.fillRect(0, 0, 320, 40);
+    c.fillStyle = '#54301c'; c.fillRect(0, 38, 320, 2);
+    c.fillStyle = '#3c5687'; c.fillRect(40, 8, 48, 24); c.fillRect(232, 8, 48, 24);
+    c.fillStyle = '#dcecf7'; c.fillRect(42, 10, 44, 20); c.fillRect(234, 10, 44, 20);
+    c.fillStyle = '#54301c'; c.fillRect(120, 60, 80, 20);
+    c.fillStyle = '#7a4a2a'; c.fillRect(120, 58, 80, 4);
+    c.fillStyle = '#2a1a12'; c.fillRect(150, 110, 12, 18);
+    c.fillStyle = '#b8382f'; c.fillRect(151, 116, 10, 8);
+    c.fillStyle = '#f2d2b0'; c.fillRect(152, 108, 8, 8);
+  })();
+
+  var DATA_WORDS = { coffee: { t: 'coffee', p: '☕', img: '../assets/cards/card-coffee.png' }, cake: { t: 'cake', p: '🍰', img: '../assets/cards/card-cake.png' }, tea: { t: 'tea', p: '🍵', img: '../assets/cards/card-tea.png' }, red: { t: 'red', col: '#e03a2a' } };
+  var current = null, keyFn = null;
+
+  function clear() { ui.textContent = ''; keyFn = null; }
+  function dim() { ui.appendChild(K.h('div', 'et-dim')); }
+
+  var screens = {
+    walk: { label: 'Walking', build: function () {
+      ui.appendChild(K.place(K.hud({ hearts: 4, coins: 24, stars: 4 }).el, { left: 10, top: 10 }));
+      var t = K.tasks('Today', [
+        { label: 'Morning test', done: true }, { label: 'Café', done: true }, { label: 'Clinic' }, { label: 'Talk' }, { label: 'Go home', icon: 'moon' }
+      ], 2);
+      ui.appendChild(K.place(t.el, { right: 10, top: 10, width: 150 }));
+      ui.appendChild(K.place(K.prompt('E', 'Go in'), { center: true, bottom: 56 }));
+      ui.appendChild(K.place(K.keyHints(['W', 'A', 'S', 'D', null, 'Esc']), { left: 10, bottom: 10 }));
+    } },
+    talk: { label: 'Dialogue', build: function () {
+      var d = K.dialogue({ name: 'Barista', lines: ['Hello! Welcome.', 'This is *coffee*. Drink this.', 'Coffee? Tea?', 'Okay! Here you are.'],
+        onSpeak: flash, onSlow: flash, onNext: function () { show('game'); } });
+      ui.appendChild(K.place(d.el, { left: 14, right: 14, bottom: 14 }));
+      keyFn = d.key;
+    } },
+    game: { label: 'Mini-game', build: function () {
+      dim();
+      var bar = K.gameBar({ title: 'Listen', stars: 2, hearts: 4 });
+      ui.appendChild(K.place(bar.el, { left: 14, right: 14, top: 12 }));
+      var snd = K.h('div', 'et-row'); snd.style.justifyContent = 'center'; snd.style.gap = 'calc(var(--u)*10)';
+      var big = K.button({ icon: 'speaker', key: 'Space', kind: 'navy', onPress: flash });
+      big.style.minHeight = 'calc(var(--u)*34)';
+      var slow = K.button({ icon: 'turtle', kind: 'navy', sq: true, title: 'Slow', onPress: flash });
+      slow.style.minHeight = slow.style.width = 'calc(var(--u)*34)';
+      snd.appendChild(big); snd.appendChild(slow);
+      ui.appendChild(K.place(snd, { left: 0, right: 0, top: 62 }));
+      var ok = K.button({ label: 'Yes! Tea.', icon: 'tick', kind: 'teal' });
+      var okRow = K.place(K.h('div', 'et-row'), { left: 0, right: 0, bottom: 16 }); okRow.style.justifyContent = 'center';
+      okRow.style.visibility = 'hidden'; okRow.appendChild(ok);
+      var a = K.answers([DATA_WORDS.coffee, DATA_WORDS.cake, DATA_WORDS.tea], 2, function (w, i, right) {
+        ok.lastChild.textContent = right ? 'Yes! Tea.' : 'Tea.';
+        okRow.style.visibility = 'visible';
+        bar.set({ stars: right ? 3 : 2, hearts: right ? 4 : 3 });
+      });
+      ui.appendChild(K.place(a.el, { left: 0, right: 0, top: 118 }));
+      ui.appendChild(okRow);
+      keyFn = function (k) {
+        if (k === ' ') { K.press(big); flash(); return true; }
+        if (k === 'r') { a.reset(); okRow.style.visibility = 'hidden'; bar.set({ stars: 2, hearts: 4 }); return true; }
+        return a.key(k);
+      };
+    } },
+    chat: { label: 'Conversation', build: function () {
+      dim();
+      var c = K.chat();
+      ui.appendChild(K.place(c.el, { left: 14, top: 14, bottom: 62, width: 410 }));
+      c.add('them', 'Hi! What would you like?');
+      c.add('me', 'Hello. Coffee, please.');
+      c.add('them', 'One *coffee*. Here you are!', { onSpeak: flash });
+      // An AI reply is shown as text only: markup in it stays visible text.
+      var t = K.tasks('Say', [{ label: 'Hello', done: true }, { label: 'Coffee, please', done: true }, { label: 'Thank you' }, { label: 'Bye' }], 2);
+      ui.appendChild(K.place(t.el, { right: 14, top: 14, width: 184 }));
+      var help = K.button({ label: 'Help', key: 'H', onPress: function () { c.add('them', 'Say: Thank you!'); } });
+      ui.appendChild(K.place(help, { right: 14, bottom: 62 }));
+      var bar = K.talkBar();
+      ui.appendChild(K.place(bar.el, { left: 14, right: 14, bottom: 14 }));
+      bar.level(0.15);
+      var timer = null, heard = 0;
+      keyFn = function (k, up) {
+        if (k === ' ') {
+          if (up) { clearInterval(timer); timer = null; bar.listening(false); bar.level(0.15); c.add('me', ['Thank you!', 'Bye!'][heard++ % 2]); t.set([{ label: 'Hello', done: true }, { label: 'Coffee, please', done: true }, { label: 'Thank you', done: true }, { label: 'Bye', done: heard > 1 }], heard > 1 ? -1 : 3); }
+          else if (!timer) { bar.listening(true); timer = setInterval(function () { bar.level(0.3 + Math.random() * 0.7); }, 120); }
+          return true;
+        }
+        if (k === 'h') { K.press(help); help.click(); return true; }
+        return false;
+      };
+    } },
+    menu: { label: 'Menu', build: function () {
+      dim();
+      var m = K.menu({ title: 'Menu', items: [
+        { label: 'Go on', icon: 'go', kind: 'red', id: 'go' }, { label: 'Map', icon: 'map', id: 'map' }, { label: 'Words', icon: 'book', id: 'words' },
+        { label: 'Bag', icon: 'bag', id: 'bag' }, { label: 'Settings', icon: 'gear', id: 'set' }
+      ], onPick: function (it) { if (it.id === 'map') { show('map'); } if (it.id === 'go') { show('walk'); } }, onClose: function () { show('walk'); } });
+      ui.appendChild(K.place(m.el, { left: 110, top: 40, width: 200 }));
+      var card = K.playerCard({ day: 3, stars: 4, coins: 24, words: 12 });
+      ui.appendChild(K.place(card.el, { left: 340, top: 40, width: 190 }));
+      var hints = K.keyHints(['W', 'S', null, ['E', 'tick'], ['Esc', 'cross']]);
+      var row = K.place(K.h('div', 'et-row'), { left: 0, right: 0, bottom: 14 }); row.style.justifyContent = 'center'; row.appendChild(hints);
+      ui.appendChild(row);
+      keyFn = m.key;
+    } },
+    map: { label: 'Star map', build: function () {
+      dim();
+      var names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var titles = { 0: 'January · Old Street', 1: 'February · Market' };
+      var months = names.map(function (n, i) { return { name: n, title: titles[i] || n, state: i === 0 ? 'open' : 'locked', stars: i === 0 ? 4 : 0, maxStars: 6 }; });
+      var s = K.starMap({ months: months, selected: 0, onGo: function () { show('walk'); }, onClose: function () { show('menu'); } });
+      ui.appendChild(K.place(s.el, { left: 14, right: 14, top: 14, bottom: 14 }));
+      keyFn = s.key;
+    } },
+    parts: { label: 'Parts', build: function () {
+      dim();
+      var p = K.panel('et-col');
+      p.style.gap = 'calc(var(--u)*12)'; p.style.padding = 'calc(var(--u)*14)';
+      var r1 = K.h('div', 'et-row'); r1.style.flexWrap = 'wrap'; r1.style.gap = 'calc(var(--u)*12)';
+      [['Normal', '', 'resting'], ['Chosen', 'sel', 'gold outline'], ['Pressed', 'down', 'moves down'], ['Locked', 'off', 'grey'], ['Main', 'red', 'one per screen'], ['Right', 'teal', 'right answer'], ['Hear', 'navy', 'sound']].forEach(function (x) {
+        var b = K.button({ label: x[0], icon: x[1] === 'navy' ? 'speaker' : null });
+        if (x[1]) { b.classList.add(x[1]); }
+        var col = K.h('span', 'et-col'); col.style.alignItems = 'center';
+        col.appendChild(b); col.appendChild(K.h('span', 'et-small', x[2])); r1.appendChild(col);
+      });
+      var r2 = K.keyHints(['W', 'A', 'S', 'D', 'E', '1', '2', '3', 'H', 'Space', 'Esc']);
+      r2.style.flexWrap = 'wrap';
+      var r3 = K.h('div', 'et-row'); r3.style.flexWrap = 'wrap'; r3.style.gap = 'calc(var(--u)*12)'; r3.style.alignItems = 'flex-end';
+      Icons.names.forEach(function (n) {
+        var col = K.h('span', 'et-col'); col.style.alignItems = 'center'; col.style.gap = 'calc(var(--u)*2)';
+        var box = K.h('span'); box.style.padding = 'calc(var(--u)*3)';
+        if (n === 'go' || n === 'speaker' || n === 'mic') { box.style.background = 'var(--et-navy)'; }
+        box.appendChild(K.icon(n, 2)); col.appendChild(box); col.appendChild(K.h('span', 'et-small', n)); r3.appendChild(col);
+      });
+      var r4 = K.h('div', 'et-row'); r4.style.gap = 'calc(var(--u)*14)';
+      var pr = K.progress(4, 6); pr.el.style.width = 'calc(var(--u)*160)';
+      var line = K.rich(K.h('span', 'et-body'), 'This is *coffee*.');
+      r4.appendChild(pr.el); r4.appendChild(line);
+      r4.appendChild(K.h('span', 'et-px', 'Aa Gg Il1 O0 2 8')).style.fontSize = 'var(--et-px-btn)';
+      r4.appendChild(K.h('span', 'et-word', 'Aa Gg Il1 O0'));
+      [r1, r2, r4, r3].forEach(function (r) { p.appendChild(r); });
+      ui.appendChild(K.place(p, { left: 14, right: 14, top: 14 }));
+    } }
+  };
+  var order = ['walk', 'talk', 'game', 'chat', 'menu', 'map', 'parts'];
+
+  function flash() { /* the game plays the line here: Snd.say(text, voice, slow) */ }
+
+  function show(id) {
+    clear(); current = id; screens[id].build();
+    Array.prototype.forEach.call(document.querySelectorAll('#pick .et-btn'), function (b) { b.classList.toggle('sel', b.dataset.s === id); });
+    if (location.hash !== '#' + id) { history.replaceState(null, '', '#' + id); }
+  }
+
+  var pick = document.getElementById('pick');
+  order.forEach(function (id) {
+    var b = K.button({ label: screens[id].label, onPress: function () { show(id); b.blur(); } });
+    b.dataset.s = id; pick.appendChild(b);
+  });
+  pick.appendChild(K.h('span', 'hint', 'N next screen · keys work as in the game'));
+  // The screen picker hides itself so the stage looks like the game. Move the mouse to bring it back.
+  var hideT = null;
+  function wake() { pick.classList.remove('gone'); clearTimeout(hideT); hideT = setTimeout(function () { pick.classList.add('gone'); }, 2500); }
+  window.addEventListener('mousemove', wake); wake();
+
+  window.addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    if (e.repeat && k === ' ') { e.preventDefault(); return; }
+    if (keyFn && keyFn(k, false)) { e.preventDefault(); return; }
+    if (k === 'n') { show(order[(order.indexOf(current) + 1) % order.length]); }
+    if (k === 'escape' && current !== 'menu') { show('menu'); }
+  });
+  window.addEventListener('keyup', function (e) { if (keyFn && e.key === ' ') { keyFn(' ', true); e.preventDefault(); } });
+
+  size();
+  show(screens[location.hash.slice(1)] ? location.hash.slice(1) : 'walk');
+})();
+</script>
+</body>
+</html>

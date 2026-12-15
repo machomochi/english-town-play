@@ -1,0 +1,44 @@
+/* Finish the line: she hears a whole line, sees it with one gap, and picks the missing word (3 tiles with
+   pictures in January). A wrong pick: "Sorry?" and the line again, slowly. */
+(function () {
+  'use strict';
+  var F = window.Formats; if (!F) { return; }
+  F.register('line', function (t, ctx) {
+    var w = t.w, sc = F.screen(ctx.screen);
+    var full = F.fill(t.line, { w: w });
+    // the line with a gap where {w} / {W} was
+    function gapLine(word) {
+      var frag = document.createDocumentFragment();
+      var parts = String(t.line).split(/\{[wW]\}/);
+      parts.forEach(function (p, i) {
+        if (p) { frag.appendChild(document.createTextNode(F.fill(p, {}))); }
+        if (i < parts.length - 1) {
+          var g = F.h('span', 'ls-gap' + (word ? ' f' : ''));
+          if (word) { var n = F.h('span', 'et-new', i === 0 && /^\{W\}/.test(t.line) ? F.cap(F.wt(word)) : F.wt(word)); g.appendChild(n); }
+          frag.appendChild(g);
+        }
+      });
+      return frag;
+    }
+    var others = F.shuffle((t.slot || []).filter(function (x) { return x !== w && (ctx.known || []).indexOf(x) >= 0; }))
+      .concat(F.shuffle((t.slot || []).filter(function (x) { return x !== w && (ctx.known || []).indexOf(x) < 0; })))
+      .concat(F.shuffle((ctx.known || []).filter(function (x) { return x !== w && (t.slot || []).indexOf(x) < 0; })));
+    var opts = F.shuffle([w].concat(others.slice(0, 2))).map(function (id) { return { key: id, word: id, text: F.wt(id), ok: id === w }; });
+    sc.say(full, { shown: gapLine() });
+    return F.choose(sc, opts, {
+      kind: 'card', hint: true, ctx: ctx,
+      onWrong: function () {
+        sc.react('oops');
+        return sc.say('Sorry?', { keep: true });
+      }
+    }).then(function (r) {
+      sc.show(gapLine(w));
+      sc.react('happy', r.first ? 'star' : null);
+      // the word is not said again after her pick (ui-spec "Sound and pace in games"); his reply carries on
+      return F.wait(650).then(function () {
+        return t.then ? sc.say(F.fill(t.then, { w: w })) : null;
+      }).then(function () { return sc.cont(F.plain(full)); })
+        .then(function () { return { ok: r.first, missed: r.first ? [] : [w] }; });
+    });
+  });
+})();

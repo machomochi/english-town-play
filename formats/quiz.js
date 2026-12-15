@@ -1,0 +1,36 @@
+/* Look and listen: the character says a word and she picks its picture (mode 'hear'), or she sees a
+   picture and picks its word (mode 'read'). Used for the clinic review and the lost things in town.
+   Wrong: a small head shake and the word again, slowly. The picked card fades with a small cross. */
+(function () {
+  'use strict';
+  var F = window.Formats; if (!F) { return; }
+  F.register('quiz', function (t, ctx) {
+    var w = t.w, sc = F.screen(ctx.screen), read = t.mode === 'read';
+    var pool = F.shuffle((ctx.known || []).filter(function (x) { return x !== w; }));
+    if (pool.length < 2) { pool = pool.concat(F.shuffle(Object.keys((window.DATA && DATA.WORDS) || {}).filter(function (x) { return x !== w && pool.indexOf(x) < 0; }))); }
+    var opts = F.shuffle([w].concat(pool.slice(0, 2))).map(function (id) { return { key: id, word: id, text: F.wt(id), ok: id === w }; });
+    var voice = ctx.screen && ctx.screen.voice;
+    if (read) {
+      var big = F.h('div', 'ls-big et-panel', null, sc.area); F.picInto(w, F.h('span', 'et-pic', null, big));
+      sc.show(t.line || 'Oh! What\'s this?');
+      sc.cur = { text: '', voice: voice };
+    } else {
+      // In character: "Which one is coffee?" is spoken; the word stays a gap on screen until she picks.
+      var ask = 'Which one is ' + F.wt(w) + '?';
+      var q = F.h('span'); q.appendChild(document.createTextNode('Which one is ')); F.h('span', 'ls-gap', null, q); q.appendChild(document.createTextNode('?'));
+      sc.show(q);
+      sc.cur = { text: ask, voice: voice, fig: sc.fig };
+      if (window.Speaker) { Speaker.say(sc.fig, ask, voice); }
+    }
+    return F.choose(sc, opts, {
+      kind: read ? 'reply' : 'card', nopic: read, hint: true, ctx: ctx,
+      onWrong: function () { sc.react('oops'); }
+    }).then(function (r) {
+      sc.react('happy', r.first ? 'star' : null);
+      sc.show('Yes! *' + F.cap(F.wt(w)) + '*.');
+      return F.wait(650)
+        .then(function () { return sc.cont(F.cap(F.wt(w))); })
+        .then(function () { return { ok: r.first, missed: r.first ? [] : [w] }; });
+    });
+  });
+})();

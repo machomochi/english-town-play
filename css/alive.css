@@ -1,0 +1,69 @@
+/* EnglishTown: the living town (js/alive.js). Labels over the street, the word album, the diary page. */
+.alive-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.alive-tag{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:none;font-family:var(--et-f-read,"Andika","Segoe UI",sans-serif)}
+/* words that pop up over something she pokes */
+.alive-pop{background:#fffaf0;color:#2a1a12;border:2px solid #2a1a12;border-radius:6px;padding:.1em .45em;font-size:clamp(14px,3.6cqh,26px);font-weight:700;display:flex;align-items:center;gap:.25em;box-shadow:0 2px 0 #2a1a12}
+.alive-pic{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-weight:400}
+/* speech bubbles of people in the street */
+.alive-bub{background:#fffaf0;color:#2a1a12;border:2px solid #2a1a12;border-radius:8px;padding:.15em .55em;font-size:clamp(13px,3.3cqh,24px);font-weight:700;max-width:40cqw;white-space:normal;text-align:center;line-height:1.2;width:max-content}
+.alive-bub::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#2a1a12;border-bottom:0}
+/* the cat's thought: a picture of where to go */
+.alive-think{background:#fffaf0;border:2px solid #2a1a12;border-radius:50%;width:2.2em;height:2.2em;display:grid;place-items:center;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:clamp(14px,3.4cqh,24px);animation:alive-bob 1s ease-in-out infinite}
+/* W A S D over her on day 1 */
+.alive-keys{display:flex;flex-direction:column;align-items:center;gap:3px;transition:opacity .4s;--u:1.5px}
+.alive-keys.gone{opacity:0}
+.alive-krow{display:flex;gap:3px}
+.alive-key{min-width:26px!important;height:26px!important;font-size:20px!important;padding:0 6px 4px!important;font-family:var(--et-f-px,"Press Start 2P",monospace)}
+.alive-keys:not(:has(.et-key[style])) .alive-key{background:#fffaf0;color:#2a1a12;box-shadow:0 0 0 2px #2a1a12,0 3px 0 2px #2a1a12;border-radius:3px;display:inline-flex;align-items:center;justify-content:center}
+.alive-keys .alive-krow:first-child{animation:alive-bob 1.2s ease-in-out infinite}
+/* "New!" note when the town changes */
+.alive-toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:#f2b632;color:#2a1a12;border:2px solid #2a1a12;border-radius:6px;padding:.15em .7em;font-family:var(--et-f-px,"Press Start 2P",monospace);font-size:var(--et-px-title,27px);display:flex;gap:.3em;align-items:center;box-shadow:0 3px 0 #2a1a12;animation:alive-in .35s ease-out}
+/* stars and coins flying to the counters */
+.alive-fly{position:fixed;z-index:60;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:28px;transform:translate(-50%,-50%);transition:transform .8s cubic-bezier(.5,-.3,.6,1),opacity .8s ease-in;pointer-events:none;margin:-14px 0 0 -14px}
+.alive-plus{position:absolute;z-index:3;transform:translateX(-50%);font-family:var(--et-f-read,"Andika",sans-serif);font-weight:700;font-size:calc(var(--u,2px) * 18);line-height:1;color:var(--et-ink,#2a1a12);background:var(--et-gold,#f2b632);border-radius:calc(var(--u,2px) * 4);padding:calc(var(--u,2px) * 2) calc(var(--u,2px) * 6);box-shadow:0 0 0 calc(var(--u,2px) * 1.5) var(--et-ink,#2a1a12);pointer-events:none;animation:alive-down 1.3s ease-out forwards}
+.alive-bump{animation:alive-bump .3s ease-out}
+@keyframes alive-bob{50%{transform:translateY(-3px)}}
+@keyframes alive-in{from{transform:translate(-50%,-30%);opacity:0}}
+@keyframes alive-down{0%{opacity:0;transform:translate(-50%,-4px)}15%{opacity:1}to{transform:translate(-50%,14px);opacity:0}}
+@keyframes alive-bump{50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.alive-think,.alive-keys .alive-krow:first-child{animation:none}.alive-fly{transition:none}}
+
+/* ---------- the word album ---------- */
+.alive-album{display:flex;flex-direction:column;gap:.5em;overflow:auto;min-height:0;flex:1 1 auto;padding:.1em .2em}
+.alive-sec-h{display:flex;align-items:center;gap:.4em;font-family:var(--et-f-read,"Andika",sans-serif);font-weight:700;font-size:calc(var(--u,2px) * 13);color:var(--et-red-d,#7f2220);border-bottom:2px dashed #d2b580;padding-bottom:.1em;margin-bottom:.3em}
+.alive-sec-h .ico{font-size:1.3em}
+.alive-sec-h .alive-n{margin-left:auto;color:#6a645b}
+.alive-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.35em}
+.box button.alive-st{margin:0;padding:.15em .1em;min-height:3.6em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border-radius:.5em;background:#fffaf0;transform:rotate(var(--tilt,0deg));box-shadow:0 2px 0 #2a1a12;font-size:.8em;line-height:1.1}
+.box button.alive-st .alive-pic{font-size:1.9em;line-height:1.15}
+.box button.alive-st .alive-w{font-weight:700;font-size:1em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--et-f-read,"Andika","Segoe UI",sans-serif)}
+.alive-sw{display:inline-block;width:1em;height:1em;border:2px solid #2a1a12;border-radius:.2em;vertical-align:middle}
+.box button.alive-st.empty{background:transparent;border:2px dashed #a39c8f;box-shadow:none;transform:none;color:#a39c8f}
+.box button.alive-st.empty:disabled{opacity:1}
+.alive-q{font-family:var(--et-f-px,"Press Start 2P",monospace);font-size:var(--et-px-key,27px)}
+.box button.alive-st.fresh{outline:3px solid #f2b632;outline-offset:1px}
+.box button.alive-st{position:relative}
+.box button.alive-st.fresh::after{content:"New";position:absolute;top:-.6em;right:-.3em;background:var(--et-gold,#f2b632);color:var(--et-ink,#2a1a12);font-family:var(--et-f-read,"Andika",sans-serif);font-weight:700;font-size:calc(var(--u,2px) * 11);line-height:1.2;padding:0 calc(var(--u,2px) * 3);border-radius:calc(var(--u,2px) * 3)}
+.box button.alive-st.sel{background:#f2b632}
+
+/* ---------- the diary page before sleep ---------- */
+.alive-diary .box{background:#fbf0d6 repeating-linear-gradient(#fbf0d6 0 1.55em,#e8d9b4 1.55em calc(1.55em + 1px));border-color:#54301c}
+.alive-diary-note{font-family:var(--et-f-px,"Press Start 2P",monospace);color:var(--et-teal,#2f8f73);font-size:var(--et-px-key,27px);animation:alive-in .4s ease-out}
+.box button.alive-ib{display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u,2px) * 4);white-space:nowrap}
+/* the word book is closed during games, tests and lessons */
+#b-album{position:relative}
+#b-album .alive-lock{display:none;position:absolute;right:calc(var(--u,2px) * -4);bottom:calc(var(--u,2px) * -4);background:var(--et-paper,#fbf0d6);border-radius:calc(var(--u,2px) * 3);box-shadow:0 0 0 calc(var(--u,2px) * 1) var(--et-ink,#2a1a12);padding:calc(var(--u,2px) * 1);line-height:0;font-size:calc(var(--u,2px) * 10)}
+#b-album.alive-locked{filter:grayscale(1);opacity:.6;cursor:not-allowed}
+#b-album.alive-locked .alive-lock{display:block}
+.alive-shake{animation:alive-shake .3s}
+@keyframes alive-shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+/* decorating her room: a row of things under the room */
+.alive-room-h .alive-n{margin-left:auto}
+.alive-room{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(var(--u,2px) * 4);margin:calc(var(--u,2px) * 2) 0}
+.box button.alive-thing{position:relative;margin:0;padding:calc(var(--u,2px) * 2);min-height:calc(var(--u,2px) * 40);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.box button.alive-thing .alive-pic{font-size:calc(var(--u,2px) * 22)}
+.box button.alive-thing .alive-tag2{font-family:var(--et-f-read,"Andika",sans-serif);font-weight:700;font-size:calc(var(--u,2px) * 11);min-height:calc(var(--u,2px) * 12);margin-top:calc(var(--u,2px) * 2)}
+.box button.alive-thing.on{background:var(--et-teal-l,#d6efdf);box-shadow:0 0 0 calc(var(--u,2px) * 1.5) var(--et-teal,#2f8f73)}
+.box button.alive-thing.on .alive-tag2{color:var(--et-teal-d,#1f6350)}
+.box button.alive-thing.shop .alive-pic{opacity:.55}
+.box button.alive-thing.locked .alive-pic{filter:grayscale(1);opacity:.35}

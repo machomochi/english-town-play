@@ -1,0 +1,228 @@
+/* Lessons: turns a shop visit into one scene of 5 to 13 turns with the shopkeeper (plans/lessons-plan.md).
+   The lines are in game/levels/lines.js (made from curriculum/lines.csv); the formats in game/formats/*.js.
+
+   window.Lessons
+     scene(shop, info)   a visit: Your pick for the new words, then 3 to 4 turns of other formats
+     practice(shop, o)   a short replay at a shop outside the day's mission
+     morning(words, o)   the morning chat with him at home (from day 2): What do you say? and Finish the line
+     text(day)           his text in the morning: she builds her reply from tiles
+     review(words, o)    the clinic: Amy says a word, she picks its picture (each right one heals a heart)
+     find(word, o)       a lost thing in town: she sees it and picks its word
+
+   Mixing rules (lessons plan): never the same format twice in a row; a shop does not open its practice
+   with the same format two visits running; at most one Help out and one Listen in a day, on different
+   shops; old words come back as the wrong choices and inside the lines. The choice is worked out from
+   the day number and the shop's visit count, so it is the same after a reload and needs no saved state. */
+(function () {
+  'use strict';
+  var F = window.Formats; if (!F) { return; }
+  function D() { return window.DATA; }
+  var PLACE = { cafe: ['Café', 'shop'], lumi: ['Lumi', 'bag'], clinic: ['Clinic', 'heart'], bus: ['Bus', 'map'], mart: ['Shop', 'shop'], home: ['Home', 'house'] };
+  var ORDER = ['order', 'line', 'reply', 'oops'];
+  // Session size (Daniel, 15 Dec): the words a visit works with grow from about 10 on the first, easy day
+  // to about 50 on the hardest, last day of the year. New words keep the curriculum's pace; the rest of
+  // the set is review of words she knows. Bigger sets mean more practice turns. Change the curve here.
+  var SESSION = { easy: 10, hard: 50, days: 144, turnsMin: 3, turnsMax: 10 };
+  function sessionSize(day) {
+    var g = (month() - 1) * 12 + (day || 1);
+    return Math.round(SESSION.easy + (SESSION.hard - SESSION.easy) * Math.min(1, (g - 1) / (SESSION.days - 1)));
+  }
+  function sessionTurns(size) {
+    var k = (size - SESSION.easy) / (SESSION.hard - SESSION.easy);
+    return Math.round(SESSION.turnsMin + (SESSION.turnsMax - SESSION.turnsMin) * Math.max(0, Math.min(1, k)));
+  }
+  // The visit's word set: today's new words, then her mistakes, then this shop's words, then the newest
+  // other known words, up to the session size.
+  function sessionWords(shop, info) {
+    var out = [], size = sessionSize(info.day);
+    function add(w) { if (out.length < size && has(info.known, w) && !has(out, w)) { out.push(w); } }
+    (info.newW || []).forEach(add);
+    (info.mistakes || []).forEach(add);
+    ((D().SHOPS[shop] || {}).words || []).forEach(add);
+    (info.known || []).slice().reverse().forEach(add);
+    return out;
+  }
+
+  function has(list, x) { return (list || []).indexOf(x) >= 0; }
+  function shopRows(shop, format) { return F.rows(function (r) { return r.shop === shop && r.format === format && r.month <= month(); }); }
+  function month() { return 1; }
+  function pickFrom(list, seed) { return list.length ? list[Math.abs(seed | 0) % list.length] : null; }
+  function screenFor(shop, step, total, extra) {
+    var sh = D().SHOPS[shop], p = PLACE[shop] || [shop, 'shop'];
+    var voice = shop === 'home' ? 'bf' : (sh && sh.voice);
+    return Object.assign({ who: voice, voice: voice, title: p[0], icon: p[1], step: step, total: total }, extra || {});
+  }
+
+  /* ---------- the objective on screen (Daniel: "Objective: Ask the doctor about your mouth") ---------- */
+  // A row's goal column; a goal that ends with ":" shows the picture of the turn's word (or what she asked
+  // for in Oops!). {name} is the character. Formats without a goal in the row get a plain default.
+  var GOALS = { line: 'Listen. Finish what {name} said.', reply: 'Answer {name}.', oops: 'You asked for this:', listen: 'Listen. What does the customer want?',
+    help: 'Help {name} out.', intro: 'Meet the new words.', teach: 'Answer {name}.', text: 'Write back to {name}.', order: 'Ask for this:' };
+  function goalFor(t, shop) {
+    var g = t.goal || GOALS[t.format] || '';
+    if (!g) { return {}; }
+    var who = shop === 'home' || t.format === 'text' ? 'bf' : ((D().SHOPS[shop] || {}).voice);
+    var name = (window.Speaker && Speaker.name(who)) || 'them';
+    var text = F.fill(g.replace(/\{name\}/g, name), { w: t.w, give: t.give });
+    return { goal: text, goalPic: /:\s*$/.test(text) ? t.w : null };
+  }
+
+  /* ---------- building one practice turn of a format ---------- */
+  // known: words she can be asked about. focus: words to prefer (new today, mistakes). seed: varies the choice.
+  function build(format, shop, known, focus, seed, used) {
+    var rows = shopRows(shop, format).filter(function (r) { return !used[r.id]; });
+    if (!rows.length) { rows = shopRows(shop, format); }
+    // rows with a fixed answer (reply, and order rows without a slot): the words in her answer must be known
+    var fixed = rows.filter(function (r) { return !r.slot && r.answer && F.wordsIn(r.answer).every(function (w) { return has(known, w); }); });
+    if (format === 'reply' || (format === 'order' && fixed.length && seed % 3 === 0)) {
+      var r1 = pickFrom(fixed, seed); return r1 ? Object.assign({}, r1) : null;
+    }
+    if (format === 'help') { var r2 = rows[0]; return r2 ? Object.assign({}, r2) : null; }
+    // slot formats: line, oops, listen
+    var cands = [];
+    rows.forEach(function (r) { (r.slot || []).forEach(function (w) { if (has(known, w)) { cands.push({ r: r, w: w, f: has(focus, w) }); } }); });
+    if (format === 'oops' || format === 'listen' || format === 'order') { cands = cands.filter(function (c) { return c.r.slot.length > 1; }); }
+    if (!cands.length) { var r3 = format === 'order' ? pickFrom(fixed, seed) : null; return r3 ? Object.assign({}, r3) : null; }
+    // prefer words not practised yet this visit, then today's focus words
+    var fresh = cands.filter(function (c) { return !used['w:' + c.w]; });
+    if (fresh.length) { cands = fresh; }
+    var pref = cands.filter(function (c) { return c.f; });
+    var c = pickFrom(pref.length ? pref : cands, seed);
+    var t = Object.assign({}, c.r, { w: c.w });
+    if (format === 'oops') {
+      var gives = c.r.slot.filter(function (x) { return x !== c.w; });
+      var kg = gives.filter(function (x) { return has(known, x); });
+      t.give = pickFrom(kg.length ? kg : gives, seed + 1);
+    }
+    return t;
+  }
+
+  // The day's plan: which of the three visits gets Help out and which gets Listen in.
+  function dayPlan(day) {
+    var shops = (D().DAYS || [])[day - 1] || [];
+    var helpC = [], listenC = [];
+    shops.forEach(function (s, i) { if (shopRows(s, 'help').length && helpAvailable(s)) { helpC.push(i); } if (shopRows(s, 'listen').length) { listenC.push(i); } });
+    var help = helpC.length ? helpC[day % helpC.length] : -1;
+    var lc = listenC.filter(function (i) { return i !== help; });
+    var listen = lc.length ? lc[(day + 1) % lc.length] : -1;
+    return { help: help, listen: listen };
+  }
+  function helpAvailable(shop) {
+    var r = shopRows(shop, 'help')[0]; if (!r) { return false; }
+    return (r.options || []).some(function (n) { return (window.MiniGames && MiniGames.has && MiniGames.has(n)) || (window.Games && Games[n]); });
+  }
+
+  // Runs a list of turns on one screen style. Counts first-try answers.
+  function runTurns(turns, base, shop, extra) {
+    var res = { score: 0, total: 0, missed: [], coins: 0, noHeart: false, perfect: true };
+    var p = Promise.resolve();
+    turns.forEach(function (t, i) {
+      p = p.then(function () {
+        var ctx = Object.assign({}, base, { screen: Object.assign(screenFor(shop, i, turns.length, extra), goalFor(t, shop)) });
+        return F.run(t, ctx).then(function (r) {
+          base.hints = (base.hints || 0) + (ctx.hints || 0);
+          if (base.onHints) { base.onHints(ctx.hints || 0); }
+          if (r.skipped || t.format === 'intro') { return; }
+          if (r.game) { res.coins += Math.max(0, Math.min(10, r.coins | 0)); if (r.noHeart) { res.noHeart = true; } if (r.perfect === false) { res.perfect = false; } }
+          res.total++;
+          if (r.ok) { res.score++; }
+          var m = (r.missed || []).concat(!r.ok && t.review ? [t.review] : []);
+          m.forEach(function (w) { if (!has(res.missed, w)) { res.missed.push(w); } });
+        });
+      });
+    });
+    return p.then(function () { return res; });
+  }
+
+  /* ---------- a shop visit ---------- */
+  // info: {n (earlier visits to this shop), newW, pool, known (with newW), day, visit (0..2), ctx (main's: hints)}
+  function scene(shop, info) {
+    var newW = info.newW || [], known = sessionWords(shop, info), focus = newW.concat(info.mistakes || []);
+    var used = {}, turns = [];
+    // 1. Your pick for the new words, in curriculum order.
+    var covered = [];
+    shopRows(shop, 'intro').forEach(function (r) {
+      if ((r.new || []).length && r.new.every(function (w) { return has(newW, w); })) { turns.push(Object.assign({}, r)); covered = covered.concat(r.new); }
+    });
+    newW.filter(function (w) { return !has(covered, w); }).forEach(function (w) {
+      turns.push({ id: 'intro-' + w, format: 'intro', line: 'And this is *' + F.wt(w) + '*.', new: [w] });
+    });
+    // 2. Practice: opener rotates with the shop's visit count; Help out / Listen in come last ("on the way out").
+    var plan = dayPlan(info.day || 1), n = info.n || 0;
+    var extra = [];
+    if (plan.help === info.visit) { extra.push('help'); }
+    if (plan.listen === info.visit) { extra.push('listen'); }
+    var want = sessionTurns(sessionSize(info.day)) + (newW.length ? 0 : 1) - extra.length;
+    var order = ORDER.slice(n % 3).concat(ORDER.slice(0, n % 3));
+    var practice = [], last = 'intro', k = 0, tries = 0;
+    while (practice.length < want && tries < want * 4) {
+      var fmt = order[k % order.length]; k++; tries++;
+      if (fmt === last) { continue; }
+      var t = build(fmt, shop, known, focus, (info.day || 1) * 7 + n * 3 + k, used);
+      if (!t) { continue; }
+      used[t.id] = 1; if (t.w) { used['w:' + t.w] = 1; } practice.push(t); last = fmt;
+    }
+    extra.forEach(function (fmt) {
+      var t = build(fmt, shop, known, focus, (info.day || 1) + n, used);
+      if (t && fmt !== last) { practice.push(t); last = fmt; }
+    });
+    turns = turns.concat(practice);
+    var base = { known: known, focus: focus, pool: known, shopWords: (D().SHOPS[shop] || {}).words, n: n, onHints: function (h) { if (info.ctx && h) { info.ctx.hints = (info.ctx.hints || 0) + h; } } };
+    return runTurns(turns, base, shop);
+  }
+
+  function practiceVisit(shop, o) {
+    o = o || {};
+    var known = o.known || [], used = {}, turns = [], last = '';
+    var seed = Math.floor(Math.random() * 1000);
+    ORDER.forEach(function (fmt, i) {
+      if (turns.length >= 2) { return; }
+      var t = build(fmt, shop, known, o.focus || [], seed + i, used);
+      if (t && fmt !== last) { used[t.id] = 1; turns.push(t); last = fmt; }
+    });
+    return runTurns(turns, { known: known, focus: [], pool: known }, shop);
+  }
+
+  /* ---------- the morning chat with him (from day 2) ---------- */
+  function morning(words, o) {
+    o = o || {};
+    var known = o.known || [], turns = [], used = {}, W = D().WORDS;
+    (words || []).slice(0, 5).forEach(function (w) {
+      // "What do you say when...?" for the little words; "How do you say this?" with a picture for the rest
+      var phrase = shopRows('home', 'teach').filter(function (r) { return !r.slot && has(r.new, w) && !used[r.id]; })[0];
+      var pic = shopRows('home', 'teach').filter(function (r) { return r.slot && has(r.slot, w); })[0];
+      var t = phrase ? Object.assign({}, phrase) : pic ? Object.assign({}, pic, { w: w, id: pic.id + '-' + w }) : null;
+      if (t && W[w]) { used[t.id] = 1; t.review = w; turns.push(t); }
+    });
+    return runTurns(turns, { known: known, focus: words, pool: known }, 'home', { cat: true });
+  }
+
+  /* ---------- his text ---------- */
+  function hasText(day) { return F.rows(function (r) { return r.format === 'text' && r.day === day; }).length > 0; }
+  function text(day) {
+    var t = F.rows(function (r) { return r.format === 'text' && r.day === day; })[0];
+    if (!t) { return Promise.resolve(null); }
+    var ctx = { known: [], screen: { title: 'Phone', icon: 'phone' } };
+    return F.run(Object.assign({}, t), ctx);
+  }
+
+  /* ---------- the clinic: one quiz turn per word ---------- */
+  function review(words, o) {
+    o = o || {};
+    var out = [], p = Promise.resolve();
+    (words || []).forEach(function (w, i) {
+      p = p.then(function () {
+        return F.run({ format: 'quiz', w: w, mode: 'hear' }, { known: o.known || [], screen: screenFor('clinic', i, words.length) })
+          .then(function (r) { out.push({ w: w, ok: !!r.ok }); if (o.each) { o.each(w, !!r.ok); } });
+      });
+    });
+    return p.then(function () { return out; });
+  }
+
+  function find(word, o) {
+    o = o || {};
+    return F.run({ format: 'quiz', w: word, mode: 'read', line: 'Oh! What\'s this?' }, { known: o.known || [], screen: { who: 'cat', voice: 'nar', title: 'Oh!', icon: 'hint' } });
+  }
+
+  window.Lessons = { SESSION: SESSION, sessionSize: sessionSize, sessionWords: sessionWords, hasText: hasText, scene: scene, practice: practiceVisit, morning: morning, text: text, review: review, find: find, dayPlan: dayPlan, build: build };
+})();

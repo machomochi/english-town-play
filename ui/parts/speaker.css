@@ -1,0 +1,54 @@
+/* The talking character and the dialogue panel (ui/parts/speaker.js). Rules: plans/ui-spec.md,
+   "Talking character, quiz and town labels". Sizes in interface units (--u). */
+
+/* the world dims by about a quarter behind a speaker */
+.sp-dimmer { position: absolute; inset: 0; background: #1c120c; opacity: 0; pointer-events: none; z-index: 4; }
+.stage.sp-dim > .sp-dimmer { opacity: .25; }
+
+/* ---------- the character: head and shoulders, 144 units tall, no frame ---------- */
+.sp-who { position: relative; width: calc(var(--u) * 144); height: calc(var(--u) * 144); }
+.sp-fig { position: absolute; inset: 0; image-rendering: pixelated; }
+.sp-fig > img { display: block; width: 100%; height: 100%; image-rendering: pixelated; -webkit-user-drag: none; user-select: none; }
+.sp-fig.strip { background-repeat: no-repeat; background-size: 600% 100%; background-position: 0 0; }
+.sp-who.up > .sp-fig { transform: translateY(calc(var(--u) * -2)); }
+.sp-who.hop > .sp-fig { animation: sp-hop .36s steps(3, end) 1; }
+.sp-who.shake > .sp-fig { animation: sp-shake .42s steps(6, end) 1; }
+@keyframes sp-hop { 0% { transform: translateY(0); } 40% { transform: translateY(calc(var(--u) * -8)); } 100% { transform: translateY(0); } }
+@keyframes sp-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(calc(var(--u) * -3)); } 40%, 80% { transform: translateX(calc(var(--u) * 3)); } }
+/* emote: a small pixel icon that pops above the head, at most one per line */
+.sp-emote { position: absolute; left: 50%; top: calc(var(--u) * 4); transform: translate(-50%, -100%); display: none; z-index: 1; filter: drop-shadow(0 calc(var(--u) * 2) 0 #0005); }
+.sp-emote.on { display: block; animation: sp-pop .3s steps(3, end) 1; }
+@keyframes sp-pop { 0% { transform: translate(-50%, -60%); } 100% { transform: translate(-50%, -100%); } }
+@media (prefers-reduced-motion: reduce) { .sp-who.hop > .sp-fig, .sp-who.shake > .sp-fig, .sp-emote.on { animation: none; } }
+
+/* ---------- dialogue panel (UI.say) ---------- */
+.box.talk { overflow: visible; align-items: center; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding: calc(var(--u) * 12) calc(var(--u) * 14) calc(var(--u) * 10); }
+/* the speaker stands on the panel's top edge at the right */
+.box.talk > .sp-stand { position: absolute; right: calc(var(--u) * 24); bottom: calc(100% - var(--u) * 2); pointer-events: none; }
+/* the name tab sits on the panel edge directly under the speaker, so name and face read together */
+.box.talk > .sp-tab, .box.lesson .sp-tab { position: absolute; top: calc(var(--u) * -15); right: calc(var(--u) * 96); transform: translateX(50%); z-index: 1;
+  padding: calc(var(--u) * 3) calc(var(--u) * 9); background: var(--et-red); color: var(--et-white); white-space: nowrap;
+  font-family: var(--et-f-px); font-size: var(--et-px-btn); line-height: 1;
+  box-shadow: 0 calc(var(--u) * -2) 0 0 var(--et-ink), 0 calc(var(--u) * 2) 0 0 var(--et-ink), calc(var(--u) * -2) 0 0 0 var(--et-ink), calc(var(--u) * 2) 0 0 0 var(--et-ink); }
+.box.talk > .sp-tab.left { right: auto; left: calc(var(--u) * 10); transform: none; }
+/* a picture box at the left: the card of the word the line teaches, or a narrator icon */
+.sp-picbox { flex: none; width: calc(var(--u) * 64); height: calc(var(--u) * 64); display: grid; place-items: center; background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); overflow: hidden; font-size: calc(var(--u) * 40); line-height: 1; }
+.sp-picbox img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.box.talk > .sp-line { flex: 1; min-width: 0; font-size: calc(var(--u) * 16); line-height: 1.4; overflow-wrap: anywhere; }
+.box.talk > .sp-line.one { font-size: calc(var(--u) * 20); }
+.box.talk > .sp-line.stars { display: flex; gap: calc(var(--u) * 6); align-items: center; }
+.box.talk > .sp-side { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 8); }
+.box.talk > .sp-side .et-btn { margin: 0; min-height: calc(var(--u) * 26); }
+.box.talk > .sp-side .sp-more { margin: 0; }
+
+/* kit buttons inside #box keep the kit look (css/style.css styles every .box button as a paper button) */
+.box button.et-btn { margin: 0; min-height: calc(var(--u) * 26); padding: 0 calc(var(--u) * 10) calc(var(--u) * 4); font-family: var(--et-f-px); font-weight: 400; font-size: var(--et-px-btn); line-height: 1;
+  color: var(--fg); background: var(--bg);
+  box-shadow: 0 calc(var(--b) * -1) 0 0 var(--et-ink), 0 var(--b) 0 0 var(--et-ink), calc(var(--b) * -1) 0 0 0 var(--et-ink), var(--b) 0 0 0 var(--et-ink), inset 0 var(--b) 0 0 #ffffff55, inset 0 calc(var(--u) * -4) 0 0 var(--lip); }
+.box button.et-btn.sq { padding-left: 0; padding-right: 0; width: calc(var(--u) * 28); }
+.box button.et-btn:hover:not(:disabled) { background: var(--bg); filter: brightness(1.06); }
+.box button.et-btn:active:not(:disabled):not(.off), .box button.et-btn.down { transform: translateY(calc(var(--u) * 2)); padding-bottom: 0;
+  box-shadow: 0 calc(var(--b) * -1) 0 0 var(--et-ink), 0 var(--b) 0 0 var(--et-ink), calc(var(--b) * -1) 0 0 0 var(--et-ink), var(--b) 0 0 0 var(--et-ink), inset 0 var(--b) 0 0 #0003; }
+.box button.et-btn:disabled, .box button.et-btn.off { --bg: var(--et-grey); --lip: var(--et-grey-d); --fg: #fffaf0b3; }
+/* Name tags sit on the top edge of a small box, so a small box never clips them (Daniel's bug, 15 Dec). */
+.box:not(.full) { overflow: visible; }

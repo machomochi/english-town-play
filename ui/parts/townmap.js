@@ -1,0 +1,234 @@
+/* EnglishTown: the full-screen town map (M), drawn like the world at a quarter of its size (plans/map-plan.md).
+   Everything comes from the place data (window.Town mirrors the place she is in: W, H, tile, B, things,
+   exits, spots, title), so a new street or a new place gets its map for free.
+   - The ground is drawn by code in the game palette, 8 px per tile (16 px for a place small enough to fit).
+   - Building fronts and trees are the world's own pictures, shrunk once by tools/map_icons.py into
+     game/assets/map/ (window.MAPART). The map never scales a picture by an uneven amount.
+   - The picture is made on the game's 640x360 grid and enlarged by a whole number with hard pixels.
+   - Words (title, names, buttons, key) are page text in Jersey 15 laid over the picture, never canvas text.
+   - "You" is a red pin, "Go here" a gold flag, the way between them a soft see-through yellow band.
+   - A place gets its name plate once she has been inside (or it is today's goal). Pointing at a building shows its name.
+   - Ways out that are not open yet: a red and white barrier and a cloud. Open ways out: a plate with the next place.
+   Plain script, registers window.TownMap. Needs view.js, town.js, games.js (UI); reads window.ET (main.js).
+   Saves: adds S.seen = {id: 1} (buildings, 'spot:<id>', 'place:<id>') to the saved game, read with a default. */
+(function(){
+'use strict';
+const TM={};window.TownMap=TM;
+const INK='#2a1a12',SH='rgba(36,28,72,',GOLD='#f2b632',RED='#ce2e32';
+const ET=()=>window.ET;
+const hash=(x,y,s)=>window.Pix?Pix.hash(x,y,s):((Math.sin(x*12.9898+y*78.233+(s||0)*3.1)*43758.5453)%1+1)%1;
+
+/* ---------- the place she is in ---------- */
+// Town mirrors the current place (Places[id]); older builds only have the 40x22 street.
+TM.place=function(){const T=window.Town||{},e=ET();
+ return{id:T.place||(e&&e.G&&e.G.place)||'old',title:T.title||'Old Street',W:T.W||T.OW||40,H:T.H||T.OH||22,tile:T.tile||(()=>'g'),
+  B:T.B||[],things:T.things||[],exits:T.exits||[],spots:T.spots||[],blocked:T.blocked||(()=>false),T}};
+// The month she is in (1 = January). TownMap.month overrides it for checks and screenshots.
+TM.monthNow=function(){if(TM.month)return TM.month;const e=ET();if(!e)return 1;try{return(e.month&&e.month())||e.G.month||(e.S&&e.S().month)||1}catch(err){return 1}};
+// An exit is closed until its month (or while it has a reason to be closed and no month).
+TM.exitOpen=x=>x.month?TM.monthNow()>=x.month:!x.closed;
+
+/* ---------- what she has seen (kept in the saved game) ---------- */
+TM.seen=function(){const e=ET();if(!e||!e.S)return{};const S=e.S();if(!S.seen||typeof S.seen!=='object'||Array.isArray(S.seen))S.seen={};return S.seen};
+TM.hasSeen=function(id){const e=ET();if(id==='home')return true;const s=TM.seen();if(s[id])return true;const S=e&&e.S&&e.S();return!!(S&&S.vis&&S.vis[id])};
+// Twice a second: the room she is in, the spot she stands in and the place she is in count as seen.
+setInterval(function(){const e=ET();if(!e||!e.G||!e.S)return;try{const s=TM.seen(),p=TM.place(),G=e.G,P=e.P;s['place:'+p.id]=1;
+ if(G.scene!=='out'){if(p.B.some(b=>b.id===G.scene))s[G.scene]=1;return}
+ const tx=P.x/16,ty=P.y/16;p.spots.forEach(sp=>{if(tx>=sp.x&&tx<sp.x+(sp.w||1)&&ty>=sp.y&&ty<sp.y+(sp.h||1))s['spot:'+sp.id]=1})}catch(err){}},500);
+
+/* ---------- small pictures (tools/map_icons.py) ---------- */
+const base=p=>String(p||'').split('/').pop().replace(/\.png$/,'');
+// The map picture for a world picture name at f times smaller (2, 4 or 8), or null.
+TM.pic=function(name,f){const M=window.MAPART||{},m=M[name];if(!m||!m[f]||!window.View)return null;return View.img(m[f])};
+function picPath(name,f){const m=(window.MAPART||{})[name];return m&&m[f]}
+// Which world picture a building uses (the same slot the street draws), by its file name.
+TM.bldPic=function(b){const A=window.ART||{},T=window.Town||{};if(T.art&&!T.art(b)&&View.art('bld-'+b.id)==null&&!A['bld-'+b.id])return null;return A['bld-'+b.id]?base(A['bld-'+b.id]):null};
+// Wait (briefly) until every picture the map needs has loaded, so the first frame is complete.
+TM.ready=function(f){const p=TM.place(),need=[];p.B.forEach(b=>{const n=TM.bldPic(b);if(n&&picPath(n,f))need.push(picPath(n,f))});
+ ['prop-tree','prop-bush','prop-flowers','building-stop'].forEach(n=>{if(picPath(n,f))need.push(picPath(n,f))});
+ return new Promise(res=>{const t0=Date.now();(function wait(){if(need.every(s=>{const im=View.img(s);return im||(View.img(s)===null&&imgBad(s))})||Date.now()-t0>1500)res();else setTimeout(wait,30)})()})};
+function imgBad(s){const im=new Image();return false}
+
+/* ---------- the ground, in the game palette ---------- */
+const GROUND={g:'#74b257',h:'#4f8f45',W:'#3f7cc4','=':'#e8d6aa','.':'#efe4c8',r:'#e4d8bf',d:'#d4ad72',s:'#e6cf98',f:'#9c6b3f',k:'#b08a62',b:'#b08a62',p:'#b08a62'};
+const GREEN=new Set(['g','h']),WET=new Set(['W']);
+const isPath=t=>!GREEN.has(t)&&!WET.has(t)&&t!=='f';
+function ground(c,t,x,y,k){const X=x*k,Y=y*k,R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(X+a,Y+b,w,h)},u=Math.max(1,k>>3),h1=hash(x,y,1),h2=hash(x,y,2);
+ R(0,0,k,k,GROUND[t]||GROUND['.']);
+ if(t==='g'){if(h1>.45)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-u))|0,2*u,u,'#5d9a45');if(h2>.8)R((h1*(k-u))|0,(hash(x,y,4)*(k-u))|0,u,u,'#8ccc6a');if(k>=8&&hash(x,y,5)>.96)R((h1*(k-u))|0,(h2*(k-u))|0,u,u,['#f3f5f6','#faeb66','#ea5c5b'][(x+y)%3])}
+ else if(t==='h'){R(0,0,k,u,'#5ea153');if(h1>.3)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-2*u))|0,2*u,2*u,'#3f7a3a')}
+ else if(t==='W'){if(h1>.55)R((h2*(k-5*u))|0,(hash(x,y,3)*(k-2*u))|0,Math.min(k,5*u),u,'#7fb0e6');if(h2>.7)R((h1*(k-4*u))|0,(hash(x,y,4)*(k-u))|0,4*u,u,'#3468aa')}
+ else if(t==='d'){if(h1>.5)R((h2*(k-u))|0,(hash(x,y,3)*(k-u))|0,u,u,'#b88f58')}
+ else if(t==='s'){if(h1>.6)R((h2*(k-u))|0,(hash(x,y,3)*(k-u))|0,u,u,'#cdb27a')}
+ else if(t==='f'){for(let i=1;i<k;i+=Math.max(2,k>>2))R(0,i,k,u,'#7e5532');if(h1>.7)R((h2*(k-u))|0,0,u,u,'#6aa84f')}
+ else if(t==='k'||t==='b'||t==='p'){for(let i=k>>2;i<k;i+=Math.max(2,k>>2))R(0,i,k,u,'#8a6a4a')}
+ else if(t==='r'&&k>=8){R(k-u,0,u,k,'#d6c9ad');R(0,k-u,k,u,'#d6c9ad')}
+ else if(t==='.'&&k>=16){if(h1>.7)R((h2*(k-3))|0,(hash(x,y,3)*(k-1))|0,3,1,'#e2d5b6')}}
+// Where a path meets grass: a thin brown edge, like a drawn map. Where land meets water: sand and foam.
+function edges(c,p,k){const u=Math.max(1,k>>3),tl=(x,y)=>x<0||y<0||x>=p.W||y>=p.H?null:p.tile(x,y);
+ for(let y=0;y<p.H;y++)for(let x=0;x<p.W;x++){const t=tl(x,y),X=x*k,Y=y*k;
+  const N=[[0,-1],[0,1],[-1,0],[1,0]];
+  if(isPath(t)){c.fillStyle='#96704a';N.forEach(([dx,dy])=>{const n=tl(x+dx,y+dy);if(n!=null&&GREEN.has(n)){if(dy<0)c.fillRect(X,Y,k,u);if(dy>0)c.fillRect(X,Y+k-u,k,u);if(dx<0)c.fillRect(X,Y,u,k);if(dx>0)c.fillRect(X+k-u,Y,u,k)}})}
+  if(t==='W'){N.forEach(([dx,dy])=>{const n=tl(x+dx,y+dy);if(n==null||n==='W')return;c.fillStyle='#a9d4f5';if(dy<0)c.fillRect(X,Y,k,u);if(dy>0)c.fillRect(X,Y+k-u,k,u);if(dx<0)c.fillRect(X,Y,u,k);if(dx>0)c.fillRect(X+k-u,Y,u,k)})}
+  else if(t!=null){N.forEach(([dx,dy])=>{const n=tl(x+dx,y+dy);if(n!=='W')return;const s=Math.max(1,k>>2);c.fillStyle=GREEN.has(t)?'#d6be86':'#8c8f92';
+   if(dy<0)c.fillRect(X,Y,k,s);if(dy>0)c.fillRect(X,Y+k-s,k,s);if(dx<0)c.fillRect(X,Y,s,k);if(dx>0)c.fillRect(X+k-s,Y,s,k)})}}}
+
+/* ---------- things on the map ---------- */
+// A building drawn by code when it has no picture: a roof seen from above, its front wall, awning and door.
+function codeBuilding(c,b,k){const X=b.x*k,Y=b.y*k,W=b.w*k,H=b.h*k,u=Math.max(1,k>>3),sh=window.Pix?Pix.shade:(h=>h);
+ const roof=b.roof||sh(b.band||'#7a7a72',-.2),wall=b.wall||'#f2e2c4',band=b.band||'#6b7fa8',rh=Math.round(H*.48);
+ c.fillStyle=SH+'.25)';c.fillRect(X+2*u,Y+2*u,W,H);
+ c.fillStyle=INK;c.fillRect(X-u,Y-u,W+2*u,H+2*u);
+ c.fillStyle=roof;c.fillRect(X,Y,W,rh);c.fillStyle=sh(roof,.25);c.fillRect(X,Y,W,u);c.fillStyle=sh(roof,-.18);for(let yy=Y+3*u;yy<Y+rh-u;yy+=3*u)c.fillRect(X,yy,W,u);
+ c.fillStyle=sh(roof,-.4);c.fillRect(X,Y+rh-u,W,u);
+ c.fillStyle=wall;c.fillRect(X,Y+rh,W,H-rh);c.fillStyle=band;c.fillRect(X,Y+rh,W,Math.max(u,k>>2));
+ if(b.awning){const ay=Y+rh+Math.max(u,k>>2),ah=Math.max(u,k>>2);for(let xx=0;xx<W;xx+=2*Math.max(u,k>>3)*2){c.fillStyle=b.awning[0];c.fillRect(X+xx,ay,Math.min(2*Math.max(u,k>>3),W-xx),ah);c.fillStyle=b.awning[1]||'#fbf0d6';c.fillRect(X+xx+2*Math.max(u,k>>3),ay,Math.min(2*Math.max(u,k>>3),Math.max(0,W-xx-2*Math.max(u,k>>3))),ah)}}
+ const dx=((b.dx!=null?b.dx:b.x+(b.w>>1))-b.x)*k,dw=Math.max(2*u,k>>1),dh=Math.max(3*u,Math.round(k*.75));
+ if(k>=8){c.fillStyle='#85aacc';const wy=Y+rh+(k>>1)+u,ww=Math.max(2*u,k>>1);for(let xx=X+(k>>2);xx+ww<X+W-u;xx+=k+(k>>1)){if(Math.abs(xx-(X+dx))<k)continue;c.fillStyle=INK;c.fillRect(xx-u,wy-u,ww+2*u,ww+2*u);c.fillStyle='#a9d4f5';c.fillRect(xx,wy,ww,ww)}}
+ c.fillStyle=INK;c.fillRect(X+dx+((k-dw)>>1)-u,Y+H-dh-u,dw+2*u,dh+u);c.fillStyle='#7a4a24';c.fillRect(X+dx+((k-dw)>>1),Y+H-dh,dw,dh)}
+// A building with its world picture: the bottom of the picture on the bottom of its footprint, its door over the door tile.
+function picBuilding(c,b,k,im){const f=32/k,T=window.Town||{},door=T.artDoor&&T.artDoor(b);
+ const cx=door!=null?((b.dx+.5)*k-door/f+im.width/2):(b.x+b.w/2)*k,by=(b.y+b.h)*k;
+ const x=Math.round(cx-im.width/2),y=by-im.height;c.fillStyle=SH+'.22)';c.fillRect(x+Math.max(1,k>>2),by-Math.max(1,k>>2),im.width,Math.max(2,k>>1));c.drawImage(im,x,y);return[x,y,im.width,im.height]}
+// The red and white barrier on a closed way out, as wide as the road.
+function barrier(c,x,y,w,h,k){const u=Math.max(1,k>>3),horiz=w>=h,X=x*k,Y=y*k,W=w*k,H=h*k;
+ if(horiz){const by=Y+(H>>1)-u*2,bh=4*u;c.fillStyle=SH+'.3)';c.fillRect(X+u,by+bh,W,u*2);c.fillStyle=INK;c.fillRect(X,by-u,W,bh+2*u);
+  for(let i=0;i<W;i+=4*u){c.fillStyle=((i/(4*u))|0)%2?'#ffffff':RED;c.fillRect(X+i,by,Math.min(4*u,W-i),bh)}c.fillStyle=INK;c.fillRect(X,by,u,bh+4*u);c.fillRect(X+W-u,by,u,bh+4*u)}
+ else{const bx=X+(W>>1)-u*2,bw=4*u;c.fillStyle=SH+'.3)';c.fillRect(bx+bw,Y+u,u*2,H);c.fillStyle=INK;c.fillRect(bx-u,Y,bw+2*u,H);
+  for(let i=0;i<H;i+=4*u){c.fillStyle=((i/(4*u))|0)%2?'#ffffff':RED;c.fillRect(bx,Y+i,bw,Math.min(4*u,H-i))}}}
+TM.barrier=barrier;
+// A soft white cloud made of round puffs, with a blue-grey underside.
+function cloud(c,cx,cy,w,seed){const P=[];for(let i=0;i<8;i++)P.push([cx+(hash(i,seed,1)-.5)*w,cy+(hash(i,seed,2)-.5)*w*.3,w*(.16+hash(i,seed,3)*.14)]);
+ [['#9fb2cf',0,Math.max(2,w/22)],['#ffffff',0,0]].forEach(([col,dx,dy])=>P.forEach(([x,y,r])=>{disc(c,Math.round(x+dx),Math.round(y+dy),Math.round(r),Math.round(r*.7),col)}))}
+TM.cloud=cloud;
+function disc(c,cx,cy,rx,ry,col){c.fillStyle=col;for(let y=-ry;y<=ry;y++){const w=Math.floor(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.5))));c.fillRect(cx-w,cy+y,w*2+1,1)}}
+TM.disc=disc;
+const foot=t=>window.Props&&Props.foot?Props.foot(t):[t.w||1,t.h||1];
+
+/* ---------- the whole place as one picture, k px per tile (drawn once) ---------- */
+// Returns {cv, k, hit:[{b, rect}]}: hit rectangles for pointing at buildings.
+TM.paint=function(k){const p=TM.place(),f=32/k,cv=document.createElement('canvas');cv.width=p.W*k;cv.height=p.H*k;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+ for(let y=0;y<p.H;y++)for(let x=0;x<p.W;x++)ground(c,p.tile(x,y),x,y,k);
+ edges(c,p,k);
+ // ponds, the ferry and other flat things first
+ const items=[],hit=[];
+ p.things.forEach(t=>{const[fw,fh]=foot(t),X=t.x*k,Y=t.y*k;
+  if(t.p==='pond'){disc(c,Math.round(X+fw*k/2),Math.round(Y+fh*k/2),Math.round(fw*k/2),Math.round(fh*k/2),'#3a7cc8');disc(c,Math.round(X+fw*k/2-k/4),Math.round(Y+fh*k/2-k/5),Math.round(fw*k/5),Math.round(fh*k/6),'#7fb0e6');return}
+  const by=(t.y+fh)*k,cx=(t.x+fw/2)*k;
+  if(t.p==='tree'||t.p==='bush'||t.p==='flowers'||t.p==='bench'){const im=TM.pic('prop-'+t.p,f);if(im)items.push({y:by,draw:()=>{if(t.p==='tree'){c.fillStyle=SH+'.22)';disc(c,Math.round(cx+k/4),by-Math.max(1,k>>3),Math.round(im.width*.38),Math.max(1,Math.round(k/4)),SH+'.25)')}c.drawImage(im,Math.round(cx-im.width/2),by-im.height)}});return}
+  if(t.p==='sign-stop'){const im=TM.pic('building-stop',f*2>8?8:f*2)||TM.pic('building-stop',f);if(im)items.push({y:by,draw:()=>c.drawImage(im,Math.round(cx-im.width/2),by-im.height)});return}
+  if(t.p==='barrier')items.push({y:by,draw:()=>barrier(c,t.x,t.y,fw,fh,k)});
+  if(t.p==='ferry')items.push({y:by,draw:()=>boat(c,Math.round(cx),by,k)})});
+ p.B.forEach(b=>{const n=TM.bldPic(b),im=n&&TM.pic(n,f);items.push({y:(b.y+b.h)*k,draw:()=>{const r=im?picBuilding(c,b,k,im):(codeBuilding(c,b,k),[b.x*k,b.y*k,b.w*k,b.h*k]);hit.push({b,rect:r})}})});
+ items.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
+ // closed ways out: barrier across the road and a cloud over what lies beyond
+ p.exits.forEach((x,i)=>{if(TM.exitOpen(x))return;const w=x.w||1,h=x.h||1;barrier(c,x.x,x.y,w,h,k);
+  const cx=(x.x+w/2)*k,cy=(x.y+h/2)*k,o=3*k,cw=Math.max(6*k,Math.max(w,h)*k*2);
+  const at={n:[cx,cy-o],s:[cx,cy+o],w:[cx-o,cy],e:[cx+o,cy]}[x.side]||[cx,cy];cloud(c,at[0],at[1],cw,i+7)});
+ return{cv,k,hit,p}};
+function boat(c,cx,by,k){const u=Math.max(1,k>>3);c.fillStyle=INK;c.fillRect(cx-7*u,by-4*u,14*u,4*u);c.fillStyle='#fafafa';c.fillRect(cx-6*u,by-3*u,12*u,2*u);c.fillStyle=INK;c.fillRect(cx-3*u,by-7*u,6*u,4*u);c.fillStyle=RED;c.fillRect(cx-2*u,by-6*u,4*u,2*u)}
+
+/* ---------- the way: shortest walk over tiles she can walk on ---------- */
+TM.path=function(from,to){const p=TM.place(),W=p.W,H=p.H,key=(x,y)=>y*W+x,prev=new Int32Array(W*H).fill(-2),q=[from];if(from[0]<0||from[1]<0||from[0]>=W||from[1]>=H)return[];prev[key(from[0],from[1])]=-1;
+ let found=false;for(let i=0;i<q.length;i++){const[x,y]=q[i];if(x===to[0]&&y===to[1]){found=true;break}for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const kk=key(nx,ny);if(prev[kk]!==-2)continue;
+  if(p.blocked(nx,ny)&&!(nx===to[0]&&ny===to[1]))continue;prev[kk]=key(x,y);q.push([nx,ny])}}
+ if(!found)return[];const out=[];let cur=key(to[0],to[1]);while(cur>=0){out.push([cur%W,(cur/W)|0]);cur=prev[cur]}return out.reverse()};
+// Today's goal as a tile [x, y] (the door of the building), or null.
+TM.goal=function(){const e=ET();if(!e)return null;const q=e.quest&&e.quest();if(!q||!q.target)return null;const p=TM.place();
+ const b=p.B.find(b=>b.id===q.target);if(b)return{x:b.dx,y:b.dy,id:b.id,b};
+ if(q.target==='bus'&&p.T.DRIVER)return{x:p.T.DRIVER.tx,y:p.T.DRIVER.ty,id:'bus'};
+ const s=p.spots.find(s=>s.id===q.target);if(s)return{x:s.x+((s.w||1)>>1),y:s.y+((s.h||1)>>1),id:s.id};
+ if(q.target==='bf'&&p.T.BF)return{x:p.T.BF.tx,y:p.T.BF.ty,id:'bf'};return null};
+// Where she is, in tiles: on the street her feet; in a room the door she went in by.
+TM.me=function(){const e=ET();if(!e)return null;const p=TM.place(),G=e.G,P=e.P;if(G.scene==='out')return[P.x/16,P.y/16];const b=p.B.find(b=>b.id===G.scene);return b?[b.dx+.5,b.dy+.6]:[P.x/16,P.y/16]};
+// The way as a band of tiles from her to the goal.
+TM.way=function(){const g=TM.goal(),me=TM.me();if(!g||!me)return[];const e=ET(),out=e.G.scene==='out';
+ const from=out?[Math.floor(me[0]),Math.floor((e.P.y-2)/16)]:[Math.floor(me[0]),Math.floor(me[1])];return TM.path(from,[g.x,g.y])};
+// The way drawn once into its own picture: pale edge, gold middle. It is laid over the map see-through.
+function wayPic(way,k,W,H){const cv=document.createElement('canvas');cv.width=W*k;cv.height=H*k;const c=cv.getContext('2d'),e=Math.max(1,k>>3);
+ c.fillStyle='#fff3b0';way.forEach(([x,y])=>c.fillRect(x*k-e,y*k-e,k+2*e,k+2*e));c.fillStyle='#ffd23a';way.forEach(([x,y])=>c.fillRect(x*k+e,y*k+e,k-2*e,k-2*e));
+ // fill the joins between neighbouring tiles so the band is one smooth ribbon
+ for(let i=1;i<way.length;i++){const[a,b]=way[i-1],[x,y]=way[i];c.fillRect(Math.min(a,x)*k+e,Math.min(b,y)*k+e,(Math.abs(x-a)+1)*k-2*e,(Math.abs(y-b)+1)*k-2*e)}return cv}
+
+/* ---------- pins ---------- */
+// Her red pin, point at (X,Y), in whole pixels of size u.
+function pin(c,X,Y,u){X=Math.round(X);Y=Math.round(Y);const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(X+x*u,Y+y*u,w*u,h*u)};
+ r(-4,1,9,3,SH+'.3)');r(-6,-17,13,13,INK);r(-2,-5,5,4,INK);r(-1,-1,3,2,INK);r(-5,-16,11,11,RED);r(-1,-5,3,3,RED);r(-2,-13,5,5,'#ffffff');r(-4,-15,3,2,'#ff7a6e')}
+TM.pin=pin;
+// The gold "Go here" flag, foot of the pole at (X,Y).
+function flag(c,X,Y,u,up){X=Math.round(X);Y=Math.round(Y)-(up?u*2:0);const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(X+x*u,Y+y*u,w*u,h*u)};
+ r(-3,up?3:1,8,2,SH+'.3)');r(-1,-22,3,23,INK);r(1,-23,14,12,INK);r(2,-22,12,10,GOLD);r(2,-22,12,2,'#ffe680');r(12,-20,2,6,'#c9861a')}
+TM.flag=flag;
+
+/* ---------- the screen ---------- */
+let cache=null;
+function plan(k){const p=TM.place(),key=p.id+'|'+k+'|'+p.W+'x'+p.H+'|'+p.B.length+'|'+p.things.length+'|'+TM.monthNow()+'|'+p.exits.filter(TM.exitOpen).length;
+ if(!cache||cache.key!==key||cache.partial){const r=TM.paint(k);r.key=key;r.partial=!picsLoaded(k);cache=r}return cache}
+function picsLoaded(k){const f=32/k,p=TM.place();return p.B.every(b=>{const n=TM.bldPic(b);return!n||!picPath(n,f)||TM.pic(n,f)})&&(!picPath('prop-tree',f)||TM.pic('prop-tree',f))}
+TM.plan=plan;
+// px per tile on the big map: 16 for a place that fits at that size (today's street), else 8 (80x45 tiles fill the screen).
+TM.scaleFor=p=>(p.W*16<=640&&p.H*16<=368)?16:8;
+
+// Opens the map. Resolves 'months' (My year), 'city' or nothing. TownMap.open is what M and the minimap call.
+TM.open=function(){const e=ET();if(!e||e.G.busy||(window.UI&&UI.isOpen))return;
+ return e.run(async()=>{for(let page='town';;){const r=page==='town'?await TM.show():await window.CityMap.show();
+  if(r==='city'&&window.CityMap){page='city';continue}if(r==='town'){page='town';continue}if(r==='months'&&e.showMap)return e.showMap();return}})};
+
+TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=window.UI,p=TM.place(),k=TM.scaleFor(p),PW=p.W*k,PH=p.H*k;
+ UI.open(true);const box=document.getElementById('box');box.classList.add('tmap');
+ const wrap=UI.el('div','','tm-wrap'),cv=document.createElement('canvas');cv.className='tm-cv';wrap.appendChild(cv);const lay=UI.el('div','','tm-lay',wrap);
+ const c=cv.getContext('2d');
+ // top bar: title left; City, My year and OK right
+ const title=UI.el('div',p.title,'tm-title et-px',box);
+ const bar=UI.el('div','','tm-bar',box);
+ const cityOn=!!(window.CityMap&&CityMap.available());
+ if(cityOn){const cb=UI.el('button','City','et-btn',bar);cb.onclick=ev=>{ev.stopPropagation();res('city')}}
+ const mo=UI.el('button','My year','et-btn',bar);mo.onclick=ev=>{ev.stopPropagation();res('months')};
+ const ok=UI.el('button','OK','et-btn red',bar);ok.dataset.go=1;ok.onclick=ev=>{ev.stopPropagation();res()};
+ const g=TM.goal(),way=TM.way(),me=TM.me();
+ const key=UI.el('div','','tm-key et-px',box);UI.el('span','You','tm-me',key);if(g)UI.el('span','Go here','tm-go',key);
+ // the camera: the whole place when it fits, else 640x360 of it around her (drag to look around)
+ const VW=640,VH=360;let cx=Math.max(0,Math.min(PW-VW,Math.round((me?me[0]*k:PW/2)-VW/2))),cy=Math.max(0,Math.min(PH-VH,Math.round((me?me[1]*k:PH/2)-VH/2)));
+ const ox=PW<VW?Math.floor((VW-PW)/2):0,oy=PH<VH?Math.floor((VH-PH)/2):0;if(PW<=VW)cx=0;if(PH<=VH)cy=0;
+ const toV=(px,py)=>[px-cx+ox,py-cy+oy];
+ // name plates (page text): buildings she has been in, today's goal, spots she has stood in, open ways out
+ const plates=[];
+ function plate(text,px,py,cls,id){const s=UI.el('span',text,'tm-plate et-px'+(cls?' '+cls:''),lay);plates.push({s,px,py,id});return s}
+ const known=b=>TM.hasSeen(b.id)||(g&&g.id===b.id);
+ const nm=b=>UI.nice?UI.nice(b.word||b.name):(b.word||b.name);
+ p.B.forEach(b=>{if(known(b))plate(nm(b),(b.x+b.w/2)*k,(b.y+b.h)*k+Math.round(k*.9),'',b.id)});
+ p.spots.forEach(s=>{if(s.name&&(TM.hasSeen('spot:'+s.id)||(g&&g.id===s.id)||s.always))plate(UI.nice(s.word||s.name),(s.x+(s.w||1)/2)*k,(s.y+(s.h||1))*k+Math.round(k*.6),'spot',s.id)});
+ if(e.S&&e.S().vis&&e.S().vis.bus&&p.T.DRIVER&&!p.spots.some(s=>s.id==='bus'))plate('Bus',(p.T.DRIVER.tx+.5)*k,(p.T.DRIVER.ty+1)*k+Math.round(k*.6),'spot','bus');
+ p.exits.forEach(x=>{if(!TM.exitOpen(x)||!x.name)return;const w=x.w||1,h=x.h||1,X=(x.x+w/2)*k,Y=(x.y+h/2)*k;
+  const s=plate(x.name,X,Y,'exit '+(x.side||''),'exit:'+x.id);s.dataset.side=x.side||''});
+ const hover=UI.el('span','','tm-plate et-px hover',lay);hover.style.display='none';
+ function placePlates(){plates.forEach(o=>{const[vx,vy]=toV(o.px,o.py);o.s.style.left=(vx/VW*100)+'%';o.s.style.top=(vy/VH*100)+'%';o.s.style.display=(vx<-40||vy<-10||vx>VW+40||vy>VH+10)?'none':''})}
+ placePlates();
+ // whole-number enlargement of the 640x360 picture, with hard pixels (the same rule as the world view)
+ function fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,dev=(r.width||VW)*dpr,n=Math.max(1,Math.ceil(dev/VW-0.02));
+  if(cv.width!==VW*n){cv.width=VW*n;cv.height=VH*n}cv.style.imageRendering=Math.abs(dev-VW*n)<1.5?'pixelated':'auto';return n}
+ let raf=0,closed=false,wayCv=null,drag=null;
+ const res=v=>{if(closed)return;closed=true;cancelAnimationFrame(raf);done(v)};
+ const frame=()=>{if(closed)return;if(!cv.isConnected){res();return}raf=requestAnimationFrame(frame);const n=fit(),t=performance.now()/1000,P=plan(k);
+  c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.fillStyle='#74b257';c.fillRect(0,0,cv.width,cv.height);
+  c.setTransform(n,0,0,n,0,0);c.imageSmoothingEnabled=false;
+  c.drawImage(P.cv,cx,cy,Math.min(VW,PW),Math.min(VH,PH),ox,oy,Math.min(VW,PW),Math.min(VH,PH));
+  // the way: a soft see-through yellow band, with a gentle light running along it toward the goal
+  if(way.length>1){if(!wayCv)wayCv=wayPic(way,k,p.W,p.H);c.globalAlpha=.5;c.drawImage(wayCv,cx,cy,Math.min(VW,PW),Math.min(VH,PH),ox,oy,Math.min(VW,PW),Math.min(VH,PH));
+   if(!(View.still&&View.still())){const L=way.length,head=Math.floor((t*6)%(L+8));c.globalAlpha=.35;c.fillStyle='#ffffff';
+    for(let i=Math.max(0,head-4);i<Math.min(L,head);i++){const[x,y]=way[i],[vx,vy]=toV(x*k,y*k);c.fillRect(vx+(k>>2),vy+(k>>2),k>>1,k>>1)}}c.globalAlpha=1}
+  const up=!(View.still&&View.still())&&Math.floor(t*2.5)%2===1,u=k>=16?2:1;
+  if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);flag(c,vx,vy,u,up)}
+  if(me){const[vx,vy]=toV(me[0]*k,me[1]*k);pin(c,vx,vy,u)}};
+ frame();
+ // pointing at a building shows its name; dragging looks around a place bigger than the screen
+ const at=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width*VW-ox+cx,(ev.clientY-r.top)/r.height*VH-oy+cy]};
+ cv.addEventListener('mousemove',ev=>{if(drag){cx=Math.max(0,Math.min(PW-VW,drag[2]-(ev.clientX-drag[0])/cv.getBoundingClientRect().width*VW));cy=Math.max(0,Math.min(PH-VH,drag[3]-(ev.clientY-drag[1])/cv.getBoundingClientRect().height*VH));if(PW<=VW)cx=0;if(PH<=VH)cy=0;placePlates();return}
+  const[mx,my]=at(ev),P=plan(k),h=P.hit.slice().reverse().find(o=>{const[x,y,w,hh]=o.rect;return mx>=x&&mx<x+w&&my>=y&&my<y+hh});
+  if(h&&!plates.some(o=>o.id===h.b.id)){hover.textContent=nm(h.b);const[vx,vy]=toV((h.b.x+h.b.w/2)*k,(h.b.y+h.b.h)*k+Math.round(k*.9));hover.style.left=(vx/VW*100)+'%';hover.style.top=(vy/VH*100)+'%';hover.style.display=''}else hover.style.display='none';
+  cv.style.cursor=PW>VW||PH>VH?'grab':(h?'help':'')});
+ cv.addEventListener('mousedown',ev=>{if(PW>VW||PH>VH)drag=[ev.clientX,ev.clientY,cx,cy]});
+ window.addEventListener('mouseup',()=>{drag=null},{once:false});
+ cv.addEventListener('mouseleave',()=>{hover.style.display='none'});
+ UI.onKey=k2=>{if(k2==='escape'||k2==='m'||k2==='e'||k2==='enter'){res();return true}if(k2==='c'&&cityOn){res('city');return true}return true}})};
+})();

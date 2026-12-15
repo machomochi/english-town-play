@@ -1,0 +1,39 @@
+/* The diary book (ui/parts/diary.js): an open book of two paper pages over the dark room.
+   Fonts: Jersey 15 for titles, numbers and buttons; Andika for what she reads (plans/ui-spec.md). */
+.box.diary { background: #1c120ccc; box-shadow: none; padding: calc(var(--u) * 10) calc(var(--u) * 14); align-items: center; justify-content: center; overflow: visible; }
+.dy-book { display: flex; gap: calc(var(--u) * 4); width: calc(var(--u) * 560); height: calc(var(--u) * 292); }
+.dy-page { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 8); padding: calc(var(--u) * 14) calc(var(--u) * 16); overflow: hidden; }
+.dy-page.left { box-shadow: inset calc(var(--u) * -6) 0 calc(var(--u) * 0) 0 var(--et-paper-2), 0 calc(var(--b) * -1) 0 0 var(--et-ink), 0 var(--b) 0 0 var(--et-ink), calc(var(--b) * -1) 0 0 0 var(--et-ink), var(--b) 0 0 0 var(--et-ink), 0 calc(var(--u) * 5) 0 0 #0007; }
+.dy-head { display: flex; align-items: center; gap: calc(var(--u) * 10); }
+.dy-title { font-family: var(--et-f-px); font-size: var(--et-px-title); line-height: 1; }
+.dy-date { font-size: calc(var(--u) * 11); color: var(--et-wood); }
+.dy-stars { margin-left: auto; display: inline-flex; align-items: center; gap: calc(var(--u) * 4); font-family: var(--et-f-px); font-size: var(--et-px-btn); }
+.dy-sub { font-family: var(--et-f-px); font-size: var(--et-px-btn); line-height: 1; color: var(--et-ink); }
+.dy-sub.small { margin-top: calc(var(--u) * 4); }
+.dy-stickers { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 8); align-content: flex-start; padding: var(--u) calc(var(--u) * 2) calc(var(--u) * 5); flex: 1; min-height: 0; overflow-y: auto; }
+.box.diary button.dy-sticker { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 2); width: calc(var(--u) * 58); min-height: 0; margin: 0; padding: calc(var(--u) * 4) calc(var(--u) * 2); background: var(--et-white); color: var(--et-ink); font: inherit; transform: none; cursor: pointer;
+  box-shadow: 0 0 0 var(--u) var(--et-ink), 0 calc(var(--u) * 3) 0 0 #0003; }
+.box.diary button.dy-sticker:hover { background: #fff6e0; }
+.dy-pic { width: calc(var(--u) * 40); height: calc(var(--u) * 40); display: grid; place-items: center; font-size: calc(var(--u) * 28); }
+.dy-pic > img { width: 100%; height: 100%; image-rendering: pixelated; }
+.dy-pic > .et-swatch { width: calc(var(--u) * 28); height: calc(var(--u) * 28); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+.dy-word { font-weight: 700; font-size: calc(var(--u) * 11); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.dy-line { font-size: calc(var(--u) * 22); line-height: 1.25; font-weight: 700; }
+.dy-snd { align-self: flex-start; }
+.dy-rec { display: flex; align-items: center; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 30); }
+.dy-strip { display: inline-flex; align-items: center; gap: calc(var(--u) * 6); }
+.dy-bars { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); height: calc(var(--u) * 20); }
+.dy-bars > i { width: calc(var(--u) * 3); background: var(--et-navy, #2d4a7a); }
+.dy-note { font-size: calc(var(--u) * 11); color: var(--et-wood); }
+.dy-him { display: flex; align-items: center; gap: calc(var(--u) * 8); margin-top: auto; }
+.dy-him-t { flex: 1; font-size: calc(var(--u) * 14); font-weight: 700; }
+.dy-foot { display: flex; justify-content: flex-end; }
+.box.diary button.et-btn { margin: 0; }
+.dy-days { display: flex; gap: calc(var(--u) * 3); margin-top: auto; }
+.box.diary button.dy-day { width: calc(var(--u) * 18); height: calc(var(--u) * 18); min-height: 0; padding: 0; margin: 0; font-family: var(--et-f-px); font-size: calc(var(--u) * 11); line-height: 1; color: var(--et-ink); background: var(--et-white); transform: none; box-shadow: 0 0 0 var(--u) var(--et-ink); cursor: pointer; }
+.box.diary button.dy-day.on { background: var(--et-gold); }
+.box.diary button.dy-day.off { background: var(--et-paper-3); color: var(--et-wood); cursor: default; }
+.dy-pair { display: flex; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 28); align-items: center; }
+.dy-tabs { position: absolute; left: calc(50% - var(--u) * 280); top: calc(var(--u) * 6); display: flex; gap: calc(var(--u) * 6); }
+.box.diary .dy-close { position: absolute; right: calc(50% - var(--u) * 280); top: calc(var(--u) * 6); }
+.box.diary.any .dy-book { margin-top: calc(var(--u) * 22); height: calc(var(--u) * 280); }

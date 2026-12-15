@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EnglishTown mini-games test</title>
+<link rel="stylesheet" href="../ui/ui.css">
+<script src="../ui/icons.js"></script>
+<script src="../ui/kit.js"></script>
+<style>
+ body{margin:0;background:#14161c;color:#e9ecf3;font-family:system-ui,sans-serif}
+ .wrap{max-width:1000px;margin:0 auto;padding:16px}
+ .stage{position:relative;aspect-ratio:16/9;background:#000;border:2px solid #3a4050}
+ #box{position:absolute;inset:0}
+ .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+ button{font:inherit;padding:8px 14px;border-radius:6px;border:2px solid #3a4050;background:#1f232d;color:#fff;cursor:pointer}
+ button:hover{border-color:#ffd43b}
+ pre{background:#1f232d;padding:10px;border-radius:6px;white-space:pre-wrap;font-size:13px;min-height:40px}
+ label{display:flex;gap:6px;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="bar">
+  <button data-g="barista">1 Barista Rush</button>
+  <button data-g="shelf">2 Stock the Shelf</button>
+  <button data-g="minibus">3 Minibus Run</button>
+  <button data-g="kitchen">4 Kitchen Catch</button>
+  <label><input type="checkbox" id="auto"> Autoplay</label>
+ </div>
+ <div class="stage"><div id="box"></div></div>
+ <p>Keys: W A S D to move, E to pick up or hand over, Q to hear the word again, Esc to leave.</p>
+ <pre id="log">Pick a game.</pre>
+</div>
+<script src="../js/data.js"></script>
+<script src="minigames.js"></script>
+<script src="barista.js"></script>
+<script src="shelf.js"></script>
+<script src="minibus.js"></script>
+<script src="kitchen.js"></script>
+<script>
+const WORDS={barista:['coffee','tea','milk','water','juice','cake'],shelf:['apple','banana','orange','rice','noodles'],
+ minibus:['left','right','go','stop'],kitchen:['apple','banana','orange','egg','bread']};
+function run(g){
+ const D=window.DATA&&window.DATA.WORDS;
+ const words=WORDS[g].map(id=>D&&D[id]?D[id]:id);
+ document.getElementById('log').textContent='Playing '+MiniGames.titles[g]+'...';
+ MiniGames.start(g,{words,mount:document.getElementById('box'),ctx:{known:WORDS[g].slice(0,-2)},
+  autoplay:document.getElementById('auto').checked,
+  onDone:r=>{document.getElementById('log').textContent=MiniGames.titles[g]+' result:\n'+JSON.stringify(r,null,1);window.lastResult=r;}});
+}
+document.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{b.blur();run(b.dataset.g);});
+addEventListener('keydown',e=>{if(MiniGames.active())return;const i='1234'.indexOf(e.key);if(i>=0)run(MiniGames.names[i]);});
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+/* Match: real playing cards. Card shape 5:7, a designed red back, flip to a plain front.
+   Loaded by minigames/minigames.js. Used by Games.match in js/games.js (.deck > button.card). */
+.box .deck {
+  display: grid; grid-template-columns: repeat(var(--cols, 4), calc(var(--u) * 80));
+  gap: calc(var(--u) * 14) calc(var(--u) * 16); justify-content: center; align-content: center;
+  margin: calc(var(--u) * 8) auto 0; perspective: calc(var(--u) * 700);
+}
+.box .deck .card {
+  width: calc(var(--u) * 80); height: calc(var(--u) * 112); min-height: 0; padding: 0; margin: 0 !important;
+  background: none !important; box-shadow: none !important; color: var(--et-ink); font-size: 1em !important;
+}
+.box .deck .card.down > * { visibility: visible; }
+.box .deck .card:active:not(:disabled) { transform: none; padding: 0; }
+.box .deck .card:focus-visible { outline: calc(var(--u) * 2) solid var(--et-gold); outline-offset: calc(var(--u) * 4); border-radius: calc(var(--u) * 6); }
+.box .deck .card .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .28s ease-out; }
+.box .deck .card.down .in { transform: rotateY(180deg); }
+.box .deck .card.down:hover .in { transform: rotateY(180deg) translateY(calc(var(--u) * -3)); }
+.box .deck .face {
+  position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: calc(var(--u) * 6);
+  box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 calc(var(--u) * 4) 0 calc(var(--u) * 2) #2a1a1233;
+}
+
+/* front: plain card, the word or the picture */
+.box .deck .front { background: var(--et-white); }
+.box .deck .front .word { font-family: var(--et-f-read); font-weight: 700; font-size: calc(var(--u) * 17); line-height: 1.1; padding: 0 calc(var(--u) * 4); text-align: center; overflow-wrap: break-word; hyphens: none; }
+/* 17 units: the longest January word (noodles) fits the 72-unit face on one line; words never split mid-word ("banan a") */
+.box .deck .front .e { font-family: var(--emoji); font-size: calc(var(--u) * 42); line-height: 1; font-weight: 400; }
+.box .deck .front .sw { width: calc(var(--u) * 44); height: calc(var(--u) * 44); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); }
+
+/* back: red with a white frame, a fine lattice and a gold diamond in the middle */
+.box .deck .back {
+  transform: rotateY(180deg);
+  background-color: var(--et-red);
+  background-image:
+    repeating-linear-gradient(45deg, #ffffff26 0 calc(var(--u) * 1.5), transparent calc(var(--u) * 1.5) calc(var(--u) * 7)),
+    repeating-linear-gradient(-45deg, #ffffff26 0 calc(var(--u) * 1.5), transparent calc(var(--u) * 1.5) calc(var(--u) * 7));
+}
+.box .deck .back::before {
+  content: ""; position: absolute; inset: calc(var(--u) * 6);
+  border: calc(var(--u) * 2) solid var(--et-white); border-radius: calc(var(--u) * 3);
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--et-red-d);
+}
+.box .deck .back::after {
+  content: ""; width: calc(var(--u) * 22); height: calc(var(--u) * 22); transform: rotate(45deg);
+  background: var(--et-gold); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), inset calc(var(--u) * -3) calc(var(--u) * -3) 0 0 var(--et-gold-d), inset 0 0 0 calc(var(--u) * 7) var(--et-gold), inset 0 0 0 calc(var(--u) * 11) var(--et-white);
+}
+.box .deck .back .et-key, .box .deck .back .num { position: absolute; left: calc(var(--u) * 10); top: calc(var(--u) * 10); z-index: 1; }
+.box .deck .back .num { font-family: var(--et-f-px); font-size: var(--et-px-key); color: var(--et-white); }
+
+/* a matched pair: teal outline and a tick (never colour alone) */
+.box .deck .card.done .front { background: var(--et-teal-l); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-teal-d), 0 calc(var(--u) * 4) 0 calc(var(--u) * 2) #2a1a1233; }
+.box .deck .card.done .front::after {
+  content: ""; position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 6);
+  width: calc(var(--u) * 20); height: calc(var(--u) * 16); background: var(--et-i-tick) center / contain no-repeat; image-rendering: pixelated;
+}
+.box .deck .card.done:disabled { color: var(--et-ink); background: none !important; }
+
+@media (prefers-reduced-motion: reduce) { .box .deck .card .in { transition: none; } }
+
+/* "Do it" (js/games.js): W A S D at the left, STOP and GO at the right */
+.box .dpad2 { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 40); margin-top: calc(var(--u) * 8); }
+.box .dpad2 .ways { display: grid; grid-template-columns: repeat(3, calc(var(--u) * 64)); grid-template-rows: repeat(2, calc(var(--u) * 72)); gap: calc(var(--u) * 8); }
+.box .dpad2 .stopgo { display: grid; grid-template-columns: repeat(2, calc(var(--u) * 84)); gap: calc(var(--u) * 12); }
+.box .dpad2 button { margin: 0; padding: calc(var(--u) * 4); height: calc(var(--u) * 72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 4); }
+.box .dpad2 .stopgo button { height: calc(var(--u) * 100); }
+.box .dpad2 button .e.pix { width: calc(var(--u) * 40); height: calc(var(--u) * 40); margin: 0; }
+.box .dpad2 .stopgo button .e.pix { width: calc(var(--u) * 56); height: calc(var(--u) * 56); }
+.box .dpad2 button .e.pix img { width: 100%; height: 100%; image-rendering: pixelated; object-fit: contain; }
+.box .dpad2 .stopgo .stop { border-color: #a52a2a; }
+.box .dpad2 .stopgo .go { border-color: #2f7d32; }

@@ -1,0 +1,291 @@
+/* Lesson turns (plans/lessons-plan.md): one small file per format registers itself here.
+   Formats.register(name, fn(turn, ctx) -> Promise<{ok, missed[], score?, total?, coins?, noHeart?}>)
+
+   This file holds what the formats share:
+     Formats.screen(o)   the lesson screen: place bar, answers at the left, the speaker at the right,
+                         the dialogue panel at the bottom (layout rules: plans/ui-spec.md, "Talking character").
+     Formats.choose(...) answer cards or reply bubbles with number keys; never a buzzer; the right one gets a tick.
+     Formats.fill(...), wordsIn(...), rows(...)  lines from game/levels/lines.js (made from curriculum/lines.csv).
+
+   Playthrough contract (CLAUDE.md): every answer button has data-w and UI.answer holds the right data-w;
+   continue buttons have data-go; Text from him sets UI.answer to the tile list and fills a .tray.
+   Needs: js/games.js (UI), ui/kit.js, ui/icons.js, ui/parts/speaker.js. Offline, no modules, textContent only. */
+(function () {
+  'use strict';
+  var UI = window.UI;
+  if (!UI) { return; }
+  var TEST = !!window.TEST;
+  var box = document.getElementById('box');
+  var REG = {};
+
+  /* ---------- small helpers ---------- */
+  function D() { return window.DATA; }
+  function h(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null && text !== '') { e.textContent = String(text); } if (parent) { parent.appendChild(e); } return e; }
+  function icon(name, s, cls) { return window.Icons ? Icons.el(name, s || 2, cls) : h('span'); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function wt(id) { var w = D().WORDS[id]; return w ? w.t : String(id || ''); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, TEST ? Math.min(ms, 20) : ms); }); }
+  function plain(s) { return String(s == null ? '' : s).replace(/\*/g, ''); }
+  // How a thing is asked for: "an apple", "a hat", but "coffee", "rice", "shoes" (no article).
+  var NOART = { coffee: 1, tea: 1, milk: 1, water: 1, juice: 1, cake: 1, bread: 1, rice: 1, noodles: 1, shoes: 1 };
+  function art(id) {
+    var w = D().WORDS[id]; if (!w) { return String(id || ''); }
+    if (NOART[id] || !(w.thing || id === 'egg')) { return w.t; }
+    return (/^[aeiou]/.test(w.t) ? 'an ' : 'a ') + w.t;
+  }
+  // {w} {W} {give} {Give} -> words; {aw} {aW} {agive} {aGive} -> with "a"/"an" where English needs it.
+  // Keeps *new word* marks.
+  function fill(text, v) {
+    v = v || {};
+    return String(text || '').replace(/\{(a?)(w|W|give|Give)\}/g, function (m, a, k) {
+      var id = (k === 'w' || k === 'W') ? v.w : v.give;
+      if (!id) { return m; }
+      var t = a ? art(id) : wt(id);
+      return (k === 'W' || k === 'Give') ? cap(t) : t;
+    });
+  }
+  // Wrong choices that are hard to tell apart: same shop and same kind (things, colours, the rest), known first.
+  function similar(w, known, n, pool) {
+    var W = D().WORDS, me = W[w] || {};
+    var kind = function (id) { var x = W[id] || {}; return x.col ? 'col' : x.thing ? 'thing' : 'other'; };
+    var shopOf = function (id) { var S = D().SHOPS; for (var k in S) { if (S[k].words.indexOf(id) >= 0) { return k; } } return ''; };
+    var base = (pool && pool.length ? pool : Object.keys(W)).filter(function (id) { return id !== w && W[id]; });
+    var same = base.filter(function (id) { return kind(id) === kind(w) && shopOf(id) === shopOf(w); });
+    var sameKind = base.filter(function (id) { return kind(id) === kind(w); });
+    var k = known || [], order = function (l) { return shuffle(l.filter(function (x) { return k.indexOf(x) >= 0; })).concat(shuffle(l.filter(function (x) { return k.indexOf(x) < 0; }))); };
+    var out = [];
+    order(same).concat(order(sameKind), order(base)).forEach(function (id) { if (out.length < n && out.indexOf(id) < 0) { out.push(id); } });
+    return out;
+  }
+  // Word ids that appear in a line, longest text first ("thank you" before "you").
+  var byLen = null;
+  function wordsIn(text) {
+    var W = D().WORDS;
+    if (!byLen) { byLen = Object.keys(W).sort(function (a, b) { return W[b].t.length - W[a].t.length; }); }
+    var s = ' ' + plain(text).toLowerCase().replace(/[^a-z' ]+/g, ' ') + ' ', out = [];
+    byLen.forEach(function (id) {
+      var t = ' ' + W[id].t.toLowerCase() + ' ';
+      var i = s.indexOf(t), plural = s.indexOf(' ' + W[id].t.toLowerCase() + 's ');
+      if (i >= 0 || plural >= 0) { out.push(id); s = s.replace(i >= 0 ? t : ' ' + W[id].t.toLowerCase() + 's ', ' # '); }
+    });
+    return out;
+  }
+  // The word whose picture best shows a line: a thing or a colour first.
+  function picWord(text) {
+    var ids = wordsIn(text), W = D().WORDS;
+    for (var i = 0; i < ids.length; i++) { if (W[ids[i]].thing || W[ids[i]].col) { return ids[i]; } }
+    var skip = { please: 1, yes: 1, no: 1 };
+    for (var j = 0; j < ids.length; j++) { if (!skip[ids[j]]) { return ids[j]; } }
+    return ids[0] || '';
+  }
+  function rows(filter) { var L = window.LINES; return L ? L.lines.filter(filter) : []; }
+
+  /* ---------- a word's picture: the pixel card (same files as UI.pic) or a colour swatch ---------- */
+  function picInto(id, el) {
+    var w = D().WORDS[id];
+    if (!w) { return el; }
+    if (w.col) { var sw = h('span', 'et-swatch', null, el); sw.style.background = w.col; return el; }
+    var im = h('img', null, null, el); im.alt = ''; im.draggable = false;
+    im.onerror = function () { im.remove(); el.textContent = w.p || ''; };
+    im.src = 'assets/cards/card-' + id + '.png';
+    return el;
+  }
+
+  /* ---------- the lesson screen ---------- */
+  // o: {who, voice, title, icon, step, total, cat}
+  function screen(o) {
+    o = o || {};
+    UI.open(true);
+    box.classList.add('lesson');
+    if (window.Speaker) { Speaker.dim(true); }
+    var sc = { o: o, cur: null };
+    // place bar: icon, place, progress dots
+    var top = h('div', 'ls-top et-panel', null, box);
+    if (o.icon) { top.appendChild(icon(o.icon, 2)); }
+    h('span', 'et-title', o.title || '', top);
+    if (o.total) {
+      var dots = h('span', 'ls-dots', null, top);
+      for (var i = 0; i < o.total; i++) { h('i', i < (o.step || 0) ? 'd' : i === (o.step || 0) ? 'n' : '', null, dots); }
+    }
+    // the objective: what she is trying to do in this turn, with a picture when the picture is the point
+    sc.goalEl = h('div', 'ls-goal et-panel', null, box);
+    sc.goalEl.style.display = 'none';
+    sc.goal = function (text, picId) {
+      sc.goalEl.textContent = '';
+      if (!text) { sc.goalEl.style.display = 'none'; return; }
+      sc.goalEl.style.display = '';
+      h('span', 'ls-goal-k', 'Objective', sc.goalEl);
+      var gt = h('span', 'ls-goal-t', null, sc.goalEl);
+      if (window.UIKit) { UIKit.rich(gt, text); } else { gt.textContent = plain(text); }
+      if (picId) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }
+    };
+    if (o.goal) { sc.goal(o.goal, o.goalPic); }
+    sc.area = h('div', 'ls-area', null, box);
+    // the speaker at the right, the sound bubble above the head ("hear it again" = "ask again")
+    if (o.who && window.Speaker && Speaker.CAST[o.who]) {
+      var stand = h('div', 'ls-stand', null, box);
+      sc.fig = Speaker.figure(o.who);
+      stand.appendChild(sc.fig.el);
+      var bub = h('div', 'ls-bubble', null, box);
+      if (window.UIKit) {
+        bub.appendChild(UIKit.soundButtons(function () { sc.replay(); }, function () { sc.replay(true); }));
+      }
+    }
+    if (o.cat && window.Speaker) {   // the cat sits beside the quiz at home
+      var cat = h('div', 'ls-cat', null, box);
+      var ci = h('img', null, null, cat); ci.alt = ''; ci.src = 'assets/characters/portrait-companion.png';
+    }
+    var panel = h('div', 'ls-panel et-panel', null, box);
+    if (o.who && window.Speaker) { var nm = Speaker.name(o.who); if (nm) { h('span', 'sp-tab', nm, panel); } }
+    else if (o.name) { h('span', 'sp-tab left', o.name, panel); }
+    sc.picbox = h('span', 'sp-picbox ls-pb', null, panel);
+    sc.picbox.style.display = 'none';
+    var txt = h('div', 'ls-text', null, panel);
+    sc.pre = h('div', 'et-small ls-pre', null, txt);
+    sc.lineEl = h('div', 'et-line ls-line', null, txt);
+    sc.lineEl.setAttribute('aria-live', 'polite');
+    sc.foot = h('div', 'ls-foot', null, panel);
+    if (!o.who && window.UIKit) { sc.foot.appendChild(UIKit.soundButtons(function () { sc.replay(); }, function () { sc.replay(true); })); }
+
+    // Show a line (with *new word* marks, or a node for gaps). pre: a small note above it.
+    sc.show = function (line, pre) {
+      sc.lineEl.textContent = '';
+      if (line && line.nodeType) { sc.lineEl.appendChild(line); }
+      else if (window.UIKit) { UIKit.rich(sc.lineEl, line || ''); }
+      else { sc.lineEl.textContent = plain(line); }
+      sc.pre.textContent = pre || '';
+      sc.pre.style.display = pre ? '' : 'none';
+    };
+    sc.pic = function (id) { sc.picbox.textContent = ''; if (id) { picInto(id, sc.picbox); } sc.picbox.style.display = id ? '' : 'none'; };
+    // Say a line out loud (mouth moving) and show it. spoken: what is heard if it differs from what is shown.
+    sc.say = function (line, opt) {
+      opt = opt || {};
+      if (!opt.keep) { sc.show(opt.shown || line, opt.pre); }
+      var spoken = plain(opt.spoken || (typeof line === 'string' ? line : ''));
+      var voice = opt.voice || o.voice, fig = opt.fig === undefined ? sc.fig : opt.fig;
+      // keep: a side remark ("Sorry?"); the speaker button still replays the line on screen
+      if (!opt.keep || !sc.cur) { sc.cur = { text: spoken, voice: voice, fig: fig }; }
+      return window.Speaker ? Speaker.say(fig, spoken, voice, opt.slow) : Promise.resolve();
+    };
+    sc.replay = function (slow) { if (sc.cur && window.Speaker) { Speaker.say(sc.cur.fig, sc.cur.text, sc.cur.voice, slow); } };
+    sc.react = function (kind, emote) { if (sc.fig) { sc.fig.react(kind); if (emote) { sc.fig.emote(emote); } } };
+    // Her own line: said in her voice (the narrator's recording), shown with a small "you" mark.
+    sc.her = function (line) { return window.Speaker ? Speaker.say(null, plain(line), 'her') : Promise.resolve(); };
+    // The teal continue button: "E [tick Coffee, please.]". Resolves on E, Enter, click.
+    sc.cont = function (label, kind) {
+      sc.foot.querySelectorAll('[data-go]').forEach(function (b) { b.remove(); });
+      var row = h('span', 'ls-go', null, sc.foot);
+      UI.cap(row, 'E');
+      var b = window.UIKit ? UIKit.button({ label: label || 'OK', icon: kind === 'next' ? 'go' : 'tick', kind: kind === 'next' ? 'red' : 'teal' }) : h('button', null, label || 'OK');
+      b.dataset.go = 1;
+      row.appendChild(b);
+      return new Promise(function (res) {
+        var done = false;
+        function go() { if (done) { return; } done = true; res(); }
+        b.addEventListener('click', go);
+        sc.onGo = go;
+        if (TEST) { setTimeout(go, 15); }
+      });
+    };
+    UI.onKey = function (k) {
+      if (k === ' ') { sc.replay(); return true; }
+      if ((k === 'e' || k === 'enter') && sc.onGo && box.querySelector('[data-go]')) { var g = sc.onGo; sc.onGo = null; g(); return true; }
+      if (sc.onKey) { return sc.onKey(k); }
+    };
+    return sc;
+  }
+
+  /* ---------- answers: cards or her reply bubbles ---------- */
+  // opts: [{key (data-w), word (picture id), text (label), ok}]. o: {kind:'card'|'reply', any, show, hint, onWrong(opt, n)}
+  // Resolves {first, picked}. A wrong pick gets a small cross and is greyed; after the second wrong pick
+  // the right one is shown with its tick. Never a red screen.
+  function choose(sc, opts, o) {
+    o = o || {};
+    var ctx = o.ctx || {};
+    var wrap = h('div', 'ls-opts ' + (o.kind === 'reply' ? 'k-reply' : 'k-card') + (opts.length > 3 ? ' many' : ''), null, sc.area);
+    var right = opts.filter(function (x) { return x.ok; })[0] || opts[0];
+    UI.answer = right.key;
+    var btns = [];
+    return new Promise(function (res) {
+      var busy = false, wrong = 0, over = false;
+      opts.forEach(function (op, i) {
+        var b;
+        if (o.kind === 'reply') {
+          b = h('button', 'ls-reply', null, wrap);
+          UI.cap(b, String(i + 1));
+          var bub = h('span', 'et-bub', null, b);
+          var pw = o.pic ? op.word : '';   // her replies are words; a picture only when a turn asks for one
+          if (pw) { picInto(pw, h('span', 'ls-rpic', null, bub)); }
+          var tx = h('span', null, null, bub);
+          if (window.UIKit) { UIKit.rich(tx, op.text); } else { tx.textContent = plain(op.text); }
+        } else {
+          b = h('button', 'et-panel et-card ls-card' + (o.show ? ' show' : ''), null, wrap);
+          UI.cap(b, String(i + 1));
+          picInto(op.word, h('span', 'et-pic', null, b));
+          var wd = h('span', 'et-word', null, b); h('span', null, op.text || wt(op.word), wd);
+        }
+        b.type = 'button';
+        b.dataset.k = i + 1;
+        b.dataset.w = op.key;
+        b.addEventListener('click', function () { pick(op, b); });
+        btns.push(b);
+      });
+      if (o.hint) {
+        var hb = h('button', 'et-btn ls-hint', null, wrap);
+        hb.type = 'button'; hb.title = 'Hint'; hb.setAttribute('aria-label', 'Hint');
+        hb.appendChild(icon('hint', 2));
+        hb.addEventListener('click', function () {
+          var bad = btns.filter(function (x, i) { return !x.disabled && !opts[i].ok; })[0];
+          if (bad && !over) { ctx.hints = (ctx.hints || 0) + 1; bad.disabled = true; bad.classList.add('dim'); }
+          hb.disabled = true;
+        });
+      }
+      function mark(b, state) {
+        b.classList.add(state);
+        if (state === 'ok') {
+          var t = icon('tick', o.kind === 'reply' ? 1 : 2, 'et-mark'); b.appendChild(t);
+        } else { b.appendChild(icon('cross', o.kind === 'reply' ? 1 : 2, 'et-mark')); b.disabled = true; }
+      }
+      function finish(op, first) {
+        over = true;
+        btns.forEach(function (x) { x.disabled = true; });
+        if (o.kind !== 'reply') { wrap.querySelectorAll('.et-card').forEach(function (c) { c.classList.add('show'); }); }
+        UI.answer = null;
+        res({ first: first, picked: op });
+      }
+      function pick(op, b) {
+        if (busy || over || b.disabled) { return; }
+        if (o.any || op.ok) { mark(b, 'ok'); if (window.Snd) { Snd.beep('ok'); } finish(op, wrong === 0); return; }
+        wrong++;
+        mark(b, 'no');
+        if (window.Snd) { Snd.beep('tap'); }
+        busy = true;
+        var left = btns.filter(function (x, i) { return !x.disabled && !opts[i].ok; }).length;
+        // a short pause after a wrong pick, so mashing through the answers is slow (January thread, 15 Dec)
+        Promise.all([o.onWrong ? o.onWrong(op, wrong) : null, wait(1000)]).then(function () {
+          busy = false;
+          if (left === 0 || wrong >= 2) {
+            var rb = btns[opts.indexOf(right)];
+            mark(rb, 'ok');
+            finish(right, false);
+          }
+        });
+      }
+    });
+  }
+
+  /* ---------- running a turn ---------- */
+  function register(name, fn) { REG[name] = fn; }
+  function run(turn, ctx) {
+    var fn = REG[turn.format];
+    if (!fn) { return Promise.resolve({ ok: true, missed: [], skipped: true }); }
+    return Promise.resolve(fn(turn, ctx || {})).then(function (r) { return r || { ok: true, missed: [] }; });
+  }
+
+  window.Formats = {
+    register: register, run: run, has: function (n) { return !!REG[n]; }, names: function () { return Object.keys(REG); },
+    screen: screen, choose: choose, picInto: picInto, similar: similar, art: art,
+    fill: fill, plain: plain, cap: cap, wt: wt, wordsIn: wordsIn, picWord: picWord, rows: rows, shuffle: shuffle, wait: wait, h: h, icon: icon
+  };
+})();
