@@ -20,6 +20,31 @@
   function h(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } if (parent) { parent.appendChild(e); } return e; }
   function icon(el, name, scale) { if (window.Icons) { try { el.appendChild(Icons.el(name, scale || 3)); return el; } catch (e) {} } return el; }
 
+  /* ---------- fill the whole screen ----------
+     The stage covers the screen. The world picture keeps its 16:9 shape and is cropped a little at the top and bottom
+     (at most 18%, more from the top, where rooms only have wall) instead of leaving black bars at the sides.
+     The interface unit fits the height, in small steps, so text and buttons are as big as the screen allows. */
+  var cv = $('cv');
+  function layout() {
+    var sw = stage.clientWidth, sh = stage.clientHeight; if (!sw || !sh) { return; }
+    var ch = Math.min(sw * 9 / 16, sh * 1.18), cw = ch * 16 / 9;
+    cv.style.width = Math.round(cw) + 'px'; cv.style.height = Math.round(ch) + 'px';
+    cv.style.left = Math.round((sw - cw) / 2) + 'px'; cv.style.top = Math.round((sh - ch) * 0.65) + 'px';
+    var u = Math.max(1, Math.floor(Math.min(sw / 640, sh / 330) * 8) / 8), dpr = window.devicePixelRatio || 1;
+    stage.style.setProperty('--u', u + 'px');
+    if (window.UIKit && UIKit.jersey) {
+      stage.style.setProperty('--et-px-key', UIKit.jersey(u * 13, dpr) + 'px');
+      stage.style.setProperty('--et-px-btn', UIKit.jersey(u * 16, dpr) + 'px');
+      stage.style.setProperty('--et-px-big', UIKit.jersey(u * 20, dpr) + 'px');
+      stage.style.setProperty('--et-px-title', UIKit.jersey(u * 20, dpr) + 'px');
+    }
+    if (window.UIKit) { UIKit.unit = u; }
+  }
+  layout();
+  if (window.ResizeObserver) { new ResizeObserver(function () { requestAnimationFrame(layout); }).observe(stage); }
+  window.addEventListener('resize', function () { setTimeout(layout, 50); });
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
+
   /* ---------- sound: phones only play sound after a tap ---------- */
   function unlock() {
     try { if (window.Snd && Snd.unlock) { Snd.unlock(); } } catch (e) {}
@@ -64,7 +89,7 @@
     window.dispatchEvent(ev);
   }
   function press(k) { key(k, true); setTimeout(function () { key(k, false); }, 60); }
-  function onControl(t) { return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, .ph-ctl, .mission-note, .tools, .hud')); }
+  function onControl(t) { return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, .ph-ctl, .mission-note, .tools, .hud, .minimap')); }
 
   /* ---------- the floating joystick ---------- */
   var stick = h('div', 'ph-stick ph-ctl', null, stage), knob = h('div', 'ph-knob', null, stick);
