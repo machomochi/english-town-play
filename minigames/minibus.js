@@ -19,7 +19,7 @@ MiniGames.register('minibus',function(){
   KEYS.forEach(([cmd,key],i)=>{const tx=x+4+i*30+(i>=2?4:0),ty=y+3,on=this.pressT>0&&this.pressed===cmd||this.choice===cmd,lit=this.glowKey===cmd;
    frame(c,tx,ty,28,40,on?'#ffd43b':cmd==='stop'?'#f9dcd6':cmd==='go'?'#d8f0d4':'#f4ecd8');
    drawIcon(c,{id:cmd,t:cmd},tx+2,ty+2,2);
-   const kw=key.length>1?26:12;frame(c,tx+14-kw/2,ty+28,kw,10,'#fff');txt(c,key,tx+14,ty+33,K,8);
+   if(!window.PHONE){const kw=key.length>1?26:12;frame(c,tx+14-kw/2,ty+28,kw,10,'#fff');txt(c,key,tx+14,ty+33,K,8);} /* phones tap the key itself (ui/parts/touch.js) */
    if(lit)glow(c,tx,ty,28,40,t);});
   R(c,x+64,y+6,1,34,'#c9c0b0');};
  g.drawHelp=function(c,t){drawBus(c,80,78,0);this.drawKeys(c,124,70,t);};

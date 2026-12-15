@@ -51,8 +51,8 @@ body.phone .prompt { bottom: 14px; padding: 8px 14px; font-size: 18px; }
 .ph-mbtn[hidden] { display: none; }
 .ph-mbtn.down { transform: translateY(3px); filter: brightness(.9); }
 .ph-mact { right: 20px; bottom: 20px; width: 76px; height: 76px; background: #ffd43b; box-shadow: 0 0 0 4px #2b2b2b, 0 6px 0 0 #0007, inset 0 -6px 0 0 #f2a91a; }
-.ph-mhear { right: 22px; top: 44px; width: 50px; height: 50px; }
-.ph-mhint { right: 22px; top: 106px; width: 50px; height: 50px; }
+.ph-mhear { right: 22px; top: 34%; width: 50px; height: 50px; }
+.ph-mhint { right: 22px; top: calc(34% + 60px); width: 50px; height: 50px; }
 .ph-bus { width: 74px; height: 74px; font-family: var(--et-f-px, monospace); font-size: 24px; color: #fff; }
 .ph-bus-left { left: 18px; bottom: 20px; }
 .ph-bus-right { left: 104px; bottom: 20px; }
@@ -71,3 +71,6 @@ body.phone .replies .reply { display: flex; align-items: center; gap: 10px; min-
 body.phone .replies .reply:active, body.phone .replies .reply.picked { background: #ffd43b; }
 body.phone .replies .reply.hinted { box-shadow: 0 0 0 3px #ffd43b, 0 0 0 5px var(--et-ink, #2b2b2b); }
 body.phone .replies .ear { display: grid; place-items: center; min-width: 34px; min-height: 34px; background: #f4ecd8; box-shadow: 0 0 0 2px var(--et-ink, #2b2b2b); }
+body.phone .cols .log { min-height: 60px; flex: 1 1 0; }
+body.phone .cols > div:first-child { overflow: hidden; }
+body.phone .replies { flex: none; }

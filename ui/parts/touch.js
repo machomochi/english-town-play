@@ -150,10 +150,18 @@
 
   // Kitchen Catch: the basket slides to the finger.
   var drag = { id: null, x: null, held: '' };
-  function gameX(clientX) {
+  function gameXY(clientX, clientY) {
     var cv = box.querySelector('canvas'); if (!cv) { return null; }
-    var r = cv.getBoundingClientRect(), s = Math.min(r.width / 320, r.height / 180), ox = (r.width - 320 * s) / 2;
-    return (clientX - r.left - ox) / s;
+    var r = cv.getBoundingClientRect(), s = Math.min(r.width / 320, r.height / 180), ox = (r.width - 320 * s) / 2, oy = (r.height - 180 * s) / 2;
+    return { x: (clientX - r.left - ox) / s, y: (clientY - r.top - oy) / s };
+  }
+  function gameX(clientX) { var g = gameXY(clientX, 0); return g ? g.x : null; }
+  // Minibus Run draws its four keys (left, right, GO, STOP) at the bottom right of its picture: she taps them there.
+  var BUS_KEYS = ['a', 'd', 's', 'w']; // left, right, STOP, GO (minibus.js KEYS)
+  function busKey(e) {
+    var g = gameXY(e.clientX, e.clientY); if (!g) { return null; }
+    for (var i = 0; i < 4; i++) { var tx = 194 + i * 30 + (i >= 2 ? 4 : 0); if (g.x >= tx - 2 && g.x <= tx + 30 && g.y >= 133 && g.y <= 178) { return BUS_KEYS[i]; } }
+    return null;
   }
   function hold(k) { if (drag.held === k) { return; } if (drag.held) { key(drag.held, false); } drag.held = k; if (k) { key(k, true); } }
 
@@ -168,7 +176,7 @@
       if (rt.state === 'result') { if (rt.stateT > 0.8) { press('e'); } return; }
       if (rt.state !== 'play') { return; }
       if (rt.name === 'kitchen') { drag.id = e.pointerId; drag.x = gameX(e.clientX); try { stage.setPointerCapture(e.pointerId); } catch (x) {} return; }
-      if (rt.name === 'minibus') { return; }
+      if (rt.name === 'minibus') { var k = busKey(e); if (k) { press(k); } return; }
       stickStart(e, 'mini');
       return;
     }
@@ -214,7 +222,7 @@
       mHear.hidden = !playing || rt.game.hearHint === false;
       mHint.hidden = !playing || rt.game.hintKey === false;
       mAct.hidden = !playing || rt.name === 'kitchen' || rt.name === 'minibus';
-      for (var k in bus) { bus[k].hidden = !playing || rt.name !== 'minibus'; }
+      for (var k in bus) { bus[k].hidden = true; }
       if (rt.name === 'kitchen' && drag.id !== null && drag.x !== null && rt.game.p) {
         var dx = drag.x - rt.game.p.x;
         hold(Math.abs(dx) < 4 ? '' : dx < 0 ? 'a' : 'd');
