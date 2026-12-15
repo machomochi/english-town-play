@@ -9,7 +9,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 
 /* ---------- saved game ---------- */
 const SAVE='englishtown.save.v1';
-const fresh=()=>({v:1,day:1,phase:'new',visit:0,known:{},vis:{},mistakes:[],lost:[],hp:5,coins:0,stars:0,todayWords:[],todayStars:0,owned:[],worn:[],napDate:'',finished:false,testDone:0,textDone:0,missionDone:0,log:[],carry:false,diary:{}});
+const fresh=()=>({v:1,day:1,phase:'new',visit:0,known:{},vis:{},mistakes:[],lost:[],hp:5,coins:0,stars:0,todayWords:[],todayStars:0,owned:[],worn:[],napDate:'',finished:false,name:'',testDone:0,textDone:0,missionDone:0,log:[],carry:false,diary:{}});
 let S=fresh();
 function load(){try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1)S=repair(j)}catch(e){console.warn('Save could not be read, starting fresh.',e)}}
 // A damaged or hand-edited save must never stop the game: keep what makes sense, reset the rest.
@@ -24,7 +24,7 @@ function repair(j){const s=Object.assign(fresh(),j),f=fresh(),N=D.DAYS.length,is
  s.log=Array.isArray(s.log)?s.log.filter(obj):[];s.hp=num(s.hp,1,5,f.hp);s.coins=num(s.coins,0,1e6,0);s.stars=num(s.stars,0,1e6,0);s.todayStars=num(s.todayStars,0,99,0);
  s.testDone=num(s.testDone,0,N,0);s.textDone=num(s.textDone,0,N,0);s.missionDone=num(s.missionDone,0,N,0);
  {const dy={};if(obj(s.diary))for(const d in s.diary){const e=s.diary[d],n=+d;if(obj(e)&&Number.isInteger(n)&&n>=1&&n<=N)dy[n]={date:typeof e.date==='string'?e.date:'',words:list(e.words,isW),stars:num(e.stars,0,99,0),line:typeof e.line==='string'?e.line:'',heard:e.heard===true}}s.diary=dy}
- s.at=obj(s.at)&&typeof s.at.s==='string'&&Number.isFinite(s.at.x)&&Number.isFinite(s.at.y)?s.at:null;s.napDate=typeof s.napDate==='string'?s.napDate:'';s.finished=s.finished===true||(s.phase==='asleep'&&s.day>=N);return s}
+ s.name=typeof s.name==='string'?s.name.replace(/[<>]/g,'').trim().slice(0,20):'';s.at=obj(s.at)&&typeof s.at.s==='string'&&Number.isFinite(s.at.x)&&Number.isFinite(s.at.y)?s.at:null;s.napDate=typeof s.napDate==='string'?s.napDate:'';s.finished=s.finished===true||(s.phase==='asleep'&&s.day>=N);return s}
 // Where she is standing is saved too, so closing or refreshing the game puts her back in the same place.
 const here=()=>({s:G.scene,x:Math.round(P.x),y:Math.round(P.y),d:P.dir});
 function save(){try{S.at=here();localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
@@ -69,7 +69,7 @@ function miss(ids){ids.forEach(id=>{if(!S.mistakes.includes(id))S.mistakes.push(
 function addLost(id){if(S.lost.some(l=>l.w===id)||S.lost.length>=6)return;const free=SPOTS.map((_,i)=>i).filter(i=>!S.lost.some(l=>l.s===i));S.lost.push({w:id,s:free[Math.floor(Math.random()*free.length)]})}
 function reviewWords(n){const m=S.mistakes.filter(id=>S.known[id]),rest=Games.shuffle(known().filter(id=>!m.includes(id)));return Games.shuffle(m).concat(rest).slice(0,n)}
 async function beginDay(){G.scene='home';P.x=112;P.y=140;hud();
- await UI.say('Day '+S.day,'Good morning!','nar','🌞');
+ await UI.say('Day '+S.day,S.name?'Good morning, '+S.name+'!':'Good morning!','nar','🌞');
  if(S.day===1&&!known().length)Alive.walkHint();
  if(S.day>1&&S.testDone<S.day){const ws=reviewWords(5);let ok=0;
   if(window.Lessons){const r=await Lessons.morning(ws,{known:known()});S.coins+=r.score;r.missed.forEach(w=>{miss([w]);addLost(w)});S.testDone=S.day;save();hud();await UI.say(CONFIG.boyfriendName,r.score===r.total?'Very good!':'Good!','bf',r.score===r.total?'🌟':'👍')}
@@ -184,6 +184,16 @@ async function bed(){if(S.phase==='nap'){if(!S.carry){placeBF();return}return na
 function dress(canBuy,f){return Belongings.open(canBuy?'rack':(f||'wardrobe'),{S,save,hud,back:View.snapshot()})}
 function menu(title,opts){return new Promise(res=>{UI.open(false);UI.el('div',UI.nice(title),'nm');const row=UI.el('div','','row');opts.forEach((o,i)=>{const b=UI.el('button',o[0],'opt',row);b.dataset.k=i+1;b.style.fontFamily='var(--emoji)';b.style.fontSize='2.6em';b.style.minWidth='3em';b.style.minHeight='2.6em';b.onclick=()=>res(o[1])});UI.onKey=k=>{if(k==='escape'){res(null);return true}}})}
 
+/* ---------- her name: asked once, the very first time (an old save without a name is asked too) ---------- */
+function askName(){return new Promise(res=>{UI.open(false);const qn=UI.el('div','What is your name?','big');qn.style.cssText='font-size:24px;font-weight:700;text-align:center;margin:4px 0 10px';const row=UI.el('div','','center');
+ const inp=UI.el('input','','',row);inp.id='name-input';inp.maxLength=20;inp.autocomplete='off';inp.spellcheck=false;inp.style.fontSize='20px';inp.style.padding='6px 10px';inp.style.width='12em';
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
+ if(SR){mic=UI.icon(UI.el('button','','ico',row),'mic','🎤','Speak');mic.onclick=()=>{try{const r=new SR();r.lang='en-US';r.onresult=e=>{const t=(e.results[0][0].transcript||'').replace(/^(my name is|i am|i'm|it's)\s+/i,'').replace(/[.!?]/g,'').trim();if(t)inp.value=t.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')};r.start()}catch(e){}}}
+ const ok=UI.el('button','OK','',UI.el('div','','center'));ok.dataset.go=1;ok.style.cssText='min-width:96px;min-height:44px;font-size:20px;margin-top:10px';
+ const done=()=>{const v=inp.value.replace(/[<>]/g,'').trim().slice(0,20);if(!v){inp.focus();return}S.name=v;try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.name=v;localStorage.setItem(SAVE,JSON.stringify(j))}else save()}catch(e){}Snd.say('Hi, '+v+'!','bf').then(()=>res())};
+ ok.onclick=done;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done()};UI.onKey=()=>true;
+ Snd.say('What is your name?','bf');if(!window.PHONE)setTimeout(()=>inp.focus(),30)})}
+
 /* ---------- map and settings ---------- */
 // "My year": the twelve months and her progress. The town map itself is ui/parts/minimap.js (M, or a click on the round minimap).
 function showMap(){return new Promise(res=>{UI.open(true);{const h=UI.head('My year');const t=UI.el('span','','',h);UI.pix(t,'star','★ ',2);t.appendChild(document.createTextNode(' '+S.stars))}const m=UI.el('div','','map');
@@ -283,7 +293,9 @@ function draw(){const q=quest(),out=G.scene==='out',people=[],inBed=G.inBed&&G.s
 Actors.voiceOwner=v=>{if(!v||v==='nar')return null;if(v==='bf')return'him';for(const id in D.SHOPS)if(D.SHOPS[id].voice===v)return Actors.BY_SHOP[id]||null;return null};
 
 /* ---------- start ---------- */
-function boot(){load();if(S.phase==='asleep'&&!S.finished&&today()!==S.napDate){S.day++;S.phase='new';S.carry=false}hud();requestAnimationFrame(frame);
+// Only her name is written while asking, so her place and progress in an old save stay exactly as they were.
+function boot(){load();hud();requestAnimationFrame(frame);if(!S.name&&!window.TEST){G.busy=true;askName().then(()=>{UI.close();G.busy=false;boot2()});return}boot2()}
+function boot2(){if(S.phase==='asleep'&&!S.finished&&today()!==S.napDate){S.day++;S.phase='new';S.carry=false}hud();
  if(S.phase==='new')run(beginDay);else if(S.phase==='asleep'){G.inBed=true;P.x=112;P.y=140;run(dayDone)}else{restorePlace();placeBF();tellQuest()}
  setInterval(savePlace,2000);addEventListener('pagehide',savePlace);document.addEventListener('visibilitychange',savePlace)}
 window.ET={S:()=>S,G,P,keys,target:()=>target,quest,run,World,pickUp,dayDone,placeBF,enter,leave,counter,bed,B,T,DRIVER,talk,summary,dress,showMap,settings,phoneText};
