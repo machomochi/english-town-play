@@ -82,8 +82,9 @@
 
   /* ---------- helpers for the game state ---------- */
   var ET = function () { return window.ET || null; };
-  function walking() { var e = ET(); return !!e && !UI.isOpen && !e.G.busy && !e.G.mini; }
-  function mini() { var e = ET(); if (!e || !e.G.mini || !window.MiniGames || !MiniGames.active) { return null; } var a = MiniGames.active(); return a && !a.dead ? a : null; }
+  // A mini-game can be started by main.js or by a lesson scene (formats/), so ask MiniGames itself whether one is running.
+  function mini() { if (!window.MiniGames || !MiniGames.active) { return null; } var a = MiniGames.active(); return a && !a.dead ? a : null; }
+  function walking() { var e = ET(); return !!e && !UI.isOpen && !e.G.busy && !e.G.mini && !mini(); }
   function key(k, down) {
     var ev = new KeyboardEvent(down ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true });
     window.dispatchEvent(ev);
@@ -229,6 +230,74 @@
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
 
+  /* ---------- look here: each new objective gets a pulsing ring and a bobbing pointer, no words needed ---------- */
+  var goalKey = '', goalT = 0;
+  function lookHere() {
+    var g = box.querySelector('.ls-goal');
+    if (!g || box.style.display === 'none') { goalKey = ''; return; }
+    var k = g.textContent + '|' + (g.querySelector('.ls-goal-pic') ? g.querySelector('.ls-goal-pic').innerHTML.length : 0);
+    if (k === goalKey) { return; }
+    goalKey = k;
+    var spot = g.querySelector('.ls-goal-pic') || g;
+    g.classList.add('look'); spot.classList.add('ph-look');
+    if (!spot.querySelector('.ph-hand')) { var hd = h('span', 'ph-hand', null, spot); icon(hd, 'cursor', 3); }
+    clearTimeout(goalT);
+    goalT = setTimeout(function () { g.classList.remove('look'); spot.classList.remove('ph-look'); var x = spot.querySelector('.ph-hand'); if (x) { x.remove(); } }, 4200);
+  }
+
+  /* ---------- say it: a big microphone on answer screens ----------
+     She can say the answer instead of tapping it. The phone's own speech recognition (Safari's webkitSpeechRecognition)
+     hears her; what she said is matched loosely to the answers on screen, and the closest one is chosen, right or wrong.
+     Tapping still works. If the phone has no speech recognition or she says no to the microphone, the button stays hidden. */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micOff = !SR, rec = null;
+  var mic = h('button', 'ph-mic ph-ctl', null, stage); mic.type = 'button'; mic.id = 'ph-mic'; mic.setAttribute('aria-label', 'Say it');
+  icon(h('span', 'ph-mic-ico', null, mic), 'mic', 4);
+  var micFb = h('div', 'ph-mic-fb', null, stage);
+  function norm(t) { return String(t || '').toLowerCase().replace(/[^a-z' ]+/g, ' ').replace(/\b(please|a|an|the|um|uh)\b/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function lev(a, b) { var m = a.length, n = b.length, d = [], i, j; if (!m || !n) { return Math.max(m, n); } for (i = 0; i <= m; i++) { d[i] = [i]; } for (j = 1; j <= n; j++) { d[0][j] = j; }
+    for (i = 1; i <= m; i++) { for (j = 1; j <= n; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); } } return d[m][n]; }
+  function sim(said, label) {
+    var a = norm(said), b = norm(label); if (!a || !b) { return 0; }
+    if (a === b) { return 1; }
+    if ((' ' + a + ' ').indexOf(' ' + b + ' ') >= 0) { return 0.95; }
+    var aw = a.split(' '), bw = b.split(' '), hit = bw.filter(function (w) { return aw.indexOf(w) >= 0; }).length;
+    var words = hit / bw.length, chars = 1 - lev(a, b) / Math.max(a.length, b.length);
+    return Math.max(words * 0.9, chars);
+  }
+  function labelsOf(b) {
+    var out = [], c = b.cloneNode(true);
+    [].forEach.call(c.querySelectorAll('.et-key, .n'), function (x) { x.remove(); });
+    var t = c.textContent.trim(); if (t) { out.push(t); }
+    var W = window.DATA && DATA.WORDS && DATA.WORDS[b.dataset.w]; if (W && W.t) { out.push(W.t); }
+    if (b.dataset.w && !W) { out.push(b.dataset.w); }
+    return out;
+  }
+  function answers() {
+    if (micOff || !UI.isOpen || mini() || box.style.display === 'none' || box.querySelector('.cols')) { return []; }
+    return [].filter.call(box.querySelectorAll('button[data-w]'), function (b) { return !b.disabled && b.offsetParent !== null && !b.classList.contains('right'); });
+  }
+  function tell(t, ok) { micFb.textContent = t; micFb.className = 'ph-mic-fb on' + (ok ? ' ok' : ''); clearTimeout(tell.t); tell.t = setTimeout(function () { micFb.className = 'ph-mic-fb'; }, 1800); }
+  function listen() {
+    if (rec) { try { rec.stop(); } catch (e) {} return; }
+    var list = answers(); if (list.length < 2) { return; }
+    try { if (window.Snd) { Snd.stop(); } } catch (e) {}
+    try {
+      rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
+    } catch (e) { micOff = true; rec = null; return; }
+    mic.classList.add('rec'); tell('...', true);
+    rec.onresult = function (ev) {
+      var alts = [], r = ev.results[0]; for (var i = 0; i < r.length; i++) { alts.push(r[i].transcript); }
+      var best = null, bs = 0;
+      answers().forEach(function (b) { labelsOf(b).forEach(function (l) { alts.forEach(function (a) { var s = sim(a, l); if (s > bs) { bs = s; best = b; } }); }); });
+      if (best && bs >= 0.6) { tell('"' + alts[0] + '"', true); best.classList.add('ph-heard'); setTimeout(function () { best.classList.remove('ph-heard'); best.click(); }, 350); }
+      else { tell(alts[0] ? '"' + alts[0] + '"  Again!' : 'Again!'); try { Snd.beep('no'); } catch (e) {} }
+    };
+    rec.onerror = function (ev) { if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) { micOff = true; } else if (ev && ev.error === 'no-speech') { tell('Again!'); } };
+    rec.onend = function () { rec = null; mic.classList.remove('rec'); };
+    try { rec.start(); } catch (e) { rec = null; mic.classList.remove('rec'); }
+  }
+  mic.addEventListener('click', function (ev) { ev.stopPropagation(); listen(); });
+
   /* ---------- every frame: show what fits the moment ---------- */
   function frame() {
     var e = ET(), rt = mini(), walk = walking();
@@ -238,6 +307,8 @@
     var t = walk && e && e.target ? e.target() : null;
     act.classList.toggle('on', !!t);
     if (t) { var ic = iconFor(t.label); if (ic !== actLast) { actLast = ic; actIco.innerHTML = ''; icon(actIco, ic, 4); } }
+    lookHere();
+    mic.classList.toggle('on', answers().length >= 2 || !!rec);
     // mini-games
     var playing = !!rt && rt.state === 'play';
     mg.classList.toggle('on', !!rt);

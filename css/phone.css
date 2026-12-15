@@ -86,3 +86,24 @@ body.phone .replies { flex: none; }
 body.phone .ls-goal { font-size: 14px; top: calc(var(--u) * 32); padding: 4px 10px 4px calc(env(safe-area-inset-left) + 10px); }
 body.phone .ls-goal-k { font-size: 11px; }
 body.phone .ls-top { padding-left: calc(env(safe-area-inset-left) + 10px); }
+
+/* look here: the objective's picture pulses with a ring and a pointer bobs under it (ui/parts/touch.js) */
+body.phone .ls-goal.look { box-shadow: 0 0 0 3px #ffd43b, 0 0 0 5px #2b2b2b; }
+.ph-look { position: relative; border-radius: 50%; animation: ph-ring .6s ease-in-out infinite alternate; }
+@keyframes ph-ring { from { box-shadow: 0 0 0 3px #ffd43b, 0 0 0 5px #2b2b2b; } to { box-shadow: 0 0 0 9px #ffd43bcc, 0 0 0 11px #2b2b2b88; } }
+.ph-hand { position: absolute; left: 50%; top: 100%; margin-left: -6px; animation: ph-bob .5s ease-in-out infinite alternate; pointer-events: none; z-index: 3; }
+@keyframes ph-bob { from { transform: translateY(4px); } to { transform: translateY(12px); } }
+
+/* say it: the microphone */
+.ph-mic { position: absolute; left: calc(env(safe-area-inset-left) + 14px); top: 44%; width: 70px; height: 70px; border-radius: 50%; border: 0; padding: 0; z-index: 7; display: none; place-items: center;
+  background: #d2483c; box-shadow: 0 0 0 4px #2b2b2b, 0 6px 0 0 #0007; cursor: pointer; animation: ph-mic 1.4s ease-in-out infinite; }
+.ph-mic.on { display: grid; }
+.ph-mic.rec { background: #2e9b57; animation: ph-ring .5s ease-in-out infinite alternate; }
+.ph-mic-ico { display: grid; place-items: center; filter: brightness(0) invert(1); image-rendering: pixelated; }
+@keyframes ph-mic { 0%, 70%, 100% { transform: scale(1); } 85% { transform: scale(1.08); } }
+.ph-mic-fb { position: absolute; left: calc(env(safe-area-inset-left) + 92px); top: calc(44% + 18px); z-index: 7; display: none; padding: 6px 10px; font-family: var(--et-f-read, sans-serif); font-size: 16px; font-weight: 700;
+  background: #fff; color: #2b2b2b; box-shadow: 0 0 0 2px #2b2b2b; max-width: 40%; }
+.ph-mic-fb.on { display: block; }
+.ph-mic-fb.ok { background: #d8f0d4; }
+button.ph-heard { outline: 4px solid #2e9b57 !important; outline-offset: 2px; }
+body.phone .cols .ico[title="Speak"], body.phone .cols button.ico:has([data-i="mic"]) { min-width: 56px; min-height: 56px; background: #d2483c; }
