@@ -17,6 +17,7 @@
   'use strict';
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var cur = null;
+  function session(t) { try { if (navigator.audioSession) { navigator.audioSession.type = t; } } catch (e) {} }
   var FILL = /\b(please|a|an|the|um|uh|er|oh|ah|so|well|okay|ok|and)\b/g;
 
   function norm(t) { return String(t || '').toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -55,12 +56,14 @@
     function finish(r) {
       if (done) { return; } done = true; clearTimeout(timer); clearTimeout(cap); if (cur === api) { cur = null; }
       try { rec.onresult = rec.onerror = rec.onend = null; rec.abort(); } catch (e) {}
+      session('playback');   // the speaker back to full after listening
       r.text = r.text || guesses[0] || ''; r.guesses = guesses.slice();
       if (o.done) { try { o.done(r); } catch (e) {} }
     }
     var api = { stop: function (quiet) { if (quiet) { done = true; try { rec.abort(); } catch (e) {} clearTimeout(timer); clearTimeout(cap); return; } finish({ ok: !!(o.fits && guesses.length && o.fits(guesses, true)), error: guesses.length ? '' : 'none' }); } };
     if (!SR) { setTimeout(function () { finish({ ok: false, error: 'unsupported' }); }, 0); return api; }
     try { if (window.Snd && Snd.stop) { Snd.stop(); } } catch (e) {}
+    session('play-and-record');
     try {
       rec = new SR(); rec.lang = 'en-US'; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 8;
     } catch (e) { setTimeout(function () { finish({ ok: false, error: 'broken' }); }, 0); return api; }
@@ -99,5 +102,5 @@
       : "I didn't hear you. Again!";
   }
 
-  window.Hear = { ok: !!SR, listen: listen, sim: sim, norm: norm, why: why };
+  window.Hear = { ok: !!SR, busy: function () { return !!cur; }, listen: listen, sim: sim, norm: norm, why: why };
 })();

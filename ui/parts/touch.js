@@ -65,7 +65,14 @@
   function unlock() {
     try { if (window.Snd && Snd.unlock) { Snd.unlock(); } } catch (e) {}
     try { if (window.MiniGames && MiniGames.Sound && MiniGames.Sound.init) { MiniGames.Sound.init(); } } catch (e) {}
+    // iPhone ring switch on silent: as 'playback', voices and beeps both still play (plan 2, step 5a).
+    // Not while the microphone listens (hear.js sets it back afterwards).
+    try { if (navigator.audioSession && !(window.Hear && Hear.busy && Hear.busy()) && navigator.audioSession.type !== 'playback') { navigator.audioSession.type = 'playback'; } } catch (e) {}
   }
+  // The screen stays on while she plays (plan 2, step 5d), asked again when she comes back to the game.
+  var wake = null;
+  function stayAwake() { try { if (navigator.wakeLock && !wake && !document.hidden) { navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); } } catch (e) {} }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !document.querySelector('.ph-start')) { stayAwake(); } });
   // Every lifted finger counts as a tap the browser trusts: keep the sound woken (phones suspend it in the background).
   window.addEventListener('pointerup', unlock, true);
   window.addEventListener('touchend', unlock, true);
@@ -92,6 +99,7 @@
       } catch (e) {}
     }
     start.remove();
+    stayAwake();
     stage.focus();
     gateDone();
   });

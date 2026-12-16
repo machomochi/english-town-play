@@ -29,9 +29,9 @@ function repair(j){const s=Object.assign(fresh(),j),f=fresh(),N=D.DAYS.length,is
  s.mem=window.Memory?Memory.repair(s.mem):(obj(s.mem)?s.mem:{});s.name=typeof s.name==='string'?s.name.replace(/[<>]/g,'').trim().slice(0,20):'';s.lang=s.lang==='zh'||s.lang==='en'?s.lang:'';s.at=obj(s.at)&&typeof s.at.s==='string'&&Number.isFinite(s.at.x)&&Number.isFinite(s.at.y)?s.at:null;s.napDate=typeof s.napDate==='string'?s.napDate:'';s.finished=s.finished===true||(s.phase==='asleep'&&s.day>=N);return s}
 // Where she is standing is saved too, so closing or refreshing the game puts her back in the same place.
 const here=()=>({s:G.scene,x:Math.round(P.x),y:Math.round(P.y),d:P.dir,p:G.place||''});
-function save(){try{S.at=here();localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function save(){try{S.at=here();localStorage.setItem(SAVE,JSON.stringify(S));if(window.SaveCopy&&!window.TEST)SaveCopy.put(SAVE)}catch(e){}}// SaveCopy: a second copy in IndexedDB (js/core/savecopy.js)
 // Only her place is written here, so a half-played shop visit is never saved by accident.
-function savePlace(){try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(!j||typeof j!=='object')return;const a=here(),b=j.at||{};if(a.s===b.s&&a.x===b.x&&a.y===b.y)return;j.at=a;localStorage.setItem(SAVE,JSON.stringify(j))}catch(e){}}
+function savePlace(){try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(!j||typeof j!=='object')return;const a=here(),b=j.at||{};if(a.s===b.s&&a.x===b.x&&a.y===b.y)return;j.at=a;localStorage.setItem(SAVE,JSON.stringify(j));if(window.SaveCopy&&!window.TEST)SaveCopy.put(SAVE)}catch(e){}}
 function restorePlace(){const a=S.at;if(!a)return;try{const room=B.some(b=>b.id===a.s&&b.open);if(a.s!=='out'&&!room)return;
   // a street spot saved in another place, or on the old small street (no place), is not used: she starts at her door
   if(a.s==='out'&&(a.p||'')!==(G.place||''))return;
@@ -250,7 +250,7 @@ function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.
  UI.el('button','Save','',row).onclick=()=>{keep();out.textContent='Saved.'};
  UI.el('button','Test the AI','',row).onclick=async()=>{keep();out.textContent='Testing...';out.textContent=await AI.test()};
  const nd=UI.el('button','Start the next day now','',row);nd.id='next-day';nd.disabled=!(S.phase==='asleep'&&!S.finished);nd.onclick=()=>{S.napDate='';save();res('next')};
- let armed=false;const rs=UI.el('button','Erase the saved game','',row);rs.onclick=()=>{if(!armed){armed=true;rs.textContent='Press again to erase everything';return}localStorage.removeItem(SAVE);location.reload()};
+ let armed=false;const rs=UI.el('button','Erase the saved game','',row);rs.onclick=()=>{if(!armed){armed=true;rs.textContent='Press again to erase everything';return}localStorage.removeItem(SAVE);(window.SaveCopy?SaveCopy.erase():Promise.resolve()).then(()=>location.reload(),()=>location.reload())};
  UI.el('div','The next day normally opens on the next real day, after the nap. With the AI off, shop people use built-in replies and no internet is needed.','small');
  const c=UI.el('div','','center');const x=UI.el('button','Close','',c);x.onclick=()=>{res()};UI.onKey=k=>{if(k==='escape'){res();return true}}})}
 
@@ -361,5 +361,7 @@ window.ET={S:()=>S,save,G,P,SPOTS,keys,target:()=>target,quest,run,World,pickUp,
 const fontReady=(document.fonts&&document.fonts.load)?document.fonts.load('8px "Press Start 2P"'):Promise.resolve();
 // On a phone the day waits for the Tap to play screen (ui/parts/touch.js), so the first lines can be heard.
 const gate=()=>window.PhoneGate||null;
-Promise.race([fontReady,new Promise(r=>setTimeout(r,1500))]).then(gate,gate).then(boot,boot);
+// a save lost from localStorage comes back from its IndexedDB copy before the game reads it (js/core/savecopy.js)
+const restore=()=>window.SaveCopy&&!window.TEST?SaveCopy.restore(SAVE):null;
+Promise.race([fontReady,new Promise(r=>setTimeout(r,1500))]).then(gate,gate).then(restore,restore).then(boot,boot);
 })();
