@@ -33,11 +33,24 @@
     var cs = getComputedStyle(probe), n = function (v) { return parseFloat(v) || 0; };
     return { l: n(cs.paddingLeft), r: n(cs.paddingRight), t: n(cs.paddingTop), b: n(cs.paddingBottom) };
   }
+  var RAILW = 64;   // thumbs.js needs at least 60 px of strip
+  function notchRight() {
+    var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
+    return a === 270 || a === -90;
+  }
   function layout() {
     var sw = wrap.clientWidth || window.innerWidth, sh = wrap.clientHeight || window.innerHeight; if (!sw || !sh) { return; }
     var s = safe(), aw = Math.max(160, sw - s.l - s.r), ah = Math.max(90, sh - s.t);
-    var w = Math.floor(Math.min(aw, ah * 16 / 9)), hh = Math.round(w * 9 / 16);
-    stage.style.left = Math.round(s.l + (aw - w) / 2) + 'px'; stage.style.top = Math.round(s.t + (ah - hh) / 2) + 'px';
+    var w = Math.floor(Math.min(aw, ah * 16 / 9)), hh = Math.round(w * 9 / 16), left = s.l + (aw - w) / 2;
+    // iPhones report the notch inset on BOTH sides in landscape. The side strip for the thumb buttons (thumbs.js) must sit
+    // inside the safe area, so when the free width is too narrow for it, the picture gives up a little width (at most 8%)
+    // and moves against the notch side; the whole spare width then becomes the strip on the other side.
+    if (s.l + s.r > 0 && aw - w < RAILW) {
+      var w2 = Math.floor(aw - RAILW);
+      if (w2 >= w * 0.92) { w = w2; hh = Math.round(w * 9 / 16); }
+      if (aw - w >= RAILW) { left = notchRight() ? sw - s.r - w : s.l; }
+    }
+    stage.style.left = Math.round(left) + 'px'; stage.style.top = Math.round(s.t + (ah - hh) / 2) + 'px';
     stage.style.width = w + 'px'; stage.style.height = hh + 'px';
     var dpr = window.devicePixelRatio || 1, k = Math.floor(w * dpr / 640 + 0.001), u = k >= 1 ? k / dpr : w / 640;
     stage.style.setProperty('--u', u + 'px');
@@ -53,6 +66,9 @@
   layout();
   if (window.ResizeObserver) { new ResizeObserver(function () { requestAnimationFrame(layout); }).observe(wrap); new ResizeObserver(function () { requestAnimationFrame(layout); }).observe(stage); }
   window.addEventListener('resize', function () { setTimeout(layout, 50); });
+  // turning the phone round (notch from left to right) keeps the same size, so no resize: lay out again anyway
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 120); });
+  try { if (screen.orientation && screen.orientation.addEventListener) { screen.orientation.addEventListener('change', function () { setTimeout(layout, 120); }); } } catch (e) {}
   window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
 
   /* ---------- see more of the world ----------
@@ -172,7 +188,9 @@
     return [Math.round(x), Math.round(y)];
   }
   function stickShow() { var hm = stickHome(); stick.style.left = hm[0] + 'px'; stick.style.top = hm[1] + 'px'; }
-  function stickWanted() { var rt = mini(); return walking() || !!(rt && rt.state === 'play' && !rt.tap && rt.name !== 'kitchen' && rt.name !== 'minibus'); }
+  // A game with its own taps (Barista Rush, Card Table, Hopscotch: game.onTap) needs no joystick. Every runner has a tap()
+  // method, so the test is the game's onTap, not rt.tap (with rt.tap the joystick never showed in any mini-game).
+  function stickWanted() { var rt = mini(); return walking() || !!(rt && rt.state === 'play' && !(rt.game && rt.game.onTap) && rt.name !== 'kitchen' && rt.name !== 'minibus'); }
   stick.addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
     if (S.id !== null) { stickEnd(); }

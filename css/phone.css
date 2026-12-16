@@ -85,8 +85,8 @@ body.phone .cols .log { min-height: 60px; flex: 1 1 0; }
 body.phone .cols > div:first-child { overflow: hidden; }
 body.phone .replies { flex: none; }
 /* lesson objective strip: readable on a phone, clear of the notch */
-body.phone .ls-goal { font-size: 14px; top: calc(var(--u) * 32); padding: 4px 10px; }
-body.phone .ls-goal-k { font-size: 11px; }
+body.phone .ls-goal { font-size: 16px; top: calc(var(--u) * 32); padding: 5px 12px; }
+body.phone .ls-goal-k { font-size: 15px; letter-spacing: .02em; }   /* was 11 px: too small to read (phone audit, 16 Dec) */
 
 
 /* look here: the objective's picture pulses with a ring and a pointer bobs under it (ui/parts/touch.js) */

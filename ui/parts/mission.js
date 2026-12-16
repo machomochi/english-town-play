@@ -110,7 +110,10 @@
     if (qp && window.MutationObserver) {
       var paint = function () {
         var e = qp.textContent, id = cardFor(e); if (e === last) { return; } last = e;
+        var ic = !id && window.Icons && ICON[e] && Icons.names.indexOf(ICON[e]) >= 0 ? ICON[e] : '';
         if (id) { qp.style.setProperty('--qpic', 'url("' + new URL('assets/cards/card-' + id + '.png', document.baseURI).href + '")'); qp.classList.add('mpix'); }
+        // no word card (the morning sun, the moon): the kit's pixel icon, never the emoji (text check, 16 Dec)
+        else if (ic) { qp.style.setProperty('--qpic', 'url("data:image/svg+xml,' + encodeURIComponent(Icons.svg(ic, 1).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" ').replace(/ style="[^"]*"/, '')) + '")'); qp.classList.add('mpix'); }
         else { qp.style.removeProperty('--qpic'); qp.classList.remove('mpix'); }
       };
       new MutationObserver(paint).observe(qp, { childList: true, characterData: true, subtree: true }); paint();

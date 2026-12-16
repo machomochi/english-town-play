@@ -27,8 +27,9 @@ MiniGames.register('fishing',function(){
   const known=new Set((ctx&&ctx.known||[]).map(String));
   const pickIds=want.concat(shuffle(ids.filter(f=>want.indexOf(f)<0&&known.has(f))),shuffle(ids.filter(f=>want.indexOf(f)<0&&!known.has(f)))).slice(0,[0,3,4,5][lv]);
   const ws=pickIds.map(mk);if(known.size)ws.forEach(w=>{w.isNew=!known.has(w.id)});return ws;};
- // "Watch me first!" / "Now you try!" go right of Uncle Chan's order bubble (it starts at x 80), not over the word he asks for
- g.capX=250;
+ // "Watch." / "Your turn." go right of Uncle Chan's order bubble (x 80 to about 172), not over the word he asks for,
+ // and left of the coin counter by the jar (from about x 262): at 250 "Watch." covered the coins (text check, 16 Dec)
+ g.capX=216;
  g.init=function(rt){this.rt=rt;if(rt.ctx&&rt.ctx.voice==='tam')this.card=Object.assign({},this.card,{host:'Mr Tam'});this.hook={x:150,y:110,state:'free',fish:null};this.fish=[];this.junk=[];this.order=null;this.wait=0.6;this.chanHop=0;this.say='';this.sayT=0;this.reel=null;this.bubbles=[];this.auto={};
   for(let i=0;i<6;i++)this.fish.push(this.newFish(null,Math.random()*W));
   this.junk.push({kind:'shoes',x:rnd(110,280),y:SAND-8,vx:rnd(-4,4)});this.junk.push({kind:'bottle',x:rnd(110,280),y:rnd(90,150),vx:rnd(-6,6)});};

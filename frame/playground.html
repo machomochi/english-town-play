@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Every path below is relative to game/, like the real game's. -->
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EnglishTown playground: Francis's work in the real engine</title>
+<link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="ui/ui.css">
+<style>
+ body{margin:0;background:#14161c;color:#e9ecf3;font:14px/1.45 system-ui,sans-serif}
+ header{padding:10px 16px;border-bottom:1px solid #2c3140;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+ h1{font-size:16px;margin:0 12px 0 0}
+ main{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:16px}
+ aside section{margin-bottom:16px}
+ aside h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#9aa3b5;margin:0 0 6px}
+ button{font:inherit;padding:5px 10px;border-radius:6px;border:2px solid #3a4050;background:#1f232d;color:#fff;cursor:pointer;margin:0 4px 4px 0}
+ button:hover,button.on{border-color:#ffd43b}
+ #status{list-style:none;margin:0;padding:0;font-size:13px}
+ #status li{padding:3px 0;border-bottom:1px solid #222734}
+ .ok{color:#7ed39a}.no{color:#ff8a80}
+ #frame{background:#000;border:2px solid #3a4050;position:relative;margin:0 auto;overflow:hidden}
+ #frame canvas#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+ #box{position:absolute;inset:0;display:none}
+ #box.open{display:block}
+ #help{color:#9aa3b5;font-size:13px;margin:8px 0}
+ .faces{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+ .face{background:#1f232d;border-radius:8px;padding:8px;text-align:center;font-size:12px}
+ .face div{width:128px;height:128px;background-size:768px 128px;background-repeat:no-repeat;image-rendering:auto}
+ .pics{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+ .pics figure{margin:0;background:#1f232d;border-radius:8px;padding:8px;font-size:12px}
+ .pics img{display:block;max-width:320px;max-height:180px;image-rendering:pixelated;background:repeating-conic-gradient(#2a2f3c 0 25%,#232733 0 50%) 0 0/16px 16px}
+ pre{background:#1f232d;padding:8px;border-radius:6px;white-space:pre-wrap;font-size:12px}
+ label{margin-right:10px}
+</style>
+</head>
+<body>
+<header>
+ <h1>Playground</h1>
+ <span>Screen:</span>
+ <button data-size="1366x625" class="on">Laptop 1366 x 625</button>
+ <button data-size="844x390">Phone 844 x 390</button>
+ <button data-size="667x375">Small phone 667 x 375</button>
+ <button data-size="1180x820">Tablet 1180 x 820</button>
+</header>
+<main>
+ <aside>
+  <section><h2>Your list</h2><ul id="status"><li>Reading game/francis/list.js ...</li></ul></section>
+  <section><h2>Rooms</h2><div id="rooms"></div></section>
+  <section><h2>Mini-games</h2><div id="games"></div>
+   <label><input type="checkbox" id="auto"> Plays itself</label>
+   <label>Level <select id="level"><option>1</option><option>2</option><option>3</option></select></label></section>
+ </aside>
+ <div>
+  <div id="frame"><canvas id="cv" width="640" height="360"></canvas><div class="box" id="box"></div></div>
+  <p id="help">Pick a room to walk in it (W A S D or the arrow keys; click a spot to walk there), or a mini-game to play it. The frame is the game screen at the size you picked, the way it fits on that screen.</p>
+  <pre id="log"></pre>
+  <div id="faces" class="faces"></div>
+  <div id="pics" class="pics"></div>
+ </div>
+</main>
+<script>window.FRANCIS_PLAYGROUND = true; window.TEST = false;</script>
+<script src="ui/icons.js" onerror="void 0"></script>
+<script src="ui/kit.js" onerror="void 0"></script>
+<script src="config.js" onerror="void 0"></script>
+<script src="js/voice-manifest.js" onerror="void 0"></script>
+<script src="js/data.js"></script>
+<script src="levels/words.js" onerror="void 0"></script>
+<script src="js/audio.js" onerror="void 0"></script>
+<script src="minigames/minigames.js"></script>
+<!-- the game's own mini-games, so names can't clash and you can compare -->
+<script src="minigames/barista.js" onerror="void 0"></script>
+<script src="minigames/shelf.js" onerror="void 0"></script>
+<script src="minigames/minibus.js" onerror="void 0"></script>
+<script src="minigames/kitchen.js" onerror="void 0"></script>
+<script src="minigames/eggs.js" onerror="void 0"></script>
+<script src="minigames/boxes.js" onerror="void 0"></script>
+<script src="minigames/crossing.js" onerror="void 0"></script>
+<script src="minigames/fishing.js" onerror="void 0"></script>
+<script src="minigames/cats.js" onerror="void 0"></script>
+<script src="minigames/flowers.js" onerror="void 0"></script>
+<script src="minigames/pairs.js" onerror="void 0"></script>
+<script src="minigames/hopscotch.js" onerror="void 0"></script>
+<script src="assets/world/art.js"></script>
+<script src="js/core/view.js"></script>
+<script src="js/core/props.js"></script>
+<script src="js/core/rooms.js"></script>
+<script src="js/core/actors.js"></script>
+<script src="js/core/world.js"></script>
+<script src="francis/list.js" onerror="void 0"></script>
+<script src="frame/francis.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),frame=$('frame'),log=$('log');
+/* ---------- screen size: the game screen keeps 16:9 and fits inside the size picked ---------- */
+let size=[1366,625];
+function fit(){const avail=Math.min(size[0],frame.parentElement.clientWidth);const k=avail/size[0],W=size[0]*k,H=size[1]*k,s=Math.min(W/640,H/360);
+ frame.style.width=Math.floor(640*s)+'px';frame.style.height=Math.floor(360*s)+'px'}
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-size]').forEach(x=>x.classList.remove('on'));b.classList.add('on');size=b.dataset.size.split('x').map(Number);fit()});
+addEventListener('resize',fit);fit();
+/* ---------- status ---------- */
+function showStatus(){const ul=$('status');ul.innerHTML='';const S=Francis.status;
+ if(!S.length){ul.innerHTML='<li>Your list is empty. Add a line to game/francis/list.js and reload.</li>';return}
+ S.forEach(s=>{const li=document.createElement('li');li.innerHTML='<span class="'+(s.ok?'ok':'no')+'">'+(s.ok?'OK':'NO')+'</span> ';li.appendChild(document.createTextNode(s.kind+' '+s.id+': '+s.why));ul.appendChild(li)})}
+/* ---------- rooms: the real engine (js/core), her walking ---------- */
+View.init($('cv'));
+let scene=null,raf=0;const P={x:160,y:170,dir:'up',moving:false,step:0},keys={};let goal=null;
+const DIR={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(DIR[k]&&scene){keys[k]=1;goal=null;e.preventDefault()}});
+addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()]});
+$('cv').addEventListener('pointerdown',e=>{if(!scene)return;const r=$('cv').getBoundingClientRect();goal=[(e.clientX-r.left)/r.width*320,(e.clientY-r.top)/r.height*180]});
+let last=0;
+function loop(t){raf=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;let dx=0,dy=0;
+ for(const k in keys){dx+=DIR[k][0];dy+=DIR[k][1]}
+ if(goal&&!dx&&!dy){const gx=goal[0]-P.x,gy=goal[1]-P.y,d=Math.hypot(gx,gy);if(d<2)goal=null;else{dx=gx/d;dy=gy/d}}
+ P.moving=!!(dx||dy);if(P.moving){const n=Math.hypot(dx,dy),sp=70*dt,nx=P.x+dx/n*sp,ny=P.y+dy/n*sp;
+  if(World.free(scene,nx,P.y))P.x=nx;else goal=null;if(World.free(scene,P.x,ny))P.y=ny;else goal=null;
+  P.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');P.step+=dt*8}
+ if(Rooms.atExit&&Rooms.atExit(P.x,P.y)){P.y=Rooms.EXIT_Y-6;P.dir='up'}
+ try{World.draw(View.ctx(),{scene,P,t:t/1000,alive:false})}catch(e){log.textContent='Drawing failed: '+e.message;cancelAnimationFrame(raf)}}
+function openRoom(k){stopGame();scene=k;P.x=160;P.y=168;P.dir='up';goal=null;
+ const R=Rooms.ROOM[k],mine=!!(R&&R.francis);log.textContent=(mine?'Your room "'+k+'"':'The game\'s own room "'+k+'"')+'. Walk around: does she go behind what she should, and stop where she should? The doorway is at the bottom middle.';
+ cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);document.querySelectorAll('#rooms button').forEach(b=>b.classList.toggle('on',b.dataset.room===k))}
+function roomButtons(){const box=$('rooms');box.innerHTML='';
+ Object.keys(Rooms.ROOM).filter(k=>Rooms.ROOM[k].pic).forEach(k=>{const b=document.createElement('button');b.dataset.room=k;b.textContent=k+(Rooms.ROOM[k].francis?' (yours)':'');b.onclick=()=>openRoom(k);box.appendChild(b)})}
+/* ---------- mini-games: the shared runner ---------- */
+function stopGame(){if(window.MiniGames&&MiniGames.active&&MiniGames.active())MiniGames.stop();$('box').classList.remove('open');$('box').innerHTML=''}
+function play(name){cancelAnimationFrame(raf);scene=null;stopGame();const D=window.DATA&&DATA.WORDS||{},g=Francis.games[name];
+ const ids=g&&g.words.length?g.words:Object.keys(D).slice(0,8),words=ids.map(id=>D[id]||id),box=$('box');box.classList.add('open');
+ log.textContent='Playing '+(MiniGames.titles[name]||name)+' with: '+ids.join(', ');
+ try{MiniGames.start(name,{words,mount:box,ctx:{known:ids.slice(0,-2)},level:+$('level').value,autoplay:$('auto').checked,
+  onDone:r=>{log.textContent=(MiniGames.titles[name]||name)+' result:\n'+JSON.stringify(r,null,1);box.classList.remove('open');box.innerHTML='';showStatus()}})}
+ catch(e){log.textContent='Could not start: '+e.message;box.classList.remove('open')}}
+function gameButtons(){const box=$('games');box.innerHTML='';const mine=Object.keys(Francis.games);
+ if(!mine.length)box.innerHTML='<p id="help">None of yours yet. Ours, to compare:</p>';
+ const fs=document.createElement('p');fs.id='help';fs.textContent='Free spots for where: '+(Francis.freeSpots().join(', ')||'(open the real game to see them)');box.appendChild(fs);
+ mine.concat(['barista','minibus']).filter((n,i,a)=>MiniGames.has(n)&&a.indexOf(n)===i).forEach(n=>{const b=document.createElement('button');b.textContent=(MiniGames.titles[n]||n)+(mine.indexOf(n)>=0?' (yours)':'');b.onclick=()=>{b.blur();play(n)};box.appendChild(b)})}
+addEventListener('keydown',e=>{if(e.key==='Escape'){stopGame()}});
+/* ---------- faces and pictures: yours next to the game's own ---------- */
+function pictures(){const faces=$('faces'),pics=$('pics');faces.innerHTML='';pics.innerHTML='';
+ Object.keys(Francis.swaps).forEach(t=>{const s=Francis.swaps[t];
+  if(/soft-[a-z-]+\.png$/.test(t)){[['the game\'s',s.orig],['yours',s.file]].forEach(([who,src])=>{const f=document.createElement('div');f.className='face';const d=document.createElement('div');d.style.backgroundImage='url("'+src+'")';
+    let i=0;setInterval(()=>{i=(i+1)%6;d.style.backgroundPosition=(-128*i)+'px 0'},600);f.appendChild(d);f.appendChild(document.createTextNode(who+': '+t.split('/').pop()));faces.appendChild(f)});return}
+  [['the game\'s',s.orig],['yours',s.file]].forEach(([who,src])=>{const fig=document.createElement('figure');const im=document.createElement('img');im.src=src;fig.appendChild(im);fig.appendChild(document.createTextNode(who+': '+t));pics.appendChild(fig)})})}
+Francis.onStatus=showStatus;
+Francis.ready.then(()=>{showStatus();roomButtons();gameButtons();pictures();const first=Object.keys(Rooms.ROOM).find(k=>Rooms.ROOM[k].francis)||'cafe';openRoom(first);
+ window.PLAYGROUND_READY=true});
+})();
+</script>
+</body>
+</html>

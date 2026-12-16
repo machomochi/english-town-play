@@ -200,11 +200,17 @@ function Runner(name,opts){
  // canvas
  const mount=this.opts.mount;
  this.cv=document.createElement('canvas');this.cv.width=W*S;this.cv.height=H*S;
+ /* the game draws on a 640x360 buffer; present() copies it to the page canvas at a whole multiple (2x, 3x) with no smoothing,
+    and the browser fits that to the screen, so every pixel stays the same size (text check, 16 Dec; same as js/core/view.js) */
+ this.buf=document.createElement('canvas');this.buf.width=W*S;this.buf.height=H*S;
  const st=this.cv.style;st.width='100%';st.height='100%';st.display='block';st.imageRendering='pixelated';st.background='#000';st.objectFit='contain';
- if(mount){this.prevMount={html:mount.innerHTML,pad:mount.style.padding,ov:mount.style.overflow};mount.innerHTML='';mount.style.padding='0';mount.style.overflow='hidden';mount.appendChild(this.cv);}
+ if(mount){this.prevMount={html:mount.innerHTML,pad:mount.style.padding,ov:mount.style.overflow,css:mount.style.cssText};mount.innerHTML='';mount.style.padding='0';mount.style.overflow='hidden';
+  /* the town's panel (#box.full) is inset from the stage edge; a game fills the whole 16:9 stage instead (no black bars). Phones keep their own layout (css/phone.css). */
+  if(mount.classList.contains('full')&&!document.body.classList.contains('phone')){const ms=mount.style;ms.left=ms.right=ms.top=ms.bottom='0';ms.maxHeight='none';ms.marginTop='0';ms.boxShadow='none';ms.background='#000';}
+  mount.appendChild(this.cv);}
  else document.body.appendChild(this.cv);
  this.mark=document.createElement('span');this.mark.hidden=true;this.mark.className='mg-progress';(mount||document.body).appendChild(this.mark);
- this.c=this.cv.getContext('2d');this.c.imageSmoothingEnabled=false;
+ this.c=this.buf.getContext('2d');this.c.imageSmoothingEnabled=false;this.dc=this.cv.getContext('2d');
  // a click on the picture (laptop mouse); phones call tap() from ui/parts/touch.js
  this.cv.addEventListener('pointerdown',e=>{if(this.pauseTap(e.clientX,e.clientY)||this.resultTap(e.clientX,e.clientY)){e.preventDefault();e.stopPropagation();return;} /* a word on the result card: say it, and keep the tap from closing the card */
   if(e.pointerType==='mouse'&&!document.body.classList.contains('phone')&&this.tap(e.clientX,e.clientY))e.preventDefault();});
@@ -328,7 +334,12 @@ Runner.prototype.draw=function(){
  if(this.state==='title')this.drawTitle(c);
  if(this.state==='result')this.drawResult(c);
  this.drawLine(c);this.drawPause(c);
+ this.present();
 };
+Runner.prototype.present=function(){const cv=this.cv,dc=this.dc;if(!dc)return;
+ if(!(this.fitN>0)||(this.fitT=(this.fitT|0)+1)%30===0){const r=cv.getBoundingClientRect(),dpr=global.devicePixelRatio||1,dev=Math.min(r.width||W*S,(r.height||H*S)*W/H)*dpr;
+  const n=Math.max(1,Math.ceil(dev/(W*S)-0.02));if(cv.width!==W*S*n){cv.width=W*S*n;cv.height=H*S*n;}cv.style.imageRendering=Math.abs(dev-W*S*n)<1.5?'pixelated':'auto';this.fitN=n;}
+ dc.setTransform(1,0,0,1,0,0);dc.imageSmoothingEnabled=false;dc.drawImage(this.buf,0,0,cv.width,cv.height);};
 Runner.prototype.drawJar=function(c){
  const x=294,y=4,b=this.jarBump>0?1:0;
  R(c,x+3,y-b,16,3,K);R(c,x+4,y+1-b,14,1,'#c08a4e');
@@ -337,7 +348,7 @@ Runner.prototype.drawJar=function(c){
  if(fill>0){R(c,x+2,y+25-b-fill,18,fill,'#ffd43b');for(let i=0;i<fill;i+=3)R(c,x+3+(i%9),y+25-b-fill+i,3,1,'#f2a91a');}
  R(c,x+3,y+6-b,2,10,'#fff');
  /* the jar holds coins, not points: a coin beside the number */
- const nw=txtW(c,String(this.jar),13.5);txt(c,String(this.jar),x-4,y+15,'#ffd43b',13.5,'right');{const cx=x-11-nw,cy=y+14;R(c,cx-3,cy-4,7,9,K);R(c,cx-4,cy-3,9,7,K);R(c,cx-2,cy-3,5,7,'#ffd43b');R(c,cx-3,cy-2,7,5,'#ffd43b');R(c,cx-1,cy-2,2,3,'#fff6c0');R(c,cx+1,cy+1,1,2,'#f2a91a');}
+ const nw=txtW(c,String(this.jar),13.5);{const px=Math.floor(x-18-nw);frame(c,px,y+6,x-1-px,17,'#14161c','#14161c');}txt(c,String(this.jar),x-4,y+15,'#ffd43b',13.5,'right');{const cx=x-11-nw,cy=y+14;R(c,cx-3,cy-4,7,9,K);R(c,cx-4,cy-3,9,7,K);R(c,cx-2,cy-3,5,7,'#ffd43b');R(c,cx-3,cy-2,7,5,'#ffd43b');R(c,cx-1,cy-2,2,3,'#fff6c0');R(c,cx+1,cy+1,1,2,'#f2a91a');}
  /* the round's length: "4 of 12" under the jar (hidden while the first one is shown) */
  if(this.state==='play'&&!(this.turn&&this.turn.demo&&!this.dir.total)){const pl=this.plan(),k=this.game.concurrent?pl.done:Math.min(pl.n,pl.done+Math.min(1,pl.open));
   if(pl.n>0){const s=k+' of '+pl.n,w=Math.ceil(txtW(c,s,8,true))+16,bx=W-4-w,by=y+29;frame(c,bx,by,w,11,'#fdf8ec');
@@ -413,12 +424,14 @@ Runner.prototype.drawResult=function(c){
   frame(c,p.x-15,p.y,30,30,p.i===this.resultSel?'#ffe9a8':'#fff',missed?'#d8343a':K);
   drawIcon(c,p.w,p.x-12,p.y+2,2);
   wtxt(c,p.w.t,p.x,p.y+36,missed?'#b0282e':K,p.w.t.length>6?7:8);}
- if(missN)wtxt(c,(ph?'Tap':'Click')+' a red one to hear it again.',160,143,'#8a5a32',8);
- const cy=162;for(let i=0;i<5;i++)coinPx(c,58+i*3,cy-2+(i%2));
- txt(c,'+'+this.res.coins,80,cy,'#8a5a32',13.5,'left');
+ if(missN)wtxt(c,(ph?'Tap':'Click')+' a missed word to hear it again.',160,143,'#8a5a32',8); /* not "a red one": in Pier Fishing red is one of the words */
+ const cy=162;bigCoin(c,66,cy);
+ txt(c,'+'+this.res.coins,78,cy,'#8a5a32',13.5,'left');
  const bx=184,by=152,bw=86,bh=18,on=Math.sin(this.t*4)>0.6;frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
  if(ph)wtxt(c,'Tap to go on',bx+bw/2,by+bh/2,'#fff',9);else{txt(c,'Next',bx+bw/2-12,by+bh/2,'#fff',12);keycap(c,bx+bw/2+12,by+2,'E',true,false,this.t);}
 };
+function bigCoin(c,cx,cy){R(c,cx-4,cy-6,9,13,K);R(c,cx-6,cy-4,13,9,K);R(c,cx-5,cy-5,11,11,K);R(c,cx-3,cy-5,7,11,'#ffd43b');R(c,cx-5,cy-3,11,7,'#ffd43b');R(c,cx-4,cy-4,9,9,'#ffd43b');
+ R(c,cx-3,cy-4,2,4,'#fff6c0');R(c,cx+2,cy+1,2,3,'#f2a91a');R(c,cx-1,cy+3,4,1,'#f2a91a');}
 function coinPx(c,x,y){R(c,x-2,y-2,5,5,K);R(c,x-1,y-1,3,3,'#ffd43b');R(c,x-1,y-1,1,1,'#fff6c0');}
 function drawStar(c,x,y,on){const m=["....k....","...kyk...","...kyk...","kkkkyykkk","kyyyyyyyk",".kyyyyyk.","..kyyyk..",".kyykyyk.","kyk...kyk","kk.....kk"];
  c.save();c.translate(x-18,y);c.scale(2,2);spr(c,m,0,0,{k:K,y:on?'#ffd43b':'#c9c4b6'});c.restore();}
@@ -498,7 +511,7 @@ Runner.prototype.close=function(){
  if(this.cv.parentNode)this.cv.parentNode.removeChild(this.cv);if(this.mark&&this.mark.parentNode)this.mark.parentNode.removeChild(this.mark);
  // give the box back its own padding and overflow: left at 0 / hidden, every later dialogue box lost its padding
  // and clipped the talking bust and its name tag for the rest of the day (text check, 15 Dec)
- if(this.opts.mount&&this.prevMount){this.opts.mount.style.padding=this.prevMount.pad;this.opts.mount.style.overflow=this.prevMount.ov;}
+ if(this.opts.mount&&this.prevMount){const ms=this.opts.mount.style,disp=ms.display;ms.cssText=this.prevMount.css||'';ms.display=disp;ms.padding=this.prevMount.pad;ms.overflow=this.prevMount.ov;}
  if(active===this)active=null;
  const res=Object.assign({},this.res||this.makeResult(true));delete res.missedIds;
  if(this.opts.onDone)try{this.opts.onDone(res);}catch(e){console.error(e);}

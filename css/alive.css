@@ -88,6 +88,10 @@
 .box button.alive-st .alive-gold{position:absolute;top:3px;right:3px;line-height:0;image-rendering:pixelated}
 /* room decorations shown as their pictures in the Decorate row */
 .alive-thing-img{display:block;height:calc(var(--u,2px)*22);width:auto;margin:0 auto;image-rendering:pixelated;object-fit:contain}
+/* his painted bed and rug cuts: big enough to see what they are, and smoothed (they are shrunk, not pixel art at a whole size) */
+.alive-thing-img.skin{height:calc(var(--u,2px)*52);max-width:calc(var(--u,2px)*90);image-rendering:auto}
+.box button.alive-thing .alive-tag2{display:inline-flex;align-items:center;gap:calc(var(--u,2px) * 2);font-size:calc(var(--u,2px) * 13)} /* 11 was 11 px on phones */
+.alive-room-h .alive-n{display:inline-flex;align-items:center;gap:calc(var(--u,2px) * 3)}
 
 /* the noticeboard: today's plan */
 .alive-board{display:flex;gap:calc(var(--u,2px)*6);justify-content:center;margin:calc(var(--u,2px)*4) 0}

@@ -196,7 +196,7 @@
     var rt = mini();
     // the bottom 24 px belong to the phone's swipe-home: no joystick starts there (a tap there still walks her)
     var low = e.clientY > (wrap.clientHeight || window.innerHeight) - KEEP;
-    if (low && (walking() || (rt && rt.state === 'play' && !rt.tap && rt.name !== 'kitchen' && rt.name !== 'minibus'))) { e.stopPropagation(); e.preventDefault(); }
+    if (low && (walking() || (rt && rt.state === 'play' && !(rt.game && rt.game.onTap) && rt.name !== 'kitchen' && rt.name !== 'minibus'))) { e.stopPropagation(); e.preventDefault(); }
     if (!walking()) { F = null; return; }
     stop();
     F = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), drag: false };
@@ -237,12 +237,14 @@
     layKey = key;
     var below = sh - (v.y + v.h);
     stage.style.setProperty('--tw-keep', Math.max(0, KEEP - below) + 'px');
-    var right = sw - (v.x + v.w), left = v.x, side = nr ? 'left' : 'right', room = side === 'right' ? right : left;
+    // the strip stays inside the safe area (iPhones report the notch inset on both sides in landscape)
+    var sl = v.safe ? v.safe.l : 0, sr = v.safe ? v.safe.r : 0;
+    var right = sw - sr - (v.x + v.w), left = v.x - sl, side = nr ? 'left' : 'right', room = side === 'right' ? right : left;
     var on = room >= RAIL;
     document.body.classList.toggle('tw-rail-on', on);
     document.body.classList.toggle('tw-rail-left', on && side === 'left');
     if (on) {
-      rail.style.left = (side === 'right' ? v.x + v.w : 0) + 'px'; rail.style.width = room + 'px';
+      rail.style.left = (side === 'right' ? v.x + v.w : sl) + 'px'; rail.style.width = room + 'px';
       rail.style.top = Math.max(0, v.safe ? v.safe.t : 0) + 'px'; rail.style.bottom = Math.max(KEEP, v.safe ? v.safe.b : 0) + 'px';
       rail.style.setProperty('--tw-rail', room + 'px');
       rail.style.setProperty('--u', v.u + 'px');   // icons are sized in interface units, which live on the stage

@@ -173,7 +173,7 @@ function updateWalkHint(){const P=ET().P,G=ET().G;if(!walkHint)return;if(!walkHi
   const top=document.createElement('div'),bot=document.createElement('div');top.className=bot.className='alive-krow';
   const k=(r,l)=>{const e=document.createElement('span');e.className='et-key alive-key';e.textContent=l;r.appendChild(e);return e};k(top,'W');['A','S','D'].forEach(l=>k(bot,l));walkHint.el.append(top,bot);walkHint.x=P.x;walkHint.y=P.y}
  const moved=Math.hypot(P.x-walkHint.x,P.y-walkHint.y);const hide=window.UI&&UI.isOpen||ET().G.busy;walkHint.el.style.display=hide?'none':'';
- placeTag(walkHint.el,P.x,P.y-30);if(moved>40){walkHint.el.classList.add('gone');const e=walkHint.el;setTimeout(()=>e.remove(),500);walkHint=null;mem().walked=1;save();sfx('sparkle')}}
+ placeTag(walkHint.el,P.x,P.y-(V34()?48:30)); /* above her head: at 30 the 3/4 view's taller sprite had the keys over her face */if(moved>40){walkHint.el.classList.add('gone');const e=walkHint.el;setTimeout(()=>e.remove(),500);walkHint=null;mem().walked=1;save();sfx('sparkle')}}
 
 /* ======================================================================
    10. Fewer key presses: short spoken lines move on when the voice ends.
@@ -673,13 +673,13 @@ function boardScreen(){const UI=window.UI,S=ST(),Dd=D();return new Promise(res=>
 function roomScreen(){const UI=window.UI,S=ST(),m=mem();return new Promise(res=>{const all=(TOWN().decor||[]).filter(d=>painted()?!!d.skin:!d.skin);
  const placedSlot=id=>Object.keys(m.place).find(s=>m.place[s]===id);
  const placeIt=it=>{const slot=(it.slots||[]).find(s=>!m.place[s])||(it.slots||[])[0];if(!slot)return;m.place[slot]=it.id;const xy=V34()?SLOTS34[slot]:SLOTS[slot];if(xy)sparkleAt(xy[0]+(V34()?0:8),xy[1]+(V34()?0:8),10);sfx('star')};
- const draw=()=>{UI.open(false);const hd=UI.el('div','','nm alive-room-h');UI.el('span','Decorate','',hd);UI.el('span','🪙 '+S.coins,'alive-n',hd);
+ const draw=()=>{UI.open(false);const hd=UI.el('div','','nm alive-room-h');UI.el('span','Decorate','',hd);{const n=UI.el('span','','alive-n',hd);if(window.Icons)n.appendChild(Icons.el('coin',2));n.appendChild(document.createTextNode(' '+S.coins))}
   const row=UI.el('div','','alive-room');
   all.forEach((it,i)=>{const own=!!m.decor[it.id],at=placedSlot(it.id),b=UI.el('button','','alive-thing'+(at?' on':'')+(own?'':' shop'),row);if(i<9)b.dataset.k=i+1;
    const e=UI.el('span',DECOR_PIC[it.id]||ART34[it.id]||it.id==='rug'?'':it.pic,'alive-pic',b);if(!own&&!it.price)b.classList.add('locked');
    // the same picture as in her room, not an emoji
-   {const f=DECOR_PIC[it.id]||(ART34[it.id]&&'prop-'+ART34[it.id].p)||(it.id==='rug'&&'prop-rug');if(f){const im=document.createElement('img');im.src='assets/world/'+f+'.png';im.alt='';im.className='alive-thing-img';e.appendChild(im)}}
-   UI.el('span',at?'✓':own?'':it.price?'🪙'+it.price:'🔒','alive-tag2',b);
+   {const f=DECOR_PIC[it.id]||(ART34[it.id]&&'prop-'+ART34[it.id].p)||(it.id==='rug'&&'prop-rug');if(f){const im=document.createElement('img');im.src='assets/world/'+f+'.png';im.alt='';im.className='alive-thing-img'+(it.skin?' skin':'');e.appendChild(im)}}
+   {const tg=UI.el('span','','alive-tag2',b),ic=n=>{if(window.Icons)tg.appendChild(Icons.el(n,2))};if(at)ic('tick');else if(!own){if(it.price){ic('coin');tg.appendChild(document.createTextNode(String(it.price)))}else ic('lock')}}
    b.onclick=()=>{if(at){delete m.place[at];sfx('pop')}else if(own)placeIt(it);else if(it.price&&S.coins>=it.price){S.coins-=it.price;m.decor[it.id]=1;hudNum();placeIt(it)}
     else{sfx('no');b.classList.remove('alive-shake');void b.offsetWidth;b.classList.add('alive-shake');return}save();draw()}});
   const cc=UI.el('div','','center');const x=iconBtn('tick','OK',cc);x.dataset.go=1;x.onclick=()=>res();

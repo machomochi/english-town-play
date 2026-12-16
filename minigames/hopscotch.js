@@ -114,7 +114,7 @@ MiniGames.register('hopscotch',function(){
   person(c,p.x,p.y,PAL.me,hopY(p.hop),false,true);
   /* the call */
   if(cl&&turn){const showPic=lv===1||turn.demo||turn.hint||cl.show>0,showText=lv<3||turn.text||turn.demo||cl.show>0,lab=cl.said,pw=showPic?28:0;
-   const bw=(showText?Math.ceil(txtW(c,lab,9,true))+14:40)+pw,bx=Math.min(W-6-bw,kx-bw+10),by=36;
+   const bw=(showText?Math.ceil(txtW(c,lab,9,true))+14:40)+pw,bx=Math.min(W-6-bw,kx-bw+10),by=46; /* below the jar's "4 of 12" counter (y 33 to 44), which covered its corner at 36 */
    frame(c,bx,by,bw,26,'#fff');R(c,kx-2,by+25,4,4,K);R(c,kx-1,by+25,2,2,'#fff');
    if(showPic)drawIcon(c,cl.word,bx+3,by+1,2);
    if(showText)wtxt(c,lab,bx+pw+(bw-pw)/2,by+13,K,9);else listenIcon(c,bx+pw+6,by+4,rt.speaking>0,rt.t);
