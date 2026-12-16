@@ -36,11 +36,12 @@ View.half=c=>c.setTransform(2,0,0,2,0,0);
 View.setCam=(x,y)=>{View.cam[0]=x;View.cam[1]=y};
 // Map point -> screen pixel, for things laid over the canvas.
 // Map units to final canvas pixels (640x360), zoom included. Use this for anything placed over the world.
-View.toScreen=(ux,uy)=>{const z=View.zoomed;return z?[(ux*2-z.x)*z.z,(uy*2-z.y)*z.z]:[(ux-View.cam[0])*2,(uy-View.cam[1])*2]};
+// The zoom crop is in buffer pixels, after the camera, so the camera comes off first (indoors it is 0,0; on the street it is not).
+View.toScreen=(ux,uy)=>{const z=View.zoomed,cx=(ux-View.cam[0])*2,cy=(uy-View.cam[1])*2;return z?[(cx-z.x)*z.z,(cy-z.y)*z.z]:[cx,cy]};
 // Indoor zoom: View.zoomed={x,y,z} is the crop (in 640x360 pixels) shown at z times, or null.
 View.zoomed=null;
 // The other way: a point on the 640x360 canvas -> map units, zoom included (for clicks).
-View.fromScreen=(sx,sy)=>{const z=View.zoomed;return z?[(sx/z.z+z.x)/2,(sy/z.z+z.y)/2]:[sx/2+View.cam[0],sy/2+View.cam[1]]};
+View.fromScreen=(sx,sy)=>{const z=View.zoomed;return z?[(sx/z.z+z.x)/2+View.cam[0],(sy/z.z+z.y)/2+View.cam[1]]:[sx/2+View.cam[0],sy/2+View.cam[1]]};
 View.zoom=function(c,x,y,z){const w=View.W/z,h=View.H/z;let k=View._zk;if(!k){k=View._zk=document.createElement('canvas');k.width=View.W;k.height=View.H}
  const kc=k.getContext('2d');kc.imageSmoothingEnabled=false;kc.clearRect(0,0,w,h);kc.drawImage(c.canvas,x,y,w,h,0,0,w,h);
  View.screen(c);c.imageSmoothingEnabled=false;c.fillStyle='#1c141c';c.fillRect(0,0,View.W,View.H);c.drawImage(k,0,0,w,h,0,0,View.W,View.H);View.zoomed={x,y,z}};
@@ -119,6 +120,18 @@ View.text=function(s,size,col,shade){s=String(s);size=size||16;const key=s+'|'+s
   cv.tw=w;signs[key]=cv}return cv};
 // Draws text centred on (x,y) in the current pixel transform. On a crisp canvas (View.crisp) the text is drawn
 // by the font itself at the screen's real size, so it stays sharp at any window size.
+/* Small pixel letters (3 or 5 wide, 5 tall) at sc px each, centred on (cx, cy) in the current transform, for words
+   painted on small pictures (shop boards, menus). Capitals, digits and a few marks. */
+const PIXG={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',
+ H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'1000111011101011000110001',N:'10011101101110011001',
+ O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',
+ V:'101101101101010',W:'1000110001101011101110001',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',' ':'000000000000000',
+ '0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110',
+ '6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','.':'000000000000010','!':'010010010000010','$':'011110010011110'};
+const pg=ch=>PIXG[ch]||PIXG[' '],pw=ch=>pg(ch).length/5;
+View.pixW=(s,sc)=>[...s].reduce((n,ch)=>n+(pw(ch)+1)*sc,-sc);
+View.pixText=function(c,s,cx,cy,sc,col){sc=sc||1;let x=Math.round(cx-View.pixW(s,sc)/2);const y=Math.round(cy-5*sc/2);c.fillStyle=col||'#2a1a12';
+ for(const ch of s){const g=pg(ch),w=pw(ch);for(let j=0;j<5;j++)for(let i=0;i<w;i++)if(g[j*w+i]==='1')c.fillRect(x+i*sc,y+j*sc,sc,sc);x+=(w+1)*sc}};
 View.label=function(c,s,x,y,size,col,shade){if(c.isCrisp)return c.text(s,x,y,size,col,shade);const t=View.text(s,size,col,shade);c.drawImage(t,Math.round(x-t.width/2),Math.round(y-t.height/2))};
 
 /* ---------- crisp canvases for full screens (close-ups, town map) ----------

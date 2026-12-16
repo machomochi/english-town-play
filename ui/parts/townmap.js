@@ -22,11 +22,11 @@ const hash=(x,y,s)=>window.Pix?Pix.hash(x,y,s):((Math.sin(x*12.9898+y*78.233+(s|
 // Town mirrors the current place (Places[id]); older builds only have the 40x22 street.
 TM.place=function(){const T=window.Town||{},e=ET();
  return{id:T.place||(e&&e.G&&e.G.place)||'old',title:T.title||'Old Street',W:T.W||T.OW||40,H:T.H||T.OH||22,tile:T.tile||(()=>'g'),
-  B:T.B||[],things:T.things||[],exits:T.exits||[],spots:T.spots||[],blocked:T.blocked||(()=>false),T}};
+  B:T.B||[],things:T.things||[],exits:T.exits||[],spots:T.spots||[],areas:T.areas||[],art:(window.Places&&Places.current&&(Places.current()||{}).art)||{},blocked:T.blocked||(()=>false),T}};
 // The month she is in (1 = January). TownMap.month overrides it for checks and screenshots.
-TM.monthNow=function(){if(TM.month)return TM.month;const e=ET();if(!e)return 1;try{return(e.month&&e.month())||e.G.month||(e.S&&e.S().month)||1}catch(err){return 1}};
+TM.monthNow=function(){if(TM.month)return TM.month;if(window.Places&&Places.month)return Places.month()||1;const e=ET();if(!e)return 1;try{return(e.month&&e.month())||e.G.month||(e.S&&e.S().month)||1}catch(err){return 1}};
 // An exit is closed until its month (or while it has a reason to be closed and no month).
-TM.exitOpen=x=>x.month?TM.monthNow()>=x.month:!x.closed;
+TM.exitOpen=x=>TM.month||!(window.Places&&Places.exitOpen)?(x.month?TM.monthNow()>=x.month:!x.closed):Places.exitOpen(x);
 
 /* ---------- what she has seen (kept in the saved game) ---------- */
 TM.seen=function(){const e=ET();if(!e||!e.S)return{};const S=e.S();if(!S.seen||typeof S.seen!=='object'||Array.isArray(S.seen))S.seen={};return S.seen};
@@ -34,7 +34,7 @@ TM.hasSeen=function(id){const e=ET();if(id==='home')return true;const s=TM.seen(
 // Twice a second: the room she is in, the spot she stands in and the place she is in count as seen.
 setInterval(function(){const e=ET();if(!e||!e.G||!e.S)return;try{const s=TM.seen(),p=TM.place(),G=e.G,P=e.P;s['place:'+p.id]=1;
  if(G.scene!=='out'){if(p.B.some(b=>b.id===G.scene))s[G.scene]=1;return}
- const tx=P.x/16,ty=P.y/16;p.spots.forEach(sp=>{if(tx>=sp.x&&tx<sp.x+(sp.w||1)&&ty>=sp.y&&ty<sp.y+(sp.h||1))s['spot:'+sp.id]=1})}catch(err){}},500);
+ const tx=P.x/16,ty=P.y/16,inR=r=>tx>=r.x&&tx<r.x+(r.w||1)&&ty>=r.y&&ty<r.y+(r.h||1);p.spots.forEach(sp=>{if(inR(sp))s['spot:'+sp.id]=1});p.areas.forEach(a=>{if(inR(a))s['area:'+a.id]=1})}catch(err){}},500);
 
 /* ---------- small pictures (tools/map_icons.py) ---------- */
 const base=p=>String(p||'').split('/').pop().replace(/\.png$/,'');
@@ -42,22 +42,26 @@ const base=p=>String(p||'').split('/').pop().replace(/\.png$/,'');
 TM.pic=function(name,f){const M=window.MAPART||{},m=M[name];if(!m||!m[f]||!window.View)return null;return View.img(m[f])};
 function picPath(name,f){const m=(window.MAPART||{})[name];return m&&m[f]}
 // Which world picture a building uses (the same slot the street draws), by its file name.
-TM.bldPic=function(b){const A=window.ART||{},T=window.Town||{};if(T.art&&!T.art(b)&&View.art('bld-'+b.id)==null&&!A['bld-'+b.id])return null;return A['bld-'+b.id]?base(A['bld-'+b.id]):null};
-// Wait (briefly) until every picture the map needs has loaded, so the first frame is complete.
-TM.ready=function(f){const p=TM.place(),need=[];p.B.forEach(b=>{const n=TM.bldPic(b);if(n&&picPath(n,f))need.push(picPath(n,f))});
- ['prop-tree','prop-bush','prop-flowers','building-stop'].forEach(n=>{if(picPath(n,f))need.push(picPath(n,f))});
- return new Promise(res=>{const t0=Date.now();(function wait(){if(need.every(s=>{const im=View.img(s);return im||(View.img(s)===null&&imgBad(s))})||Date.now()-t0>1500)res();else setTimeout(wait,30)})()})};
-function imgBad(s){const im=new Image();return false}
+TM.bldPic=function(b){const A=window.ART||{};return A['bld-'+b.id]?base(A['bld-'+b.id]):null};
+// Ask for the small pictures early, so they are ready when the map opens.
+TM.preload=function(){[2,4,8].forEach(f=>{const M=window.MAPART||{};Object.keys(M).forEach(n=>TM.pic(n,f))})};
+setTimeout(()=>{try{TM.preload()}catch(err){}},1500);
 
 /* ---------- the ground, in the game palette ---------- */
-const GROUND={g:'#74b257',h:'#4f8f45',W:'#3f7cc4','=':'#e8d6aa','.':'#efe4c8',r:'#e4d8bf',d:'#d4ad72',s:'#e6cf98',f:'#9c6b3f',k:'#b08a62',b:'#b08a62',p:'#b08a62'};
-const GREEN=new Set(['g','h']),WET=new Set(['W']);
-const isPath=t=>!GREEN.has(t)&&!WET.has(t)&&t!=='f';
+// Letters from game/places/places.js: g grass, u hill grass, h hedge, W sea, w stream, = road, . pavement, a lane, r plaza,
+// t steps, p promenade, d dirt, s sand, f field, k pier, b bridge, x wall.
+const GROUND={g:'#74b257',u:'#86bf5e',h:'#3f7a3a',W:'#3f7cc4',w:'#3f7cc4','=':'#ddc89a','.':'#efe4c8',a:'#e6d4aa',r:'#e9dfc8',t:'#d9c8a4',d:'#d4ad72',s:'#e6cf98',f:'#9c6b3f',k:'#b08a62',b:'#b08a62',p:'#c9a678',x:'#8c7f74'};
+const GREEN=new Set(['g','h','u']),WET=new Set(['W','w']);
+const isPath=t=>!GREEN.has(t)&&!WET.has(t)&&t!=='f'&&t!=='x';
 function ground(c,t,x,y,k){const X=x*k,Y=y*k,R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(X+a,Y+b,w,h)},u=Math.max(1,k>>3),h1=hash(x,y,1),h2=hash(x,y,2);
  R(0,0,k,k,GROUND[t]||GROUND['.']);
  if(t==='g'){if(h1>.45)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-u))|0,2*u,u,'#5d9a45');if(h2>.8)R((h1*(k-u))|0,(hash(x,y,4)*(k-u))|0,u,u,'#8ccc6a');if(k>=8&&hash(x,y,5)>.96)R((h1*(k-u))|0,(h2*(k-u))|0,u,u,['#f3f5f6','#faeb66','#ea5c5b'][(x+y)%3])}
- else if(t==='h'){R(0,0,k,u,'#5ea153');if(h1>.3)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-2*u))|0,2*u,2*u,'#3f7a3a')}
- else if(t==='W'){if(h1>.55)R((h2*(k-5*u))|0,(hash(x,y,3)*(k-2*u))|0,Math.min(k,5*u),u,'#7fb0e6');if(h2>.7)R((h1*(k-4*u))|0,(hash(x,y,4)*(k-u))|0,4*u,u,'#3468aa')}
+ else if(t==='h'){R(0,0,k,u,'#5aa95e');if(h1>.3)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-2*u))|0,2*u,2*u,'#2e6b45');if(h2>.6)R((h1*(k-u))|0,(hash(x,y,4)*(k-u))|0,u,u,'#86c96a')}
+ else if(t==='u'){if(h1>.5)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-u))|0,2*u,u,'#6aa84f')}
+ else if(t==='a'){if(k>=8){R(0,k-u,k,u,'#cdb98e');R((x%2)*(k>>1),0,u,k,'#cdb98e')}else if(h1>.5)R(0,0,u,u,'#cdb98e')}
+ else if(t==='t'){for(let i=k>>2;i<k;i+=k>>1)R(0,i,k,u,'#b9a582')}
+ else if(t==='x'){R(0,0,k,u,'#a89c90');R(0,k-u,k,u,'#6a5f56')}
+ else if(t==='W'||t==='w'){if(h1>.55)R((h2*(k-5*u))|0,(hash(x,y,3)*(k-2*u))|0,Math.min(k,5*u),u,'#7fb0e6');if(h2>.7)R((h1*(k-4*u))|0,(hash(x,y,4)*(k-u))|0,4*u,u,'#3468aa')}
  else if(t==='d'){if(h1>.5)R((h2*(k-u))|0,(hash(x,y,3)*(k-u))|0,u,u,'#b88f58')}
  else if(t==='s'){if(h1>.6)R((h2*(k-u))|0,(hash(x,y,3)*(k-u))|0,u,u,'#cdb27a')}
  else if(t==='f'){for(let i=1;i<k;i+=Math.max(2,k>>2))R(0,i,k,u,'#7e5532');if(h1>.7)R((h2*(k-u))|0,0,u,u,'#6aa84f')}
@@ -87,7 +91,7 @@ function codeBuilding(c,b,k){const X=b.x*k,Y=b.y*k,W=b.w*k,H=b.h*k,u=Math.max(1,
  if(k>=8){c.fillStyle='#85aacc';const wy=Y+rh+(k>>1)+u,ww=Math.max(2*u,k>>1);for(let xx=X+(k>>2);xx+ww<X+W-u;xx+=k+(k>>1)){if(Math.abs(xx-(X+dx))<k)continue;c.fillStyle=INK;c.fillRect(xx-u,wy-u,ww+2*u,ww+2*u);c.fillStyle='#a9d4f5';c.fillRect(xx,wy,ww,ww)}}
  c.fillStyle=INK;c.fillRect(X+dx+((k-dw)>>1)-u,Y+H-dh-u,dw+2*u,dh+u);c.fillStyle='#7a4a24';c.fillRect(X+dx+((k-dw)>>1),Y+H-dh,dw,dh)}
 // A building with its world picture: the bottom of the picture on the bottom of its footprint, its door over the door tile.
-function picBuilding(c,b,k,im){const f=32/k,T=window.Town||{},door=T.artDoor&&T.artDoor(b);
+function picBuilding(c,b,k,im,art){const f=32/k,a=art&&art[b.id],door=a&&a.door!=null?a.door:null;
  const cx=door!=null?((b.dx+.5)*k-door/f+im.width/2):(b.x+b.w/2)*k,by=(b.y+b.h)*k;
  const x=Math.round(cx-im.width/2),y=by-im.height;c.fillStyle=SH+'.22)';c.fillRect(x+Math.max(1,k>>2),by-Math.max(1,k>>2),im.width,Math.max(2,k>>1));c.drawImage(im,x,y);return[x,y,im.width,im.height]}
 // The red and white barrier on a closed way out, as wide as the road.
@@ -97,6 +101,11 @@ function barrier(c,x,y,w,h,k){const u=Math.max(1,k>>3),horiz=w>=h,X=x*k,Y=y*k,W=
  else{const bx=X+(W>>1)-u*2,bw=4*u;c.fillStyle=SH+'.3)';c.fillRect(bx+bw,Y+u,u*2,H);c.fillStyle=INK;c.fillRect(bx-u,Y,bw+2*u,H);
   for(let i=0;i<H;i+=4*u){c.fillStyle=((i/(4*u))|0)%2?'#ffffff':RED;c.fillRect(bx,Y+i,bw,Math.min(4*u,H-i))}}}
 TM.barrier=barrier;
+// A plain dead end: a low wooden fence (or a hedge) across the road, as in the world.
+function fence(c,x,y,w,h,k,kind){const u=Math.max(1,k>>3),X=x*k,Y=y*k,W=w*k,H=h*k;
+ if(kind==='hedge'){c.fillStyle=INK;c.fillRect(X,Y+(H>>2)-u,W,(H>>1)+2*u);c.fillStyle='#2e6b45';c.fillRect(X+u,Y+(H>>2),W-2*u,H>>1);c.fillStyle='#5aa95e';for(let i=u;i<W-u;i+=3*u)c.fillRect(X+i,Y+(H>>2),u*2,u);return}
+ const top=Y+(H>>1)-3*u;c.fillStyle=SH+'.25)';c.fillRect(X+u,top+6*u,W,u*2);c.fillStyle=INK;c.fillRect(X,top,W,u*6);c.fillStyle='#b08a62';c.fillRect(X,top+u,W,u);c.fillRect(X,top+4*u,W,u);
+ for(let i=0;i<W;i+=Math.max(3*u,k>>1)){c.fillStyle=INK;c.fillRect(X+i,top-u,u*2,u*8);c.fillStyle='#c89a6a';c.fillRect(X+i,top,u,u*6)}}
 // A soft white cloud made of round puffs, with a blue-grey underside.
 function cloud(c,cx,cy,w,seed){const P=[];for(let i=0;i<8;i++)P.push([cx+(hash(i,seed,1)-.5)*w,cy+(hash(i,seed,2)-.5)*w*.3,w*(.16+hash(i,seed,3)*.14)]);
  [['#9fb2cf',0,Math.max(2,w/22)],['#ffffff',0,0]].forEach(([col,dx,dy])=>P.forEach(([x,y,r])=>{disc(c,Math.round(x+dx),Math.round(y+dy),Math.round(r),Math.round(r*.7),col)}))}
@@ -117,12 +126,14 @@ TM.paint=function(k){const p=TM.place(),f=32/k,cv=document.createElement('canvas
   const by=(t.y+fh)*k,cx=(t.x+fw/2)*k;
   if(t.p==='tree'||t.p==='bush'||t.p==='flowers'||t.p==='bench'){const im=TM.pic('prop-'+t.p,f);if(im)items.push({y:by,draw:()=>{if(t.p==='tree'){c.fillStyle=SH+'.22)';disc(c,Math.round(cx+k/4),by-Math.max(1,k>>3),Math.round(im.width*.38),Math.max(1,Math.round(k/4)),SH+'.25)')}c.drawImage(im,Math.round(cx-im.width/2),by-im.height)}});return}
   if(t.p==='sign-stop'){const im=TM.pic('building-stop',f*2>8?8:f*2)||TM.pic('building-stop',f);if(im)items.push({y:by,draw:()=>c.drawImage(im,Math.round(cx-im.width/2),by-im.height)});return}
-  if(t.p==='barrier')items.push({y:by,draw:()=>barrier(c,t.x,t.y,fw,fh,k)});
+  if(t.p==='barrier'&&!t.hidden)items.push({y:by,draw:()=>barrier(c,t.x,t.y,fw,fh,k)});
+  if(t.p==='fence'||t.p==='hedge')items.push({y:by,draw:()=>fence(c,t.x,t.y,fw,fh,k,t.p)});
   if(t.p==='ferry')items.push({y:by,draw:()=>boat(c,Math.round(cx),by,k)})});
- p.B.forEach(b=>{const n=TM.bldPic(b),im=n&&TM.pic(n,f);items.push({y:(b.y+b.h)*k,draw:()=>{const r=im?picBuilding(c,b,k,im):(codeBuilding(c,b,k),[b.x*k,b.y*k,b.w*k,b.h*k]);hit.push({b,rect:r})}})});
+ p.B.forEach(b=>{const n=TM.bldPic(b),im=n&&TM.pic(n,f);items.push({y:(b.y+b.h)*k,draw:()=>{const r=im?picBuilding(c,b,k,im,p.art):(codeBuilding(c,b,k),[b.x*k,b.y*k,b.w*k,b.h*k]);hit.push({b,rect:r})}})});
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
  // closed ways out: barrier across the road and a cloud over what lies beyond
- p.exits.forEach((x,i)=>{if(TM.exitOpen(x))return;const w=x.w||1,h=x.h||1;barrier(c,x.x,x.y,w,h,k);
+ const ownBar=p.things.some(t=>t.p==='barrier');
+ p.exits.forEach((x,i)=>{if(TM.exitOpen(x))return;const w=x.w||1,h=x.h||1;if(!ownBar)barrier(c,x.x,x.y,w,h,k);
   const cx=(x.x+w/2)*k,cy=(x.y+h/2)*k,o=3*k,cw=Math.max(6*k,Math.max(w,h)*k*2);
   const at={n:[cx,cy-o],s:[cx,cy+o],w:[cx-o,cy],e:[cx+o,cy]}[x.side]||[cx,cy];cloud(c,at[0],at[1],cw,i+7)});
  return{cv,k,hit,p}};
@@ -179,14 +190,14 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
  const wrap=UI.el('div','','tm-wrap'),cv=document.createElement('canvas');cv.className='tm-cv';wrap.appendChild(cv);const lay=UI.el('div','','tm-lay',wrap);
  const c=cv.getContext('2d');
  // top bar: title left; City, My year and OK right
- const title=UI.el('div',p.title,'tm-title et-px',box);
- const bar=UI.el('div','','tm-bar',box);
+ UI.el('div',p.title,'tm-title et-px',wrap);
+ const bar=UI.el('div','','tm-bar',wrap);
  const cityOn=!!(window.CityMap&&CityMap.available());
  if(cityOn){const cb=UI.el('button','City','et-btn',bar);cb.onclick=ev=>{ev.stopPropagation();res('city')}}
  const mo=UI.el('button','My year','et-btn',bar);mo.onclick=ev=>{ev.stopPropagation();res('months')};
  const ok=UI.el('button','OK','et-btn red',bar);ok.dataset.go=1;ok.onclick=ev=>{ev.stopPropagation();res()};
  const g=TM.goal(),way=TM.way(),me=TM.me();
- const key=UI.el('div','','tm-key et-px',box);UI.el('span','You','tm-me',key);if(g)UI.el('span','Go here','tm-go',key);
+ const key=UI.el('div','','tm-key et-px',wrap);UI.el('span','You','tm-me',key);if(g)UI.el('span','Go here','tm-go',key);
  // the camera: the whole place when it fits, else 640x360 of it around her (drag to look around)
  const VW=640,VH=360;let cx=Math.max(0,Math.min(PW-VW,Math.round((me?me[0]*k:PW/2)-VW/2))),cy=Math.max(0,Math.min(PH-VH,Math.round((me?me[1]*k:PH/2)-VH/2)));
  const ox=PW<VW?Math.floor((VW-PW)/2):0,oy=PH<VH?Math.floor((VH-PH)/2):0;if(PW<=VW)cx=0;if(PH<=VH)cy=0;
@@ -197,13 +208,26 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
  const known=b=>TM.hasSeen(b.id)||(g&&g.id===b.id);
  const nm=b=>UI.nice?UI.nice(b.word||b.name):(b.word||b.name);
  p.B.forEach(b=>{if(known(b))plate(nm(b),(b.x+b.w/2)*k,(b.y+b.h)*k+Math.round(k*.9),'',b.id)});
- p.spots.forEach(s=>{if(s.name&&(TM.hasSeen('spot:'+s.id)||(g&&g.id===s.id)||s.always))plate(UI.nice(s.word||s.name),(s.x+(s.w||1)/2)*k,(s.y+(s.h||1))*k+Math.round(k*.6),'spot',s.id)});
- if(e.S&&e.S().vis&&e.S().vis.bus&&p.T.DRIVER&&!p.spots.some(s=>s.id==='bus'))plate('Bus',(p.T.DRIVER.tx+.5)*k,(p.T.DRIVER.ty+1)*k+Math.round(k*.6),'spot','bus');
+ p.spots.forEach(s=>{if(s.name&&(TM.hasSeen('spot:'+s.id)||(g&&g.id===s.id)||s.always))plate(UI.nice(s.name),(s.x+(s.w||1)/2)*k,(s.y+(s.h||1))*k+Math.round(k*.6),'spot',s.id)});
+ p.areas.forEach(a=>{if(a.name&&TM.hasSeen('area:'+a.id))plate(a.name,(a.x+(a.w||1)/2)*k,(a.y+(a.h||1)/2)*k,'area',a.id)});
+ if(e.S&&e.S().vis&&e.S().vis.bus&&p.T.DRIVER&&p.T.DRIVER.tx>=0&&!p.spots.some(s=>/bus/.test(s.id)))plate('Bus',(p.T.DRIVER.tx+.5)*k,(p.T.DRIVER.ty+1)*k+Math.round(k*.6),'spot','bus');
  p.exits.forEach(x=>{if(!TM.exitOpen(x)||!x.name)return;const w=x.w||1,h=x.h||1,X=(x.x+w/2)*k,Y=(x.y+h/2)*k;
   const s=plate(x.name,X,Y,'exit '+(x.side||''),'exit:'+x.id);s.dataset.side=x.side||''});
  const hover=UI.el('span','','tm-plate et-px hover',lay);hover.style.display='none';
- function placePlates(){plates.forEach(o=>{const[vx,vy]=toV(o.px,o.py);o.s.style.left=(vx/VW*100)+'%';o.s.style.top=(vy/VH*100)+'%';o.s.style.display=(vx<-40||vy<-10||vx>VW+40||vy>VH+10)?'none':''})}
- placePlates();
+ function placePlates(){plates.forEach(o=>{const[vx,vy]=toV(o.px,o.py);o.s.style.left=(vx/VW*100)+'%';o.s.style.top=(vy/VH*100)+'%';o.s.style.display=(vx<-40||vy<-10||vx>VW+40||vy>VH+10)?'none':''});
+  // a plate that would sit under the title, the buttons or the key moves up onto the front of its building
+  const W0=wrap.getBoundingClientRect(),sc=W0.width/VW,hit=(r,q)=>r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top;
+  const busy=[...wrap.querySelectorAll('.tm-title,.tm-bar,.tm-key')].map(el=>el.getBoundingClientRect());
+  // her pin and the flag must stay visible: a plate on top of them moves below
+  const marks=[];if(me){const[vx,vy]=toV(me[0]*k,me[1]*k);marks.push({left:W0.left+(vx-8)*sc,right:W0.left+(vx+8)*sc,top:W0.top+(vy-18)*sc,bottom:W0.top+(vy+2)*sc})}
+  if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);marks.push({left:W0.left+(vx-2)*sc,right:W0.left+(vx+15)*sc,top:W0.top+(vy-24)*sc,bottom:W0.top+(vy+2)*sc})}
+  const placed=[];
+  plates.filter(o=>!o.s.classList.contains('area')).concat(plates.filter(o=>o.s.classList.contains('area'))).forEach(o=>{if(o.s.style.display==='none')return;let r=o.s.getBoundingClientRect();
+   if(busy.some(q=>hit(r,q))){const[,vy]=toV(o.px,o.py-Math.round(k*1.6));o.s.style.top=(vy/VH*100)+'%';r=o.s.getBoundingClientRect()}
+   if(marks.some(q=>hit(r,q))){const dy=Math.max(...marks.filter(q=>hit(r,q)).map(q=>q.bottom))-r.top+2*sc;o.s.style.top='calc('+o.s.style.top+' + '+dy+'px)';r=o.s.getBoundingClientRect()}
+   // street names give way to everything else
+   if(o.s.classList.contains('area')&&(placed.some(q=>hit(r,q))||marks.some(q=>hit(r,q)))){o.s.style.display='none';return}placed.push(r)})}
+ requestAnimationFrame(placePlates);
  // whole-number enlargement of the 640x360 picture, with hard pixels (the same rule as the world view)
  function fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,dev=(r.width||VW)*dpr,n=Math.max(1,Math.ceil(dev/VW-0.02));
   if(cv.width!==VW*n){cv.width=VW*n;cv.height=VH*n}cv.style.imageRendering=Math.abs(dev-VW*n)<1.5?'pixelated':'auto';return n}
@@ -221,14 +245,15 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
   if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);flag(c,vx,vy,u,up)}
   if(me){const[vx,vy]=toV(me[0]*k,me[1]*k);pin(c,vx,vy,u)}};
  frame();
- // pointing at a building shows its name; dragging looks around a place bigger than the screen
+ // pointing at (or tapping) a building shows its name; dragging looks around a place bigger than the screen
  const at=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width*VW-ox+cx,(ev.clientY-r.top)/r.height*VH-oy+cy]};
- cv.addEventListener('mousemove',ev=>{if(drag){cx=Math.max(0,Math.min(PW-VW,drag[2]-(ev.clientX-drag[0])/cv.getBoundingClientRect().width*VW));cy=Math.max(0,Math.min(PH-VH,drag[3]-(ev.clientY-drag[1])/cv.getBoundingClientRect().height*VH));if(PW<=VW)cx=0;if(PH<=VH)cy=0;placePlates();return}
-  const[mx,my]=at(ev),P=plan(k),h=P.hit.slice().reverse().find(o=>{const[x,y,w,hh]=o.rect;return mx>=x&&mx<x+w&&my>=y&&my<y+hh});
+ const big=PW>VW||PH>VH;
+ function point(ev){const[mx,my]=at(ev),P=plan(k),h=P.hit.slice().reverse().find(o=>{const[x,y,w,hh]=o.rect;return mx>=x&&mx<x+w&&my>=y&&my<y+hh});
   if(h&&!plates.some(o=>o.id===h.b.id)){hover.textContent=nm(h.b);const[vx,vy]=toV((h.b.x+h.b.w/2)*k,(h.b.y+h.b.h)*k+Math.round(k*.9));hover.style.left=(vx/VW*100)+'%';hover.style.top=(vy/VH*100)+'%';hover.style.display=''}else hover.style.display='none';
-  cv.style.cursor=PW>VW||PH>VH?'grab':(h?'help':'')});
- cv.addEventListener('mousedown',ev=>{if(PW>VW||PH>VH)drag=[ev.clientX,ev.clientY,cx,cy]});
- window.addEventListener('mouseup',()=>{drag=null},{once:false});
- cv.addEventListener('mouseleave',()=>{hover.style.display='none'});
+  cv.style.cursor=big?'grab':(h?'help':'')}
+ cv.addEventListener('pointermove',ev=>{if(drag&&ev.pointerId===drag[4]){const r=cv.getBoundingClientRect();cx=Math.max(0,Math.min(PW-VW,drag[2]-(ev.clientX-drag[0])/r.width*VW));cy=Math.max(0,Math.min(PH-VH,drag[3]-(ev.clientY-drag[1])/r.height*VH));if(PW<=VW)cx=0;if(PH<=VH)cy=0;placePlates();return}if(ev.pointerType==='mouse')point(ev)});
+ cv.addEventListener('pointerdown',ev=>{ev.stopPropagation();point(ev);if(big){drag=[ev.clientX,ev.clientY,cx,cy,ev.pointerId];try{cv.setPointerCapture(ev.pointerId)}catch(err){}}});
+ const stop=()=>{drag=null};cv.addEventListener('pointerup',stop);cv.addEventListener('pointercancel',stop);
+ cv.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse')hover.style.display='none'});
  UI.onKey=k2=>{if(k2==='escape'||k2==='m'||k2==='e'||k2==='enter'){res();return true}if(k2==='c'&&cityOn){res('city');return true}return true}})};
 })();

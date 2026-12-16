@@ -14,8 +14,9 @@
 .box.diary button.dy-sticker { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 2); width: calc(var(--u) * 58); min-height: 0; margin: 0; padding: calc(var(--u) * 4) calc(var(--u) * 2); background: var(--et-white); color: var(--et-ink); font: inherit; transform: none; cursor: pointer;
   box-shadow: 0 0 0 var(--u) var(--et-ink), 0 calc(var(--u) * 3) 0 0 #0003; }
 .box.diary button.dy-sticker:hover { background: #fff6e0; }
-.dy-pic { width: calc(var(--u) * 40); height: calc(var(--u) * 40); display: grid; place-items: center; font-size: calc(var(--u) * 28); }
+.dy-pic { width: calc(var(--u) * 40); height: calc(var(--u) * 40); width: round(nearest, calc(var(--u) * 40), 48px); height: round(nearest, calc(var(--u) * 40), 48px); display: grid; place-items: center; font-size: calc(var(--u) * 28); }
 .dy-pic > img { width: 100%; height: 100%; image-rendering: pixelated; }
+/* 48 px card art shown at a whole multiple of its size (plans/ui-spec.md, crisp pixels) */
 .dy-pic > .et-swatch { width: calc(var(--u) * 28); height: calc(var(--u) * 28); box-shadow: 0 0 0 var(--u) var(--et-ink); }
 .dy-word { font-weight: 700; font-size: calc(var(--u) * 11); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
 .dy-line { font-size: calc(var(--u) * 22); line-height: 1.25; font-weight: 700; }
@@ -37,3 +38,6 @@
 .dy-tabs { position: absolute; left: calc(50% - var(--u) * 280); top: calc(var(--u) * 6); display: flex; gap: calc(var(--u) * 6); }
 .box.diary .dy-close { position: absolute; right: calc(50% - var(--u) * 280); top: calc(var(--u) * 6); }
 .box.diary.any .dy-book { margin-top: calc(var(--u) * 22); height: calc(var(--u) * 280); }
+/* Phone: the 48 px card at 1x was a fifth bigger than the 40 units the page is laid out for, so the third row of
+   tonight's words was cut off. 32 px is still a whole multiple on the phone's screen (96 dots on a 3x iPhone). */
+body.phone .dy-pic { width: 32px; height: 32px; }

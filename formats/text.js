@@ -62,7 +62,9 @@
         send.disabled = true;
         var mine = want.join(' ');
         msg(mine, true);
-        tray.textContent = ''; slots.style.visibility = 'hidden'; row.style.visibility = 'hidden';
+        tray.textContent = ''; slots.style.visibility = 'hidden';
+        // the word tiles are done: take them out (not just hide them) so the chat grows and his first line isn't cut off at the top
+        row.style.display = 'none';
         UI.answer = null;
         sc.her(mine).then(function () { return F.wait(400); }).then(function () {
           if (t.then) { msg(t.then); return sc.say(t.then, { voice: 'bf', fig: null }); }
@@ -70,7 +72,7 @@
           // The phone has no dialogue panel, so the OK button goes where Send was: she always sees how to go on.
           return new Promise(function (r) {
             var ok = window.UIKit ? UIKit.button({ label: 'OK', icon: 'tick', kind: 'teal' }) : F.h('button', null, 'OK');
-            ok.dataset.go = 1; go.replaceChild(ok, send); build.style.visibility = 'hidden';
+            ok.dataset.go = 1; go.replaceChild(ok, send); build.style.display = 'none';
             var done = false; function fin() { if (done) { return; } done = true; r(); }
             ok.addEventListener('click', fin); sc.onGo = fin;
             if (window.TEST) { setTimeout(fin, 15); }

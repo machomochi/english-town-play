@@ -1,0 +1,44 @@
+/* EnglishTown: the full-screen map pages (ui/parts/townmap.js, ui/parts/citymap.js).
+   The map is a 16:9 picture filling the stage; words lie over it as page text in Jersey 15.
+   Sizes use --u, the interface unit (N on the 640x360 grid = calc(var(--u) * N)). */
+.stage > .box.full.tmap { left: 0; right: 0; top: 0; bottom: 0; max-height: none; margin: 0; padding: 0; gap: 0; border: 0; transform: none;
+  background: #24452e; box-shadow: none; overflow: hidden; }
+.box.tmap .tm-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; }
+.box.tmap .tm-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.box.tmap .tm-lay { position: absolute; inset: 0; pointer-events: none; }
+
+/* name plates: cream paper with an ink edge, under each building she knows */
+.box.tmap .tm-plate { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-family: var(--et-f-px); font-size: var(--et-px-key); line-height: 1;
+  color: var(--et-ink); background: var(--et-paper); padding: calc(var(--u) * 2) calc(var(--u) * 5) calc(var(--u) * 1);
+  box-shadow: 0 0 0 calc(var(--u) * 1) var(--et-ink), calc(var(--u) * 1) calc(var(--u) * 2) 0 calc(var(--u) * 1) #0005; }
+.box.tmap .tm-plate.spot { background: #f6e9c6; }
+.box.tmap .tm-plate.hover { background: var(--et-white); z-index: 2; }
+.box.tmap .tm-plate.exit { background: var(--et-teal-l); }
+/* street and area names: no plate, dark letters with a cream edge, like names printed on a map */
+.box.tmap .tm-plate.area { background: none; box-shadow: none; padding: 0; color: #5a3d22;
+  text-shadow: calc(var(--u) * 1) 0 0 var(--et-paper), calc(var(--u) * -1) 0 0 var(--et-paper), 0 calc(var(--u) * 1) 0 var(--et-paper), 0 calc(var(--u) * -1) 0 var(--et-paper); }
+.box.tmap .tm-plate.exit[data-side="w"] { transform: translate(0, -50%); }
+.box.tmap .tm-plate.exit[data-side="e"] { transform: translate(-100%, -50%); }
+.box.tmap .tm-plate.exit[data-side="n"] { transform: translate(-50%, 0); }
+.box.tmap .tm-plate.exit[data-side="s"] { transform: translate(-50%, -100%); }
+/* "Where to?" (minibus): places she has been to are buttons */
+.box.tmap button.tm-stop { pointer-events: auto; cursor: pointer; border: 0; margin: 0; min-height: 0; font-size: var(--et-px-btn); background: var(--et-gold);
+  padding: calc(var(--u) * 3) calc(var(--u) * 8) calc(var(--u) * 2); }
+.box.tmap button.tm-stop:hover { background: #ffe680; }
+
+/* title top left, buttons top right, key bottom left */
+.box.tmap .tm-title { position: absolute; left: calc(var(--u) * 10); top: calc(var(--u) * 7); font-size: var(--et-px-title); line-height: 1; color: var(--et-ink);
+  background: var(--et-paper); padding: calc(var(--u) * 4) calc(var(--u) * 8) calc(var(--u) * 2); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), calc(var(--u) * 2) calc(var(--u) * 3) 0 calc(var(--u) * 2) #0005; }
+.box.tmap .tm-bar { position: absolute; right: calc(var(--u) * 10); top: calc(var(--u) * 7); display: flex; gap: calc(var(--u) * 8); margin: 0; }
+.box.tmap .tm-bar .et-btn { margin: 0; }
+.box.tmap .tm-key { position: absolute; left: calc(var(--u) * 10); bottom: calc(var(--u) * 7); display: flex; gap: calc(var(--u) * 14); align-items: center;
+  font-size: var(--et-px-key); line-height: 1; background: var(--et-paper); padding: calc(var(--u) * 4) calc(var(--u) * 8) calc(var(--u) * 3);
+  box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); }
+.box.tmap .tm-key span { display: inline-flex; align-items: center; gap: calc(var(--u) * 5); }
+.box.tmap .tm-key span::before { content: ""; width: calc(var(--u) * 8); height: calc(var(--u) * 8); box-shadow: 0 0 0 calc(var(--u) * 1) var(--et-ink); }
+.box.tmap .tm-me::before { background: #ffffff; border: calc(var(--u) * 2) solid #ce2e32; box-sizing: border-box; }
+.box.tmap .tm-go::before { background: #ffd23a; opacity: .8; }
+
+/* phone: big enough to tap, clear of the notch */
+body.phone .box.tmap .tm-bar .et-btn { min-height: 40px; min-width: 52px; }
+body.phone .box.tmap button.tm-stop { min-height: 40px; }

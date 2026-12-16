@@ -6,7 +6,10 @@
 .stage.sp-dim > .sp-dimmer { opacity: .25; }
 
 /* ---------- the character: head and shoulders, 144 units tall, no frame ---------- */
-.sp-who { position: relative; width: calc(var(--u) * 144); height: calc(var(--u) * 144); }
+.sp-who { position: relative; width: calc(var(--u) * 144); height: calc(var(--u) * 144); width: var(--sp-bust); height: var(--sp-bust); }
+/* 144 px bust art at a whole multiple: 144 px on laptops and phones, 288 px on big screens */
+:root { --sp-bust: calc(var(--u) * 144); }
+#stage { --sp-bust: max(144px, round(down, calc(var(--u) * 144), 144px)); }
 .sp-fig { position: absolute; inset: 0; image-rendering: pixelated; }
 .sp-fig > img { display: block; width: 100%; height: 100%; image-rendering: pixelated; -webkit-user-drag: none; user-select: none; }
 .sp-fig.strip { background-repeat: no-repeat; background-size: 600% 100%; background-position: 0 0; }

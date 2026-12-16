@@ -20,17 +20,26 @@
   function h(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } if (parent) { parent.appendChild(e); } return e; }
   function icon(el, name, scale) { if (window.Icons) { try { el.appendChild(Icons.el(name, scale || 3)); return el; } catch (e) {} } return el; }
 
-  /* ---------- fill the whole screen ----------
-     The stage covers the screen. The world picture keeps its 16:9 shape and is cropped a little at the top and bottom
-     (at most 18%, more from the top, where rooms only have wall) instead of leaving black bars at the sides.
-     The interface unit fits the height, in small steps, so text and buttons are as big as the screen allows. */
-  var cv = $('cv');
+  /* ---------- the game picture: the laptop's view, inside the part of the screen the notch leaves free ----------
+     The stage (world and interface together) keeps the laptop's 16:9 shape and is as big as fits between the notch
+     and the screen's other side, centred, so she sees exactly what the laptop shows: nothing is cropped or zoomed in,
+     and nothing can sit under the notch. The dark strips left and right are where the notch and the round corners are.
+     Fingers in those strips still work the joystick (the listeners are on .wrap, which covers the whole screen).
+     The interface unit is a whole number of screen pixels (1 CSS px on an iPhone), so pixel text and borders stay crisp,
+     and the interface takes the same share of the picture as on the laptop. */
+  var cv = $('cv'), wrap = stage.parentNode;
+  var probe = h('div', 'ph-safe', null, document.body);
+  function safe() {
+    var cs = getComputedStyle(probe), n = function (v) { return parseFloat(v) || 0; };
+    return { l: n(cs.paddingLeft), r: n(cs.paddingRight), t: n(cs.paddingTop), b: n(cs.paddingBottom) };
+  }
   function layout() {
-    var sw = stage.clientWidth, sh = stage.clientHeight; if (!sw || !sh) { return; }
-    var ch = Math.min(sw * 9 / 16, sh * 1.18), cw = ch * 16 / 9;
-    cv.style.width = Math.round(cw) + 'px'; cv.style.height = Math.round(ch) + 'px';
-    cv.style.left = Math.round((sw - cw) / 2) + 'px'; cv.style.top = Math.round((sh - ch) * 0.65) + 'px';
-    var u = Math.max(1, Math.floor(Math.min(sw / 640, sh / 330) * 8) / 8), dpr = window.devicePixelRatio || 1;
+    var sw = wrap.clientWidth || window.innerWidth, sh = wrap.clientHeight || window.innerHeight; if (!sw || !sh) { return; }
+    var s = safe(), aw = Math.max(160, sw - s.l - s.r), ah = Math.max(90, sh - s.t);
+    var w = Math.floor(Math.min(aw, ah * 16 / 9)), hh = Math.round(w * 9 / 16);
+    stage.style.left = Math.round(s.l + (aw - w) / 2) + 'px'; stage.style.top = Math.round(s.t + (ah - hh) / 2) + 'px';
+    stage.style.width = w + 'px'; stage.style.height = hh + 'px';
+    var dpr = window.devicePixelRatio || 1, k = Math.floor(w * dpr / 640 + 0.001), u = k >= 1 ? k / dpr : w / 640;
     stage.style.setProperty('--u', u + 'px');
     if (window.UIKit && UIKit.jersey) {
       stage.style.setProperty('--et-px-key', UIKit.jersey(u * 13, dpr) + 'px');
@@ -39,9 +48,10 @@
       stage.style.setProperty('--et-px-title', UIKit.jersey(u * 20, dpr) + 'px');
     }
     if (window.UIKit) { UIKit.unit = u; }
+    window.PHONE_VIEW = { x: stage.offsetLeft, y: stage.offsetTop, w: w, h: hh, u: u, safe: s };
   }
   layout();
-  if (window.ResizeObserver) { new ResizeObserver(function () { requestAnimationFrame(layout); }).observe(stage); }
+  if (window.ResizeObserver) { new ResizeObserver(function () { requestAnimationFrame(layout); }).observe(wrap); new ResizeObserver(function () { requestAnimationFrame(layout); }).observe(stage); }
   window.addEventListener('resize', function () { setTimeout(layout, 50); });
   window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
 
@@ -93,7 +103,7 @@
   function onControl(t) { return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, .ph-ctl, .mission-note, .tools, .hud, .minimap')); }
 
   /* ---------- the floating joystick ---------- */
-  var stick = h('div', 'ph-stick ph-ctl', null, stage), knob = h('div', 'ph-knob', null, stick);
+  var stick = h('div', 'ph-stick ph-ctl', null, wrap), knob = h('div', 'ph-knob', null, stick);
   var S = { id: null, x: 0, y: 0, dirs: {}, mode: '' };
   var R = 44, DEAD = 10;
   function dirsOf(dx, dy) {
@@ -118,12 +128,12 @@
   }
   function stickStart(e, mode) {
     S.id = e.pointerId; S.mode = mode;
-    var r = stage.getBoundingClientRect();
+    var r = wrap.getBoundingClientRect();
     S.x = e.clientX; S.y = e.clientY;
     stick.style.left = (e.clientX - r.left) + 'px'; stick.style.top = (e.clientY - r.top) + 'px';
     knob.style.transform = 'translate(-50%,-50%)';
     stick.classList.add('on');
-    try { stage.setPointerCapture(e.pointerId); } catch (x) {}
+    try { wrap.setPointerCapture(e.pointerId); } catch (x) {}
   }
   function stickMove(e) {
     var dx = e.clientX - S.x, dy = e.clientY - S.y, m = Math.hypot(dx, dy);
@@ -192,23 +202,26 @@
   function hold(k) { if (drag.held === k) { return; } if (drag.held) { key(drag.held, false); } drag.held = k; if (k) { key(k, true); } }
 
   /* ---------- one pointer handler on the stage ---------- */
-  stage.addEventListener('pointerdown', function (e) {
-    if (S.id !== null || drag.id !== null) { return; }
+  wrap.addEventListener('pointerdown', function (e) {
     if (onControl(e.target)) { return; }
+    // a new finger on the world while an old one is still recorded: the old one was lost (phones drop some lifts)
+    if (S.id !== null) { stickEnd(); }
+    if (drag.id !== null) { drag.id = null; drag.x = null; hold(''); }
     var rt = mini();
     if (rt) {
       e.preventDefault();
       if (rt.state === 'title') { press('e'); return; }
       if (rt.state === 'result') { if (rt.stateT > 0.8) { press('e'); } return; }
       if (rt.state !== 'play') { return; }
-      if (rt.name === 'kitchen') { drag.id = e.pointerId; drag.x = gameX(e.clientX); try { stage.setPointerCapture(e.pointerId); } catch (x) {} return; }
+      if (rt.name === 'kitchen') { drag.id = e.pointerId; drag.x = gameX(e.clientX); try { wrap.setPointerCapture(e.pointerId); } catch (x) {} return; }
       if (rt.name === 'minibus') { var k = busKey(e); if (k) { press(k); } return; }
+      if (rt.tap && rt.tap(e.clientX, e.clientY)) { return; }   // Card Table, Hopscotch: tap the card or square itself
       stickStart(e, 'mini');
       return;
     }
     if (walking() && !(e.target.closest && e.target.closest('.box'))) { e.preventDefault(); stickStart(e, 'walk'); }
   });
-  stage.addEventListener('pointermove', function (e) {
+  wrap.addEventListener('pointermove', function (e) {
     if (e.pointerId === S.id) { stickMove(e); }
     if (e.pointerId === drag.id) { drag.x = gameX(e.clientX); }
   });
@@ -216,13 +229,16 @@
     if (e.pointerId === S.id) { stickEnd(); }
     if (e.pointerId === drag.id) { drag.id = null; drag.x = null; hold(''); }
   }
-  stage.addEventListener('pointerup', up);
-  stage.addEventListener('pointercancel', up);
+  wrap.addEventListener('pointerup', up);
+  wrap.addEventListener('pointercancel', up);
 
   // Tap anywhere to go on with a line (the dialogue box already listens to taps on itself).
-  stage.addEventListener('click', function (e) {
+  wrap.addEventListener('click', function (e) {
     if (!UI.isOpen || mini() || onControl(e.target)) { return; }
     if (e.target.closest && e.target.closest('.box')) { return; }
+    // Today's mission is a small popup: a tap anywhere outside it closes it, like its OK button.
+    // Small popups (Lumi's dress-or-play choice) close the same way, with their Back button.
+    if (box.classList.contains('mission') || box.classList.contains('ph-popup')) { var ok = box.querySelector('button[data-go]'); if (ok) { ok.click(); } return; }
     if (typeof box.onclick === 'function') { box.onclick({ target: box, stopPropagation: function () {}, preventDefault: function () {} }); }
   });
   // No long-press menu, no double-tap zoom, no pinch.
@@ -238,11 +254,13 @@
     var k = g.textContent + '|' + (g.querySelector('.ls-goal-pic') ? g.querySelector('.ls-goal-pic').innerHTML.length : 0);
     if (k === goalKey) { return; }
     goalKey = k;
-    var spot = g.querySelector('.ls-goal-pic') || g;
-    g.classList.add('look'); spot.classList.add('ph-look');
-    if (!spot.querySelector('.ph-hand')) { var hd = h('span', 'ph-hand', null, spot); icon(hd, 'cursor', 3); }
+    // The ring goes round the objective's picture only, and the pointer stands to its right, pointing at it, so neither
+    // covers the place bar above or the first answer below. A strip with no picture just gets its gold edge for a moment.
+    var spot = g.querySelector('.ls-goal-pic');
+    g.classList.add('look');
+    if (spot) { spot.classList.add('ph-look'); if (!spot.querySelector('.ph-hand')) { var hd = h('span', 'ph-hand', null, spot); icon(hd, 'cursor', 2); } }
     clearTimeout(goalT);
-    goalT = setTimeout(function () { g.classList.remove('look'); spot.classList.remove('ph-look'); var x = spot.querySelector('.ph-hand'); if (x) { x.remove(); } }, 4200);
+    goalT = setTimeout(function () { g.classList.remove('look'); if (spot) { spot.classList.remove('ph-look'); var x = spot.querySelector('.ph-hand'); if (x) { x.remove(); } } }, 4200);
   }
 
   /* ---------- say it: a big microphone on answer screens ----------
@@ -273,28 +291,32 @@
     return out;
   }
   function answers() {
-    if (micOff || !UI.isOpen || mini() || box.style.display === 'none' || box.querySelector('.cols')) { return []; }
+    // lesson screens only: there the top right corner is free, so the microphone never covers an answer
+    if (micOff || !UI.isOpen || mini() || box.style.display === 'none' || box.querySelector('.cols') || !box.classList.contains('lesson')) { return []; }
     return [].filter.call(box.querySelectorAll('button[data-w]'), function (b) { return !b.disabled && b.offsetParent !== null && !b.classList.contains('right'); });
   }
-  function tell(t, ok) { micFb.textContent = t; micFb.className = 'ph-mic-fb on' + (ok ? ' ok' : ''); clearTimeout(tell.t); tell.t = setTimeout(function () { micFb.className = 'ph-mic-fb'; }, 1800); }
+  function tell(t, ok, ms) { micFb.textContent = t; micFb.className = 'ph-mic-fb on' + (ok ? ' ok' : ''); clearTimeout(tell.t); tell.t = setTimeout(function () { micFb.className = 'ph-mic-fb'; }, ms || 1800); }
   function listen() {
     if (rec) { try { rec.stop(); } catch (e) {} return; }
     var list = answers(); if (list.length < 2) { return; }
     try { if (window.Snd) { Snd.stop(); } } catch (e) {}
     try {
       rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
-    } catch (e) { micOff = true; rec = null; return; }
-    mic.classList.add('rec'); tell('...', true);
+    } catch (e) { rec = null; tell('The mic is not working. Tap your answer.'); return; }
+    var got = false, failed = false;
+    mic.classList.add('rec'); tell('Listening...', true, 9000);
     rec.onresult = function (ev) {
-      var alts = [], r = ev.results[0]; for (var i = 0; i < r.length; i++) { alts.push(r[i].transcript); }
+      got = true; var alts = [], r = ev.results[0]; for (var i = 0; i < r.length; i++) { alts.push(r[i].transcript); }
       var best = null, bs = 0;
       answers().forEach(function (b) { labelsOf(b).forEach(function (l) { alts.forEach(function (a) { var s = sim(a, l); if (s > bs) { bs = s; best = b; } }); }); });
       if (best && bs >= 0.6) { tell('"' + alts[0] + '"', true); best.classList.add('ph-heard'); setTimeout(function () { best.classList.remove('ph-heard'); best.click(); }, 350); }
       else { tell(alts[0] ? '"' + alts[0] + '"  Again!' : 'Again!'); try { Snd.beep('no'); } catch (e) {} }
     };
-    rec.onerror = function (ev) { if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) { micOff = true; } else if (ev && ev.error === 'no-speech') { tell('Again!'); } };
-    rec.onend = function () { rec = null; mic.classList.remove('rec'); };
-    try { rec.start(); } catch (e) { rec = null; mic.classList.remove('rec'); }
+    // Say why it failed, so nobody is left tapping a button that does nothing.
+    rec.onerror = function (ev) { failed = true; var e = ev && ev.error;
+      tell(e === 'not-allowed' || e === 'service-not-allowed' ? 'The mic is not allowed. Tap your answer.' : e === 'network' ? 'The mic needs the internet. Tap your answer.' : e === 'audio-capture' ? 'No microphone found. Tap your answer.' : e === 'aborted' ? 'Again!' : "I didn't hear you. Again!", false, 3500); };
+    rec.onend = function () { rec = null; mic.classList.remove('rec'); if (!got && !failed) { tell("I didn't hear you. Again!", false, 2500); } };
+    try { rec.start(); } catch (e) { rec = null; mic.classList.remove('rec'); tell('The mic is not working. Tap your answer.', false, 3500); }
   }
   mic.addEventListener('click', function (ev) { ev.stopPropagation(); listen(); });
 
@@ -307,11 +329,14 @@
     var t = walk && e && e.target ? e.target() : null;
     act.classList.toggle('on', !!t);
     if (t) { var ic = iconFor(t.label); if (ic !== actLast) { actLast = ic; actIco.innerHTML = ''; icon(actIco, ic, 4); } }
+    stage.classList.toggle('ph-open', !!(window.UI && UI.isOpen));
     lookHere();
     mic.classList.toggle('on', answers().length >= 2 || !!rec);
     // mini-games
     var playing = !!rt && rt.state === 'play';
     mg.classList.toggle('on', !!rt);
+    // while a mini-game runs, its picture moves left of the round buttons (phone.css), so they never cover a person or a card
+    stage.classList.toggle('ph-mg', !!rt);
     mg.dataset.game = rt ? rt.name : '';
     mg.classList.toggle('play', playing);
     if (rt) {

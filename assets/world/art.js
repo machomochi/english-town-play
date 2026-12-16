@@ -18,7 +18,7 @@ window.ART={
  'prop-plant-small':'assets/world/prop-plant-small.png',
  'prop-shelf':'assets/world/prop-shelf.png',
  'prop-window':'assets/world/prop-window.png',
- // the street (fence, bus and car wait for their 3/4 redo)
+ // the street
  'tex-grass':'assets/world/tex-grass.png',
  'tex-pavement':'assets/world/tex-pavement.png',
  'tex-road':'assets/world/tex-road.png',
@@ -36,5 +36,30 @@ window.ART={
  'prop-mailbox':'assets/world/prop-mailbox.png',
  'prop-bin':'assets/world/prop-bin.png',
  'prop-sign-stop':'assets/world/prop-sign-stop.png',
- 'prop-hydrant':'assets/world/prop-hydrant.png'
+ 'prop-hydrant':'assets/world/prop-hydrant.png',
+ 'prop-fence':'assets/world/prop-fence.png',
+ 'prop-bus':'assets/world/prop-bus.png',
+ 'prop-car':'assets/world/prop-car.png',
+ // inside the shops and the clinic (used in the real-sized, zoomed rooms only; the big rooms keep code drawings)
+ 'prop-counter':'assets/world/prop-counter.png',
+ 'prop-register':'assets/world/prop-register.png',
+ 'prop-coffee':'assets/world/prop-coffee.png',
+ 'prop-cakes':'assets/world/prop-cakes.png',
+ 'prop-shop-shelf':'assets/world/prop-shop-shelf.png',
+ 'prop-fridge':'assets/world/prop-fridge.png',
+ 'prop-rack':'assets/world/prop-rack.png',
+ 'prop-mirror':'assets/world/prop-mirror.png',
+ 'prop-stand':'assets/world/prop-stand.png',
+ 'prop-cot':'assets/world/prop-cot.png',
+ 'prop-cabinet':'assets/world/prop-cabinet.png',
+ 'prop-desk':'assets/world/prop-desk.png',
+ 'prop-chair':'assets/world/prop-chair.png',
+ 'prop-table':'assets/world/prop-table.png',
+ 'prop-mat':'assets/world/prop-mat.png',
+ 'prop-picture':'assets/world/prop-picture.png',
+ 'prop-menu':'assets/world/prop-menu.png',
+ 'prop-clock':'assets/world/prop-clock.png',
+ 'prop-cross':'assets/world/prop-cross.png',
+ 'prop-sign':'assets/world/prop-sign.png',
+ 'prop-rail':'assets/world/prop-rail.png'
 };

@@ -19,7 +19,8 @@ const $=id=>document.getElementById(id);
 function mem(){const S=ST();if(!S)return{};if(!S.alive||typeof S.alive!=='object')S.alive={};const m=S.alive;
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);['found','album','ms','decor','place','said','thanks'].forEach(k=>{if(!obj(m[k]))m[k]={}});return m}
 function save(){try{const S=ST();if(S)localStorage.setItem('englishtown.save.v1',JSON.stringify(S))}catch(e){}}
-const dayIx=()=>{const S=ST();return S?Math.max(0,Math.min(11,(S.day||1)-1)):0};
+// January has 25 days now (levels/01-january.js); after the town's list of days runs out, its weather and posters start again from day 1.
+const dayIx=()=>{const S=ST(),n=(TOWN().days||[]).length||12;return S?Math.max(0,(S.day||1)-1)%n:0};
 const today=()=>(TOWN().days||[])[dayIx()]||{};
 const knows=id=>{const S=ST();return !!(S&&S.known&&S.known[id])};
 
@@ -151,7 +152,9 @@ function getLayer(){if(layer&&layer.isConnected)return layer;const st=$('stage')
 function cam(){if(window.View&&View.cam)return[View.cam[0],View.cam[1]];const G=ET().G,P=ET().P;return G.scene==='out'?[Math.max(0,Math.min(OWn()*T-W,P.x-W/2))|0,Math.max(0,Math.min(OHn()*T-H,P.y-H/2))|0]:[0,0]}
 // A floating label in world coordinates. Returns the element so it can be moved or removed.
 function tag(cls,text){const L=getLayer();if(!L)return null;const e=document.createElement('div');e.className='alive-tag '+(cls||'');if(text!=null)e.textContent=text;L.appendChild(e);return e}
-function placeTag(e,wx,wy){if(!e)return;if(window.View&&View.toScreen&&V34()){const[sx,sy]=View.toScreen(wx,wy);e.style.left=(sx/View.W*100)+'%';e.style.top=(sy/View.H*100)+'%';return}const[cx,cy]=cam();e.style.left=((wx-cx)/W*100)+'%';e.style.top=((wy-cy)/H*100)+'%'}
+function placeTag(e,wx,wy){if(!e)return;if(window.View&&View.toScreen&&V34()){const[sx,sy]=View.toScreen(wx,wy),cv=$('cv');
+  // the canvas may be cropped and moved inside the stage (phone), so place by its real box
+  if(cv&&cv.offsetWidth){e.style.left=(cv.offsetLeft+sx/View.W*cv.offsetWidth)+'px';e.style.top=(cv.offsetTop+sy/View.H*cv.offsetHeight)+'px'}else{e.style.left=(sx/View.W*100)+'%';e.style.top=(sy/View.H*100)+'%'}return}const[cx,cy]=cam();e.style.left=((wx-cx)/W*100)+'%';e.style.top=((wy-cy)/H*100)+'%'}
 // A short-lived word that pops up over something she poked.
 function popWord(text,wx,wy,pic,col){const e=tag('alive-pop',null);if(!e)return;if(col){const q=document.createElement('span');q.className='alive-sw';q.style.background=col;e.appendChild(q)}if(pic){const p=document.createElement('span');p.className='alive-pic';p.textContent=pic;e.appendChild(p)}
  const s=document.createElement('span');s.textContent=text;e.appendChild(s);const born=now(),scene=ET().G.scene;
@@ -164,7 +167,8 @@ function updatePops(){const t=now(),sc=ET().G.scene;for(let i=pops.length-1;i>=0
    9. First five minutes: W A S D key caps over her until she walks.
    ====================================================================== */
 let walkHint=null;
-A.walkHint=function(){const m=mem();if(m.walked)return;walkHint={start:null}};
+A.walkHint=function(){const m=mem();if(m.walked||window.PHONE)return;// the phone has its own joystick hint
+ walkHint={start:null}};
 function updateWalkHint(){const P=ET().P,G=ET().G;if(!walkHint)return;if(!walkHint.el){walkHint.el=tag('alive-keys',null);if(!walkHint.el)return;
   const top=document.createElement('div'),bot=document.createElement('div');top.className=bot.className='alive-krow';
   const k=(r,l)=>{const e=document.createElement('span');e.className='et-key alive-key';e.textContent=l;r.appendChild(e);return e};k(top,'W');['A','S','D'].forEach(l=>k(bot,l));walkHint.el.append(top,bot);walkHint.x=P.x;walkHint.y=P.y}
@@ -380,7 +384,7 @@ function drawRoomExtras(t,kind){const S=ST();
 // They show up only once their sheets exist (Actors.WHO['passer-'+id]). Each says one line when she comes close.
 const patients={said:{},el:null,until:0};
 function patientBye(){if(patients.el){patients.el.remove();patients.el=null}patients.said={}}
-function drawPatients(t){const list=TOWN().patients||[],P=ET().P,W=window.Actors&&Actors.WHO;
+function drawPatients(t){regPassers();const list=TOWN().patients||[],P=ET().P,W=window.Actors&&Actors.WHO;
  list.forEach((pt,i)=>{const who='passer-'+pt.id;if(!W||!W[who])return;const x=pt.at[0],y=pt.at[1];
   at(y,cc=>Actors.draw(cc,who,x,y,{dir:'down',seed:i+7}));
   if(!patients.said[pt.id]&&!patients.el&&Math.hypot(P.x-x,P.y-y)<36&&!(window.UI&&UI.isOpen)){const ok=(pt.lines||[]).filter(canSay);if(!ok.length)return;const line=pick(ok);
@@ -437,7 +441,9 @@ function route(fx,fy,tx,ty){const W=OWn(),H=OHn(),blk=(x,y)=>window.Town&&Town.b
 // the townspeople's sheets (assets/characters/char-passer-<id>-walk/talk.png)
 function regPassers(){const W=window.Actors&&Actors.WHO;if(!W)return;['lily','lee','bo'].forEach(id=>{if(!W['passer-'+id])W['passer-'+id]={walk:1,talk:1}})}
 function passerArt(p){regPassers();const w=window.Actors&&Actors.WHO,id='passer-'+p.def.id;return w&&w[id]&&w[id].walk?id:null}
-function gone(p){return p.hidden||(V34()&&!passerArt(p))}
+// While Lily's street lesson is waiting, she stands at her flowers stall (main.js), so the walking Lily stays home.
+function lilyBusy(p){try{const e=ET();return p.def.id==='lily'&&!!e&&e.S().phase==='tasks'&&e.quest().target==='street'}catch(_){return false}}
+function gone(p){return p.hidden||(V34()&&!passerArt(p))||lilyBusy(p)}
 function drawPassers(t,dt){initPassers();const S=ST(),rain=!!today().rain&&S.phase!=='asleep';if(S.phase==='asleep')return;
  // 3/4 view: a passer-by only walks the street once they have a real 48x64 walk sheet (Actors.WHO['passer-'+id]),
  // so every person on screen is in the same art style. Until then they stay home, and so do their chats.
@@ -624,7 +630,7 @@ A.album=()=>{if(A.bookLocked())return;ET().run(albumScreen)};
 function bookButton(){const b=$('b-album');if(!b)return;const lk=A.bookLocked();if(b.classList.contains('alive-locked')!==lk){b.classList.toggle('alive-locked',lk);b.setAttribute('aria-disabled',lk?'true':'false');b.title=lk?'My words: after the game':'My words (B)'}}
 // Today's stickers on the diary page before sleep.
 A.diaryStickers=function(){const box=$('box');if(!box)return;const S=ST();const n=(S.todayWords||[]).length;if(!n)return;const head=box.querySelector('.nm');if(!head)return;
- const s=document.createElement('div');s.className='alive-diary-note';s.textContent='📒 +'+n;head.appendChild(s);setTimeout(()=>sfx('page'),300)};
+ const s=document.createElement('div');s.className='alive-diary-note';if(window.Icons&&Icons.el){s.appendChild(Icons.el('book',2));s.appendChild(document.createTextNode(' +'+n))}else s.textContent='📒 +'+n;head.appendChild(s);setTimeout(()=>sfx('page'),300)};
 
 /* ======================================================================
    What she can press E on (called from main.js findTarget)

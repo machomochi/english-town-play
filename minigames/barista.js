@@ -1,155 +1,331 @@
-/* EnglishTown mini-game: Barista Rush (cafe).
-   Customers queue at the counter (1 at first, up to 3 in the rush) and say what they want. She fetches it from
-   the right station and hands it over. Each customer has a patience bar: a full bar tips 2 coins, a low one 1,
-   an empty one none (the customer waits and says the word again slowly; nobody walks off). A wrong item
-   refills some patience and shows the picture as a hint. Needs minigames.js loaded first. */
+/* EnglishTown mini-game: Barista Rush (cafe). She runs a small cafe shift.
+   A customer at the door says which table they want ("Table two, please."): she walks them there.
+   At the table they order a drink ("A latte, please."): she makes it from ingredients at the back counter
+   (cup, coffee, milk, water, tea, ice, sugar, chocolate), serves it, then brings the bill from the till.
+   The menu grows with her level: 3 drinks at level 1, 10 at level 4 (saved on the device; a 3-star round
+   moves her up). On levels 1 and 2 the recipe shows at the bottom; from level 3 only as a hint (H) or after a mistake.
+   Patience bars drain while customers wait; a customer whose bar runs out leaves and costs a heart.
+   Plan: Claude Doc "Barista Rush: make the drinks (plan)". Needs minigames.js loaded first. */
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
 const L=MiniGames.lib;
-const {W,H,K,R,txt,frame,glow,rnd,pick,drawIcon,person,hopY,heart,keycap,Sound,PAL,CUST,bubble,bubbleW,moveToward}=L;
-const SLOTS=[44,100,156,212,268];
+const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,CUST,bubble,bubbleW,moveToward,Px}=L;
+
+/* ---------------- pictures drawn in code (12 x 12 grid, scale s) ---------------- */
+const P=(c,x,y,s,gx,gy,w,h,col)=>R(c,x+gx*s,y+gy*s,w*s,h*s,col);
+function mug(c,x,y,s,liq,top,steam){
+ if(steam){P(c,x,y,s,4,0,1,2,'#c9ced6');P(c,x,y,s,7,1,1,2,'#c9ced6');}
+ P(c,x,y,s,1,3,9,8,K);P(c,x,y,s,2,4,7,6,'#f7f7f5');P(c,x,y,s,10,5,2,1,K);P(c,x,y,s,11,5,1,4,K);P(c,x,y,s,10,8,2,1,K);
+ if(liq)P(c,x,y,s,2,4,7,2,liq);
+ if(top==='foam'){P(c,x,y,s,3,4,5,1,'#f4ecd8');P(c,x,y,s,5,5,1,1,'#f4ecd8');}
+ if(top==='cream'){P(c,x,y,s,2,2,7,2,K);P(c,x,y,s,3,2,5,2,'#fdf8ec');P(c,x,y,s,4,1,3,1,'#fdf8ec');}
+ P(c,x,y,s,0,11,12,1,K);
+}
+function glass(c,x,y,s,liq,top){
+ P(c,x,y,s,2,1,8,11,K);P(c,x,y,s,3,2,6,9,'#dff3fb');if(liq)P(c,x,y,s,3,5,6,6,liq);
+ if(top==='foam')P(c,x,y,s,3,5,6,1,'#f4ecd8');
+ P(c,x,y,s,4,3,2,2,'#ffffff');P(c,x,y,s,6,7,2,2,'#eefaff');P(c,x,y,s,4,8,2,2,'#eefaff');P(c,x,y,s,8,0,1,5,'#d2483c');
+}
+const PIC={
+ cup:(c,x,y,s)=>{mug(c,x,y,s,null,null,false);P(c,x,y,s,2,4,7,1,'#e3e0da');},
+ ice:(c,x,y,s)=>{for(const [gx,gy] of [[1,5],[6,4],[3,1]]){P(c,x,y,s,gx,gy,5,5,K);P(c,x,y,s,gx+1,gy+1,3,3,'#bfe3f2');P(c,x,y,s,gx+1,gy+1,1,1,'#ffffff');}},
+ sugar:(c,x,y,s)=>{P(c,x,y,s,2,2,8,9,K);P(c,x,y,s,3,3,6,7,'#eef1f4');P(c,x,y,s,2,1,8,2,K);P(c,x,y,s,3,1,6,1,'#9aa3ad');
+  for(const [gx,gy] of [[3,6],[6,6],[4,4]]){P(c,x,y,s,gx,gy,3,3,'#ffffff');P(c,x,y,s,gx+2,gy,1,3,'#d9dde2');}},
+ chocolate:(c,x,y,s)=>{P(c,x,y,s,1,2,10,9,K);P(c,x,y,s,2,3,8,7,'#6b3f22');for(const gx of [4,7])P(c,x,y,s,gx,3,1,7,'#4a2c18');P(c,x,y,s,2,6,8,1,'#4a2c18');P(c,x,y,s,2,3,2,1,'#8a5a32');},
+ bill:(c,x,y,s)=>{P(c,x,y,s,2,0,8,12,K);P(c,x,y,s,3,1,6,10,'#ffffff');for(let i=0;i<4;i++)P(c,x,y,s,4,2+i*2,i===3?2:4,1,'#9aa3ad');P(c,x,y,s,7,8,1,2,'#2f8f73');}
+};
+
+/* ---------------- the menu ---------------- */
+/* recipes: order does not matter, but every drink starts with a cup */
+const DRINKS=[
+ {id:'coffee',t:'coffee',lvl:1,rec:['cup','coffee'],liq:'#4a2c18',steam:true},
+ {id:'tea',t:'tea',lvl:1,rec:['cup','water','tea'],liq:'#b5562e',steam:true},
+ {id:'milk',t:'milk',lvl:1,rec:['cup','milk'],liq:'#fbfaf6',steam:false},
+ {id:'iced coffee',t:'iced coffee',lvl:2,rec:['cup','coffee','ice'],liq:'#4a2c18',glass:true},
+ {id:'hot chocolate',t:'hot chocolate',lvl:2,rec:['cup','milk','chocolate'],liq:'#6b3f22',top:'cream',steam:true},
+ {id:'latte',t:'latte',lvl:3,rec:['cup','coffee','milk'],liq:'#c79a68',top:'foam',steam:true},
+ {id:'milk tea',t:'milk tea',lvl:3,rec:['cup','tea','milk','sugar'],liq:'#d2a679',steam:true},
+ {id:'americano',t:'americano',lvl:4,rec:['cup','coffee','water'],liq:'#2e1a0e',steam:true},
+ {id:'mocha',t:'mocha',lvl:4,rec:['cup','coffee','chocolate','milk'],liq:'#5a3420',top:'cream',steam:true},
+ {id:'iced latte',t:'iced latte',lvl:4,rec:['cup','coffee','milk','ice'],liq:'#c79a68',top:'foam',glass:true}
+];
+const DRINK={};DRINKS.forEach(d=>{DRINK[d.id]=d;d.draw=(c,x,y,s)=>(d.glass?glass:mug)(c,x,y,s,d.liq,d.top,d.steam);});
+const ING_ORDER=['cup','coffee','milk','water','tea','ice','sugar','chocolate'];
+const TABLES_AT=[2,3,4,4],MAXLVL=4,LVKEY='et.barista.level';
+const NUM=['zero','one','two','three','four'];
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.indexOf(x)>=0);
+const fits=(cup,rec)=>cup.every(x=>rec.indexOf(x)>=0);
+const say1=d=>(d.id==='milk'||d.id==='water'?'':'A ')+(d.id==='milk'||d.id==='water'?d.t.charAt(0).toUpperCase()+d.t.slice(1):d.t)+', please.';
+function ingWord(id){const D=window.DATA&&window.DATA.WORDS;if(PIC[id])return {id:'ing-'+id,t:id,draw:PIC[id]};return Object.assign({},D&&D[id]?D[id]:{id,t:id});}
+function readLevel(){try{const v=parseInt(window.localStorage.getItem(LVKEY),10);return v>=1&&v<=MAXLVL?v:1;}catch(e){return 1;}}
+function saveLevel(v){try{window.localStorage.setItem(LVKEY,String(v));}catch(e){}}
+
+/* layout (logical 320 x 180) */
+const COUNTER_Y=56,TOP_Y=64,BOT_Y=174,TILL={x:292,y:118},BIN={x:300,y:76},DOOR_Y=86;
+const TABLE_POS=[{x:118,y:104},{x:206,y:104},{x:118,y:150},{x:206,y:150}];
+const QUEUE=[{x:30,y:92},{x:30,y:118},{x:30,y:144}];
+
 MiniGames.register('barista',function(){
- const g={cfg:{warm:3,rush:8},minWords:3,maxWords:6,title:'BARISTA RUSH',accepts:L.isFood,concurrent:true};
+ const g={cfg:{warm:2,rush:5},minWords:3,maxWords:10,title:'BARISTA RUSH',accepts:w=>!!DRINK[w.id],concurrent:true};
+ /* the drinks on her menu become the round's words; the newest level's drinks count as new */
+ g.makeWords=function(list,ctx,opts){
+  const lv=Math.max(1,Math.min(MAXLVL,(ctx&&ctx.baristaLevel)|0||readLevel()));g.level=lv;
+  return DRINKS.filter(d=>d.lvl<=lv).map(d=>({id:d.id,t:d.t,draw:d.draw,isNew:d.lvl===lv&&lv>1||lv===1&&d.id==='coffee',drink:d}));
+ };
  g.init=function(rt){
-  this.rt=rt;const ws=rt.words,n=ws.length,Lx=32,Rx=278,sp=(Rx-Lx)/n;
-  this.st=ws.map((w,i)=>({w,x:Math.round(Lx+sp*(i+0.5)),hop:0,shake:0}));
-  this.p={x:140,y:92,face:1,step:0,hop:0,carry:null};
-  this.q=[];this.spawnT=0.5;this.autoT=0;this.autoC=null;this.autoS=null;
+  this.rt=rt;this.level=g.level||1;
+  const need=new Set(['cup']);rt.words.forEach(w=>w.drink.rec.forEach(i=>need.add(i)));
+  const ids=ING_ORDER.filter(i=>need.has(i)),n=ids.length,x0=10,x1=272,sw=(x1-x0)/n;
+  this.st=ids.map((id,i)=>({id,w:ingWord(id),x:Math.round(x0+sw*(i+0.5)),hop:0}));this.sw=sw;
+  this.tables=TABLE_POS.slice(0,TABLES_AT[this.level-1]).map((p,i)=>({n:i+1,x:p.x,y:p.y,cu:null}));
+  this.p={x:160,y:76,face:1,step:0,hop:0,hold:null,lead:null};
+  this.cs=[];this.spawnT=0.4;this.autoT=0;this.chain={kind:'',n:0};this.flash=null;
  };
  g.begin=function(){this.spawnT=0.3;};
  g.drawHelp=function(c,t){
-  const w=this.rt.words[0];
-  drawIcon(c,w,92,70,2);txt(c,'→',138,82,K);person(c,160,96,PAL.me,0);txt(c,'→',182,82,K);person(c,214,96,CUST[0],0);
-  ['W','A','S','D'].forEach((k,i)=>keycap(c,74+i*16,100,k,false,false,t));keycap(c,232,100,'E',false,false,t);
+  /* customer -> table -> cup + coffee -> serve, then the menu of this level */
+  person(c,86,92,CUST[0],0,true);txt(c,'→',98,84,K,13.5);
+  R(c,106,82,20,8,K);R(c,107,83,18,6,'#a8743f');frame(c,111,74,10,9,'#fff');txt(c,'2',116,78.5,K,8);
+  txt(c,'→',134,84,K,13.5);drawIcon(c,{draw:PIC.cup},142,77,1);txt(c,'+',158,83,K,8);drawIcon(c,{id:'coffee',t:'coffee'},162,77,1);txt(c,'→',184,84,K,13.5);DRINK.coffee.draw(c,192,77,1);
+  txt(c,'→',212,84,K,13.5);drawIcon(c,{draw:PIC.bill},220,77,1);
+  const ws=this.rt.words;wtxt(c,'Level '+this.level,160,100,'#8a5a32',9);
+  ws.forEach((w,i)=>w.draw(c,160-ws.length*7+i*14,104,1));
+  ['W','A','S','D'].forEach((k,i)=>keycap(c,88+i*16,118,k,false,false,t));
  };
- /* how many customers may wait at once: 1 while she warms up or struggles, 2 for new words, 3 in the rush */
- g.maxQ=function(){const rt=this.rt,cur=rt.turn;if(!cur||(cur.demo&&!cur.done))return 1;if(rt.dir.slow)return 1;
-  const nx=rt.dir.q[0],ph=nx?nx.phase:'finale';return ph==='warm'?1:(ph==='new'||ph==='again')?2:(rt.progress()>0.6?4:3);};
+
+ /* ---------------- helpers ---------------- */
+ g.stationNear=function(){const p=this.p;if(Math.abs(BIN.x-p.x)<14&&Math.abs(BIN.y-p.y)<16)return {id:'bin',x:BIN.x};
+  if(p.y>TOP_Y+8)return null;let best=null,bd=this.sw/2+2;for(const s of this.st){const d=Math.abs(s.x-p.x);if(d<bd){bd=d;best=s;}}return best;};
+ g.near=function(x,y,r){const p=this.p;return Math.hypot(p.x-x,p.y-y)<(r||24);};
+ g.tableNear=function(){let best=null,bd=30;for(const tb of this.tables){const d=Math.hypot(this.p.x-tb.x,this.p.y-tb.y);if(d<bd){bd=d;best=tb;}}return best;};
+ g.queue=function(){return this.cs.filter(cu=>cu.state==='queue'||cu.state==='walkin').sort((a,b)=>a.qi-b.qi);};
+ g.orders=function(){return this.cs.filter(cu=>cu.state==='wait').sort((a,b)=>a.since-b.since);};
+ g.freeTables=function(){return this.tables.filter(tb=>!tb.cu);};
+ /* the order she is making: the oldest waiting order her cup still fits */
+ g.focus=function(){const os=this.orders(),cup=this.p.hold&&this.p.hold.cup;if(cup){const f=os.find(o=>fits(cup,o.turn.word.drink.rec));if(f)return f;}return os[0]||null;};
+ g.cupDrink=function(cup){return DRINKS.find(d=>sameSet(d.rec,cup))||null;};
+ g.showRecipe=function(o){if(!o)return false;const t=o.turn;return this.level<=2||t.hint||t.demo||this.rt.dir.slow||t.special&&this.level<=3;};
+ g.chainStep=function(kind,x,y){const ch=this.chain;if(ch.kind===kind)ch.n++;else{ch.kind=kind;ch.n=1;}
+  if(ch.n===3){ch.n=0;this.rt.addCoins(x,y,1);this.rt.caption('Chain! +1',1.2);}};
+ g.patBase=function(t){return t.demo?999:({warm:42,new:34,again:34,rush:26,finale:30}[t.phase]||32)*(this.level>=3?1.1:1);};
  g.spawn=function(){
   const rt=this.rt,t=rt.nextTurn();if(!t)return;
-  const used=this.q.filter(c=>c.state==='in'||c.state==='wait').map(c=>c.tx);
-  let free=SLOTS.filter(x=>used.every(u=>Math.abs(u-x)>40));if(!free.length)free=SLOTS.slice();
-  free.sort((a,b)=>Math.abs(b-this.p.x)-Math.abs(a-this.p.x));
-  const tx=free[Math.floor(Math.random()*Math.min(2,free.length))];
-  const base=t.demo?99:t.phase==='warm'?22:(t.phase==='rush'||t.phase==='finale')?12:16;
-  this.q.push({turn:t,x:t.special?-12:332,tx,y:166,state:'in',pal:t.special?PAL.bf:pick(CUST),hop:0,shake:0,t:0,said:0,
-   pat:1,patMax:base/rt.speed()*(rt.dir.slow?1.5:1),help:!!(t.demo||rt.dir.slow),timedOut:false});
+  const kind=t.special?'bf':pick(['student','office','grandma']);
+  let pal=t.special?PAL.bf:Object.assign({},pick(CUST));if(kind==='grandma')pal.h='#d9d9d9';if(kind==='office'){pal.p='#3a3f4a';pal.b='#2b2b2b';}
+  const mult=kind==='office'?0.75:kind==='grandma'?1.4:1;
+  const qi=(this.qn=(this.qn|0)+1);
+  this.cs.push({turn:t,kind,pal,x:-12,y:DOOR_Y,state:'walkin',qi,pat:1,patMax:this.patBase(t)*mult/rt.speed()*(rt.dir.slow?1.5:1),mult,
+   hop:0,shake:0,t:0,step:0,req:0,reqHint:false,table:null,face:1,since:0});
   if(t.special)rt.caption('♥',1.5);
  };
- g.stationNear=function(){const p=this.p;if(p.y>90)return null;let best=null,bd=17;for(const s of this.st){const d=Math.abs(s.x-p.x);if(d<bd){bd=d;best=s;}}return best;};
- g.custNear=function(){const p=this.p;if(p.y<100)return null;let b=null,bd=18;for(const c of this.q)if(c.state==='wait'){const d=Math.abs(c.x-p.x);if(d<bd){bd=d;b=c;}}return b;};
- g.nearestWaiting=function(){let b=null,bd=1e9;for(const c of this.q)if(c.state==='wait'){const d=Math.abs(c.x-this.p.x);if(d<bd){bd=d;b=c;}}return b;};
- g.onHear=function(){const cu=this.nearestWaiting();if(cu){cu.hop=0.3;this.rt.say(cu.turn.word,this.rt.dir.slow);}};
- g.onHint=function(){const cu=this.nearestWaiting();if(cu){cu.help=true;this.rt.hint(cu.turn);}};
- g.onAct=function(){
-  const rt=this.rt,p=this.p,s=this.stationNear();
-  if(s){if(p.carry&&p.carry.id===s.w.id)return;p.carry=s.w;p.hop=0.3;s.hop=0.3;Sound.pick();return;}
-  const cu=this.custNear();if(!cu)return;const t=cu.turn;
-  if(!p.carry){cu.hop=0.3;rt.say(t.word,rt.dir.slow);return;}
-  if(p.carry.id===t.word.id){
-   const tip=t.missed?0:(cu.pat>0.5?2:1)+(t.special?1:0);
-   rt.fxRight(cu.x,cu.y-18,tip);if(t.special)rt.fxHearts(cu.x,cu.y-22);
-   p.carry=null;cu.state='happy';cu.hop=0.3;cu.t=0;rt.endTurn(t);
-  }else{
-   rt.fxWrong(cu.x,cu.y-18);rt.markMiss(t);t.hint=true;cu.help=true;rt.poof(p.x,p.y-26);p.carry=null;cu.shake=0.3;
-   if(!cu.refilled){cu.refilled=true;cu.pat=Math.min(1,cu.pat+0.3);}
-  }
+ g.leave=function(cu,angry){
+  const rt=this.rt;if(cu.table){cu.table.cu=null;cu.table=null;}if(this.p.lead===cu)this.p.lead=null;
+  if(angry){rt.markMiss(cu.turn);cu.turn.hint=true;Sound.wrong();rt.parts.push(new Px(cu.x,cu.y-16,0,-20,0.5,'#9aa3ad'));}
+  if(!cu.turn.done)rt.endTurn(cu.turn);
+  cu.state=angry?'angry':'leave';cu.t=0;
  };
- g.update=function(dt){
+ g.refill=function(cu,v){cu.pat=Math.min(1,cu.pat+(v||0.35));};
+
+ /* ---------------- actions ---------------- */
+ g.onHear=function(){
+  const p=this.p,rt=this.rt;
+  if(p.lead){rt.say('Table '+NUM[p.lead.req]+', please.',rt.dir.slow);p.lead.hop=0.3;return;}
+  let best=null,bd=1e9;for(const cu of this.cs){if(cu.state!=='wait'&&cu.state!=='queue')continue;const d=Math.hypot(cu.x-p.x,cu.y-p.y);if(d<bd){bd=d;best=cu;}}
+  if(best){best.hop=0.3;if(best.state==='wait')rt.say(say1(best.turn.word.drink),rt.dir.slow);}
+ };
+ g.onHint=function(){
+  const p=this.p,rt=this.rt;
+  if(p.lead){if(!p.lead.reqHint){p.lead.reqHint=true;Sound.pop();}return;}
+  const f=this.focus();if(f){rt.hint(f.turn);}
+ };
+ g.onAct=function(){
   const rt=this.rt,p=this.p;
-  if(p.hop>0)p.hop-=dt;for(const s of this.st){if(s.hop>0)s.hop-=dt;if(s.shake>0)s.shake-=dt;}
-  const active=this.q.filter(c=>c.state==='in'||c.state==='wait').length;
+  const s=this.stationNear();
+  if(s){
+   if(s.id==='bin'){if(p.hold){p.hold=null;rt.poof(BIN.x,BIN.y-8);}return;}
+   if(p.lead){Sound.boing&&Sound.boing();return;}
+   if(s.id==='cup'){if(!p.hold){p.hold={cup:['cup']};p.hop=0.3;s.hop=0.3;Sound.pick();this.chainStep('make',s.x,40);}else Sound.boing();return;}
+   if(!p.hold||!p.hold.cup){Sound.boing();this.flash={id:'cup',t:0.8};return;}
+   const cup=p.hold.cup;if(cup.indexOf(s.id)>=0){Sound.boing();return;}
+   const os=this.orders();if(!os.length){Sound.boing();return;}
+   const next=cup.concat([s.id]);
+   if(os.some(o=>fits(next,o.turn.word.drink.rec))){p.hold.cup=next;p.hop=0.3;s.hop=0.3;Sound.place();
+    for(let i=0;i<5;i++)rt.parts.push(new Px(s.x,44,rnd(-20,20),rnd(-40,-10),0.3,'#fdf8ec'));return;}
+   /* an ingredient no waiting order has: the cup is spoiled */
+   const f=this.focus();rt.fxWrong(p.x,p.y-22);p.hold=null;rt.poof(p.x,p.y-24);
+   for(let i=0;i<8;i++)rt.parts.push(new Px(p.x,p.y-20,rnd(-50,50),rnd(-60,0),0.4,'#8a5a32'));
+   if(f){rt.markMiss(f.turn);f.turn.hint=true;}
+   return;}
+  /* the till: take a bill when someone asks for it */
+  if(this.near(TILL.x,TILL.y,22)){if(!p.hold&&!p.lead&&this.cs.some(cu=>cu.state==='bill')){p.hold={bill:true};p.hop=0.3;Sound.pick();}else Sound.boing();return;}
+  /* the door: walk the first customer in line to a table */
+  const q=this.queue()[0];
+  if(q&&q.state==='queue'&&this.near(q.x,q.y-6,22)){
+   if(p.lead||p.hold){Sound.boing();return;}
+   const free=this.freeTables();if(!free.length){Sound.boing();return;}
+   q.req=pick(free).n;q.state='follow';q.hop=0.3;p.lead=q;this.refill(q,0.2);
+   rt.say('Table '+NUM[q.req]+', please.',q.turn.slow||rt.dir.slow);if(q.turn.demo||rt.dir.slow)q.reqHint=true;
+   this.chainStep('seat',q.x,q.y-20);return;}
+  const tb=this.tableNear();if(!tb)return;
+  if(p.lead){const cu=p.lead;
+   if(tb.n===cu.req&&!tb.cu){tb.cu=cu;cu.table=tb;cu.state='sit';cu.t=0;p.lead=null;cu.x=tb.x+18;cu.y=tb.y+6;cu.face=-1;Sound.place();this.refill(cu,0.3);this.chainStep('seat',tb.x,tb.y-14);}
+   else{cu.shake=0.3;cu.reqHint=true;Sound.wrong();rt.lockT=0.5;cu.pat=Math.max(0.05,cu.pat-0.15);}
+   return;}
+  const cu=tb.cu;if(!cu)return;
+  if(cu.state==='ready'){cu.state='wait';cu.since=rt.t;cu.hop=0.3;this.refill(cu);rt.say(say1(cu.turn.word.drink),cu.turn.slow||rt.dir.slow);this.chainStep('order',tb.x,tb.y-14);return;}
+  if(cu.state==='wait'&&p.hold&&p.hold.cup){
+   const t=cu.turn,want=t.word.drink.rec;
+   if(sameSet(p.hold.cup,want)){p.hold=null;rt.fxRight(cu.x,cu.y-20,0);if(t.special)rt.fxHearts(cu.x,cu.y-24);rt.endTurn(t);cu.state='drink';cu.t=0;cu.hop=0.3;this.refill(cu,0.5);this.chainStep('serve',cu.x,cu.y-20);}
+   else{rt.fxWrong(cu.x,cu.y-20);rt.markMiss(t);t.hint=true;p.hold=null;rt.poof(p.x,p.y-24);cu.shake=0.3;}
+   return;}
+  if(cu.state==='bill'&&p.hold&&p.hold.bill){p.hold=null;const t=cu.turn,tip=t.missed?1:(cu.pat>0.5?2:1)+(cu.kind==='office'?1:0)+(t.special?1:0);
+   rt.addCoins(cu.x,cu.y-20,tip);Sound.coin();cu.thanks=1.2;this.leave(cu,false);this.chainStep('bill',cu.x,cu.y-20);return;}
+ };
+
+ /* ---------------- update ---------------- */
+ g.update=function(dt){
+  const rt=this.rt,p=this.p,sp=rt.speed();
+  if(p.hop>0)p.hop-=dt;for(const s of this.st)if(s.hop>0)s.hop-=dt;if(this.flash&&(this.flash.t-=dt)<=0)this.flash=null;
+  /* new customers: one at a time while she learns (and only one while the demo runs), up to the number of tables */
+  const active=this.cs.filter(cu=>cu.state!=='leave'&&cu.state!=='angry');
+  const demoOn=active.some(cu=>cu.turn.demo);
+  const cap=demoOn?1:rt.dir.slow?1:Math.min(this.tables.length,(()=>{const nx=rt.dir.q[0],ph=nx?nx.phase:'finale';return ph==='warm'?1:ph==='new'||ph==='again'?2:this.tables.length;})());
   if(!rt.noMore){
-   if(active===0)this.spawnT=Math.min(this.spawnT,0.6);
-   this.spawnT-=dt*rt.speed();
-   if(this.spawnT<=0&&active<this.maxQ()){this.spawn();const ph=rt.turn&&rt.turn.phase;this.spawnT=(ph==='rush'||ph==='finale')?2.6:4.5;}
-  }else if(!this.q.length)rt.endRound();
-  for(const cu of this.q){
-   cu.t+=dt;if(cu.hop>0)cu.hop-=dt;if(cu.shake>0)cu.shake-=dt;const t=cu.turn;
-   if(cu.state==='in'){const d=cu.tx-cu.x;cu.x+=Math.sign(d)*Math.min(Math.abs(d),80*dt);cu.step=(cu.step||0)+dt*8;
-    if(Math.abs(d)<1){cu.state='wait';cu.t=0;rt.say(t.word,t.slow||rt.dir.slow);}}
-   else if(cu.state==='wait'){
-    if(!t.demo){cu.pat=Math.max(0,cu.pat-dt/cu.patMax);
-     if(cu.pat<=0&&!cu.timedOut){cu.timedOut=true;rt.markMiss(t);t.hint=true;cu.help=true;cu.shake=0.3;Sound.wrong();}}
-    }
-   else if(cu.state==='happy'){if(cu.t>0.65)cu.state='out';}
-   else if(cu.state==='out'){cu.x-=90*dt;cu.step=(cu.step||0)+dt*8;}
+   if(!active.length)this.spawnT=Math.min(this.spawnT,0.5);
+   this.spawnT-=dt*sp;
+   if(this.spawnT<=0&&active.length<cap&&this.queue().length<QUEUE.length){this.spawn();const ph=rt.turn&&rt.turn.phase;this.spawnT=(ph==='rush'||ph==='finale')?7:11;}
+  }else if(!active.length)rt.endRound();
+  /* customers */
+  const q=this.queue();
+  for(const cu of this.cs){cu.t+=dt;if(cu.hop>0)cu.hop-=dt;if(cu.shake>0)cu.shake-=dt;if(cu.thanks>0)cu.thanks-=dt;
+   const drains=cu.state==='queue'||cu.state==='ready'||cu.state==='wait'||cu.state==='bill';
+   if(drains&&!cu.turn.demo){cu.pat-=dt/cu.patMax;if(cu.pat<=0){cu.pat=0;this.leave(cu,true);continue;}}
+   if(cu.state==='walkin'||cu.state==='queue'){const i=q.indexOf(cu),spot=QUEUE[Math.max(0,i)];
+    if(moveToward(cu,spot.x,spot.y,50,dt)){if(cu.state==='walkin'){cu.state='queue';cu.hop=0.3;}}}
+   else if(cu.state==='follow'){const tx=p.x-10*(p.face||1),ty=p.y+2;if(Math.hypot(tx-cu.x,ty-cu.y)>4)moveToward(cu,tx,ty,95,dt);}
+   else if(cu.state==='sit'){if(cu.t>1.4){cu.state='ready';cu.t=0;cu.hop=0.3;Sound.pop();}}
+   else if(cu.state==='drink'){if(cu.t>2.6){cu.state='bill';cu.t=0;cu.hop=0.3;rt.say('The bill, please.');}}
+   else if(cu.state==='leave'||cu.state==='angry'){moveToward(cu,-16,DOOR_Y,cu.state==='angry'?110:70,dt);}
   }
-  this.q=this.q.filter(c=>!(c.state==='out'&&c.x<-14));
+  this.cs=this.cs.filter(cu=>!((cu.state==='leave'||cu.state==='angry')&&cu.x<-12&&!(cu.thanks>0)));
+  /* her */
   if(rt.isAuto())this.autopilot(dt);
   else{let dx=(rt.held('right')?1:0)-(rt.held('left')?1:0),dy=(rt.held('down')?1:0)-(rt.held('up')?1:0);
-   if(dx&&dy){dx*=0.707;dy*=0.707;}const sp=95*dt;p.x+=dx*sp;p.y+=dy*sp;if(dx)p.face=dx<0?-1:1;if(dx||dy)p.step+=dt*8;}
-  p.x=Math.max(12,Math.min(308,p.x));p.y=Math.max(84,Math.min(107,p.y));
+   if(dx&&dy){dx*=0.707;dy*=0.707;}const v=95*dt;p.x+=dx*v;p.y+=dy*v;if(dx)p.face=dx<0?-1:1;if(dx||dy)p.step+=dt*8;}
+  p.x=Math.max(14,Math.min(312,p.x));p.y=Math.max(TOP_Y,Math.min(BOT_Y,p.y));
+ };
+
+ /* ---------------- autopilot (the demo and the checks) ---------------- */
+ g.botGoal=function(){
+  const p=this.p,rt=this.rt;
+  const at=tb=>({x:tb.x-16,y:tb.y+4});
+  if(p.hold&&p.hold.bill){const cu=this.cs.find(c=>c.state==='bill');return cu?at(cu.table):{x:BIN.x,y:BIN.y};}
+  if(p.lead){const cu=p.lead;let tb=this.tables[cu.req-1];
+   if(rt.auto&&rt.err&&!cu.botErr&&!cu.turn.missed){cu.botErr=true;if(Math.random()<rt.err){const o=this.tables.filter(x=>x!==tb);if(o.length)tb=pick(o);}}
+   return at(tb);}
+  if(p.hold&&p.hold.cup){const cup=p.hold.cup,os=this.orders();
+   const done=os.find(o=>sameSet(cup,o.turn.word.drink.rec));if(done)return at(done.table);
+   const f=os.find(o=>fits(cup,o.turn.word.drink.rec));if(!f)return {x:BIN.x,y:BIN.y};
+   let nextId=f.turn.word.drink.rec.find(i=>cup.indexOf(i)<0);
+   if(rt.auto&&rt.err&&!f.botErr&&!f.turn.missed){f.botErr=true;if(Math.random()<rt.err){const o=this.st.filter(s=>s.id!=='cup'&&f.turn.word.drink.rec.indexOf(s.id)<0);if(o.length)nextId=pick(o).id;}}
+   const s=this.st.find(x=>x.id===nextId);return {x:s.x,y:TOP_Y};}
+  const bill=this.cs.find(c=>c.state==='bill');if(bill)return {x:TILL.x-14,y:TILL.y};
+  const ready=this.cs.filter(c=>c.state==='ready').sort((a,b)=>a.pat-b.pat)[0];if(ready)return at(ready.table);
+  if(this.orders().length){const s=this.st.find(x=>x.id==='cup');return {x:s.x,y:TOP_Y};}
+  const q=this.queue()[0];if(q&&q.state==='queue'&&this.freeTables().length)return {x:q.x+16,y:q.y};
+  return null;
  };
  g.autopilot=function(dt){
-  const rt=this.rt,p=this.p;this.autoT-=dt;if(this.autoT>0)return;
-  const waiting=this.q.filter(c=>c.state==='wait');if(!waiting.length)return;
-  const cu=(this.autoC&&this.autoC.state==='wait')?this.autoC:waiting[0];this.autoC=cu;const t=cu.turn;
-  let goal;
-  if(!p.carry){if(!this.autoS){const others=this.st.filter(s=>s.w.id!==t.word.id);
-    this.autoS=(rt.auto&&rt.err&&!t.missed&&others.length&&Math.random()<rt.err)?pick(others):this.st.find(s=>s.w.id===t.word.id);}
-   goal={x:this.autoS.x,y:86};}
-  else{this.autoS=null;goal={x:cu.x,y:105};}
-  if(moveToward(p,goal.x,goal.y,(t.demo?60:95)*rt.speed(),dt)){this.autoT=t.demo?0.45:0.12;this.onAct();if(!p.carry&&cu.state!=='wait')this.autoC=null;}
+  const p=this.p,rt=this.rt;this.autoT-=dt;if(this.autoT>0)return;
+  const goal=this.botGoal();if(!goal)return;
+  const demo=rt.turn&&rt.turn.demo;
+  if(moveToward(p,goal.x,goal.y,(demo?70:100)*(rt.auto?1.15:1),dt)){this.autoT=demo?0.5:0.15;
+   if(goal.x===BIN.x&&goal.y===BIN.y){const s=this.stationNear();if(s&&s.id==='bin'){p.hold=null;rt.poof(BIN.x,BIN.y-8);}return;}
+   this.onAct();}
  };
+
+ /* ---------------- drawing ---------------- */
  g.draw=function(c,t){
   const rt=this.rt,p=this.p;
   this.drawRoom(c,t);
-  const helpIds=new Set(this.q.filter(cu=>cu.state==='wait'&&cu.help).map(cu=>cu.turn.word.id));
-  for(const s of this.st){const sx=s.x+(s.shake>0?(Math.floor(s.shake*40)%2?1:-1):0),hy=hopY(s.hop);
-   /* each item sits under a glass dome on the back counter, with a little price tag */
-   R(c,sx-15,36,30,3,'#5a3a22');frame(c,sx-14,12-hy,28,26,'#f4ecd8');drawIcon(c,s.w,sx-12,13-hy,2);
-   c.globalAlpha=0.18;R(c,sx-13,13-hy,8,24,'#ffffff');c.globalAlpha=1;R(c,sx+8,40,7,4,'#fdf8ec');R(c,sx+9,41,1,2,'#d2483c');
-   if(helpIds.has(s.w.id))glow(c,sx-16,10,32,46,t);}
-  this.drawFront(c,t);
-  person(c,p.x,p.y,PAL.me,hopY(p.hop)+(Math.floor(p.step)%2),p.face<0,true);
-  if(p.carry){const cy=p.y-46-hopY(p.hop);frame(c,p.x-8,cy,16,16,'#fff');drawIcon(c,p.carry,p.x-6,cy+2,1);}
-  for(const cu of this.q){const sx=cu.x+(cu.shake>0?(Math.floor(cu.shake*40)%2?1:-1):0);
-   person(c,sx,cu.y,cu.pal,hopY(cu.hop)+((cu.state==='in'||cu.state==='out')?Math.floor(cu.step||0)%2:0),cu.state==='out'||cu.tx<cu.x&&cu.state==='in',true);}
-  for(const cu of this.q){if(cu.state!=='wait')continue;const tt=cu.turn,bw=bubbleW(c,tt),left=cu.x+15+bw>W-4,bx=left?cu.x-15-bw:cu.x+15,by=cu.y-38;
-   bubble(c,rt,bx,by,tt,!left);
-   if(!tt.demo){const fw=bw-2,f=Math.round(fw*cu.pat),col=cu.pat>0.5?'#2f8f73':cu.pat>0.25?'#f2b632':'#d2483c';
-    frame(c,bx,by-7,bw,5,'#e6dcc4');if(f>0)R(c,bx+1,by-6,f,3,col);}}
-  /* a happy customer says thanks (written only; the word itself is said once, when they order) */
-  for(const cu of this.q)if(cu.state==='happy'){const w=58,bx=Math.max(2,Math.min(W-w-2,cu.x-w/2)),by=cu.y-40;frame(c,bx,by,w,13,'#fdf8ec');txt(c,'Thank you!',bx+w/2,by+6,K,8);}
+  /* stations: each ingredient in a tile with its written name */
+  const f=this.focus(),showRec=this.showRecipe(f),cup=p.hold&&p.hold.cup;
+  /* on level 1, in the demo, when she struggles or asked for a hint: the next station glows */
+  const guide=f&&showRec&&(this.level===1||f.turn.demo||rt.dir.slow||f.turn.hint),nextId=!guide?null:!cup?(p.hold?null:'cup'):f.turn.word.drink.rec.find(i=>cup.indexOf(i)<0);
+  for(const s of this.st){const hy=hopY(s.hop),x=s.x-13;
+   frame(c,x,22-hy,26,26,'#f4ecd8');drawIcon(c,s.w,x+1,23-hy,2);
+   const fs=txtW(c,s.id,8,true)+6>this.sw-2?6.5:8,lw=Math.min(this.sw-2,Math.max(24,txtW(c,s.id,fs,true)+6));frame(c,s.x-lw/2,COUNTER_Y-10,lw,10,'#fdf8ec');wtxt(c,s.id,s.x,COUNTER_Y-5,K,fs);
+   const lit=(this.flash&&this.flash.id===s.id)||nextId===s.id;
+   if(lit)glow(c,x-1,21-hy,28,36,t);}
+  /* bin and till */
+  R(c,BIN.x-7,BIN.y-14,14,14,K);R(c,BIN.x-6,BIN.y-13,12,12,'#5a606c');R(c,BIN.x-8,BIN.y-16,16,3,K);R(c,BIN.x-4,BIN.y-10,1,8,'#3a3f4a');R(c,BIN.x+2,BIN.y-10,1,8,'#3a3f4a');
+  R(c,TILL.x-14,TILL.y-6,28,18,K);R(c,TILL.x-13,TILL.y-5,26,16,'#8a5a32');R(c,TILL.x-10,TILL.y-16,20,11,K);R(c,TILL.x-9,TILL.y-15,18,9,'#3a3f4a');R(c,TILL.x-7,TILL.y-14,10,4,'#9fe0b8');R(c,TILL.x+5,TILL.y-13,3,2,'#ffd43b');
+  if(this.cs.some(cu=>cu.state==='bill')&&!(p.hold&&p.hold.bill))glow(c,TILL.x-15,TILL.y-17,30,30,t);
+  /* tables (drawn with the people, back to front) */
+  const items=[];
+  for(const tb of this.tables)items.push({y:tb.y,draw:()=>this.drawTable(c,tb,t)});
+  for(const cu of this.cs)items.push({y:cu.y,draw:()=>{const sx=cu.x+(cu.shake>0?(Math.floor(cu.shake*40)%2?1:-1):0);
+   person(c,sx,cu.y,cu.pal,hopY(cu.hop)+((cu.state==='walkin'||cu.state==='follow'||cu.state==='leave'||cu.state==='angry')?Math.floor(cu.t*8)%2:0),cu.face<0||cu.state==='leave'||cu.state==='angry',false);
+   if(cu.state==='angry'){R(c,sx-6,cu.y-22,12,4,'#5a606c');R(c,sx-4,cu.y-24,8,3,'#5a606c');}}});
+  items.push({y:p.y,draw:()=>{person(c,p.x,p.y,PAL.me,hopY(p.hop)+(Math.floor(p.step)%2),p.face<0,false);this.drawHeld(c,t);}});
+  items.sort((a,b)=>a.y-b.y).forEach(it=>it.draw());
+  /* bubbles and bars on top */
+  for(const cu of this.cs)this.drawCustUI(c,cu,t);
+  /* the recipe for the order she is making */
+  if(f&&showRec)this.drawRecipe(c,f,t);
  };
- /* ---- the cafe itself: warm wall, menu board, pendant lamps, espresso machine, till, pastry case ---- */
+ g.drawHeld=function(c,t){const p=this.p,h=p.hold;if(!h)return;const y=p.y-30-hopY(p.hop);
+  if(h.bill){frame(c,p.x-8,y,16,16,'#fff');PIC.bill(c,p.x-6,y+2,1);return;}
+  const d=this.cupDrink(h.cup);
+  frame(c,p.x-8,y,16,16,'#fff');(d?d.draw:PIC.cup)(c,p.x-6,y+2,1);
+  /* what is in the cup so far */
+  const ins=h.cup.filter(i=>i!=='cup');if(ins.length&&!d){const w=ins.length*9+2;frame(c,p.x-w/2,y-10,w,10,'#fdf8ec');ins.forEach((id,i)=>{const s=this.st.find(x=>x.id===id);c.save();c.translate(p.x-w/2+1+i*9,y-9);c.scale(0.667,0.667);drawIcon(c,s.w,0,0,1);c.restore();});}
+ };
+ g.drawTable=function(c,tb,t){const x=tb.x,y=tb.y;
+  R(c,x-17,y+2,6,8,K);R(c,x-16,y+3,4,6,'#c08a4e');R(c,x+13,y+2,6,8,K);R(c,x+14,y+3,4,6,'#c08a4e');
+  R(c,x-13,y-6,26,10,K);R(c,x-12,y-5,24,8,'#a8743f');R(c,x-12,y-5,24,2,'#c08a4e');R(c,x-2,y+4,4,6,K);
+  frame(c,x-6,y-16,12,11,'#fff');txt(c,String(tb.n),x,y-10.5,K,13.5);
+  const lead=this.p.lead;if(lead&&(lead.reqHint)&&lead.req===tb.n)glow(c,x-14,y-17,28,28,t);
+  if(tb.cu&&tb.cu.state==='drink'){const d=tb.cu.turn.word.drink;d.draw(c,x+2,y-8,0.75);}
+ };
+ g.drawCustUI=function(c,cu,t){
+  const rt=this.rt,tt=cu.turn,top=cu.y-16;
+  const bar=(bx,by,bw)=>{if(tt.demo)return;const f=Math.round((bw-2)*cu.pat),col=cu.pat>0.5?'#2f8f73':cu.pat>0.25?'#f2b632':'#d2483c';frame(c,bx,by,bw,5,'#e6dcc4');if(f>0)R(c,bx+1,by+1,f,3,col);};
+  if(cu.state==='queue'){bar(cu.x-9,top-6,18);}
+  if(cu.state==='follow'){/* the table they asked for: written number early on, the digit as a hint, the speaker in the rush */
+   const lis=!cu.reqHint&&!tt.text,bw=cu.reqHint?18:tt.text?Math.ceil(txtW(c,'table '+NUM[cu.req],9,true))+10:40,bh=lis?26:18,bx=Math.max(2,cu.x-bw/2),by=top-bh-6;
+   frame(c,bx,by,bw,bh,'#fff');
+   if(cu.reqHint)txt(c,String(cu.req),bx+bw/2,by+9,K,13.5);else if(tt.text)wtxt(c,'table '+NUM[cu.req],bx+bw/2,by+9,K,9);else L.listenIcon(c,bx+5,by+4,rt.speaking>0,rt.t);}
+  if(cu.state==='ready'){frame(c,cu.x-5,top-16,10,13,'#fff');txt(c,'!',cu.x,top-9.5,'#d2483c',13.5);bar(cu.x-9,top-1,18);}
+  if(cu.state==='wait'){const bw=bubbleW(c,tt),left=cu.x+8+bw>W-4,bx=left?cu.x-8-bw:cu.x+8,by=top-26;bubble(c,rt,bx,by,tt,!left);bar(bx,by-6,bw);}
+  if(cu.state==='bill'){frame(c,cu.x+6,top-20,16,16,'#fff');PIC.bill(c,cu.x+8,top-18,1);bar(cu.x+6,top-26,16);}
+  if(cu.thanks>0){const w=50,bx=Math.max(2,Math.min(W-w-2,cu.x-w/2));frame(c,bx,top-22,w,12,'#fdf8ec');wtxt(c,'Thank you!',bx+w/2,top-16,K,8);}
+ };
+ g.drawRecipe=function(c,f,t){
+  const d=f.turn.word.drink,rec=d.rec,cup=this.p.hold&&this.p.hold.cup||[],n=rec.length,w=26+n*16+(n-1)*6,x=Math.round(160-w/2+20),y=161;
+  frame(c,x,y,w,18,'#fdf8ec');d.draw(c,x+3,y+3,1);txt(c,'=',x+19,y+9,K,8);
+  rec.forEach((id,i)=>{const s=this.st.find(q=>q.id===id),ix=x+24+i*22;if(i)txt(c,'+',ix-4,y+9,K,8);drawIcon(c,s.w,ix,y+3,1);
+   if(cup.indexOf(id)>=0){R(c,ix+7,y+9,7,6,K);R(c,ix+8,y+10,5,4,'#2e9b57');}});
+ };
  g.drawRoom=function(c,t){
-  R(c,0,0,W,58,'#8a5432');R(c,0,0,W,3,'#4a2c18');
-  for(let y=7;y<36;y+=6)for(let x=(y/6%2)*6;x<W;x+=12)R(c,x,y,11,5,'#93603b'); /* brick */
-  for(let y=6;y<36;y+=6)R(c,0,y,W,1,'#7a4a2a');
-  R(c,0,34,W,2,'#4a2c18');
-  /* back counter */
-  R(c,0,36,W,20,'#6b3f22');R(c,0,36,W,2,'#c08a4e');for(let x=4;x<W;x+=20)R(c,x,40,1,15,'#5a3420');R(c,0,56,W,2,K);
-  /* sign */
-  R(c,3,3,46,11,K);R(c,4,4,44,9,'#1e1e1e');txt(c,'CAFE',26,9,'#ffd43b',8);
-  /* espresso machine */
-  const ex=3;R(c,ex,17,25,19,K);R(c,ex+1,18,23,17,'#c9ced6');R(c,ex+1,18,23,3,'#eef1f4');R(c,ex+3,22,19,6,'#8a919c');
-  R(c,ex+5,23,3,3,'#d2483c');R(c,ex+17,23,3,3,'#2f8f73');R(c,ex+7,28,3,4,K);R(c,ex+15,28,3,4,K);R(c,ex+6,33,5,3,'#fdf8ec');R(c,ex+14,33,5,3,'#fdf8ec');
-  const st=(t*1.5)%1;c.globalAlpha=0.5*(1-st);R(c,ex+7,26-Math.round(st*8),2,2,'#ffffff');R(c,ex+15,25-Math.round(st*7),2,2,'#ffffff');c.globalAlpha=1;
-  /* pendant lamps with warm light */
-  for(const lx of [80,160,240]){R(c,lx,0,1,6,K);R(c,lx-4,6,9,4,K);R(c,lx-3,7,7,2,'#f2b632');
-   c.globalAlpha=0.10+0.02*Math.sin(t*2+lx);c.fillStyle='#ffd98a';c.beginPath();c.moveTo(lx-3,10);c.lineTo(lx+4,10);c.lineTo(lx+30,108);c.lineTo(lx-29,108);c.closePath();c.fill();c.globalAlpha=1;}
-  /* her side of the counter: wooden boards */
-  for(let y=58;y<108;y+=6){R(c,0,y,W,6,(y/6)%2?'#c79a68':'#bd905e');R(c,0,y+5,W,1,'#a87a4c');for(let x=((y*7)%40);x<W;x+=40)R(c,x,y,1,5,'#a87a4c');}
+  /* warm brick wall, lamps, a window with the street, the back counter */
+  R(c,0,0,W,COUNTER_Y,'#8a5432');for(let y=4;y<COUNTER_Y-14;y+=6){R(c,0,y,W,1,'#7a4a2a');for(let x=((y/6)%2)*6;x<W;x+=12)R(c,x,y+1,1,5,'#7a4a2a');}
+  R(c,0,0,W,3,'#4a2c18');
+  R(c,0,COUNTER_Y-14,W,14,'#6b3f22');R(c,0,COUNTER_Y-14,W,2,'#c08a4e');R(c,0,COUNTER_Y,W,2,K);
+  for(const lx of [60,160,260]){R(c,lx,0,1,5,K);R(c,lx-4,5,9,3,K);R(c,lx-3,6,7,1,'#f2b632');}
+  R(c,3,4,46,11,K);R(c,4,5,44,9,'#1e1e1e');txt(c,'CAFE',26,10,'#ffd43b',8);
+  /* floor: warm boards; the door on the left with a mat */
+  for(let y=COUNTER_Y+2;y<H;y+=6){R(c,0,y,W,6,(y/6|0)%2?'#c79a68':'#bd905e');R(c,0,y+5,W,1,'#a87a4c');for(let x=((y*7)%40);x<W;x+=40)R(c,x,y,1,5,'#a87a4c');}
+  R(c,0,DOOR_Y-28,8,34,K);R(c,1,DOOR_Y-27,6,32,'#5a3a22');R(c,4,DOOR_Y-12,2,2,'#ffd43b');R(c,8,DOOR_Y+2,14,5,'#2f8f73');
+  frame(c,10,DOOR_Y-30,26,10,'#fdf8ec');wtxt(c,'OPEN',23,DOOR_Y-25,'#2f8f73',8);
+  /* light from the lamps */
+  for(const lx of [60,160,260]){c.globalAlpha=0.07;c.fillStyle='#ffd98a';c.beginPath();c.moveTo(lx-3,8);c.lineTo(lx+4,8);c.lineTo(lx+40,H);c.lineTo(lx-39,H);c.closePath();c.fill();c.globalAlpha=1;}
+  /* a plant by the till */
+  R(c,306,166,10,9,K);R(c,307,167,8,7,'#b5562e');R(c,304,154,14,13,'#1f5a22');R(c,306,152,10,10,'#2f7d32');
  };
- g.drawFront=function(c,t){
-  /* front counter with a pastry case and a cup stack */
-  R(c,0,108,W,16,K);R(c,0,109,W,4,'#c08a4e');R(c,0,113,W,10,'#7a4a24');for(let x=10;x<W;x+=30)R(c,x,114,18,8,'#6b3f1f');
-  const px=4;R(c,px,99,34,10,K);R(c,px+1,100,32,8,'#bfe3f2');c.globalAlpha=0.5;R(c,px+2,101,6,6,'#ffffff');c.globalAlpha=1;
-  R(c,px+4,104,7,3,'#e0a33a');R(c,px+4,103,7,1,'#f2c46d');R(c,px+13,103,6,4,'#f4ecd8');R(c,px+13,103,6,1,'#d46a72');R(c,px+22,104,8,3,'#8a5a32');R(c,px+23,103,6,1,'#c08a4e');
-  const cx=42;for(let i=0;i<3;i++){R(c,cx,104-i*3,9,3,K);R(c,cx+1,104-i*3,7,2,'#fdf8ec');}
-  /* till on the counter, where customers pay */
-  const tx=W-34;R(c,tx,95,24,14,K);R(c,tx+1,96,22,12,'#3a3f4a');R(c,tx+3,97,11,5,'#9fe0b8');R(c,tx+16,98,5,2,'#ffd43b');R(c,tx+3,103,18,3,'#5a606c');R(c,tx+8,92,8,3,K);R(c,tx+9,93,6,1,'#fdf8ec');
-  /* menu board on the counter front (chalk scribbles, no words to read) */
-  const mx=W/2-22;R(c,mx,111,44,12,K);R(c,mx+1,112,42,10,'#2c3a33');txt(c,'MENU',mx+11,117,'#f4ecd8',8);
-  for(let i=0;i<3;i++){R(c,mx+22,113+i*3,12-i*3,1,'#cfd8d0');R(c,mx+37,113+i*3,3,1,'#ffd43b');}
-  /* customer side: warm tiles, a plant in each corner */
-  for(let y=124;y<H;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+((y-124)>>3))%2?'#efe3c8':'#d6b58a');
-  R(c,0,124,W,2,'#a87a4c');
-  for(const qx of [W-14]){R(c,qx+2,170,10,9,K);R(c,qx+3,171,8,7,'#b5562e');R(c,qx,158,14,13,'#1f5a22');R(c,qx+2,156,10,10,'#2f7d32');R(c,qx+4,158,4,3,'#4caf50');}
- };
+ /* a 3-star round moves her up a level: more drinks next time */
+ g.onResult=function(res){if(this.rt.auto)return;if(res.stars>=3&&!res.failed&&this.level<MAXLVL){saveLevel(this.level+1);this.rt.caption('Level '+(this.level+1)+': new drinks!',5);}};
  return g;
 });
 })();

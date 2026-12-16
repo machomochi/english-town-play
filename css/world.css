@@ -13,10 +13,8 @@
 .stage > .tools { right: calc(var(--u) * 98); }
 .stage.et-panel-open > .minimap, .stage.et-panel-open > .minimap-key { display: none !important; }
 
-/* ---------- full town map ---------- */
-.box.townmap .tm-wrap { display: flex; justify-content: center; }
-.box.townmap canvas.tm { width: calc(var(--u) * 400); height: calc(var(--u) * 220); image-rendering: pixelated; box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); }
-.box.townmap .row { justify-content: center; }
+
+/* The full town map is ui/parts/townmap.css. */
 
 /* ---------- close-up of a piece of furniture: fills the game screen ---------- */
 .box.full.closeup { left: 0; right: 0; top: 0; bottom: 0; max-height: none; padding: 0; background: #1c141c; box-shadow: none; overflow: hidden; gap: 0; }
@@ -26,11 +24,6 @@
 .box.full.closeup > .cu-bar .et-key { text-shadow: none; }
 .box.full.closeup > .cu-bar > span { display: inline-flex; align-items: center; gap: calc(var(--u) * 3); }
 .box.full.closeup > .cu-bar > button { margin: 0; min-height: 0; padding: calc(var(--u) * 2) calc(var(--u) * 12); }
-.box.townmap .tm-key { display: flex; justify-content: center; gap: calc(var(--u) * 16); font-size: calc(var(--u) * 11); }
-.box.townmap .tm-key span { display: inline-flex; align-items: center; gap: calc(var(--u) * 4); }
-.box.townmap .tm-key span::before { content: ""; width: calc(var(--u) * 8); height: calc(var(--u) * 8); box-shadow: 0 0 0 calc(var(--u) * 1) var(--et-ink); }
-.box.townmap .tm-me::before { background: #ffffff; border: calc(var(--u) * 2) solid #ce2e32; box-sizing: border-box; }
-.box.townmap .tm-go::before { background: #f2b632; }
 
 /* ---------- My year: the prize drawn in pixels, "?" and a padlock for later months (no emoji) ---------- */
 .map canvas.pz { display: block; width: calc(var(--u) * 32); height: calc(var(--u) * 32); margin: calc(var(--u) * 3) auto; image-rendering: auto; } /* drawn at 3x, fitted smoothly: even pixels at 1.5 units */

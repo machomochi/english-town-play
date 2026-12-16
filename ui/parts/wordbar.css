@@ -1,0 +1,12 @@
+/* Word tags in the town and the word bar (ui/parts/wordbar.js; plans/ui-spec.md, "Town labels"). Units: --u. */
+.wb-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.wb-tag { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; margin: 0; min-height: 0; padding: calc(var(--u) * 2) calc(var(--u) * 6);
+  font: 700 calc(var(--u) * 10) / 1.2 var(--et-f-ui, inherit); color: var(--et-ink); background: var(--et-white); border: 0; border-radius: 0; cursor: pointer;
+  box-shadow: 0 0 0 var(--u) var(--et-ink), 0 calc(var(--u) * 2) 0 var(--u) #0005; white-space: nowrap; }
+.wb-tag.near { outline: calc(var(--u) * 2) solid var(--et-gold); outline-offset: var(--u); }
+.wb-tag.open { background: var(--et-gold); }
+.wb-bar { position: absolute; left: 50%; bottom: calc(var(--u) * 10); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 8) calc(var(--u) * 14); }
+.wb-pic { width: calc(var(--u) * 48); height: calc(var(--u) * 48); display: grid; place-items: center; background: var(--et-white); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+.wb-word { font-weight: 700; font-size: calc(var(--u) * 26); color: var(--et-ink); min-width: calc(var(--u) * 60); }
+.wb-x { margin: 0; min-height: 0; width: calc(var(--u) * 20); height: calc(var(--u) * 20); padding: 0; font: 700 calc(var(--u) * 14) / 1 inherit; color: var(--et-ink); background: var(--et-white); border: 0; box-shadow: 0 0 0 var(--u) var(--et-ink); cursor: pointer; }
+#stage.wb-open .minimap, #stage.wb-open .minimap-key { display: none !important; }

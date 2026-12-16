@@ -17,18 +17,18 @@ World.free=function(scene,x,y){const s=(px,py)=>World.blocked(scene,Math.floor(p
 World.ZOOM=2;
 World.streetView=function(P){if(!P||!World.ZOOM||World.ZOOM<2)return null;const z=World.ZOOM,w=View.W/z,h=View.H/z,c=View.cam;
  const x=Math.round(Math.max(0,Math.min(View.W-w,(P.x-c[0])*2-w/2))),y=Math.round(Math.max(0,Math.min(View.H-h,(P.y-16-c[1])*2-h/2)));return[x,y,z]};
-World.camera=function(scene,P){if(scene!=='out')return[0,0];/* small rooms zoom instead: Rooms.view */return[Math.max(0,Math.min(40*T-View.UW,Math.round(P.x-View.UW/2))),Math.max(0,Math.min(22*T-View.UH,Math.round(P.y-View.UH/2)))]};
+World.camera=function(scene,P){if(scene!=='out')return[0,0];/* small rooms zoom instead: Rooms.view */return[Math.max(0,Math.min(((Town.OW||40)*T)-View.UW,Math.round(P.x-View.UW/2))),Math.max(0,Math.min(((Town.OH||22)*T)-View.UH,Math.round(P.y-View.UH/2)))]};
 
 /* ---------- never stuck ----------
    The tiles she can reach on foot: from the room's doorway, or outdoors from her front door (refreshed every 2 s).
    World.unstick moves her to the nearest reachable free spot if she is ever somewhere she can't walk out of
    (an old save, a spawn spot that furniture now covers). main.js calls it every frame; it costs nothing when she is fine. */
 const reach={};
-function reachable(scene){const now=performance.now(),r=reach[scene];if(r&&now-r.t<2000)return r.set;
- let start=[9,10];if(scene==='out'){const h=Town.B.find(b=>b.id==='home');start=h?[h.dx,h.dy]:[9,10]}
+function reachable(scene0){const scene=scene0,key=scene==='out'?'out:'+(Town.place||''):scene,now=performance.now(),r=reach[key];if(r&&now-r.t<2000)return r.set;
+ let start=[9,10];if(scene==='out'){const h=Town.B.find(b=>b.id==='home')||Town.B.find(b=>b.open)||Town.B[0];start=Town.start?[Town.start.tx,Town.start.ty]:h?[h.dx,h.dy]:[9,10]}
  const set=new Set([start+'']),q=[start];while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;
-  if(set.has(k)||nx<-1||ny<-1||nx>60||ny>40||World.blocked(scene,nx,ny))continue;set.add(k);q.push([nx,ny])}}
- reach[scene]={t:now,set};return set}
+  if(set.has(k)||nx<-1||ny<-1||nx>Math.max(60,Town.OW||0)||ny>Math.max(40,Town.OH||0)||World.blocked(scene,nx,ny))continue;set.add(k);q.push([nx,ny])}}
+ reach[key]={t:now,set};return set}
 World.unstick=function(scene,P){if(!P)return false;const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T),set=reachable(scene);
  if(set.has(tx+','+ty)&&World.free(scene,P.x,P.y))return false;let best=null,bd=1e9;
  set.forEach(k=>{const[x,y]=k.split(',').map(Number),px=x*T+8,py=y*T+12;if(!World.free(scene,px,py))return;const d=Math.hypot(px-P.x,py-P.y);if(d<bd){bd=d;best=[px,py]}});

@@ -47,8 +47,6 @@ function windowsOn(c,id,x0,y0){const ph=Light.phase(),a=ph==='night'?(id==='bld-
 Light.windows=function(c,id,x0,y0){if(WIN[id]&&dark('out'))windowsOn(c,id,x0,y0)};
 
 /* ---------- the light map ---------- */
-let lm=null,lc=null;
-function map(){if(!lm){lm=document.createElement('canvas');lm.width=View.W;lm.height=View.H;lc=lm.getContext('2d');lc.imageSmoothingEnabled=false}return lc}
 // What adds light on the map, in map units: lamps (js/alive.js lists them when it is dark as [x, y, r]: x is the pole,
 // y + 9 the lamp head, y + 36 its foot), windows, doors, room lamps.
 function addLights(x,sc,t,isDark){const boost=v=>Math.min(1,v);
@@ -62,10 +60,21 @@ function addLights(x,sc,t,isDark){const boost=v=>Math.min(1,v);
   if(sc==='home'&&isDark&&!lampOff){const th=Rooms.thing('home','lamp');if(th){View.at(x,(th.x+th.w/2)*T,(th.y+th.h)*T);View.glow(x,0,-20,150,'255,200,140',.75,95)}}
   if(R.beam&&!isDark){View.screen(x);const[bx,by,bw,len,sl]=R.beam;View.beam(x,bx,by,bw,len,sl,.5)}}}
 // Multiply the world by the light map, then the small glows that shine on their own. Before the zoom and the vignette.
-Light.apply=function(c,sc,t){const g=ambient(sc),isDark=dark(sc),x=map();
- x.globalCompositeOperation='source-over';View.screen(x);x.fillStyle='rgb('+g+')';x.fillRect(0,0,View.W,View.H);
- try{addLights(x,sc,t,isDark)}catch(e){View.err(e)}
- View.screen(c);c.save();c.globalCompositeOperation='multiply';c.drawImage(lm,0,0);c.restore();
+// The map is drawn once for the whole street (or room) and kept until the hour, the rain or the lights change; each frame
+// only copies the part on screen, which keeps phones fast.
+let whole=null,wc=null,wkey='';
+function mapKey(sc,isDark){const A=window.Alive||{},B=(window.Town&&Town.B)||[];
+ return[sc,Light.phase(),Light.rain(),!!A.lampOn,(A.lights||[]).map(l=>l[0]+','+l[1]).join(';'),Object.keys(lit).join(','),
+  sc==='out'?B.map(b=>Town.isOpen?+Town.isOpen(b):1).join(''):'',window.Town?Town.OW+'x'+Town.OH:''].join('|')}
+function wholeMap(sc,t,isDark){const k=mapKey(sc,isDark);if(whole&&k===wkey)return whole;wkey=k;
+ const W=sc==='out'&&window.Town?Town.OW*32:View.W,H=sc==='out'&&window.Town?Town.OH*32:View.H;
+ if(!whole){whole=document.createElement('canvas');wc=whole.getContext('2d');wc.imageSmoothingEnabled=false}
+ if(whole.width!==W||whole.height!==H){whole.width=W;whole.height=H;wc.imageSmoothingEnabled=false}
+ const g=ambient(sc),cam=[View.cam[0],View.cam[1]];View.setCam(0,0);
+ try{wc.globalCompositeOperation='source-over';wc.setTransform(1,0,0,1,0,0);wc.fillStyle='rgb('+g+')';wc.fillRect(0,0,W,H);addLights(wc,sc,t,isDark)}catch(e){View.err(e)}
+ finally{View.setCam(cam[0],cam[1])}return whole}
+Light.apply=function(c,sc,t){const isDark=dark(sc),m=wholeMap(sc,t,isDark);
+ View.screen(c);c.save();c.globalCompositeOperation='multiply';c.drawImage(m,sc==='out'?-View.cam[0]*2:0,sc==='out'?-View.cam[1]*2:0);c.restore();
  // glows of their own (emissive): lamp heads in the dark, the room's sunbeam by day, dust in the beam
  if(sc==='out'){const A=window.Alive;if(isDark&&A&&A.lights)for(const[lx,ly]of A.lights){View.at(c,lx,ly+9);View.glow(c,0,0,16,'255,230,170',.5)}}
  else if(window.Rooms){const R=Rooms.ROOM[sc];if(R&&R.beam&&!isDark){View.screen(c);const[bx,by,bw,len,sl]=R.beam;View.beam(c,bx,by,bw,len,sl,.1);dust(c,R.beam,t)}}

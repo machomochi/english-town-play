@@ -17,12 +17,14 @@ Props.def=def;
 Props.foot=o=>{const d=Props.defs[o.p]||{};return[o.w||d.fw||1,o.h||d.fh||1]};
 // Queue a placed prop for feet sorting (or draw it now when it lies flat on the floor).
 Props.place=function(c,o,t){const d=Props.defs[o.p];if(!d)return;const[fw,fh]=Props.foot(o),T=16,ux=o.x*T,uy=(o.y+fh)*T,fy=uy+(o.dy||0);
- const slot='prop-'+o.p+(o.v?'-'+o.v:''),im=View.art(slot),on=o.on&&View.art('prop-'+o.on);
+ const slot='prop-'+o.p+(o.v?'-'+o.v:''),im=!o.code&&View.art(slot),on=!o.code&&o.on&&View.art('prop-'+o.on);// o.code: always the code drawing (rooms at the old big size)
  // Standing on another thing (a lamp on a table): with that thing's picture, sit on its top edge.
  const lift=on?Math.max(0,on.naturalHeight-4)/2:(o.lift||0)/2;
- const draw=cc=>{if(o.double&&im){doubleBed(cc,im,ux+fw*T/2,uy-lift);return}if((!d.mount||im)&&View.slot(cc,slot,ux+fw*T/2,uy-lift))return;View.at(cc,ux,uy-lift);d.draw(cc,fw*TS,fh*TS,o,t)};
+ const draw=cc=>{if(o.double&&im){doubleBed(cc,im,ux+fw*T/2,uy-lift);return}if(im&&View.slot(cc,slot,ux+fw*T/2,uy-lift))return;View.at(cc,ux,uy-lift);d.draw(cc,fw*TS,fh*TS,o,t)};
  // With a picture, the shadow is as wide as the picture, not the whole footprint.
- const shadow=(d.shadow===false||o.mount)?null:(im&&d.oval)?cc=>{const w=im.naturalWidth;View.at(cc,ux+fw*T/2,uy);View.oval(cc,4,-3,Math.round(w*d.oval),Math.max(4,Math.round(w*d.oval*.3)),.3)}:im?cc=>{const a=Props.artFoot(o,im);View.at(cc,ux+fw*T/2,uy);boxShadow(cc,a[0],a[1],o,-a[0]/2)}:cc=>{View.at(cc,ux,uy);(d.shadow||boxShadow)(cc,fw*TS,fh*TS,o)};
+ // With js/core/shadow.js, a picture's shadow is its own outline, flattened and leaning right (plus a small contact oval for trees and bushes).
+ const own=im&&!o.double&&!d.flat&&window.Shadow?cc=>{if(d.oval){const w=im.naturalWidth;View.at(cc,ux+fw*T/2,uy);View.oval(cc,2,-2,Math.round(w*d.oval*.6),Math.max(3,Math.round(w*d.oval*.18)),.24)}Shadow.slot(cc,im,ux+fw*T/2,uy-lift)}:null;
+ const shadow=(d.shadow===false||o.mount)?null:own?own:(im&&d.oval)?cc=>{const w=im.naturalWidth;View.at(cc,ux+fw*T/2,uy);View.oval(cc,4,-3,Math.round(w*d.oval),Math.max(4,Math.round(w*d.oval*.3)),.3)}:im?cc=>{const a=Props.artFoot(o,im);View.at(cc,ux+fw*T/2,uy);boxShadow(cc,a[0],a[1],o,-a[0]/2)}:cc=>{View.at(cc,ux,uy);(d.shadow||boxShadow)(cc,fw*TS,fh*TS,o)};
  if(d.flat){if(shadow)shadow(c);draw(c);return}View.queue(fy,draw,shadow)};
 Props.light=function(c,o,t,dark){const d=Props.defs[o.p];if(!d||!d.light)return;const[fw,fh]=Props.foot(o);View.at(c,o.x*16,(o.y+fh)*16);d.light(c,fw*TS,fh*TS,o,t,dark)};
 /* A double bed made from the single bed picture: its left and right sides with a wider middle, and two pillows.
@@ -36,7 +38,7 @@ function doubleBed(c,im,cx,by){const k=doubleCanvas(im),h=k.height;View.at(c,cx,
  const who=Props.sleepers;if(!who||!who.length)return;
  who.forEach((w,i)=>{const s=View.img('assets/characters/char-'+w+'-talk.png');if(!s)return;const hx=(i?1:-1)*12;c.drawImage(s,10,0,28,25,hx-14,-h-4,28,25)});
  c.drawImage(k,0,21,DBL,h-21,-DBL/2,-h+21,DBL,h-21)}
-function boxShadow(c,w,h,o,x0){x0=x0||0;c.fillStyle='rgba(28,18,40,.2)';c.fillRect(x0+5,-h+6,w,h-2);c.fillStyle='rgba(28,18,40,.1)';c.fillRect(x0+w,-h+10,6,h-4)}
+function boxShadow(c,w,h,o,x0){x0=x0||0;c.fillStyle=View.SH+'.2)';c.fillRect(x0+5,-h+6,w,h-2);c.fillStyle=View.SH+'.1)';c.fillRect(x0+w,-h+10,6,h-4)}
 // The floor a picture covers, in screen pixels [width, depth]. Sizes come from the picture itself (bottom-centre anchor),
 // so the art thread can resize pictures without code changes. Depth: about half the width, never more than the footprint.
 Props.artFoot=function(o,im){const dd=Props.defs[o.p]||{};if(dd.trunk)return dd.trunk;const[fw,fh]=Props.foot(o),w=o.double?DBL:im.naturalWidth,flat=(Props.defs[o.p]||{}).flat;return[w,flat?im.naturalHeight:Math.max(8,Math.min(fh*TS,Math.round(w*.5)))]};
@@ -184,6 +186,8 @@ WALL.clock=(c,w,h)=>{Pix.disc(c,w/2,h/2,Math.min(w,h)/2-1,K);Pix.disc(c,w/2,h/2,
 WALL.cross=(c,w,h)=>{r(c,0,0,w,h,K);r(c,2,2,w-4,h-4,'#ffffff');r(c,w/2-4,6,8,h-12,'#3a8a5f');r(c,6,h/2-4,w-12,8,'#3a8a5f')};
 WALL.sign=(c,w,h,o)=>{r(c,0,0,w,h,K);r(c,2,2,w-4,h-4,o.bg||'#fbf0d6');View.label(c,o.text||'',w/2,h/2,o.size||27,o.col||'#2a1a12')};
 WALL.rail=(c,w,h,o)=>{r(c,0,0,w,4,K);r(c,1,1,w-2,1,'#b3b3ba');const cols=o.cols||['#ea5c5b','#faeb66','#3d6895','#3f8a52','#f3f5f6','#e8a0b4'];for(let i=0;i<Math.floor(w/14);i++){const col=cols[i%cols.length],x=4+i*14;r(c,x+4,3,1,4,K);r(c,x,7,10,h-10,K);r(c,x+1,8,8,h-12,col)}};
-Props.drawWall=function(c,o){const f=WALL[o.p];if(!f)return;if(View.slot(c,'prop-'+o.p,(o.x+o.w/2)*16,(o.y+o.h)*16))return;View.at(c,o.x*16,o.y*16);f(c,o.w*32,o.h*32,o)};
+// A wall picture that came blank (menu board, hanging sign) gets its words in small pixel letters, centred on it.
+Props.drawWall=function(c,o){const f=WALL[o.p];if(!f)return;const im=!o.code&&View.art('prop-'+o.p);
+ if(im&&View.slot(c,'prop-'+o.p,(o.x+o.w/2)*16,(o.y+o.h)*16)){if(o.text){View.at(c,(o.x+o.w/2)*16,(o.y+o.h)*16);View.pixText(c,o.text.toUpperCase(),0,-im.naturalHeight/2+(o.ty||0),1,o.ink||'#2a1a12')}return}View.at(c,o.x*16,o.y*16);f(c,o.w*32,o.h*32,o)};
 Props.clump=clump;Props.leaf=leaf;
 })();

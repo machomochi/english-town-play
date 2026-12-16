@@ -1,0 +1,31 @@
+/* The payslip after a shift (game/jobs/jobs.js). Sizes and colours follow plans/ui-spec.md: panel look from ui.css,
+   the word font for words, numbers in the title font. Text sizes are in interface units (--u), so the payslip is the
+   same share of the screen on a phone as on the laptop (in px it grew under the dialogue box on a phone). */
+.jobs-slip{align-self:center;margin:auto;min-width:46%;max-width:70%;padding:calc(var(--u)*10) calc(var(--u)*16) calc(var(--u)*12);display:flex;flex-direction:column;gap:calc(var(--u)*4);background:#fdf8ec}
+.jobs-slip-h{font-family:"Jersey 15","Press Start 2P",ui-monospace,monospace;font-size:var(--et-px-title,20px);line-height:1;color:#8e1c22;text-align:center;padding-bottom:calc(var(--u)*5);border-bottom:calc(var(--u)*2) dashed #c9bfa8;margin-bottom:calc(var(--u)*2)}
+.jobs-row{display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*18);font-family:"Andika","Segoe UI",system-ui,sans-serif;font-size:calc(var(--u)*15);line-height:1.2;color:#2b2b2b}
+.jobs-row .n{font-family:"Jersey 15","Press Start 2P",ui-monospace,monospace;font-size:var(--et-px-big,20px);display:inline-flex;align-items:center;gap:calc(var(--u)*4);white-space:nowrap}
+.jobs-row.dim{color:#6b6458}
+.jobs-row.total{border-top:calc(var(--u)*2) solid #2b2b2b;padding-top:calc(var(--u)*4);margin-top:calc(var(--u)*2);font-weight:700}
+.jobs-row.total .n{color:#8a5a32;font-size:calc(var(--u)*24)}
+/* Capsule machine (game/jobs/capsules.js): the capsule on the left, her set of eight on the right */
+.cap-wrap{align-self:center;margin:auto;display:flex;align-items:center;gap:28px;padding:16px 24px;background:#fdf8ec}
+.cap-stage{position:relative;width:112px;height:132px;display:flex;align-items:flex-end;justify-content:center}
+.cap-ball{width:80px;height:128px;image-rendering:pixelated;animation:cap-drop .5s steps(5) both}
+.cap-stage.open .cap-ball{animation:none}
+.cap-toy{position:absolute;left:32px;top:42px;width:48px;height:48px;image-rendering:pixelated;animation:cap-pop .3s steps(3) both}
+.cap-set{display:grid;grid-template-columns:repeat(4,64px);gap:8px}
+.cap-slot{position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;background:#efe7d4;border:2px solid #c9bfa8;border-radius:6px}
+.cap-slot.got{background:#fff;border-color:#2b2b2b}
+.cap-slot img{width:48px;height:48px;image-rendering:pixelated}
+.cap-q{font-family:"Jersey 15","Press Start 2P",ui-monospace,monospace;font-size:30px;color:#b3a88f}
+.cap-n{position:absolute;right:2px;bottom:0;font-family:"Jersey 15","Press Start 2P",ui-monospace,monospace;font-size:18px;color:#8a5a32}
+@keyframes cap-drop{0%{transform:translateY(-60px)}70%{transform:translateY(0)}85%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+@keyframes cap-pop{0%{transform:translateY(16px);opacity:0}100%{transform:translateY(0);opacity:1}}
+/* The wish list (game/jobs/wish.js): her wish on the payslip, and the card at the wish tree */
+.jobs-wish{font-family:"Andika","Segoe UI",system-ui,sans-serif;font-size:calc(var(--u)*13);color:#6b6458;text-align:center;padding-top:4px}
+.wish-card{align-self:center;margin:auto;min-width:40%;padding:14px 22px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#fdf8ec}
+.wish-name{font-family:"Andika","Segoe UI",system-ui,sans-serif;font-size:24px;color:#8e1c22}
+.wish-track{width:260px;height:16px;border:2px solid #2b2b2b;background:#efe7d4;border-radius:4px;overflow:hidden}
+.wish-fill{display:block;height:100%;background:#f2b632}
+.wish-n{font-family:"Jersey 15","Press Start 2P",ui-monospace,monospace;font-size:24px;display:inline-flex;align-items:center;gap:6px;color:#8a5a32}

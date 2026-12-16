@@ -15,9 +15,11 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/alive.css">
 <link rel="stylesheet" href="css/world.css">
+<link rel="stylesheet" href="ui/parts/townmap.css">
 <link rel="stylesheet" href="ui/parts/speaker.css">
 <link rel="stylesheet" href="formats/formats.css">
 <link rel="stylesheet" href="ui/parts/diary.css">
+<link rel="stylesheet" href="ui/parts/wordbar.css">
 <link rel="stylesheet" href="css/phone.css">
 </head>
 <body>
@@ -47,6 +49,9 @@ document.getElementById('b-year').addEventListener('click', function (e) { e.sto
 <script src="config.js"></script>
 <script src="js/voice-manifest.js"></script>
 <script src="js/data.js"></script>
+<!-- January: 25 days, Home and Street (levels/01-january.js); its 200 words from curriculum/words.csv (levels/words.js, made by curriculum/build-words.js). -->
+<script src="levels/01-january.js"></script>
+<script src="levels/words.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/games.js"></script>
@@ -66,11 +71,22 @@ document.getElementById('b-year').addEventListener('click', function (e) { e.sto
 <script src="formats/help.js"></script>
 <script src="formats/quiz.js"></script>
 <script src="formats/lessons.js"></script>
+<!-- Word memory: what each game may ask, tricky wrong choices, mastered words retire (js/core/memory.js). -->
+<script src="js/core/memory.js"></script>
 <script src="ui/parts/diary.js"></script>
 <script src="minigames/barista.js" onerror="void 0"></script>
 <script src="minigames/shelf.js" onerror="void 0"></script>
 <script src="minigames/minibus.js" onerror="void 0"></script>
 <script src="minigames/kitchen.js" onerror="void 0"></script>
+<!-- Old Town's mini-games (game/minigames/, world build): played from jobs and for fun. -->
+<script src="minigames/eggs.js" onerror="void 0"></script>
+<script src="minigames/boxes.js" onerror="void 0"></script>
+<script src="minigames/crossing.js" onerror="void 0"></script>
+<script src="minigames/fishing.js" onerror="void 0"></script>
+<script src="minigames/cats.js" onerror="void 0"></script>
+<script src="minigames/flowers.js" onerror="void 0"></script>
+<script src="minigames/pairs.js" onerror="void 0"></script>
+<script src="minigames/hopscotch.js" onerror="void 0"></script>
 <!-- The 3/4 world: view, things, street, rooms, people (js/core/, see CLAUDE.md). Generated pictures are listed in assets/world/art.js. -->
 <script src="assets/world/art.js"></script>
 <script src="js/core/view.js"></script>
@@ -82,13 +98,28 @@ document.getElementById('b-year').addEventListener('click', function (e) { e.sto
 <script src="js/core/shadow.js"></script>
 <script src="js/core/light.js"></script>
 <script src="js/core/life.js"></script>
+<!-- Places (game/places/, see CLAUDE.md): how a place is loaded, its building kinds and props, Old Town, what happens at its doors. -->
+<script src="places/places.js"></script>
+<script src="places/kinds.js"></script>
+<script src="places/old-town.js"></script>
+<script src="places/visits.js"></script>
+<!-- Jobs and money (game/jobs/): shifts, pay and the payslip; Old Town's jobs; capsule machines; the wish tree. -->
+<script src="jobs/jobs.js" onerror="void 0"></script>
+<script src="jobs/old-town.js" onerror="void 0"></script>
+<script src="jobs/capsules.js" onerror="void 0"></script>
+<script src="jobs/wish.js" onerror="void 0"></script>
 <!-- "Make the town feel alive" add-on goes here: js/alive.js (and css/alive.css in the head). -->
 <script src="js/alive.js"></script>
 <!-- Phone: touch controls, Tap to play, no typing (plans/phone-plan.md). Does nothing on the laptop. -->
 <script src="ui/parts/touch.js"></script>
 <script src="js/main.js"></script>
 <script src="ui/parts/mission.js"></script>
+<!-- The map: small pictures (tools/map_icons.py), the full-screen place map, the city page, then the round minimap. -->
+<script src="assets/map/map-art.js"></script>
+<script src="ui/parts/townmap.js"></script>
+<script src="ui/parts/citymap.js"></script>
 <script src="ui/parts/minimap.js"></script>
 <script src="ui/parts/belongings.js"></script>
+<script src="ui/parts/wordbar.js"></script>
 </body>
 </html>

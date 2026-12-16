@@ -79,7 +79,7 @@
       }
       var foot = UI.el('div', '', 'more');
       var pl = $('pl');
-      UI.el('span', (pl && pl.textContent ? pl.textContent + '  ·  ' : '') + 'Day ' + S.day + '/12', 'day', foot);
+      UI.el('span', (pl && pl.textContent ? pl.textContent + '  ·  ' : '') + 'Day ' + S.day + '/' + ((D() && D().DAYS && D().DAYS.length) || 12), 'day', foot);
       var ok = UI.el('button', 'OK', '', foot);
       ok.dataset.go = 1;
       var done = false;

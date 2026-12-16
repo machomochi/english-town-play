@@ -54,13 +54,16 @@ function birdTick(t,dt,P){const s=window.ET&&ET.S&&ET.S(),dayTime=s&&s.phase==='
   if(t>bird.hop){bird.hop=t+.8+Math.random()*1.6;if(Math.random()<.6){const nx=bird.x+bird.dir*3;if(Town.tile(Math.floor(nx/T),Math.floor(bird.y/T))==='.')bird.x=nx;else bird.dir*=-1}else bird.dir=Math.random()<.5?-1:1}
   if(Math.hypot(P.x-bird.x,P.y-bird.y)>260){bird.st='none';bird.next=t+4}return}
  if(bird.st==='fly'){bird.x+=bird.dir*70*dt;bird.y-=46*dt;if(t-bird.t>2.5){bird.st='none';bird.next=t+8+Math.random()*10}}}
-function drawBird(c,t){const x=Math.round(bird.x),y=Math.round(bird.y),d=bird.dir,K='#3a2a2a';View.at(c,x,y);
- if(bird.st==='hop'){const peck=(t*2.2+x)%3<.35,hopUp=(bird.hop-t)>.65&&(bird.hop-t)<.8?-2:0;
-  Pix.r(c,-3,-1+hopUp+2,6,1,'rgba(36,28,72,.25)');// its shadow
-  Pix.r(c,-3,-5+hopUp,6,4,K);Pix.r(c,-2,-4+hopUp,4,2,'#8a6a52');Pix.r(c,-1,-4+hopUp,3,1,'#c8a07a');// body
-  const hx=d>0?2:-4,hy=peck?-3:-7;Pix.r(c,hx,hy+hopUp,3,3,K);Pix.r(c,hx+(d>0?1:0),hy+1+hopUp,1,1,'#f3f5f6');Pix.r(c,d>0?hx+3:hx-1,hy+1+hopUp+(peck?1:0),1,1,'#e8a23a');// head, eye, beak
-  Pix.r(c,d>0?-4:3,-4+hopUp,1,2,K);Pix.r(c,-1,-1+hopUp,1,1,'#e8a23a');Pix.r(c,1,-1+hopUp,1,1,'#e8a23a')}// tail, legs
- else{const up=Math.floor(t*10)%2;Pix.r(c,-2,-4,5,3,K);Pix.r(c,-1,-3,3,1,'#8a6a52');if(up){Pix.r(c,-5,-7,4,2,K);Pix.r(c,2,-7,4,2,K)}else{Pix.r(c,-5,-3,4,2,K);Pix.r(c,2,-3,4,2,K)}}
+// A sparrow, facing right, one letter per pixel: K outline, b brown back, w dark wing, l pale belly, e eye, o beak and legs.
+const SPARROW=['.....KKK...','....KbbeKo.','K...KbbbK..','KK.KKbbbbK.','.KKwwwbllK.','..KwwbbllK.','...KKKKKK..','....o..o...'];
+const FLY=[['K.......K','.KK...KK.','..KbbbK..','...KKK...'],['...KKK...','..KbbbK..','.KK...KK.','K.......K']];
+const BC={K:'#3a2a2a',b:'#9a7454',w:'#5e4636',l:'#e4cfae',e:'#120c10',o:'#e8a23a'};
+function sprite(c,rows,x0,y0,flip){const w=rows[0].length;for(let y=0;y<rows.length;y++)for(let x=0;x<w;x++){const ch=rows[y][x];if(ch==='.')continue;c.fillStyle=BC[ch];c.fillRect(x0+(flip?w-1-x:x),y0+y,1,1)}}
+function drawBird(c,t){const x=Math.round(bird.x),y=Math.round(bird.y),d=bird.dir;View.at(c,x,y);
+ if(bird.st==='hop'){const hop=(bird.hop-t)>.62&&(bird.hop-t)<.8?-2:0;
+  c.fillStyle='rgba(36,28,72,.25)';c.fillRect(-4,-1,8,2);// its shadow on the pavement
+  sprite(c,SPARROW,-5,-8+hop,d<0)}
+ else{const up=Math.floor(t*10)%2;sprite(c,FLY[up],-4,-6,d<0)}
  View.world(c)}
 let lastT=0;
 Life.queue=function(c,sc,t){const dt=Math.min(.05,t-(lastT||t));lastT=t;if(sc!=='out'||View.still()){bird.st='none';return}const P=window.ET&&ET.P;if(!P)return;

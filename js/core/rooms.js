@@ -21,29 +21,43 @@ const ROOM={
   uses:[{use:'bed',x:105,y:124,r:16},{use:'bed',x:95,y:136,r:14},{use:'makeup-desk',x:139,y:118,r:14},{use:'wardrobe',x:179,y:114,r:16},
    {use:'hat-stand',x:203,y:112,r:10},{use:'bag-hooks',x:218,y:112,r:10},{use:'shoe-rack',x:206,y:146,r:16}],
   beam:[8.5*TS,6*TS,1.3*TS,100,40],lamp:true},
- cafe:{wall:'#7a4a24',wall2:'#6a3e1e',trim:'#e5d3b7',floor:'check',fc:['#e8d9b8','#d8c49c'],counter:['#c08a4e','#8a5a32'],npc:'barista',
-  walls:[{p:'menu',x:1.2,y:.4,w:3.2,h:1.9},{p:'window',x:16,y:.5,w:2.6,h:1.6,curtain:'#e8bc42'},{p:'picture',x:6,y:.6,w:1.4,h:1.1}],
-  things:[{p:'counter',x:4,y:4,w:12},{p:'coffee',x:13,y:4,lift:40,dy:1},{p:'cakes',x:5,y:4,lift:40,dy:1},{p:'register',x:7,y:4,lift:40,dy:1},
-   {p:'table',x:4,y:7},{p:'chair',x:3,y:7},{p:'table',x:14,y:7},{p:'chair',x:16,y:7},{p:'plant-tall',x:1,y:3},{p:'plant-tall',x:18,y:3},{p:'mat',x:9,y:10}]},
- clinic:{wall:'#bfded3',wall2:'#a9cfc2',trim:'#ffffff',floor:'tile',fc:['#e6f1ee','#d3e6e0'],counter:['#ffffff','#9fd8b8'],npc:'nurse',
-  walls:[{p:'cross',x:6,y:.5,w:1.4,h:1.4},{p:'window',x:15.5,y:.5,w:2.6,h:1.6,curtain:'#9fd8b8'},{p:'clock',x:9.5,y:.4,w:1,h:1}],
-  things:[{p:'counter',x:4,y:4,w:12},{p:'cabinet',x:1,y:3},{p:'cot',x:16,y:6},{p:'chair',x:4,y:7},{p:'chair',x:5,y:7},{p:'plant-tall',x:18,y:3},{p:'mat',x:9,y:10}]},
- lumi:{wall:'#e8b4c8',wall2:'#dca4ba',trim:'#fff5f8',floor:'plank',fc:['#f0e0e6','#e4d0d8','#d8c4cc'],counter:['#ffffff','#e8a0b4'],npc:'boutique-owner',
-  walls:[{p:'rail',x:.6,y:.5,w:3.6,h:1.6},{p:'rail',x:15.6,y:.5,w:3.6,h:1.6,cols:['#3d6895','#f3f5f6','#2a1a12','#faeb66']},{p:'sign',x:7,y:.6,w:6,h:.9,text:'Lumi',bg:'#b0527a',col:'#ffffff'}],
-  things:[{p:'counter',x:4,y:4,w:12},{p:'register',x:12,y:4,lift:40,dy:1},{p:'rack',x:1,y:6},{p:'rack',x:16,y:6,cols:['#3d6895','#f3f5f6','#2a1a12','#faeb66','#ce2e32']},{p:'mirror',x:18.5,y:3},{p:'plant-tall',x:1,y:3},{p:'mat',x:9,y:10}]},
- mart:{wall:'#f2c08a',wall2:'#e8b07a',trim:'#fbf0d6',floor:'tile',fc:['#eef0dc','#e0e4c6'],counter:['#f2ead3','#c9a227'],npc:'clerk',
-  walls:[{p:'sign',x:7,y:.6,w:6,h:.9,text:'Shop',bg:'#e87820',col:'#ffffff'},{p:'clock',x:14,y:.5,w:1,h:1}],
-  things:[{p:'counter',x:4,y:4,w:12},{p:'register',x:12,y:4,lift:40,dy:1},{p:'shop-shelf',x:0.5,y:3},{p:'shop-shelf',x:16.5,y:3,goods:['#c68366','#faeb66','#f3f5f6','#ea5c5b']},
-   {p:'fridge',x:0.5,y:7},{p:'shop-shelf',x:16.5,y:7,goods:['#67bb92','#e87820','#85aacc']},{p:'mat',x:9,y:10}]}};
+ // Shops are real-sized too (1 px = 2.75 cm), boxes of 10 tiles zoomed 2x like her room. The counter is always at tiles 8-11
+ // in row 4 with the shopkeeper behind it at (160, 60) and her talk spot in row 5 (main.js); the doorway stays at tiles 9-10.
+ // Small things on the counter use on:'counter' to stand on its top. Wall boards that came blank get text in pixel letters.
+ cafe:{wall:'#7a4a24',wall2:'#6a3e1e',trim:'#e5d3b7',floor:'check',fc:['#e8d9b8','#d8c49c'],counter:['#c08a4e','#8a5a32'],npc:'barista',box:{x0:5,x1:14,y0:3,wall:80},zoom:2,slide:92,
+  walls:[{p:'menu',x:6.2,y:1.4,w:1,h:.7,text:'MENU',ink:'#f3efe2',ty:-3},{p:'picture',x:12.3,y:1.2,w:.7,h:.5},{p:'window',x:7.6,y:.85,w:1.4,h:.9,curtain:'#e8bc42'}],
+  things:[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'coffee',x:8.3,y:4,w:.6,h:1,on:'counter',dy:1},{p:'register',x:10.9,y:4,w:.5,h:1,on:'counter',dy:1},
+   {p:'cakes',x:6.3,y:4,w:1.2,h:1,block:true},
+   {p:'table',x:6,y:7.2,w:.9,h:.8},{p:'chair',x:5.35,y:7.4,w:.5,h:.6},{p:'chair',x:7.05,y:7.4,w:.5,h:.6},
+   {p:'table',x:12.4,y:7.2,w:.9,h:.8},{p:'chair',x:11.75,y:7.4,w:.5,h:.6},{p:'chair',x:13.45,y:7.4,w:.5,h:.6},
+   {p:'plant-tall',x:5.05,y:3.2,w:.7,h:.5},{p:'plant-tall',x:14.2,y:3.2,w:.7,h:.5},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]},
+ // The clinic box sits a little left, so the waiting chairs are where the patients in data.js stand (x 56 and 104).
+ clinic:{wall:'#bfded3',wall2:'#a9cfc2',trim:'#ffffff',floor:'tile',fc:['#e6f1ee','#d3e6e0'],counter:['#ffffff','#9fd8b8'],npc:'nurse',box:{x0:3,x1:12,y0:3,wall:80},zoom:2,slide:92,
+  walls:[{p:'window',x:3.7,y:.85,w:1.4,h:.9,curtain:'#9fd8b8'},{p:'cross',x:6.6,y:1.3,w:.5,h:.5},{p:'clock',x:9.8,y:.6,w:.4,h:.4}],
+  things:[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'cabinet',x:3.2,y:3.4,w:1.4,h:.6},
+   {p:'chair',x:4.3,y:7.8,w:.5,h:.6},{p:'chair',x:5.5,y:7.8,w:.5,h:.6},{p:'cot',x:11.8,y:6.2,w:.9,h:1.8},
+   {p:'plant-tall',x:6.4,y:3.2,w:.7,h:.5},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]},
+ lumi:{wall:'#e8b4c8',wall2:'#dca4ba',trim:'#fff5f8',floor:'plank',fc:['#f0e0e6','#e4d0d8','#d8c4cc'],counter:['#ffffff','#e8a0b4'],npc:'boutique-owner',box:{x0:5,x1:14,y0:3,wall:80},zoom:2,slide:92,
+  walls:[{p:'rail',x:5.8,y:1.6,w:1.2,h:.4},{p:'sign',x:9.65,y:.6,w:.7,h:.4,text:'LUMI',ink:'#b0527a'},{p:'window',x:12.2,y:.85,w:1.4,h:.9,curtain:'#e8a0b4'}],
+  things:[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'register',x:10.9,y:4,w:.5,h:1,on:'counter',dy:1},
+   {p:'stand',x:5.4,y:3.4,w:.8,h:.6},{p:'mirror',x:14,y:3.3,w:.8,h:.6},
+   {p:'rack',x:5.2,y:6.4,w:2,h:.8},{p:'rack',x:12.8,y:6.4,w:2,h:.8},{p:'plant-tall',x:7,y:3.2,w:.7,h:.5},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]},
+ mart:{wall:'#f2c08a',wall2:'#e8b07a',trim:'#fbf0d6',floor:'tile',fc:['#eef0dc','#e0e4c6'],counter:['#f2ead3','#c9a227'],npc:'clerk',box:{x0:5,x1:14,y0:3,wall:80},zoom:2,slide:92,
+  walls:[{p:'sign',x:9.65,y:.6,w:.7,h:.4,text:'SHOP',ink:'#c0561a'},{p:'clock',x:12.6,y:.9,w:.4,h:.4}],
+  things:[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'register',x:10.9,y:4,w:.5,h:1,on:'counter',dy:1},
+   {p:'shop-shelf',x:5.1,y:3.2,w:1.4,h:.8},{p:'shop-shelf',x:13.4,y:3.2,w:1.4,h:.8},
+   {p:'fridge',x:5.1,y:6.2,w:1.3,h:.8},{p:'shop-shelf',x:13.4,y:6.2,w:1.4,h:.8},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]}};
 Rooms.ROOM=ROOM;
 Rooms.has=k=>!!ROOM[k];
 
 /* ---------- what blocks her ---------- */
 const solid={};
 // A thing with a picture blocks only the tiles under the picture's own floor (Props.artFoot); the list is rebuilt when pictures arrive.
-function solids(kind){const R=ROOM[kind],arts=(R.things||[]).map(t=>View.art('prop-'+t.p)?1:0).join('');
+// Pictures are real-sized, so only zoomed (real-sized) rooms use them; the big rooms keep their code drawings.
+const artOf=(R,t)=>R.zoom?View.art('prop-'+t.p):null;
+function solids(kind){const R=ROOM[kind],arts=(R.things||[]).map(t=>artOf(R,t)?1:0).join('');
  if(solid[kind]&&solid[kind].arts===arts)return solid[kind];const s=new Set();s.arts=arts;
- (R.things||[]).forEach(t=>{const d=Props.defs[t.p];if(!d||!d.solid||t.walk)return;const[fw,fh]=Props.foot(t),im=View.art('prop-'+t.p);
+ (R.things||[]).forEach(t=>{const d=Props.defs[t.p];if(!d||!(d.solid||t.block)||t.walk)return;const[fw,fh]=Props.foot(t),im=artOf(R,t);
   let x0=t.x,x1=t.x+fw,y0=t.y,y1=t.y+fh;
   if(im){const a=Props.artFoot(t,im),cx=t.x+fw/2;x0=cx-a[0]/64;x1=cx+a[0]/64;y0=y1-a[1]/32}
   for(let i=Math.floor(x0+.15);i<Math.ceil(x1-.15);i++)for(let j=Math.floor(y0+.15);j<Math.ceil(y1-.15);j++)s.add(i+','+j)});
@@ -71,7 +85,7 @@ Rooms.view=function(kind,P){const R=ROOM[kind];if(!R||!R.zoom)return null;const 
  const left=b.x0*TS,right=(b.x1+1)*TS,top=b.y0*TS-b.wall-8,bottom=View.H;
  const x=Math.round(Math.max(left-8,Math.min(right+8-w,(left+right)/2-w/2)));
  // Up and down: at the back wall the whole wall shows; at the door the doorway shows; in between it slides evenly.
- const k=Math.max(0,Math.min(1,(P.y-(b.y0*T+4))/(10.7*T-(b.y0*T+4))));
+ const s0=R.slide||b.y0*T+4,k=Math.max(0,Math.min(1,(P.y-s0)/(10.7*T-s0)));// shops: the whole wall stays in view while she is at the counter
  const y=Math.round(top+(Math.max(top,bottom-h)-top)*k);return[x,y,z]};
 const cache={};
 function paint(kind){const R=ROOM[kind],cv=document.createElement('canvas');cv.width=640;cv.height=360;const c=cv.getContext('2d'),B=Rooms.box(kind),WB=B.y0*TS,WT=WB-B.wall,L=B.x0*TS,RT=(B.x1+1)*TS;
@@ -92,8 +106,8 @@ function paint(kind){const R=ROOM[kind],cv=document.createElement('canvas');cv.w
  r(c,288,344,64,16,'#fff4d8');r(c,288,344,64,4,'#e8d8b0');r(c,286,336,2,24,'#5a4248');r(c,352,336,2,24,'#5a4248');
  return cv}
 Rooms.drawGround=function(c,kind,t){if(!cache[kind])cache[kind]=paint(kind);View.screen(c);c.drawImage(cache[kind],0,0);
- const R=ROOM[kind];(R.walls||[]).forEach(w=>Props.drawWall(c,w));
+ const R=ROOM[kind];(R.walls||[]).forEach(w=>Props.drawWall(c,R.zoom?w:Object.assign({code:true},w)));
  if(R.beam){View.screen(c);const[x,y,w,len,sl]=R.beam;View.beam(c,x,y,w,len,sl,.2)}};
-Rooms.queue=function(c,kind,t){const R=ROOM[kind];(R.things||[]).forEach(th=>{if(th.p==='counter'&&R.counter&&!th.top){th.top=R.counter[0];th.front=R.counter[1]}Props.place(c,th,t)})};
+Rooms.queue=function(c,kind,t){const R=ROOM[kind];(R.things||[]).forEach(th=>{if(th.p==='counter'&&R.counter&&!th.top){th.top=R.counter[0];th.front=R.counter[1]}Props.place(c,R.zoom?th:Object.assign({code:true},th),t)})};
 Rooms.lights=function(c,kind,t,dark,noVignette){const R=ROOM[kind];(R.things||[]).forEach(th=>Props.light(c,th,t,dark));if(!noVignette)View.vignette(c,dark?.5:.26)};
 })();

@@ -130,7 +130,9 @@ Bl.open=function(f,o){return new Promise(res=>{const UI=window.UI,S=o.S,D=window
  // Drawn at the screen's real pixel size, on the same 640x360 plan (View.crisp): sharp pictures and text at any window size.
  const c=View.crisp(cv,640,360);
  const bar=UI.el('div','','cu-bar');const hint=(keys,txt)=>{const s=UI.el('span','','',bar);keys.forEach(k=>UI.cap(s,k));s.appendChild(document.createTextNode(txt))};
- hint(['W','A','S','D'],'Look');hint(['E'],'Wear');const eLab=bar.lastChild.lastChild;hint(['Esc'],'Close');const ok=UI.el('button','OK','',bar);ok.dataset.go=1;
+ // Key hints only where there is a keyboard; on a phone she taps a thing to wear or buy it, and OK closes.
+ const touch=window.matchMedia&&matchMedia('(pointer: coarse)').matches;let eLab={};
+ if(!touch){hint(['W','A','S','D'],'Look');hint(['E'],'Wear');eLab=bar.lastChild.lastChild;hint(['Esc'],'Close')}const ok=UI.el('button','OK','',bar);ok.dataset.go=1;
  let done=false,raf=0;const close=()=>{if(done)return;done=true;cancelAnimationFrame(raf);res()};ok.onclick=close;
  const cur=()=>st.items[st.page*PER+st.sel];
  const what=()=>{const it=cur();eLab.textContent=!it?'Wear':S.owned.includes(it.id)?(S.worn.includes(it.id)?'Take off':'Wear'):(it.price?'Buy':'Locked')};

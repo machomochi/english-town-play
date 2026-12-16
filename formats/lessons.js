@@ -17,7 +17,7 @@
   'use strict';
   var F = window.Formats; if (!F) { return; }
   function D() { return window.DATA; }
-  var PLACE = { cafe: ['Café', 'shop'], lumi: ['Lumi', 'bag'], clinic: ['Clinic', 'heart'], bus: ['Bus', 'map'], mart: ['Shop', 'shop'], home: ['Home', 'house'] };
+  var PLACE = { cafe: ['Café', 'shop'], lumi: ['Lumi', 'bag'], clinic: ['Clinic', 'heart'], bus: ['Bus', 'map'], mart: ['Shop', 'shop'], home: ['Home', 'house'], street: ['Street', 'map'] };
   var ORDER = ['order', 'line', 'reply', 'oops'];
   // Session size (Daniel, 15 Dec): the words a visit works with grow from about 10 on the first, easy day
   // to about 50 on the hardest, last day of the year. New words keep the curriculum's pace; the rest of
@@ -167,7 +167,7 @@
       if (t && fmt !== last) { practice.push(t); last = fmt; }
     });
     turns = turns.concat(practice);
-    var base = { known: known, focus: focus, pool: known, shopWords: (D().SHOPS[shop] || {}).words, n: n, onHints: function (h) { if (info.ctx && h) { info.ctx.hints = (info.ctx.hints || 0) + h; } } };
+    var base = { known: known, focus: focus, pool: known, shopWords: ((D().SHOPS[shop] || {}).words || []).filter(function (w) { return !(window.Memory && Memory.mastered(w)) && (D().WORDS[w] || {}).pic !== false; }), n: n, onHints: function (h) { if (info.ctx && h) { info.ctx.hints = (info.ctx.hints || 0) + h; } } };
     return runTurns(turns, base, shop);
   }
 

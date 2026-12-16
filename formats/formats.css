@@ -52,7 +52,7 @@
 
 /* the speaker, the sound bubble over the head, the cat beside the quiz at home */
 .ls-stand { right: calc(var(--u) * 10); bottom: calc(var(--u) * 82); pointer-events: none; }
-.ls-bubble { right: calc(var(--u) * 46); bottom: calc(var(--u) * 232); padding: calc(var(--u) * 5); background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 calc(var(--u) * 4) 0 0 #0005; }
+.ls-bubble { right: calc(var(--u) * 10 + var(--sp-bust, calc(var(--u) * 144)) / 2 - var(--u) * 36); bottom: calc(var(--u) * 88 + var(--sp-bust, calc(var(--u) * 144))); padding: calc(var(--u) * 5); background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 calc(var(--u) * 4) 0 0 #0005; }
 .ls-bubble::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--u) * -8); width: calc(var(--u) * 6); height: calc(var(--u) * 6); transform: translateX(-50%); background: var(--et-ink); }
 .ls-cat { right: calc(var(--u) * 158); bottom: calc(var(--u) * 82); width: calc(var(--u) * 48); height: calc(var(--u) * 48); pointer-events: none; }
 .ls-cat > img { width: 100%; height: 100%; image-rendering: pixelated; }

@@ -8,6 +8,8 @@
 'use strict';
 const View=window.View,Pix=window.Pix,Props=window.Props,r=Pix.r,o=Pix.o,K=Pix.K,sh=Pix.shade,T=16,TS=32;
 const Town={OW:40,OH:22};window.Town=Town;
+// A place file (game/places/) replaces the street with Town.use(place): its tile function, buildings and things.
+let TILE=null;
 
 /* ---------- buildings ----------
    x, y, w, h: tiles of the building's footprint. The roof is drawn in its top rows and a little above.
@@ -35,7 +37,7 @@ Town.DRIVER={tx:14,ty:10};Town.BF={tx:2,ty:20};
 
 /* ---------- ground ----------
    W water, p promenade, = road, g grass, . paving. */
-function tile(x,y){if(y<2)return'W';if(y===2)return'p';if(y===11||y===12)return'=';if((x===20||x===21)&&y>2)return'=';
+function tile(x,y){if(TILE)return x<0||y<0||x>=Town.OW||y>=Town.OH?'h':TILE(x,y);if(y<2)return'W';if(y===2)return'p';if(y===11||y===12)return'=';if((x===20||x===21)&&y>2)return'=';
  if(x>=23&&x<=37&&y>=15&&y<=20)return'g';
  if(y>=4&&y<=8&&!bAt(x,y))return'g';
  if(y>=15&&y<=19&&x<20&&!bAt(x,y))return'g';
@@ -66,12 +68,15 @@ THINGS.forEach(t=>{const d=Props.defs[t.p];if(!d||!d.solid||t.noBlock)return;con
 // The driver and him block their tile only while they are drawn there (main.js sets Town.npcVisible), so no invisible wall is left behind.
 Town.npcVisible=()=>true;
 const npcAt=(tx,ty)=>Town.npcVisible()&&((tx===Town.DRIVER.tx&&ty===Town.DRIVER.ty)||(tx===Town.BF.tx&&ty===Town.BF.ty));
-Town.blocked=(tx,ty)=>tx<0||ty<0||tx>=40||ty>=22||OS.has(tx+','+ty)||!!bAt(tx,ty)||npcAt(tx,ty);
+// Ground that can't be walked on in a place: sea, stream, hedge, wall, rock, field crops.
+Town.BLOCK_TILES=new Set(['W','w','h','x','f']);
+Town.blocked=(tx,ty)=>tx<0||ty<0||tx>=Town.OW||ty>=Town.OH||OS.has(tx+','+ty)||(TILE&&Town.BLOCK_TILES.has(tile(tx,ty)))||!!bAt(tx,ty)||npcAt(tx,ty);
 
 /* ---------- ground picture (drawn once) ---------- */
 let G=null;
-function paint(){const cv=document.createElement('canvas');cv.width=40*TS;cv.height=22*TS;const c=cv.getContext('2d');
- for(let y=0;y<22;y++)for(let x=0;x<40;x++)ground(c,tile(x,y),x,y);
+function paint(){const OW=Town.OW,OH=Town.OH,cv=document.createElement('canvas');cv.width=OW*TS;cv.height=OH*TS;const c=cv.getContext('2d');
+ for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){const t=tile(x,y),f=Town.groundExtra&&Town.groundExtra[t];if(f)f(c,x,y,x*TS,y*TS,tile);else ground(c,t,x,y)}
+ if(TILE){narrow(c);edges(c,OW,OH);grassEdge(c,OW,OH);if(Town.paintExtra)Town.paintExtra(c,tile);return cv}
  // Edges with height: the kerb in front of the pavement, the sea wall under the promenade.
  for(let x=0;x<40;x++){if(tile(x,10)==='.'){r(c,x*TS,11*TS-4,TS,4,'#8c8f92');r(c,x*TS,11*TS-4,TS,1,'#ccd1d7');r(c,x*TS,11*TS,TS,3,'rgba(20,16,30,.35)')}
   if(tile(x,13)==='.'){r(c,x*TS,13*TS,TS,2,'#ccd1d7');r(c,x*TS,13*TS+2,TS,2,'#8c8f92')}
@@ -82,22 +87,53 @@ function paint(){const cv=document.createElement('canvas');cv.width=40*TS;cv.hei
  for(let x=0;x<40;x++){r(c,x*TS,2*TS+2,TS,3,K);r(c,x*TS,2*TS+3,TS,1,'#e0e3e6');r(c,x*TS+2,2*TS+2,3,12,K);r(c,x*TS+3,2*TS+2,1,11,'#e0e3e6')}
  // Zebra crossing on the main road, by the bus stop and the vertical road.
  for(let i=0;i<5;i++){r(c,18*TS+i*12,11*TS+4,8,TS*2-8,'#e8e4d8')}
+ narrow(c);
  // Where grass meets paving: a stone edging on the paving side, and grass tufts growing over it unevenly,
  // so the lawn has a soft natural border instead of a cut straight line. Corners are rounded off.
- const isG=(x,y)=>tile(x,y)==='g',isP=(x,y)=>x>=0&&y>=0&&x<40&&y<22&&tile(x,y)==='.';
+ grassEdge(c,40,22);
+ return cv}
+// Where grass meets paving (any place): stone edging and grass tufts, rounded corners.
+function grassEdge(c,OW,OH){const isG=(x,y)=>tile(x,y)==='g',isP=(x,y)=>x>=0&&y>=0&&x<OW&&y<OH&&(Town.PAVED||'.').indexOf(tile(x,y))>=0;
  const tuft=['#4f8a3c','#5e9a46','#6aa84f','#86c96a'];
- for(let y=0;y<22;y++)for(let x=0;x<40;x++){if(!isG(x,y))continue;const X=x*TS,Y=y*TS,hh=(a)=>Pix.hash(x*7+a,y*11,5);
+ for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){if(!isG(x,y))continue;const X=x*TS,Y=y*TS,hh=(a)=>Pix.hash(x*7+a,y*11,5);
   const up=isP(x,y-1),dn=isP(x,y+1),lf=isP(x-1,y),rt=isP(x+1,y);
   if(up){r(c,X,Y-2,TS,2,'#b9b2a2');r(c,X,Y-3,TS,1,'#d6d0c2');for(let i=0;i<TS;i+=2){const n=Math.floor(Pix.hash(X+i,Y,3)*4);if(n)r(c,X+i,Y-n,2,n,tuft[(i>>1)%3]);if(n>2)r(c,X+i,Y-n,1,1,tuft[3])}}
   if(dn){r(c,X,Y+TS,TS,3,'rgba(30,40,20,.18)');r(c,X,Y+TS,TS,1,'#b9b2a2');for(let i=0;i<TS;i+=2){const n=Math.floor(Pix.hash(X+i,Y+TS,4)*3);if(n)r(c,X+i,Y+TS,2,n,tuft[(i>>1)%2])}}
   if(lf){r(c,X-2,Y,2,TS,'#b9b2a2');for(let j=0;j<TS;j+=2){const n=Math.floor(Pix.hash(X,Y+j,5)*3);if(n)r(c,X-n,Y+j,n,2,tuft[(j>>1)%3])}}
   if(rt){r(c,X+TS,Y,2,TS,'#b9b2a2');r(c,X+TS+2,Y,2,TS,'rgba(30,40,20,.12)');for(let j=0;j<TS;j+=2){const n=Math.floor(Pix.hash(X+TS,Y+j,6)*3);if(n)r(c,X+TS,Y+j,n,2,tuft[(j>>1)%3])}}
   // rounded outer corners: paving shows a little into the grass
-  const cut=(cx,cy,dx,dy)=>{if(!tex(c,'tex-pavement',0,0))return;const im=View.art('tex-pavement');for(let k=0;k<4;k++){const w=4-k;c.drawImage(im,(cx+ (dx<0?-w:0))%im.naturalWidth,(cy+dy*k)%im.naturalHeight,w,1,cx+(dx<0?-w:0),cy+dy*k,w,1)}};
-  if(up&&lf)cut(X,Y,1,1);if(up&&rt)cut(X+TS,Y,-1,1);if(dn&&lf)cut(X,Y+TS-1,1,-1);if(dn&&rt)cut(X+TS,Y+TS-1,-1,-1)}
- return cv}
+  const cut=(cx,cy,dx,dy)=>{if(!tex(c,'tex-pavement',0,0))return;const im=texArt('tex-pavement');for(let k=0;k<4;k++){const w=4-k;c.drawImage(im,(cx+ (dx<0?-w:0))%im.width,(cy+dy*k)%im.height,w,1,cx+(dx<0?-w:0),cy+dy*k,w,1)}};
+  if(up&&lf)cut(X,Y,1,1);if(up&&rt)cut(X+TS,Y,-1,1);if(dn&&lf)cut(X,Y+TS-1,1,-1);if(dn&&rt)cut(X+TS,Y+TS-1,-1,-1)}}
+/* Edges with height in a place, worked out from the tiles (kerbs come from narrow()): the sea wall where
+   land meets the sea below it, a railing along the promenade, centre lines on two-lane roads, zebra crossings (Town.crossings). */
+function edges(c,OW,OH){const at=(x,y)=>tile(x,y),road=(x,y)=>at(x,y)==='=';
+ for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){const X=x*TS,Y=y*TS,t=at(x,y);
+  if(t==='='){// centre lines: between the two rows of a two-row road, between the two columns of a two-column road
+   if(!road(x,y-1)&&road(x,y+1)&&!road(x,y+2)&&(road(x-1,y)||road(x+1,y))&&!(road(x,y-1)))r(c,X+6,Y+TS-1,18,2,'#efe9d8');
+   if(!road(x-1,y)&&road(x+1,y)&&!road(x+2,y)&&(road(x,y-1)||road(x,y+1))&&!(!road(x,y+1)&&road(x+1,y+1)&&road(x-1,y)))r(c,X+TS-1,Y+6,2,18,'#efe9d8')}
+  if(t!=='W'&&t!=='w'&&at(x,y+1)==='W'&&y+1<OH){// sea wall face, then the railing on the promenade
+   r(c,X,Y+TS,TS,10,'#6f6a5e');r(c,X,Y+TS,TS,2,'#a59c88');r(c,X+((x*13)%28),Y+TS+2,1,8,'#57524a');r(c,X,Y+TS+10,TS,5,'rgba(20,40,80,.35)');
+   if(t==='p'){r(c,X,Y+TS-12,TS,3,K);r(c,X,Y+TS-11,TS,1,'#e0e3e6');r(c,X+2,Y+TS-12,3,12,K);r(c,X+3,Y+TS-12,1,11,'#e0e3e6')}}}
+ (Town.crossings||[]).forEach(z=>{if(z.v)for(let i=0;i<z.h*TS/12-1;i++)r(c,z.x*TS+4,z.y*TS+i*12+2,z.w*TS-8,8,'#e8e4d8');else for(let i=0;i<z.w*TS/12-1;i++)r(c,z.x*TS+i*12+2,z.y*TS+4,8,z.h*TS-8,'#e8e4d8')})}
+/* A narrower road: wherever a road tile touches pavement, the pavement reaches 8 px further onto the road and the
+   kerb moves with it, so roads look a quarter narrower while the tiles (and where she can walk) stay the same.
+   Works from Town.tile, so any street layout gets it. */
+function narrow(c){const N=8,isR=(x,y)=>tile(x,y)==='=',isP=(x,y)=>x>=0&&y>=0&&x<Town.OW&&y<Town.OH&&tile(x,y)==='.';
+ const pave=(X,Y,w,h)=>{const im=texArt('tex-pavement');if(!im){r(c,X,Y,w,h,'#e8dcc4');return}for(let yy=Y;yy<Y+h;yy++)for(let xx=X;xx<X+w;xx+=TS){const ww=Math.min(TS-(xx%TS),X+w-xx);c.drawImage(im,xx%im.width,yy%im.height,ww,1,xx,yy,ww,1)}};
+ const KF='#a39684',KT='#e6dcca',SHD='rgba(36,28,72,.28)';
+ for(let y=0;y<Town.OH;y++)for(let x=0;x<Town.OW;x++){if(!isR(x,y))continue;const X=x*TS,Y=y*TS;
+  if(isP(x,y-1)){pave(X,Y-4,TS,N+4);r(c,X,Y+N-4,TS,4,KF);r(c,X,Y+N-4,TS,1,KT);r(c,X,Y+N,TS,3,SHD)}
+  if(isP(x,y+1)){pave(X,Y+TS-N,TS,N+4);r(c,X,Y+TS-N,TS,1,KT);r(c,X,Y+TS-N+1,TS,2,KF)}
+  if(isP(x-1,y)){pave(X-4,Y,N+4,TS);r(c,X+N-4,Y,4,TS,KF);r(c,X+N-4,Y,1,TS,KT);r(c,X+N,Y,2,TS,SHD)}
+  if(isP(x+1,y)){pave(X+TS-N,Y,N+4,TS);r(c,X+TS-N,Y,3,TS,KF);r(c,X+TS-N,Y,1,TS,KT)}}}
 // A tile cut from a repeating texture picture (tex-*), so neighbouring tiles join up.
-function tex(c,id,X,Y){const im=View.art(id);if(!im)return false;const w=im.naturalWidth,h=im.naturalHeight;c.drawImage(im,X%w,Y%h,TS,TS,X,Y,TS,TS);return true}
+// Pavement in a warm cream and road in a blue-grey (no pure grey anywhere): the texture pictures are washed once.
+const WASH={'tex-pavement':'#fff7ea','tex-road':'#c8d2ec'},washed={};
+function texArt(id){const im=View.art(id);if(!im||!WASH[id])return im;let k=washed[id];if(k&&k.src===im)return k.cv;
+ const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const x=cv.getContext('2d');x.drawImage(im,0,0);
+ x.globalCompositeOperation='multiply';x.fillStyle=WASH[id];x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);
+ washed[id]={src:im,cv};return cv}
+function tex(c,id,X,Y){const im=texArt(id);if(!im)return false;const w=im.width,h=im.height;c.drawImage(im,X%w,Y%h,TS,TS,X,Y,TS,TS);return true}
 function ground(c,t,x,y){const X=x*TS,Y=y*TS,h=(a,s)=>Pix.hash(x*3+a,y*5+s,7);
  if(t==='g'&&tex(c,'tex-grass',X,Y)){if(h(9,9)>.86){const col=['#f3f5f6','#faeb66','#ea5c5b'][(x+y)%3];r(c,X+(h(8,1)*26|0)+3,Y+(h(8,2)*24|0)+3,2,2,col)}return}
  if(t==='.'&&tex(c,'tex-pavement',X,Y))return;
@@ -165,17 +201,38 @@ function letter(c,b,L,top){const A=BART[b.id];if(!A||!A.board)return;const[bx,by
 let gKey='';
 Town.drawGround=function(c,t){const k=['tex-grass','tex-pavement','tex-road'].map(id=>View.art(id)?1:0).join('')+B.map(b=>Town.art(b)?1:0).join('');if(!G||k!==gKey){G=paint();gKey=k}View.screen(c);const[cx,cy]=View.cam;c.drawImage(G,-cx*2,-cy*2);
  // moving sparkles on the water
- View.world(c);const ph=Math.floor(t*2);for(let i=0;i<14;i++){const x=(i*47+ph*5*(i%3?1:-1))%640,y=4+((i*13)%22);if(y<30){c.fillStyle='rgba(220,240,255,.7)';c.fillRect(x/2,y/2,3,.5)}}};
-Town.queue=function(c,t,glowId){B.forEach(b=>{const s=span(b);
+ View.world(c);const ph=Math.floor(t*2);if(TILE){sparkle(c,t);return}for(let i=0;i<14;i++){const x=(i*47+ph*5*(i%3?1:-1))%640,y=4+((i*13)%22);if(y<30){c.fillStyle='rgba(220,240,255,.7)';c.fillRect(x/2,y/2,3,.5)}}};
+// Sea sparkles in a place: a few moving glints on the water tiles in view.
+function sparkle(c,t){const[cx,cy]=View.cam,x0=Math.floor(cx/T),y0=Math.floor(cy/T);c.fillStyle='rgba(220,240,255,.7)';
+ for(let y=y0;y<y0+13;y++)for(let x=x0;x<x0+22;x++){if(tile(x,y)!=='W')continue;const k=Pix.hash(x,y,9),ph=(t*.7+k*5)%3;if(ph<1)c.fillRect(x*T+((k*97)%12)+ph*3,y*T+((k*53)%12)+2,3,.5)}}
+// Only what can be on screen is drawn (a place can hold hundreds of things).
+function near(x,y,pad){const[cx,cy]=View.cam,px=pad||3;return x>=cx/T-px-4&&x<=cx/T+View.UW/T+px+4&&y>=cy/T-2&&y<=cy/T+View.UH/T+px+4}
+Town.queue=function(c,t,glowId){B.forEach(b=>{if(TILE&&!near(b.x+b.w/2,b.y+b.h,b.w+2))return;const s=span(b);
   const draw=cc=>{if(s){View.at(cc,b.x*T,(b.y+b.h)*T);const L=s.left-b.x*TS,h=s.im.naturalHeight;cc.drawImage(s.im,L,-h);letter(cc,b,L,-h);
+    // js/core/light.js: where the picture is (lit windows, chimney smoke, café steam), and its windows glowing in the evening
+    if(window.Light){Light.building('bld-'+b.id,s.im,b.x*T+L/2,(b.y+b.h)*T-h/2);Light.windows(cc,'bld-'+b.id,L,-h)}
     const open=Town.isOpen?Town.isOpen(b):b.open,dxp=(b.dx-b.x)*TS+16;
     if(!open){o(cc,dxp-8,-34,16,12,'#f1d413');r(cc,dxp-4,-40,8,7,K);r(cc,dxp-2,-38,4,5,'#6f7374')}// a padlock on a shut door
     if(glowId===b.id){r(cc,dxp-20,-78,40,3,'#f1d413')}return}
-   View.at(cc,b.x*T,(b.y+b.h)*T);drawBuilding(cc,b,glowId===b.id,t)};
-  const shadow=s?cc=>{View.at(cc,b.x*T,(b.y+b.h)*T);cc.fillStyle='rgba(28,18,40,.2)';cc.fillRect(s.right-b.x*TS,-s.im.naturalHeight+30,10,s.im.naturalHeight-30);cc.fillRect(s.left-b.x*TS+6,0,s.right-s.left,4)}
+   View.at(cc,b.x*T,(b.y+b.h)*T);const dr=b.kind&&Town.drawers&&Town.drawers[b.kind];if(dr)dr(cc,b,glowId===b.id,t);else drawBuilding(cc,b,glowId===b.id,t)};
+  const shadow=s&&window.Shadow?cc=>{View.at(cc,b.x*T,(b.y+b.h)*T);Shadow.cast(cc,s.im,0,0,s.im.naturalWidth,s.im.naturalHeight,s.left-b.x*TS,0,.22)}:s?cc=>{View.at(cc,b.x*T,(b.y+b.h)*T);cc.fillStyle='rgba(28,18,40,.2)';cc.fillRect(s.right-b.x*TS,-s.im.naturalHeight+30,10,s.im.naturalHeight-30);cc.fillRect(s.left-b.x*TS+6,0,s.right-s.left,4)}
    :cc=>{View.at(cc,b.x*T,(b.y+b.h)*T);cc.fillStyle='rgba(28,18,40,.2)';cc.fillRect(b.w*TS,-b.h*TS+20,10,b.h*TS-16)};
   View.queue((b.y+b.h)*T,draw,shadow)});
  // a bush or flower bed placed in a gap between the old drawn fronts is left out where a building picture now stands
- THINGS.forEach(th=>{if((th.p==='bush'||th.p==='flowers')&&bAt(th.x,th.y))return;Props.place(c,th,t)})};
-Town.lights=function(c,t,dark){THINGS.forEach(th=>Props.light(c,th,t,dark));if(dark)B.forEach(b=>{if(!(Town.isOpen?Town.isOpen(b):b.open))return;View.at(c,b.x*T,(b.y+b.h)*T);View.glow(c,(b.dx-b.x)*TS+16,-40,60,'255,210,140',.3)})};
+ THINGS.forEach(th=>{if(TILE&&!near(th.x,th.y))return;if((th.p==='bush'||th.p==='flowers')&&bAt(th.x,th.y))return;Props.place(c,th,t)})};
+Town.lights=function(c,t,dark){THINGS.forEach(th=>{if(!TILE||near(th.x,th.y))Props.light(c,th,t,dark)});if(dark)B.forEach(b=>{if(!(Town.isOpen?Town.isOpen(b):b.open))return;View.at(c,b.x*T,(b.y+b.h)*T);View.glow(c,(b.dx-b.x)*TS+16,-40,60,'255,210,140',.3)})};
+/* ---------- switching to a place (game/places/places.js calls this) ----------
+   place: {id, title, W, H, tile(x,y), B, things, DRIVER, BF, crossings, alive, ...}. Arrays and the DRIVER and BF
+   objects are changed in place, so every file that kept a reference (main.js, alive.js, the map) sees the new place. */
+const BASE={OW:40,OH:22,B:B.slice(),things:THINGS.slice(),DRIVER:Object.assign({},Town.DRIVER),BF:Object.assign({},Town.BF),BART:Object.assign({},BART)};
+Town.use=function(pl){if(!pl){TILE=null;Town.OW=BASE.OW;Town.OH=BASE.OH;Town.W=BASE.OW;Town.H=BASE.OH}
+ else{TILE=pl.tile;Town.OW=Town.W=pl.W;Town.OH=Town.H=pl.H}
+ B.length=0;(pl?pl.B:BASE.B).forEach(b=>{if(b.dx==null)b.dx=b.x+(b.w>>1);if(b.dy==null)b.dy=b.y+b.h;B.push(b)});
+ THINGS.length=0;(pl?pl.things:BASE.things).forEach(t=>THINGS.push(t));
+ Object.assign(Town.DRIVER,pl&&pl.DRIVER?pl.DRIVER:pl?{tx:-99,ty:-99}:BASE.DRIVER);Object.assign(Town.BF,pl&&pl.BF?pl.BF:pl?{tx:-99,ty:-99}:BASE.BF);
+ for(const k in BART)delete BART[k];Object.assign(BART,BASE.BART,pl&&pl.art||{});
+ OS.clear();if(!pl)for(let y=0;y<3;y++)for(let x=0;x<40;x++)OS.add(x+','+y);
+ THINGS.forEach(t=>{if(t.p==='planter'&&!pl)t.noBlock=true;const d=Props.defs[t.p];if(!d||!d.solid||t.noBlock||t.walk)return;const[fw,fh]=Props.foot(t);for(let i=0;i<fw;i++)for(let j=0;j<fh;j++)OS.add((t.x+i)+','+(t.y+j))});
+ ['title','place','exits','spots','alive','crossings','lost','areas','LILY','start','people'].forEach(k=>{Town[k]=pl?(k==='place'?pl.id:pl[k]):undefined});
+ Town.PAVED=pl&&pl.paved||'.';G=null;gKey=''};
 })();

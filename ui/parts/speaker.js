@@ -22,7 +22,8 @@
   var TEST = !!window.TEST;
   var STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var ART = 'assets/characters/';
-  var BUSTS = [];   // art names that have a bust-<art>.png strip (filled in when the art thread delivers)
+  // Art names with a talking strip bust-<art>.png: 6 frames of 144x144 (neutral, blink, mouth half, mouth open, happy, oops).
+  var BUSTS = ['her', 'him', 'companion', 'barista', 'waiter', 'nurse', 'driver', 'clerk', 'boutique-owner'];
 
   // Who is who. voice = the key in the voice manifest. art = the file name part.
   var CAST = {
@@ -141,6 +142,9 @@
 
   /* ---------- a word's picture: the pixel card through UI.pic, so every screen shows the same art ---------- */
   var picWord = null;
+  // Words where a picture adds nothing (Daniel, 15 Dec: "There is NOT needed to be an emoji for hello"):
+  // no picture box in the dialogue box, no card in a lesson intro.
+  var NOPIC = { hello: 1, please: 1, thankyou: 1, yes: 1, no: 1, bye: 1, sorry: 1 };
   function wordFromEmoji(e) {
     var W = window.DATA && DATA.WORDS; if (!W || !e) { return ''; }
     if (!picWord) { picWord = {}; for (var id in W) { if (W[id].p) { picWord[W[id].p] = id; } } }
@@ -175,6 +179,7 @@
       }
       // Picture box at the left: a narrator icon, or the card of a word the line is about.
       var w = wordFromEmoji(picS);
+      if (w && NOPIC[w]) { w = ''; picS = ''; }
       if (w) {
         var pb = h('span', 'sp-picbox');
         UI.pic(w, false, pb);
@@ -217,5 +222,5 @@
     });
   };
 
-  window.Speaker = { CAST: CAST, BUSTS: BUSTS, EMOTE: EMOTE, who: who, name: displayName, figure: figure, say: say, dim: dim, wordFromEmoji: wordFromEmoji };
+  window.Speaker = { CAST: CAST, BUSTS: BUSTS, EMOTE: EMOTE, who: who, name: displayName, figure: figure, say: say, dim: dim, wordFromEmoji: wordFromEmoji, NOPIC: NOPIC };
 })();

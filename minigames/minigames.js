@@ -89,7 +89,7 @@ function iconCanvas(word){
 }
 /* draws a word's picture at x,y with size s*12; falls back to the emoji from DATA */
 function drawIcon(c,word,x,y,s){
- s=s||1;const card=cardImg(word);
+ s=s||1;if(word.draw){word.draw(c,Math.round(x),Math.round(y),s);return;} /* a game's own pixel picture (Barista Rush drinks) */const card=cardImg(word);
  if(card){c.imageSmoothingEnabled=false;c.drawImage(card,Math.round(x),Math.round(y),12*s,12*s);return;}
  const ic=iconCanvas(word);
  if(ic){c.imageSmoothingEnabled=false;c.drawImage(ic,Math.round(x),Math.round(y),12*s,12*s);return;}
@@ -187,7 +187,8 @@ const KEYMAP={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'
 function Runner(name,opts){
  this.name=name;this.opts=opts||{};this.ctx=this.opts.ctx||{};
  this.game=GAMES[name]();
- this.words=prepWords(this.opts.words,this.game,this.ctx,name);
+ /* a game may build its own word list (Barista Rush: the drinks on its menu at her level) */
+ this.words=this.game.makeWords?this.game.makeWords(this.opts.words,this.ctx,this.opts):prepWords(this.opts.words,this.game,this.ctx,name);
  const known=new Set((this.ctx.known||[]).map(String));
  const anyFlag=this.words.some(w=>w.isNew!==undefined);
  const fallbackNew=new Set(known.size||anyFlag?[]:this.words.slice(-2).map(w=>w.id));
@@ -204,6 +205,8 @@ function Runner(name,opts){
  else document.body.appendChild(this.cv);
  this.mark=document.createElement('span');this.mark.hidden=true;this.mark.className='mg-progress';(mount||document.body).appendChild(this.mark);
  this.c=this.cv.getContext('2d');this.c.imageSmoothingEnabled=false;
+ // a click on the picture (laptop mouse); phones call tap() from ui/parts/touch.js
+ this.cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!document.body.classList.contains('phone')&&this.tap(e.clientX,e.clientY))e.preventDefault();});
  // keys
  this.kd=e=>this.onKey(e,true);this.ku=e=>this.onKey(e,false);this.bl=()=>{this.keys={};};
  global.addEventListener('keydown',this.kd,true);global.addEventListener('keyup',this.ku,true);global.addEventListener('blur',this.bl);
@@ -222,7 +225,10 @@ function prepWords(list,game,ctx,name){
  let ws=(list&&list.length?list:DEFAULT_WORDS[name]).map(x=>wordFrom(x,ctx));
  ws=ws.filter(game.accepts);
  // top up from the shop's words, then from the defaults, so a round always has enough to choose between
- const extra=[].concat((ctx.shopWords||[]),(ctx.known||[]),DEFAULT_WORDS[name]).map(x=>wordFrom(x,ctx)).filter(game.accepts);
+ const mastered=w=>{try{return !!(global.Memory&&global.Memory.mastered&&global.Memory.mastered(w.id));}catch(e){return false;}};
+ /* words she has mastered (js/core/memory.js) are used only when nothing else fills the round */
+ const extra0=[].concat((ctx.shopWords||[]),(ctx.known||[]),DEFAULT_WORDS[name]).map(x=>wordFrom(x,ctx)).filter(game.accepts);
+ const extra=extra0.filter(w=>!mastered(w)).concat(extra0.filter(mastered));
  for(const w of extra){if(ws.length>=game.minWords)break;if(!ws.some(v=>v.id===w.id||v.t===w.t)){w.isNew=false;ws.push(w);}}
  const seen={};ws=ws.filter(w=>seen[w.t]?false:(seen[w.t]=1));
  return ws.slice(0,game.maxWords);
@@ -253,6 +259,11 @@ Runner.prototype.onKey=function(e,down){
  if(this.game.onKeyName&&this.game.onKeyName(k))return; /* a game may give Enter or Space its own meaning (Minibus: GO and STOP) */
  if(k==='e'||k==='enter'||k===' ')this.game.onAct&&this.game.onAct();
 };
+/* a tap or click on the picture: a game with onTap(x,y) picks the thing under the finger (Card Table, Hopscotch).
+   Returns true when the game used it. x,y are game pixels (W x H), the canvas is drawn with object-fit: contain. */
+Runner.prototype.tap=function(cx,cy){if(this.state!=='play'||this.isAuto()||this.lockT>0||!this.game.onTap)return false;
+ const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return false;const s=Math.min(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2;
+ return !!this.game.onTap((cx-r.left-ox)/s,(cy-r.top-oy)/s);};
 /* progress marker for checks: grows with game time so a watcher sees the round moving */
 Runner.prototype.tick=function(){if(this.mark)this.mark.textContent=this.state+' '+'.'.repeat(Math.floor(this.t*2)%40+1);};
 /* the picture as a hint: costs that word's first-try point and its coin */
@@ -286,7 +297,7 @@ Runner.prototype.draw=function(){
  for(const p of this.parts)p.draw(c,this);
  this.drawJar(c);
  if(this.state==='play'&&this.game.hearHint!==false)this.drawHear(c);
- if(this.cap){const w=txtW(c,this.cap.s,13.5)+16;frame(c,160-w/2,4,w,16,'#14161c','#ffd43b');txt(c,this.cap.s,160,12,'#ffd43b',13.5);}
+ if(this.cap){const w=txtW(c,this.cap.s,13.5)+16,cx=this.game.capX||160;frame(c,cx-w/2,4,w,16,'#14161c','#ffd43b');txt(c,this.cap.s,cx,12,'#ffd43b',13.5);} // capX: a game whose own top-centre bubble would sit under the caption moves it
  if(this.state==='title')this.drawTitle(c);
  if(this.state==='result')this.drawResult(c);
 };
@@ -371,6 +382,8 @@ Runner.prototype.fxRight=function(x,y,coins){
  coins=Math.max(0,Math.min(coins|0,MAXCOINS-this.jar-this.jarPending));this.jarPending+=coins;for(let i=0;i<coins;i++)this.parts.push(new CoinFly(x,y,i*0.08));
  for(let i=0;i<8;i++)this.parts.push(new Px(x,y,rnd(-60,60),rnd(-80,-20),0.3,pick(['#ffd43b','#fff','#7fe0b0'])));this.parts.push(new Mark(x,y,true));
 };
+/* coins without the right-answer note (tips, bonuses) */
+Runner.prototype.addCoins=function(x,y,n){n=Math.max(0,Math.min(n|0,MAXCOINS-this.jar-this.jarPending));this.jarPending+=n;for(let i=0;i<n;i++)this.parts.push(new CoinFly(x,y,i*0.08));};
 Runner.prototype.fxWrong=function(x,y){this.combo=0;this.lockT=0.8; /* no spamming: after a wrong action, actions pause briefly */Sound.wrong();this.parts.push(new Mark(x,y,false));for(let i=0;i<6;i++)this.parts.push(new Px(x,y,rnd(-40,40),rnd(-40,10),0.3,'#9aa3ad'));};
 Runner.prototype.fxHearts=function(x,y){for(let i=0;i<5;i++)this.parts.push(new Heart(x+rnd(-10,10),y,i*0.12));};
 Runner.prototype.poof=function(x,y){Sound.pop();for(let i=0;i<8;i++)this.parts.push(new Px(x,y,rnd(-50,50),rnd(-50,50),0.25,'#d9d4c7'));};
@@ -380,13 +393,15 @@ Runner.prototype.finish=function(quit){
  this.showResult();
 };
 Runner.prototype.makeResult=function(quit){
- const d=this.dir,missedIds=Object.keys(d.miss);
- return {score:d.right,total:Math.max(d.total,1),missed:missedIds,missedIds,stars:quit?0:this.failed?1:d.stars(),failed:!!this.failed,coins:this.jar+this.jarPending,noHeart:true,quit:!!quit,game:this.name,words:d.met.map(w=>w.id),bestStreak:d.best};
+ const d=this.dir,D=global.DATA&&global.DATA.WORDS,inData=id=>!D||!!D[id]; /* the host only knows its own word ids */
+ const missedIds=Object.keys(d.miss);
+ return {score:d.right,total:Math.max(d.total,1),missed:missedIds.filter(inData),missedIds,stars:quit?0:this.failed?1:d.stars(),failed:!!this.failed,coins:this.jar+this.jarPending,noHeart:true,quit:!!quit,game:this.name,words:d.met.map(w=>w.id).filter(inData),bestStreak:d.best};
 };
 Runner.prototype.showResult=function(){
  if(this.state==='result')return;
  this.jar+=this.jarPending;this.jarPending=0;
  this.res=this.makeResult(false);this.state='result';this.stateT=0;this.ending=0;this.cap=null;
+ if(this.game.onResult)try{this.game.onResult(this.res);}catch(e){}
  for(let i=0;i<this.res.stars;i++)setTimeout(()=>Sound.star(i),350*(i+1)/this.timeScale);
 };
 Runner.prototype.close=function(){
@@ -395,6 +410,9 @@ Runner.prototype.close=function(){
  global.removeEventListener('keydown',this.kd,true);global.removeEventListener('keyup',this.ku,true);global.removeEventListener('blur',this.bl);
  if(global.UI&&global.UI.onKey&&this.prevOnKey!==undefined)global.UI.onKey=this.prevOnKey;
  if(this.cv.parentNode)this.cv.parentNode.removeChild(this.cv);if(this.mark&&this.mark.parentNode)this.mark.parentNode.removeChild(this.mark);
+ // give the box back its own padding and overflow: left at 0 / hidden, every later dialogue box lost its padding
+ // and clipped the talking bust and its name tag for the rest of the day (text check, 15 Dec)
+ if(this.opts.mount&&this.prevMount){this.opts.mount.style.padding=this.prevMount.pad;this.opts.mount.style.overflow=this.prevMount.ov;}
  if(active===this)active=null;
  const res=Object.assign({},this.res||this.makeResult(true));delete res.missedIds;
  if(this.opts.onDone)try{this.opts.onDone(res);}catch(e){console.error(e);}

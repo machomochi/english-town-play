@@ -28,7 +28,8 @@
   function wait(ms) { return new Promise(function (r) { setTimeout(r, TEST ? Math.min(ms, 20) : ms); }); }
   function plain(s) { return String(s == null ? '' : s).replace(/\*/g, ''); }
   // How a thing is asked for: "an apple", "a hat", but "coffee", "rice", "shoes" (no article).
-  var NOART = { coffee: 1, tea: 1, milk: 1, water: 1, juice: 1, cake: 1, bread: 1, rice: 1, noodles: 1, shoes: 1 };
+  var NOART = { coffee: 1, tea: 1, milk: 1, water: 1, juice: 1, cake: 1, bread: 1, rice: 1, noodles: 1, shoes: 1,
+    sugar: 1, ice: 1, soup: 1, chocolate: 1, butter: 1, cheese: 1, toast: 1, chicken: 1, fish: 1, meat: 1, salt: 1, corn: 1, socks: 1, pants: 1, glasses: 1 };
   function art(id) {
     var w = D().WORDS[id]; if (!w) { return String(id || ''); }
     if (NOART[id] || !(w.thing || id === 'egg')) { return w.t; }
@@ -47,6 +48,8 @@
   }
   // Wrong choices that are hard to tell apart: same shop and same kind (things, colours, the rest), known first.
   function similar(w, known, n, pool) {
+    // The word memory picks tricky wrong choices: same group, look-alike and sound-alike words she has met (js/core/memory.js).
+    if (window.Memory && Memory.wrong) { var mw = Memory.wrong(w, n, { known: known, pool: pool }); if (mw.length >= n) { return mw; } }
     var W = D().WORDS, me = W[w] || {};
     var kind = function (id) { var x = W[id] || {}; return x.col ? 'col' : x.thing ? 'thing' : 'other'; };
     var shopOf = function (id) { var S = D().SHOPS; for (var k in S) { if (S[k].words.indexOf(id) >= 0) { return k; } } return ''; };

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var F = window.Formats; if (!F) { return; }
-  var NOPIC = { hello: 1, please: 1, thankyou: 1, yes: 1, no: 1, bye: 1, sorry: 1 };
+  var NOPIC = (window.Speaker && Speaker.NOPIC) || { hello: 1, please: 1, thankyou: 1, yes: 1, no: 1, bye: 1, sorry: 1 };
   F.register('intro', function (t, ctx) {
     var sc = F.screen(ctx.screen), W = window.DATA.WORDS, voice = ctx.screen && ctx.screen.voice;
     var cards = (t.new || []).filter(function (id) { return W[id] && !NOPIC[id]; });

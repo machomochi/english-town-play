@@ -80,7 +80,7 @@
       on = true; btn.classList.add('down'); note.textContent = '';
       var go = function (s) {
         stream = s; chunks = [];
-        try { mr = new MediaRecorder(s); } catch (e) { stop(); return; }
+        try { mr = new MediaRecorder(s); } catch (e) { on = false; btn.classList.remove('down'); s.getTracks().forEach(function (t) { t.stop(); }); stream = null; note.textContent = 'The microphone is off. You can still sleep.'; return; }
         mr.ondataavailable = function (e) { if (e.data && e.data.size) { chunks.push(e.data); } };
         mr.onstop = function () {
           var blob = new Blob(chunks, { type: (mr && mr.mimeType) || 'audio/webm' });
@@ -90,7 +90,8 @@
           put(key, rec).then(function () { showStrip(rec); playBlob(rec); });
         };
         mr.start();
-        if (!on) { stop(); }
+        // She let go while the phone was still asking for the microphone: stop at once (too short to keep), so it is not left recording.
+        if (!on) { mr.stop(); }
       };
       if (stream) { go(stream); return; }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(go).catch(function () {
@@ -104,7 +105,7 @@
       if (mr && mr.state === 'recording') { mr.stop(); }
     }
     btn.addEventListener('mousedown', start); btn.addEventListener('touchstart', function (e) { e.preventDefault(); start(); });
-    ['mouseup', 'mouseleave', 'touchend'].forEach(function (ev) { btn.addEventListener(ev, stop); });
+    ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(function (ev) { btn.addEventListener(ev, stop); });
     return { start: start, stop: stop };
   }
 
