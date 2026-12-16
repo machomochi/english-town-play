@@ -86,6 +86,8 @@ async function beginDay(){G.scene='home';P.x=112;P.y=140;hud();
  if(S.day===1&&!known().length)Alive.walkHint();
  // back after three or more days: a friend at the door and no morning quiz today (life/welcome.js)
  if(window.Welcome&&Welcome.due()){await Welcome.play();S.testDone=S.day;save();hud()}
+ // from February: the rent, told on the first morning, reminded when it is close (life/rent.js)
+ if(window.Rent)await Rent.morning();
  if(S.day>1&&S.testDone<S.day){const mo=window.Memory?Memory.morning(5):null,ws=mo?mo.checks.concat(mo.words):reviewWords(5);let ok=0;
   if(window.Lessons){const r=await Lessons.morning(ws,{known:known()});S.coins+=r.score;r.missed.forEach(w=>{miss([w]);addLost(w)});S.testDone=S.day;save();hud();await UI.say(CONFIG.boyfriendName,r.score===r.total?'Very good!':'Good!','bf',r.score===r.total?'🌟':'👍')}
   else{for(let i=0;i<ws.length;i++){const r=await Games.pickRound({title:'Morning test',count:(i+1)+'/'+ws.length,word:ws[i],mode:i%2?'read':'hear',ctx:{known:known()}});if(r){ok++;S.coins+=1}else{miss([ws[i]]);addLost(ws[i])}}
@@ -156,7 +158,7 @@ async function heal(){const sh=D.SHOPS.clinic,ws=reviewWords(3);Snd.voice=sh.voi
  await UI.say(sh.npc,"You're all better!",sh.voice,'♥ '+S.hp)}
 
 /* ---------- the conversation ---------- */
-function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=sh.talk.filter(t=>!t.needs||S.known[t.needs]||newW.includes(t.needs)),done={},hist=[];let busy=false,misses=0;
+function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=sh.talk.filter(t=>!t.needs||S.known[t.needs]||newW.includes(t.needs)),done={},hist=[];let busy=false,misses=0,tries=0;
  UI.open(true);UI.head('Talk  ·  '+UI.nice(sh.npc));const cols=UI.el('div','','cols'),left=UI.el('div','','',cols),right=UI.el('div','','',cols);
  const PH=!!window.PHONE,log=UI.el('div','','log',left),inp=UI.el('input','','',left);inp.id='talk-input';inp.autocomplete='off';inp.spellcheck=false;inp.placeholder='...';const er=UI.el('div','','fb',left);
  // Every device: three reply buttons, one right for the task she is on and two real lines from other talks, with number
@@ -170,10 +172,13 @@ function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=sh.talk.fil
 // "A apple, please.", "Bye!" when May says hi); a tapped near miss is a miss even if it has the right word in it.
 const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).slice(0,2);const a=[];tasks.forEach(t=>{if(t!==n&&t.hint&&!n.re.test(t.hint)&&!a.includes(t.hint))a.push(t.hint)});
   SMALL.forEach(([l,w])=>{if((S.known[w]||newW.includes(w))&&!n.re.test(l)&&!a.includes(l))a.push(l)});return Games.shuffle(a).slice(0,2)};
- const offer=()=>{if(!reps)return;reps.innerHTML='';const n=next();if(!n)return;
+ const offer=()=>{if(!reps)return;reps.innerHTML='';tries=0;const n=next();if(!n)return;
   const wrong=wrongFor(n);UI.answer=n.hint;
   Games.shuffle([n.hint].concat(wrong)).forEach((l,i)=>{const b=UI.el('button','','reply',reps);b.dataset.w=l;b.dataset.k=i+1;UI.cap(b,String(i+1));const ear=UI.icon(UI.el('span','','ear',b),'speaker','🔊','Listen');UI.el('span',l,'tx',b);
-   ear.onclick=e=>{e.stopPropagation();Snd.say(l)};b.onclick=()=>{if(busy||reps.dataset.lock)return;reps.dataset.lock=1;b.classList.add('picked');Snd.say(l).then(()=>{delete reps.dataset.lock;send(l,n)})}})};
+   ear.onclick=e=>{e.stopPropagation();Snd.say(l)};b.onclick=()=>{if(busy||reps.dataset.lock)return;
+    // mic first (Daniel, 16 Dec; formats/mic.js): a tap opens the mic; taps pick after two tries or when the mic can't work
+    if(mic&&tries<2&&window.Formats&&Formats.mic&&Formats.mic.can()){tries++;mic.onclick();return}
+    reps.dataset.lock=1;b.classList.add('picked');Snd.say(l).then(()=>{delete reps.dataset.lock;send(l,n)})}})};
  const tl=UI.el('div','','',right),hb=UI.icon(UI.el('button','','ico',right),'hint','💡','Hint');let mic=null;
  const line=(who,t,cls)=>{UI.el('div',UI.nice(who)+': '+t,cls,log);const k=[...log.children].filter(e=>e.style.display!=='none');for(let i=0;i<k.length-1&&log.scrollHeight>log.clientHeight+1;i++)k[i].style.display='none';log.scrollTop=1e6};
  const npc=async t=>{line(sh.npc,t,'npc');hist.push({role:'assistant',content:t});await Snd.say(t,sh.voice)};
@@ -200,7 +205,7 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
  if(window.Hear?Hear.can():SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Pick your answer.';return}er.textContent='Listening...';// ui/parts/hear.js: stops by itself when she stops talking
   // the replies on offer are the choices: a spoken reply counts exactly like tapping it (a wrong one stays wrong)
   const ch=reps?[...reps.children].map(b=>b.dataset.w):[],n0=next();
-  Hear.listen({choices:ch,thinking:()=>{er.textContent='...'},heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.choice>=0&&ch[r.choice]&&n0&&n0===next())send(ch[r.choice],n0);else if(r.text)send(r.text.trim());else er.textContent=Hear.why(r.error)}})}}
+  Hear.listen({choices:ch,thinking:()=>{er.textContent='...'},heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.choice>=0&&ch[r.choice]&&n0&&n0===next())send(ch[r.choice],n0);else if(r.text)send(r.text.trim());else{er.textContent=Hear.why(r.error);if(/allowed|network|audio|unsupported|broken/.test(r.error||''))tries=2}}})}}
  if(!PH){const sb=UI.el('button','Say it','',UI.el('div','','more',right));UI.cap(sb,'Enter');sb.onclick=()=>send(inp.value.trim())}// a button with an Enter cap (ui-spec, Controls 19)
 draw();offer();npc(next().ask);setTimeout(focus,30)})}
 
@@ -224,6 +229,8 @@ function dayDone(){if(S.finished)return monthDone();
   const ok=UI.el('button','OK','',c);ok.dataset.go=1;ok.onclick=()=>res();const nx=UI.el('button','Helper: next day now','',c);nx.id='next-now';nx.style.fontSize='.6em';nx.onclick=()=>res('next');
   Snd.say('See you tomorrow!','bf')}).then(r=>r==='next'?nextDay():null)}
 async function nap(){G.inBed=true;await Alive.dim();await UI.say(CONFIG.boyfriendName,'Good night!','bf','🌙');await summary();Alive.undim();
+ // rent day (from February, life/rent.js): she pays, or the month starts again (the page reloads)
+ if(window.Rent&&await Rent.night()==='lost')return;
  S.log.push({day:S.day,stars:S.todayStars,words:S.todayWords.length});S.phase='asleep';S.carry=false;S.napDate=today();if(S.day>=D.DAYS.length)S.finished=true;save();
  if(S.finished){Snd.beep('star');await UI.say(monthName(),monthName()+': clear!','','🏆');await showMap();await nextMonth()}else await dayDone()}
 // The month is clear. When the next month's level is ready (levels/levels.js), she can start it; words, memory, coins and
@@ -272,6 +279,8 @@ function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.
  // the sound switch, on every device (phones hide the top-right one to save room; ui-spec, Controls 22)
  UI.el('button','Save','',row).onclick=()=>{keep();out.textContent='Saved.'};
  UI.el('button','Test the AI','',row).onclick=async()=>{keep();out.textContent='Testing...';out.textContent=await AI.test()};
+ // the mic diary (ui/parts/hear.js): what the mic heard on this device, to paste into the project
+ if(window.Hear&&Hear.log)UI.el('button','Copy mic log','',row).onclick=()=>{const t=Hear.log(),n=t.split('\n').length-4;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{out.textContent='Mic log copied ('+Math.max(0,n)+' tries).'},()=>{out.textContent='';const a=UI.el('textarea','','',out);a.value=t;a.rows=6;a.select()})};
  const nd=UI.el('button','Start the next day now','',row);nd.id='next-day';nd.disabled=!(S.phase==='asleep'&&!S.finished);nd.onclick=()=>{S.napDate='';save();res('next')};
  let armed=false;const rs=UI.el('button','Erase the saved game','',row);rs.onclick=()=>{if(!armed){armed=true;rs.textContent='Erase everything?';return}localStorage.removeItem(SAVE);(window.SaveCopy?SaveCopy.erase():Promise.resolve()).then(()=>location.reload(),()=>location.reload())};
  UI.el('div','The next day normally opens on the next real day, after the nap. With the AI off, shop people use built-in replies and no internet is needed.','small');

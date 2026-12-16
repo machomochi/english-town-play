@@ -26,7 +26,7 @@
       if (window.Speaker) { Speaker.say(sc.fig, ask, voice); }
     }
     return F.choose(sc, opts, {
-      kind: read || word ? 'reply' : 'card', nopic: read || word, hint: true, ctx: ctx,
+      kind: read || word ? 'reply' : 'card', say: read, nopic: read || word, hint: true, ctx: ctx,
       onWrong: function () { sc.react('oops'); }
     }).then(function (r) {
       sc.react('happy', r.first ? 'star' : null);

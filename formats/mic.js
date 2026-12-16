@@ -1,0 +1,138 @@
+/* The talk mic in lesson scenes (Daniel, 16 Dec: "I want it to be a microphone based game").
+   One big red mic sits in the dialogue panel under the speaker's name tag, where the right thumb rests, on every device.
+
+   Mic first: when a turn asks her to say something (her reply lines, "What's this?"), the lines can't be picked by a
+   tap, a click or a number key. A tap on a line (or the mic, or Space) starts listening instead, and what she says picks
+   the line (right or wrong, as a tap used to). Tapping comes back only when the mic can't help:
+     - the browser has no speech recognition, or the mic is blocked, missing, broken or needs a network it can't reach
+       (in China, offline): taps work until the mic hears her again (the mic stays, so she can try), and the line she
+       just tapped counts as her pick;
+     - two tries on the same question that heard nothing or nothing that fits: taps work for that question.
+   Picture cards ("Which one is tea?", "Finish the line") are pointing tasks: a tap still picks, and the mic is an extra.
+   ?test=1 never locks and never shows the mic.
+
+   Formats.mic.make(sc, parent)  the mic button (hidden until a turn needs it) and her "what I heard" bubble
+   mic.start({ btns, labels, say, pick(i) }) -> { tap(i) -> true when the tap was turned into listening, key(), end() }
+   Hearing goes through window.Hear (ui/parts/hear.js): Hear.can() when present (the built-in recognizer), else Hear.ok.
+   Plain script, no network of its own, textContent only. */
+(function () {
+  'use strict';
+  var F = window.Formats; if (!F) { return; }
+  var TEST = !!window.TEST;
+  var down = '';   // a hard mic error this session (not-allowed, network ...): taps answer from then on
+  var HARD = { 'not-allowed': 1, 'service-not-allowed': 1, network: 1, 'audio-capture': 1, unsupported: 1, broken: 1, 'language-not-supported': 1 };
+  // avail: a recognizer exists, so the mic shows (after a hard error too, so she can try again);
+  // can: and no hard error yet this session, so her lines are say-only
+  function avail() {
+    var H = window.Hear;
+    if (TEST || !H || !H.listen) { return false; }
+    try { return H.can ? !!H.can() : !!H.ok; } catch (e) { return false; }
+  }
+  function can() { return !down && avail(); }
+
+  function make(sc, parent) {
+    var h = F.h, box = document.getElementById('box');
+    var btn = h('button', 'ls-mic', null, parent);
+    btn.type = 'button'; btn.title = 'Say it'; btn.setAttribute('aria-label', 'Say it');
+    btn.appendChild(F.icon('mic', 3, 'ls-mic-ic'));
+    if (window.UI && UI.cap) { var kc = h('span', 'ls-mic-key', null, btn); UI.cap(kc, 'Space'); }
+    var said = h('div', 'ls-heard', null, sc.panel || parent);
+    var cur = null;   // the running turn
+    function tell(t, ok, ms) {
+      said.textContent = t; said.className = 'ls-heard on' + (ok ? ' ok' : '');
+      clearTimeout(tell.t); tell.t = setTimeout(function () { said.className = 'ls-heard'; }, ms || 1800);
+    }
+    btn.addEventListener('click', function (ev) { ev.stopPropagation(); if (cur) { cur.listen(-1); } });
+
+    function start(o) {
+      o = o || {};
+      if (TEST || !window.Hear) { return null; }
+      var btns = o.btns || [], labels = o.labels || [], misses = 0, rec = null, over = false;
+      var locked = !!o.say && can();
+      var t = {
+        locked: function () { return locked; },
+        unlock: function () {
+          locked = false;
+          if (o.wrap) { o.wrap.classList.remove('say-only'); o.wrap.classList.add('can-pick'); }
+        },
+        // a tap, click or number key on a line: while locked it opens the mic (the line she tapped is remembered)
+        tap: function (i) { if (!locked || over) { return false; } t.listen(i); return true; },
+        key: function () { if (over || !btn.classList.contains('on')) { return false; } t.listen(-1); return true; },
+        end: function () {
+          over = true; if (rec) { try { rec.stop(true); } catch (e) {} rec = null; }
+          btn.classList.remove('on', 'rec', 'think'); if (cur === t) { cur = null; }
+        },
+        listen: function (tapped) {
+          if (over) { return; }
+          if (rec) { rec.stop(); return; }   // a second press ends listening at once
+          if (!avail()) {   // no mic here at all: the tap is her answer
+            t.unlock();
+            if (tapped >= 0 && btns[tapped] && o.pick) { o.pick(tapped); } else { tell(window.Hear && Hear.why ? Hear.why('unsupported') : 'Pick your answer.', false, 3500); }
+            return;
+          }
+          var open = btns.map(function (b, i) { return b.disabled ? -1 : i; }).filter(function (i) { return i >= 0; });
+          var chosen = -1;
+          btn.classList.add('rec'); tell('Listening...', true, 9000);
+          rec = Hear.listen({
+            choices: open.map(function (i) { return [].concat(labels[i])[0]; }),
+            fits: function (g, final) { chosen = match(g, final, open); return chosen >= 0; },
+            heard: function (txt) { tell('"' + txt + '"', true, 9000); },
+            thinking: function () { btn.classList.add('think'); },   // she has finished; the built-in recognizer is working
+            done: function (r) {
+              rec = null; btn.classList.remove('rec', 'think');
+              if (over) { return; }
+              if (chosen < 0 && r && typeof r.choice === 'number' && r.choice >= 0 && open[r.choice] != null) { chosen = open[r.choice]; }
+              if (r && r.ok !== false && chosen >= 0) {
+                down = '';   // it works again: her lines are say-only from the next question
+                var b = btns[chosen];
+                tell('"' + (r.text || labels[chosen]) + '"', true);
+                b.classList.add('ls-voice');
+                setTimeout(function () { b.classList.remove('ls-voice'); if (o.pick) { o.pick(chosen); } }, 300);
+                return;
+              }
+              var err = r && r.error;
+              if (err && HARD[err]) {   // the mic can't work here: taps from now on, and her tapped line counts
+                down = err; t.unlock();
+                tell(Hear.why ? Hear.why(err) : 'Pick your answer.', false, 3500);
+                if (tapped >= 0 && btns[tapped] && o.pick) { o.pick(tapped); }
+                return;
+              }
+              misses++;
+              if (r && r.text) { try { Snd.beep('no'); } catch (e) {} }
+              if (misses >= 2 && locked) {   // twice and still nothing that fits: she may pick it this time
+                t.unlock();
+                tell((r && r.text ? '"' + r.text + '"  ' : '') + 'Pick your answer.', false, 3500);
+                return;
+              }
+              tell(r && r.text ? '"' + r.text + '"  Again!' : (Hear.why ? Hear.why(err || 'none') : "I didn't hear you. Again!"), false, 3000);
+            }
+          });
+        }
+      };
+      // each line's best likeness to anything she said; while she is still talking only a clear, near-exact fit counts.
+      // The right line gets a small head start, as on the phone mic before (ui/parts/touch.js).
+      function match(guesses, final, open) {
+        var sc2 = open.map(function (i) {
+          var m = 0, list = [].concat(labels[i] || []);
+          list.forEach(function (l) { guesses.forEach(function (g) { m = Math.max(m, Hear.sim(g, l)); }); });
+          if (o.right === i) { m += 0.04; }
+          return { i: i, s: m };
+        }).sort(function (x, y) { return y.s - x.s; });
+        if (!sc2.length) { return -1; }
+        var gap = sc2[0].s - (sc2[1] ? sc2[1].s : 0);
+        return final ? (sc2[0].s >= 0.6 && gap >= 0.05 ? sc2[0].i : -1) : (sc2[0].s >= 0.9 && gap >= 0.12 ? sc2[0].i : -1);
+      }
+      if (locked) {
+        if (o.wrap) { o.wrap.classList.add('say-only'); }
+      }
+      // the mic shows whenever hearing could work; on a pointing task it is an extra
+      if (avail()) { btn.classList.add('on'); }
+      if (cur && cur !== t) { cur.end(); }
+      cur = t;
+      return t;
+    }
+    return { el: btn, start: start };
+  }
+
+  F.mic = { make: make, can: can, avail: avail, down: function () { return down; } };
+})();

@@ -23,7 +23,8 @@
   F.register('help', function (t, ctx) {
     var names = (t.options || []).filter(function (n) { return (window.MiniGames && MiniGames.has && MiniGames.has(n)) || (window.Games && Games[n]); });
     if (!names.length) { return { ok: true, missed: [], skipped: true }; }
-    var name = names[(ctx.n || 0) % names.length];
+    // the game the day's plan chose (Lessons.helpGame: action games first, Order and Do it only as a fallback)
+    var name = names.indexOf(t.game) >= 0 ? t.game : names[(ctx.n || 0) % names.length];
     var sc = F.screen(ctx.screen);
     return sc.say(F.fill(t.line, {})).then(function () { return sc.cont("Let's go!", 'next'); })
       .then(function () { return start(name, ctx.pool || [], ctx); })

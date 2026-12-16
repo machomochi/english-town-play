@@ -26,7 +26,10 @@
     !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !/[?&]test=1/.test(location.search);
 
   function set(s) { if (st.state === s) { return; } st.state = s; fns.forEach(function (f) { try { f(st); } catch (e) {} }); }
-  var url = function (p) { return new URL(p, location.href).href.replace(/[?#].*$/, ''); };
+  // paths are from the game folder; found from this script's own address, so a check page elsewhere works too
+  var HERE = document.currentScript && document.currentScript.src ? document.currentScript.src : new URL('speech/speech.js', location.href).href;
+  var ROOT = new URL('../', HERE).href;
+  var url = function (p) { return new URL(p, ROOT).href.replace(/[?#].*$/, ''); };
 
   function check() {
     if (!able || st.state === 'loading' || st.state === 'ready' || st.state === 'slow') { return; }
@@ -41,7 +44,7 @@
 
   function start() {
     set('loading');
-    try { worker = new Worker('speech/worker.js', { type: 'module' }); } catch (e) { set('failed'); return; }
+    try { worker = new Worker(new URL('worker.js', HERE).href.replace(/[?#].*$/, '') + (window.BUILD ? '?v=' + window.BUILD : ''), { type: 'module' }); } catch (e) { set('failed'); return; }
     worker.onmessage = function (ev) {
       var d = ev.data || {};
       if (d.type === 'loaded') { set('ready'); return; }

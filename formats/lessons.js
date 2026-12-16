@@ -113,27 +113,46 @@
 
   // The day's plan: which visits get Help out and which gets Listen in (plans/january-polish.md, item 2).
   // One Help out a day until day 7, two from day 8 (with two different games), and never a game that was
-  // Help out the day before. helps: visit indexes (0..2); help: the first one (kept for older callers).
+  // Help out the day before. helps: visit indexes (0..2); games: the game each of them plays; help: the first one.
   var planCache = {};
-  function helpGames(shop) { var r = shopRows(shop, 'help')[0]; return r ? (r.options || []).filter(function (n) { return window.MiniGames && MiniGames.has && MiniGames.has(n); }) : []; } // the action games only (Order is the fallback everywhere)
+  // The game a place's Help out plays on its n-th visit: its action mini-games in turn; Order and Do it (quiz screens like
+  // the rest of the lesson) only where a place has no action game. dayPlan and help.js both ask this, so the plan knows
+  // the game that really plays (16 Dec audit: the café's Order and the bus's Do it came up instead, Order twice on day 20,
+  // and Storeroom Stack never at all).
+  function helpGame(shop, n) {
+    var r = shopRows(shop, 'help')[0]; if (!r) { return null; }
+    var act = (r.options || []).filter(function (g) { return window.MiniGames && MiniGames.has && MiniGames.has(g); });
+    var list = act.length ? act : (r.options || []).filter(function (g) { return window.Games && Games[g]; });
+    return list.length ? list[Math.abs(n | 0) % list.length] : null;
+  }
+  // her earlier visits to a place, counted the way main.js counts them (S.vis: one for each of the day's stops)
+  function visitsBefore(shop, day, visit) {
+    var n = 0;
+    (D().DAYS || []).forEach(function (d, i) { d.forEach(function (s, j) { if (s === shop && (i + 1 < day || (i + 1 === day && j < visit))) { n++; } }); });
+    return n;
+  }
   function dayPlan(day) {
     var key = day + ':' + ((D().DAYS || []).length);
     if (planCache[key]) { return planCache[key]; }
     var shops = (D().DAYS || [])[day - 1] || [];
     var helpC = [], listenC = [];
     shops.forEach(function (s, i) { if (shopRows(s, 'help').length && helpAvailable(s)) { helpC.push(i); } if (shopRows(s, 'listen').length) { listenC.push(i); } });
-    var prev = day > 1 ? dayPlan(day - 1) : null, before = [];
-    if (prev) { prev.helps.forEach(function (i) { before = before.concat(helpGames(((D().DAYS || [])[day - 2] || [])[i])); }); }
-    var fresh = helpC.filter(function (i) { return !helpGames(shops[i]).some(function (n) { return before.indexOf(n) >= 0; }); });
+    var game = function (i) { return helpGame(shops[i], visitsBefore(shops[i], day, i)); };
+    var before = day > 1 ? dayPlan(day - 1).games : [];
+    var fresh = helpC.filter(function (i) { return before.indexOf(game(i)) < 0; });
     var cands = fresh.length ? fresh : helpC, want = day >= 8 ? 2 : 1, helps = [], games = [];
+    // the game she has played least in the last three days comes first, then the one she has played least this month
+    var seen = function (g) { var r = 0, all = 0; for (var d = 1; d < day; d++) { var n = dayPlan(d).games.filter(function (x) { return x === g; }).length; all += n; if (d >= day - 3) { r += n; } } return r * 100 + all; };
+    cands = cands.map(function (i, k) { return { i: i, k: (k - day % cands.length + cands.length) % cands.length, s: seen(game(i)) }; })
+      .sort(function (a, b) { return a.s - b.s || a.k - b.k; }).map(function (c) { return c.i; });
     for (var k = 0; k < cands.length && helps.length < want; k++) {
-      var i = cands[(day + k) % cands.length], gs = helpGames(shops[i]);
-      if (helps.indexOf(i) >= 0 || gs.every(function (n) { return games.indexOf(n) >= 0; })) { continue; }
-      helps.push(i); games = games.concat(gs);
+      var i = cands[k], g = game(i);
+      if (helps.indexOf(i) >= 0 || games.indexOf(g) >= 0) { continue; }
+      helps.push(i); games.push(g);
     }
     var lc = listenC.filter(function (i) { return helps.indexOf(i) < 0; });
     var listen = lc.length ? lc[(day + 1) % lc.length] : -1;
-    return (planCache[key] = { help: helps.length ? helps[0] : -1, helps: helps, listen: listen });
+    return (planCache[key] = { help: helps.length ? helps[0] : -1, helps: helps, games: games, listen: listen });
   }
   function helpAvailable(shop) {
     var r = shopRows(shop, 'help')[0]; if (!r) { return false; }
@@ -194,6 +213,7 @@
     }
     extra.forEach(function (fmt) {
       var t = build(fmt, shop, known, focus, (info.day || 1) + n, used);
+      if (t && fmt === 'help') { t.game = helpGame(shop, n); }
       if (t && fmt !== last) { practice.push(t); last = fmt; }
     });
     turns = turns.concat(practice);
@@ -211,7 +231,7 @@
       if (t && fmt !== last) { used[t.id] = 1; turns.push(t); last = fmt; }
     });
     // o.help: a store visit (levels/january-stores.js) ends with that place's Help out game when it has one
-    if (o.help && helpAvailable(shop)) { var h = build('help', shop, known, o.focus || [], seed, used); if (h) { turns.push(h); } }
+    if (o.help && helpAvailable(shop)) { var h = build('help', shop, known, o.focus || [], seed, used); if (h) { h.game = helpGame(shop, o.n || 0); turns.push(h); } }
     var sw = ((D().SHOPS[shop] || (D().STORES || {})[shop] || {}).words || []);
     return runTurns(turns, { shop: shop, known: known, focus: [], pool: known, shopWords: sw, n: o.n || 0 }, shop);
   }
@@ -259,5 +279,5 @@
     return F.run({ format: 'quiz', w: word, mode: 'read', line: 'Oh! What\'s this?' }, { known: o.known || [], screen: { who: 'cat', voice: 'nar', title: 'Oh!', icon: 'hint' } });
   }
 
-  window.Lessons = { SESSION: SESSION, sessionSize: sessionSize, sessionWords: sessionWords, hasText: hasText, scene: scene, practice: practiceVisit, morning: morning, text: text, review: review, find: find, dayPlan: dayPlan, build: build };
+  window.Lessons = { SESSION: SESSION, sessionSize: sessionSize, sessionWords: sessionWords, hasText: hasText, scene: scene, practice: practiceVisit, morning: morning, text: text, review: review, find: find, dayPlan: dayPlan, helpGame: helpGame, build: build };
 })();

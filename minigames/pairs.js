@@ -12,10 +12,13 @@
 if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,Sound,PAL,listenIcon,Px}=MiniGames.lib;
 const WU={k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#2f6c5a',b:'#333'};
-/* the same game as a "Help out" at the clinic (Nurse Amy) and the barber (Mr Kwok): body-part cards (ctx.place) */
+/* the same game as a "Help out" at the clinic (Nurse Amy), the barber (Mr Kwok) and Auntie Fong's (family photos): its own cards (ctx.place) */
 const SKIN={square:{title:'CARD TABLE',who:WU,voice:'wu',takes:['outdoors','transport','fruit','food','clothes','home'],card:{host:'Mr Wu'}},
  clinic:{title:'CLINIC CARDS',who:{k:K,h:'#2b2b2b',s:'#f0c8a0',p:'#ffffff',b:'#4f7cc9'},voice:'amy',takes:['body'],card:{art:'nurse',face:'assets/characters/spring-nurse.png',host:'Nurse Amy'}},
- barber:{title:'BARBER CARDS',who:{k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#d2483c',b:'#333'},voice:'kwok',takes:['body'],card:{host:'Mr Kwok'}}};
+ barber:{title:'BARBER CARDS',who:{k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#d2483c',b:'#333'},voice:'kwok',takes:['body'],card:{host:'Mr Kwok'}},
+ /* Auntie Fong's family photo cards on her doorstep table (Help out at 'fong'): only the family words she teaches */
+ fong:{title:'FAMILY CARDS',who:{k:K,h:'#d9d9d9',s:'#f0c9a0',p:'#9b8ec4',b:'#2b2b2b',sheet:'grandma'},voice:'fong',takes:['people'],card:{host:'Auntie Fong'},
+  only:w=>/^(mother|father|sister|brother|baby|boy|girl|man|woman|family|friend)$/.test(w.id)}};
 /* Francis's painted clinic (his shops-v1.png, PR ab7fa5b), baked to the game's size */
 let clinicImg=null;
 function clinicPic(){if(!clinicImg){clinicImg=new Image();clinicImg.onerror=()=>{clinicImg.bad=1;};clinicImg.src='assets/world/clinic-room.png';}return clinicImg.complete&&clinicImg.naturalWidth&&!clinicImg.bad?clinicImg:null;}
@@ -29,7 +32,7 @@ MiniGames.register('pairs',function(){
   const pl=ctx&&ctx.place,sk=SKIN[pl]?pl:'square';this.skin=sk;this.title=SKIN[sk].title;this.voice=SKIN[sk].voice;
   this.card=Object.assign({goal:'Find the card you hear.'},SKIN[sk].card);if(sk==='clinic')clinicPic();
   /* level 3 cards show the word, so it has to fit on a card at a readable size */
-  return MiniGames.lib.takeWords(list,ctx,{takes:SKIN[sk].takes,n:this.n,only:lv>=3?w=>String(w.t).length<=6:null});};
+  const own=SKIN[sk].only;return MiniGames.lib.takeWords(list,ctx,{takes:SKIN[sk].takes,n:this.n,only:w=>(!own||own(w))&&(lv<3||String(w.t).length<=6)});};
  g.init=function(rt){this.rt=rt;const n=rt.words.length,cols=Math.ceil(n/2),x0=Math.round((W-cols*(CW+6)+6)/2);
   this.cards=shuffle(rt.words).map((w,i)=>({id:'c'+i,w,x:x0+(i%cols)*(CW+6),y:60+Math.floor(i/cols)*(CH+6),up:0,flip:0,shake:0}));
   this.cols=cols;this.call=null;this.wait=0.6;this.peek=0;this.say='';this.sayT=0;this.wuHop=0;this.pile=0;this.won=[];this.auto={seen:{}};};
@@ -38,7 +41,9 @@ MiniGames.register('pairs',function(){
  g.sp=function(){return Math.max(0.6,this.rt.speed());};
  g.begin=function(){/* a look at every card first, then they are turned over */this.peek=[0,5,4.5,4][this.level]/this.sp();this.cards.forEach(k=>{k.up=1;k.flip=0.15;});this.wait=0;this.talk('Look carefully!',this.peek);
   this.cards.forEach((k,i)=>{if(Math.random()<0.75)this.auto.seen[k.w.id]=k.id;});};
- g.line=function(w){return pick(['Where is the '+w.t+'?','Can you find the '+w.t+'?','Find me the '+w.t+'.']);};
+ g.line=function(w){if(this.skin==='fong')return w.id==='family'?pick(['Where is my whole family?','Can you find my family?']):w.id==='friend'?pick(['Where is my friend?','Can you find my old friend?']):
+  pick(['Where is my '+w.t+'?','Can you find my '+w.t+'?','Which one is my '+w.t+'?']);
+  return pick(['Where is the '+w.t+'?','Can you find the '+w.t+'?','Find me the '+w.t+'.']);};
  g.onHear=function(){if(this.call)this.rt.say(this.call.said,this.rt.dir.slow);};
  g.talk=function(s,t){this.say=s;this.sayT=t||1.4;};
  g.onHint=function(){const cl=this.call;if(!cl)return;this.rt.hint();const k=this.cards.find(k=>k.w.id===cl.word.id);if(k)k.shake=1.2;};
@@ -88,6 +93,11 @@ MiniGames.register('pairs',function(){
    for(let y=0;y<H;y+=10)for(let x=0;x<W;x+=10)R(c,x,y,10,10,((x+y)/10)%2?'#f4f1ea':'#3a3f4a');R(c,0,0,W,36,'#e6dccb');R(c,0,36,W,2,K);
    frame(c,60,4,140,26,'#cfe6f0');c.globalAlpha=0.5;R(c,70,8,4,18,'#fff');R(c,150,8,3,18,'#fff');c.globalAlpha=1;
    R(c,10,60,12,44,K);R(c,11,61,10,42,'#fff');for(let i=0;i<7;i++){R(c,11,62+i*6,10,3,i%2?'#4f7cc9':'#d2483c');}R(c,8,58,16,3,'#c9ced6');R(c,8,103,16,3,'#c9ced6');}
+  else if(this.skin==='fong'){/* Auntie Fong's doorstep on Home Lane: brick wall, her green door, pot plants, a folding table */
+   R(c,0,0,W,H,'#c9b79a');for(let y=0;y<44;y+=6)for(let x=(y/6)%2?0:8;x<W;x+=16)R(c,x,y,15,5,'#b5523f');R(c,0,44,W,2,K);
+   frame(c,250,4,34,40,'#2f7a5a');R(c,256,10,22,14,'#3f8a6a');R(c,276,26,3,3,'#f2c230');
+   for(const px of [8,226,292]){frame(c,px,30,18,14,'#a0522d');R(c,px+2,18,14,12,'#3f8a52');R(c,px+5,14,8,6,'#57a865');}
+   for(let y=46;y<H;y+=12)R(c,0,y,W,1,'#b8a688');}
   else if(MiniGames.lib.paint(c,'assets/world/bg-pairs.png')){/* Francis-style Banyan Square from the art thread */}
   else{
   R(c,0,0,W,H,'#d9cfbd');for(let y=0;y<H;y+=12)for(let x=(y/12)%2?0:12;x<W;x+=24){R(c,x,y,23,11,'#e3dac8');}
@@ -97,7 +107,7 @@ MiniGames.register('pairs',function(){
   /* Mr Wu behind the table; her pile of won cards at the right, clear of the jar and the pause button */
   const wh=hopY(this.wuHop);const onPaint=this.skin==='square'&&MiniGames.lib.pic('assets/world/bg-pairs.png');
   /* on the painting he stands in front of the banyan's stone ring, not inside the trunk */
-  person(c,onPaint?30:24,onPaint?107:46,SKIN[this.skin].who,wh,false,true);
+  const fg=this.skin==='fong';person(c,onPaint?30:fg?26:24,onPaint?107:fg?106:46,SKIN[this.skin].who,wh,false,true);
   const px=W-34,py=118;
   frame(c,px,py,22,28,'#3d6895');for(let i=0;i<Math.min(this.pile,5);i++)R(c,px+1,py-1-i*2,20,2,'#2c4f78');txt(c,String(this.pile),px+11,py+14,'#fff',9);
   /* the cards: pictures at levels 1 and 2 (the call is written), words at level 3 (the call is voice only) */

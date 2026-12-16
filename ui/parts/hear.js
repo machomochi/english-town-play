@@ -14,7 +14,7 @@
      opts.heard(text)          -> each time there is something new to show ("good night")
      opts.done(r)              -> once: r = { ok, text, guesses, error, choice, via } (error: 'not-allowed', 'network',
                                   'none', ...; choice: index into opts.choices she said, or -1; via: 'built-in' or 'browser')
-   Hear.can() -> true when some recognizer can listen now (Hear.ok is the same).
+   Hear.can() -> true when some recognizer can listen now (Hear.ok is the same). Hear.log() -> the mic diary as text.
    Hear.sim(said, target) -> 0..1, a forgiving likeness of two short phrases. Hear.norm(text). Plain script, no network
    of its own; works wherever the browser has speech recognition. */
 (function () {
@@ -53,15 +53,40 @@
     return Math.max(f1 * 0.92, chars(as, bs), win * 0.92 * extra);
   }
 
+  /* The mic diary (Daniel, 16 Dec: "I'm not going to be able to do the test for you"): every try is noted on the phone
+     (localStorage, the last 150), and Settings has "Copy mic log" to paste it into the project. No sound is kept. */
+  var LOG = 'englishtown.miclog';
+  function note(o, r, t0, extra) {
+    try {
+      var l = JSON.parse(localStorage.getItem(LOG) || '[]'); if (!Array.isArray(l)) { l = []; }
+      var e = { t: new Date().toISOString().slice(5, 19).replace('T', ' '), via: r.via, ok: !!r.ok, said: String(r.text || '').slice(0, 60),
+        choice: r.choice, err: r.error || '', wait: Math.round(performance.now() - t0) };
+      if (o.choices && o.choices.length) { e.choices = o.choices.slice(0, 5).map(function (c) { return String(c).slice(0, 40); }); }
+      for (var k in (extra || {})) { e[k] = extra[k]; }
+      l.push(e); localStorage.setItem(LOG, JSON.stringify(l.slice(-150)));
+    } catch (err) {}
+  }
+  function logText() {
+    var l = []; try { l = JSON.parse(localStorage.getItem(LOG) || '[]') || []; } catch (e) {}
+    var sp = window.Speech && Speech.state ? Speech.state() : null;
+    var head = ['EnglishTown mic log', navigator.userAgent, 'build ' + (window.BUILD || '?') + ', built-in recognizer: ' + (sp ? sp.state + ' (' + Math.round(sp.have / 1e6) + '/' + Math.round(sp.total / 1e6) + ' MB)' : 'none') +
+      ', phone recognizer: ' + (SR ? 'yes' : 'no') + ', ' + (navigator.onLine ? 'online' : 'offline'), ''];
+    return head.concat(l.map(function (e) {
+      return e.t + ' ' + e.via + ' ' + (e.ok ? 'OK ' : 'MISS ') + JSON.stringify(e.said) + (e.heardAs && e.heardAs !== e.said ? ' (heard ' + JSON.stringify(e.heardAs) + ')' : '') +
+        (e.err ? ' error ' + e.err : '') + ' | ' + e.wait + ' ms' + (e.model ? ', model ' + e.model + ' ms, clip ' + e.clip + ' s' : '') + (e.choices ? ' | choices: ' + e.choices.join(' / ') : '');
+    })).join('\n');
+  }
+
   function listenBrowser(o) {
     o = o || {};
     if (cur) { cur.stop(true); }
-    var done = false, guesses = [], last = '', timer = 0, cap = 0, rec;
+    var done = false, guesses = [], last = '', timer = 0, cap = 0, rec, t0 = performance.now();
     function finish(r) {
       if (done) { return; } done = true; clearTimeout(timer); clearTimeout(cap); if (cur === api) { cur = null; }
       try { rec.onresult = rec.onerror = rec.onend = null; rec.abort(); } catch (e) {}
       session('playback');   // the speaker back to full after listening
       r.text = r.text || guesses[0] || ''; r.guesses = guesses.slice(); r.choice = which(guesses, o.choices); r.via = 'browser';
+      if (!r.quiet) { note(o, r, t0); }
       if (o.done) { try { o.done(r); } catch (e) {} }
     }
     var api = { stop: function (quiet) { if (quiet) { done = true; try { rec.abort(); } catch (e) {} clearTimeout(timer); clearTimeout(cap); return; } finish({ ok: !!(o.fits && guesses.length && o.fits(guesses, true)), error: guesses.length ? '' : 'none' }); } };
@@ -110,12 +135,13 @@
      each choice the screen offers, so "Hello, May!" only has to beat the other answers. Used whenever it is ready. */
   function listenBuiltIn(o) {
     if (cur) { cur.stop(true); }
-    var done = false, quiet = false;
+    var done = false, quiet = false, t0 = performance.now(), extra = {};
     function finish(r) {
       if (done) { return; } done = true; if (cur === api) { cur = null; }
       session('playback');
       r.guesses = r.guesses || (r.text ? [r.text] : []); r.text = r.text || ''; r.via = 'built-in';
       if (r.choice === undefined) { r.choice = -1; }
+      if (!quiet) { extra.heardAs = r.heardAs; note(o, r, t0, extra); }
       if (!quiet && o.done) { try { o.done(r); } catch (e) {} }
     }
     var api = { stop: function (q) { if (q) { quiet = true; finish({ ok: false }); } SpeechMic.stop(); } };
@@ -128,8 +154,10 @@
       if (!rec.heard) { finish({ ok: false, error: 'none' }); return; }
       session('playback');
       if (o.thinking) { try { o.thinking(); } catch (e) {} }
+      extra.clip = +(rec.samples.length / 16000).toFixed(1);
       return Speech.hear(rec.samples, choices).then(function (h) {
         if (done) { return; }
+        extra.model = h.ms && h.ms.total; extra.margin = +(+h.margin).toFixed(1);
         var at = h.choice, text = at >= 0 ? choices[at] : h.text;
         // the accepted choice first, then its own free guess: callers' fits() then read it the way they always have
         var guesses = (at >= 0 ? [choices[at]] : []).concat(h.text && h.text !== text ? [h.text] : []);
@@ -166,6 +194,6 @@
   }
 
   // Hear.ok stays for old callers (true when any recognizer can run now); Hear.can() is the same, asked at the moment
-  var H = window.Hear = { busy: function () { return !!cur; }, listen: listen, can: can, which: which, builtIn: builtIn, sim: sim, norm: norm, why: why };
+  var H = window.Hear = { busy: function () { return !!cur; }, listen: listen, can: can, log: logText, which: which, builtIn: builtIn, sim: sim, norm: norm, why: why };
   try { Object.defineProperty(H, 'ok', { get: can, enumerable: true }); } catch (e) { H.ok = !!SR; }
 })();

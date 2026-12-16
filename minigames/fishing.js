@@ -25,6 +25,8 @@ MiniGames.register('fishing',function(){
  const g={voice:'chan',rulebook:true,clock:[0,24,26,28],cfg:{warm:2,rush:6},minWords:3,maxWords:6,title:'PIER FISHING',card:{host:'Uncle Chan',goal:'Catch the fish he asks for.'}};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,5,6,8][lv]};if(ctx&&ctx.voice==='tam')this.voice='tam';
+  /* Lily at the pier (Help out on Old Street, taking turns with her flower stand): her voice and her name on the card */
+  if(ctx&&ctx.voice==='lily'){this.voice='lily';this.card=Object.assign({},this.card,{host:'Lily'});this.host={k:K,h:'#8a5a32',s:'#f0c9a0',p:'#f2cc8f',b:'#5a3a22',sheet:'passer-lily'};}
   /* colour words from the curriculum that fish come in (COLS is only how each one is painted) */
   const ws=MiniGames.lib.takeWords(list,ctx,{takes:['colour'],n:[0,4,5,6][lv],only:w=>!!COLS[w.id]});
   ws.forEach(w=>{const col=COLS[w.id];w.col=col;w.draw=(c,x,y,s)=>fishPx(c,x+6*s,y+6*s,col,s>1,1,0);});
@@ -126,7 +128,7 @@ MiniGames.register('fishing',function(){
   if(!pic){R(c,0,SURF-6,70,6,K);R(c,0,SURF-5,69,4,'#a8743f');for(let x=8;x<68;x+=14){R(c,x,SURF,4,SAND-SURF,K);R(c,x+1,SURF,2,SAND-SURF,'#7a4e2a');}}
   const DY=pic?46:SURF-6; /* the painted pier stands higher */
   /* on the painted pier they stand small, so the hearts and the R and H keys above them never cover their faces */
-  const BIG=!pic,ch=hopY(this.chanHop);person(c,14,DY,CHAN,ch,false,BIG);if(!pic){R(c,4,SURF-16,10,10,K);R(c,5,SURF-15,8,9,'#85aacc');}
+  const BIG=!pic,ch=hopY(this.chanHop);person(c,14,DY,this.host||CHAN,ch,false,BIG);if(!pic){R(c,4,SURF-16,10,10,K);R(c,5,SURF-15,8,9,'#85aacc');}
   person(c,44,DY,PAL.me,0,false,BIG);
   c.strokeStyle=K;c.lineWidth=1.5;c.beginPath();c.moveTo(48,DY-(BIG?20:10));c.lineTo(TIPX,TIPY);c.stroke();c.lineWidth=1;
   c.strokeStyle='#f3f5f6';c.beginPath();c.moveTo(TIPX+0.5,TIPY);c.lineTo(Math.round(h.x)+0.5,Math.round(h.y)-3);c.stroke();

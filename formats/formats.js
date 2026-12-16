@@ -142,7 +142,7 @@
   }
   function zhPx() {
     var dpr = window.devicePixelRatio || 1, u = (window.UIKit && UIKit.unit) || 2;
-    var want = document.body.classList.contains('phone') ? 16 : u * 12, best = 0, off = 9;
+    var want = document.body.classList.contains('phone') ? 20 : u * 15, best = 0, off = 9;   // a bit bigger at the top centre (Daniel, 16 Dec)
     for (var k = 1; k <= 8; k++) { var px = k * 12 / dpr, o = Math.abs(px - want) / want; if (o <= off + 1e-6) { off = o; best = px; } }
     return off <= 0.4 ? best : want;
   }
@@ -206,18 +206,21 @@
       var stand = h('div', 'ls-stand', null, box);
       sc.fig = Speaker.figure(o.who);
       stand.appendChild(sc.fig.el);
-      var bub = h('div', 'ls-bubble', null, box);
-      if (window.UIKit) {
-        bub.appendChild(UIKit.soundButtons(function () { sc.replay(); }, function () { sc.replay(true); }));
-      }
     }
     if (o.cat && window.Speaker) {   // the cat sits beside the quiz at home
       var cat = h('div', 'ls-cat', null, box);
       var ci = h('img', null, null, cat); ci.alt = ''; ci.src = 'assets/characters/portrait-companion.png';
     }
     var panel = h('div', 'ls-panel et-panel', null, box);
+    sc.panel = panel;
     if (o.who && window.Speaker) { var nm = Speaker.name(o.who); if (Speaker.colour) { panel.style.setProperty('--sp-c', Speaker.colour(o.who)); } if (nm) { h('span', 'sp-tab', nm, panel); } }
     else if (o.name) { h('span', 'sp-tab left', o.name, panel); }
+    // Under the speaker's name tag, where the right thumb rests (Daniel, 16 Dec): the big mic (formats/mic.js), with the
+    // small hear-again and slow buttons beside it. With no speaker the group sits at the panel's right end.
+    if (!sc.fig) { panel.classList.add('no-who'); }
+    var under = h('div', 'ls-under', null, panel);
+    if (window.UIKit) { var snd = UIKit.soundButtons(function () { sc.replay(); }, function () { sc.replay(true); }); snd.classList.add('ls-snd'); under.appendChild(snd); }
+    sc.mic = window.Formats && Formats.mic ? Formats.mic.make(sc, under) : null;
     sc.picbox = h('span', 'sp-picbox ls-pb', null, panel);
     sc.picbox.style.display = 'none';
     var txt = h('div', 'ls-text', null, panel);
@@ -225,7 +228,6 @@
     sc.lineEl = h('div', 'et-line ls-line', null, txt);
     sc.lineEl.setAttribute('aria-live', 'polite');
     sc.foot = h('div', 'ls-foot', null, panel);
-    if (!o.who && window.UIKit) { sc.foot.appendChild(UIKit.soundButtons(function () { sc.replay(); }, function () { sc.replay(true); })); }
 
     // Show a line (with *new word* marks, or a node for gaps). pre: a small note above it.
     sc.show = function (line, pre) {
@@ -271,6 +273,8 @@
       // Space goes on like E and Enter; R hears the line again (plans/ui-spec.md, Controls 5 and 6)
       if (k === 'r') { sc.replay(); return true; }
       if ((k === 'e' || k === 'enter' || k === ' ') && sc.onGo && box.querySelector('[data-go]')) { var g = sc.onGo; sc.onGo = null; g(); return true; }
+      // on a turn with the mic, Space is the mic (ui-spec, Controls: "Go on"); its key cap says so
+      if (k === ' ' && sc.micT && sc.micT.key()) { return true; }
       if (sc.onKey) { return sc.onKey(k); }
     };
     return sc;
@@ -283,12 +287,20 @@
   function choose(sc, opts, o) {
     o = o || {};
     var ctx = o.ctx || {};
+    // Mic first (Daniel, 16 Dec): her own lines are said, not tapped (formats/mic.js). o.say false for pointing tasks.
+    var say = o.say != null ? !!o.say : o.kind === 'reply';
     // Daniel, 16 Dec: plain talk words (hello, yes, no, thank you...) get no picture; their cards become words.
     if (o.kind !== 'reply' && opts.some(function (x) { return nopic(x.word); })) { o = Object.assign({}, o, { kind: 'reply', pic: false }); }
-    var wrap = h('div', 'ls-opts ' + (o.kind === 'reply' ? 'k-reply' : 'k-card') + (opts.length > 3 ? ' many' : ''), null, sc.area);
+    // Her lines stand in a list at the bottom left, just above the dialogue panel, so the scene stays clear (Daniel, 16 Dec);
+    // picture cards keep the open area left of the speaker.
+    var list = o.kind === 'reply';
+    var wrap = h('div', 'ls-opts ' + (list ? 'k-reply ls-list' : 'k-card') + (opts.length > 3 ? ' many' : ''), null, list ? box : sc.area);
+    var head = list ? h('div', 'ls-list-h', null, wrap) : null;
+    if (head && say) { var hk = h('span', 'ls-list-k', null, head); hk.appendChild(icon('mic', 2)); h('span', null, 'Say it:', hk); }
+    if (list) { box.classList.add('ls-has-list'); }
     var right = opts.filter(function (x) { return x.ok; })[0] || opts[0];
     UI.answer = right.key;
-    var btns = [];
+    var btns = [], mt = null;
     return new Promise(function (res) {
       var busy = false, wrong = 0, over = false;
       opts.forEach(function (op, i) {
@@ -310,11 +322,15 @@
         b.type = 'button';
         b.dataset.k = i + 1;
         b.dataset.w = op.key;
-        b.addEventListener('click', function () { pick(op, b); });
+        b.addEventListener('click', function () { if (mt && mt.tap(i)) { return; } pick(op, b); });
         btns.push(b);
       });
+      mt = sc.mic ? sc.mic.start({ btns: btns, wrap: wrap, say: say, right: opts.indexOf(right),
+        labels: opts.map(function (x) { var l = [plain(x.text || wt(x.word))]; if (x.word && l.indexOf(wt(x.word)) < 0) { l.push(wt(x.word)); } return l; }),
+        pick: function (i) { pick(opts[i], btns[i]); } }) : null;
+      sc.micT = mt;
       if (o.hint) {
-        var hb = h('button', 'et-btn ls-hint', null, wrap);
+        var hb = h('button', 'et-btn ls-hint', null, head || wrap);
         hb.type = 'button'; hb.title = 'Hint'; hb.setAttribute('aria-label', 'Hint');
         hb.appendChild(icon('hint', 2));
         hb.addEventListener('click', function () {
@@ -331,6 +347,7 @@
       }
       function finish(op, first) {
         over = true;
+        if (mt) { mt.end(); } sc.micT = null;
         btns.forEach(function (x) { x.disabled = true; });
         if (o.kind !== 'reply') { wrap.querySelectorAll('.et-card').forEach(function (c) { c.classList.add('show'); }); }
         UI.answer = null;

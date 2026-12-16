@@ -359,7 +359,8 @@
   }
   function answers() {
     // lesson screens only: there the top right corner is free, so the microphone never covers an answer
-    if (micOff || !(window.Hear ? Hear.can() : SR) || !UI.isOpen || mini() || box.style.display === 'none' || box.querySelector('.cols') || !box.classList.contains('lesson')) { return []; }
+    // a lesson scene with its own mic under the speaker (formats/mic.js) keeps this one hidden, so there is one mic
+    if (micOff || !(window.Hear ? Hear.can() : SR) || !UI.isOpen || mini() || box.style.display === 'none' || box.querySelector('.cols') || !box.classList.contains('lesson') || [].some.call(box.querySelectorAll('.ls-under'), function (u) { return u.offsetParent !== null; })) { return []; }
     return [].filter.call(box.querySelectorAll('button[data-w]'), function (b) { return !b.disabled && b.offsetParent !== null && !b.classList.contains('right'); });
   }
   function tell(t, ok, ms) { micFb.textContent = t; micFb.className = 'ph-mic-fb on' + (ok ? ' ok' : ''); clearTimeout(tell.t); tell.t = setTimeout(function () { micFb.className = 'ph-mic-fb'; }, ms || 1800); }
