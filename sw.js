@@ -94,8 +94,8 @@ self.addEventListener('fetch', function (ev) {
     return;
   }
 
-  // voices: cache first, forever
-  if (/\/audio\/voice\//.test(path)) {
+  // the voice pack: cache first, forever
+  if (/\/audio\/voice\/|\/models\//.test(path)) {   // (models/: a speech model, when there is one)
     var key = u.origin + path;
     ev.respondWith(caches.open(VOICE).then(function (c) { return c.match(key); }).then(function (hit) {
       return hit ? ranged(req, hit) : fromNet(req, VOICE, key).then(function (r) { return req.headers.get('range') && r.status === 200 ? ranged(req, r) : r; });

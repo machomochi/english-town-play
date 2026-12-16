@@ -102,6 +102,36 @@
     return el;
   }
 
+  /* ---------- the objective in Chinese (Daniel, 16 Dec): only where the level says objectiveLang: 'zh' ---------- */
+  // window.GOALS_ZH (levels/goals-zh.js, made from curriculum/goals-zh.csv) maps each English objective to its
+  // Chinese. A key with {name} matches any name ("Answer {name}." matches "Answer Ben."); the name stays as it is
+  // unless the file has a row for it ("Uncle Wong" becomes "Wong叔叔").
+  var zhRe = null;
+  function goalZh(text) {
+    var Z = window.GOALS_ZH, L = (D() && D().LEVEL) || {};
+    // her own choice on first launch (ui/parts/firstrun.js sets <html data-lang>) wins over the level's setting
+    var pref = document.documentElement.getAttribute('data-lang');
+    if (!Z || (pref ? pref !== 'zh' : L.objectiveLang !== 'zh')) { return ''; }
+    var en = plain(text).trim();
+    if (Z[en]) { return Z[en]; }
+    if (!zhRe) {
+      zhRe = Object.keys(Z).filter(function (k) { return k.indexOf('{name}') >= 0; }).map(function (k) {
+        var re = k.split('{name}').map(function (p) { return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('(.+?)');
+        return { re: new RegExp('^' + re + '$'), zh: Z[k] };
+      });
+    }
+    for (var i = 0; i < zhRe.length; i++) { var m = en.match(zhRe[i].re); if (m) { return zhRe[i].zh.replace(/\{name\}/g, Z[m[1]] || m[1]); } }
+    return '';
+  }
+  // The pixel font is drawn 12 px tall: pick a size where one font pixel is a whole number of screen pixels,
+  // near 12 interface units (laptop: 24 px at 2 units) or 16 px on a phone, the larger one on a tie.
+  function zhPx() {
+    var dpr = window.devicePixelRatio || 1, u = (window.UIKit && UIKit.unit) || 2;
+    var want = document.body.classList.contains('phone') ? 16 : u * 12, best = 0, off = 9;
+    for (var k = 1; k <= 8; k++) { var px = k * 12 / dpr, o = Math.abs(px - want) / want; if (o <= off + 1e-6) { off = o; best = px; } }
+    return off <= 0.4 ? best : want;
+  }
+
   /* ---------- the lesson screen ---------- */
   // o: {who, voice, title, icon, step, total, cat}
   function screen(o) {
@@ -125,7 +155,14 @@
       sc.goalEl.textContent = '';
       if (!text) { sc.goalEl.style.display = 'none'; return; }
       sc.goalEl.style.display = '';
-      h('span', 'ls-goal-k', 'Objective', sc.goalEl);
+      h('span', 'ls-goal-k', 'Objective:', sc.goalEl);
+      var zh = goalZh(text);
+      if (zh) {   // easy months: "OBJECTIVE: 听一听：哪里疼？" in the pixel Chinese font, English kept for the record
+        var gz = h('span', 'ls-goal-t ls-goal-zh', zh, sc.goalEl);
+        gz.lang = 'zh-Hans'; gz.setAttribute('data-en', plain(text)); gz.style.fontSize = zhPx() + 'px';
+        if (picId) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }
+        return;
+      }
       var gt = h('span', 'ls-goal-t', null, sc.goalEl);
       if (window.UIKit) { UIKit.rich(gt, text); } else { gt.textContent = plain(text); }
       if (picId) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }

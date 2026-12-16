@@ -100,6 +100,8 @@
 .ls-goal { left: 0; top: calc(var(--u) * 30); display: flex; align-items: center; gap: calc(var(--u) * 6); padding: calc(var(--u) * 4) calc(var(--u) * 10); max-width: calc(100% - var(--u) * 210); font-size: calc(var(--u) * 11); }
 .ls-goal-k { font-weight: 700; color: var(--et-gold); text-transform: uppercase; letter-spacing: .04em; font-size: calc(var(--u) * 9); }
 .ls-goal-t { font-weight: 700; }
+/* the Chinese objective (easy months): pixel font, size set in px by formats.js so each font pixel is whole screen pixels */
+.ls-goal-t.ls-goal-zh { font-family: "ET Pixel SC", monospace; font-weight: 400; line-height: 1; letter-spacing: 0; white-space: nowrap; color: var(--et-ink); -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
 .ls-goal-pic { display: inline-block; width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
 .ls-goal-pic > * { width: 100%; height: 100%; }
 

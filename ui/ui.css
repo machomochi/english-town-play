@@ -9,6 +9,9 @@
 @font-face { font-family: "Andika"; font-style: normal; font-weight: 700; font-display: block; src: url("fonts/andika-latin-700-normal.woff2") format("woff2"); }
 /* Jersey 15 has one weight. Declared for 400 to 700 so the browser never fakes a bold. */
 @font-face { font-family: "Jersey 15"; font-style: normal; font-weight: 400 700; font-display: block; src: url("fonts/jersey-15-latin-400-normal.woff2") format("woff2"); }
+/* Chinese objectives in the easy months (Daniel, 16 Dec): Fusion Pixel 12px (OFL, LICENSE-fusion-pixel.txt), cut down to the
+   characters in curriculum/goals-zh.csv by curriculum/build-goals-zh.js. Drawn at whole multiples of 12 px (Formats, zhPx). */
+@font-face { font-family: "ET Pixel SC"; font-style: normal; font-weight: 400 700; font-display: block; src: url("fonts/et-pixel-zh.woff2") format("woff2"); }
 
 :root {
   --et-ink: #2a1a12;

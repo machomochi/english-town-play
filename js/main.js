@@ -9,7 +9,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 
 /* ---------- saved game ---------- */
 const SAVE='englishtown.save.v1';
-const fresh=()=>({v:1,day:1,phase:'new',visit:0,known:{},vis:{},mistakes:[],lost:[],hp:5,coins:0,stars:0,todayWords:[],todayStars:0,owned:[],worn:[],napDate:'',finished:false,name:'',testDone:0,textDone:0,missionDone:0,log:[],carry:false,diary:{},mem:{},jobs:{},seen:{},capsules:{},capsulePrize:{},wish:''});
+const fresh=()=>({v:1,day:1,phase:'new',visit:0,known:{},vis:{},mistakes:[],lost:[],hp:5,coins:0,stars:0,todayWords:[],todayStars:0,owned:[],worn:[],napDate:'',finished:false,name:'',lang:'',testDone:0,textDone:0,missionDone:0,log:[],carry:false,diary:{},mem:{},jobs:{},seen:{},capsules:{},capsulePrize:{},wish:''});
 let S=fresh();
 // Word memory (js/core/memory.js): only its own field is written while a visit runs, so a half-played visit is never saved.
 if(window.Memory)Memory.attach({S:()=>S,day:()=>S.day,save:()=>{try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.mem=S.mem;localStorage.setItem(SAVE,JSON.stringify(j))}}catch(e){}}});
@@ -26,7 +26,7 @@ function repair(j){const s=Object.assign(fresh(),j),f=fresh(),N=D.DAYS.length,is
  s.log=Array.isArray(s.log)?s.log.filter(obj):[];s.hp=num(s.hp,1,5,f.hp);s.coins=num(s.coins,0,1e6,0);s.stars=num(s.stars,0,1e6,0);s.todayStars=num(s.todayStars,0,99,0);
  s.testDone=num(s.testDone,0,N,0);s.textDone=num(s.textDone,0,N,0);s.missionDone=num(s.missionDone,0,N,0);
  {const dy={};if(obj(s.diary))for(const d in s.diary){const e=s.diary[d],n=+d;if(obj(e)&&Number.isInteger(n)&&n>=1&&n<=N)dy[n]={date:typeof e.date==='string'?e.date:'',words:list(e.words,isW),stars:num(e.stars,0,99,0),line:typeof e.line==='string'?e.line:'',heard:e.heard===true}}s.diary=dy}
- s.mem=window.Memory?Memory.repair(s.mem):(obj(s.mem)?s.mem:{});s.name=typeof s.name==='string'?s.name.replace(/[<>]/g,'').trim().slice(0,20):'';s.at=obj(s.at)&&typeof s.at.s==='string'&&Number.isFinite(s.at.x)&&Number.isFinite(s.at.y)?s.at:null;s.napDate=typeof s.napDate==='string'?s.napDate:'';s.finished=s.finished===true||(s.phase==='asleep'&&s.day>=N);return s}
+ s.mem=window.Memory?Memory.repair(s.mem):(obj(s.mem)?s.mem:{});s.name=typeof s.name==='string'?s.name.replace(/[<>]/g,'').trim().slice(0,20):'';s.lang=s.lang==='zh'||s.lang==='en'?s.lang:'';s.at=obj(s.at)&&typeof s.at.s==='string'&&Number.isFinite(s.at.x)&&Number.isFinite(s.at.y)?s.at:null;s.napDate=typeof s.napDate==='string'?s.napDate:'';s.finished=s.finished===true||(s.phase==='asleep'&&s.day>=N);return s}
 // Where she is standing is saved too, so closing or refreshing the game puts her back in the same place.
 const here=()=>({s:G.scene,x:Math.round(P.x),y:Math.round(P.y),d:P.dir,p:G.place||''});
 function save(){try{S.at=here();localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
@@ -351,7 +351,9 @@ Actors.voiceOwner=v=>{if(!v||v==='nar')return null;if(v==='bf')return'him';for(c
 
 /* ---------- start ---------- */
 // Only her name is written while asking, so her place and progress in an old save stay exactly as they were.
-function boot(){load();if(window.Places){const id=(S.at&&S.at.p&&Places.get(S.at.p))?S.at.p:'old-town';Places.load(id);if(window.Visits)Visits.rooms(Places.get(id))}hud();requestAnimationFrame(frame);if(!S.name&&!window.TEST){G.busy=true;askName().then(()=>{UI.close();G.busy=false;boot2()});return}boot2()}
+function boot(){load();if(window.Places){const id=(S.at&&S.at.p&&Places.get(S.at.p))?S.at.p:'old-town';Places.load(id);if(window.Visits)Visits.rooms(Places.get(id))}hud();requestAnimationFrame(frame);// first launch: her name, then the language and the voice pack (ui/parts/firstrun.js); each is skipped once answered
+ const first=[];if(!S.name&&!window.TEST)first.push(askName);if(window.FirstRun&&!window.TEST){first.push(()=>FirstRun.lang(S));first.push(()=>FirstRun.pack())}else if(window.FirstRun)FirstRun.apply(S.lang)
+ if(first.length){G.busy=true;first.reduce((p,f)=>p.then(()=>f()).then(()=>UI.close()),Promise.resolve()).then(()=>{G.busy=false;boot2()},()=>{G.busy=false;boot2()});return}boot2()}
 function boot2(){if(S.phase==='asleep'&&!S.finished&&today()!==S.napDate){S.day++;S.phase='new';S.carry=false}hud();
  if(S.phase==='new')run(beginDay);else if(S.phase==='asleep'){G.inBed=true;P.x=112;P.y=140;run(dayDone)}else{restorePlace();placeBF();tellQuest()}
  setInterval(savePlace,2000);addEventListener('pagehide',savePlace);document.addEventListener('visibilitychange',savePlace)}

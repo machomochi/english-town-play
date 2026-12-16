@@ -46,6 +46,10 @@
     ['street', 'cafe', 'mart'], ['clinic', 'bus', 'lumi'], ['home', 'cafe', 'mart'], ['street', 'bus', 'clinic'], ['lumi', 'cafe', 'mart'],
     ['home', 'bus', 'clinic'], ['street', 'cafe', 'lumi'], ['mart', 'home', 'bus'], ['clinic', 'cafe', 'home'], ['street', 'mart', 'lumi']];
   D.GIFT = { day: D.DAYS.length, shop: 'lumi' };
+  // The level's settings. objectiveLang 'zh': the lesson objective shows in Simplified Chinese after an English
+  // "OBJECTIVE:" label (Daniel, 16 Dec: Chinese objectives for the easy early months, English later). The Chinese is in
+  // curriculum/goals-zh.csv (built into levels/goals-zh.js). A later month leaves it out, or sets 'en'.
+  D.LEVEL = Object.assign({}, D.LEVEL, { month: 1, objectiveLang: 'zh' });
 
   // Real-life missions: she says it to him, he presses K. One a day.
   D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I love you!', 'Look! A cat!', 'Ouch! My back!',

@@ -180,3 +180,26 @@ img.in-pic { padding: 0; image-rendering: pixelated; }
 .in-wx-steps .in-pic { width: 56px; height: 56px; }
 .in-wx-steps .in-txt { font-size: 20px; max-width: none; }
 .in-anyway { font-family: var(--et-f-read, sans-serif); font-size: 16px; color: #efe6d6; background: none; border: 0; text-decoration: underline; padding: 12px; min-height: 44px; }
+
+/* ---------- first launch: language and voice pack (ui/parts/firstrun.js; laptop too for the language) ---------- */
+.fr-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 4px; text-align: center; }
+.fr-q { font-size: 24px; font-weight: 700; }
+.fr-zh-line, .fr-zh { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif; }
+.fr-zh-line { font-size: 20px; font-weight: 700; }
+.fr-note { font-size: 15px; opacity: .85; max-width: 26em; }
+.fr-pic { display: grid; place-items: center; }
+.fr-row { display: flex; gap: 18px; align-items: center; justify-content: center; flex-wrap: wrap; }
+#box.fr .fr-big { min-width: 150px; min-height: 64px; font-size: 26px; font-weight: 700; }
+#box.fr .fr-yes { background: #3fae5a; color: #fff; min-width: 180px; box-shadow: 0 0 0 3px #1f5e2e, 0 5px 0 0 #1f5e2e; }
+#box.fr .fr-no { min-width: 80px; min-height: 44px; font-size: 16px; background: #b9b2a8; color: #3a3530; }
+/* the voice pack's progress while she plays: small, top corner, out of the way */
+.ph-pack { position: absolute; top: 6px; right: 6px; z-index: 12; display: none; align-items: center; gap: 6px; padding: 3px 7px; pointer-events: none;
+  background: #1c1917cc; color: #efe6d6; font-family: var(--et-f-read, sans-serif); font-size: 12px; font-weight: 700; border-radius: 4px; }
+.ph-pack.on { display: flex; }
+.ph-pack-bar { width: 44px; height: 6px; background: #3a332c; box-shadow: 0 0 0 1px #efe6d6; }
+.ph-pack-bar i { display: block; height: 100%; width: 0; background: #ffd43b; }
+.ph-pack.ok .ph-pack-bar { display: none; }
+.ph-pack.ok { color: #8be08b; }
+.ph-pack { box-sizing: border-box; justify-content: center; }
+.ph-pack.side { flex-direction: column; gap: 4px; padding: 5px 3px; text-align: center; font-size: 11px; line-height: 1.15; }
+.ph-pack.side .ph-pack-bar { width: 100%; }
