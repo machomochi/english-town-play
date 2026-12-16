@@ -131,3 +131,9 @@
 .box.lesson button.ls-tile { flex: none; }
 .ls-say-tiles { max-width: calc(var(--u) * 380); }
 body.phone .box.lesson button.ls-tile { width: 40px; height: 40px; min-width: 40px; font-size: 20px; }
+
+/* Word tiles in the phone chat (text.js) hold whole words: they size to the word, with gaps (Daniel, 16 Dec: "please",
+   "thanks" and "left," spilled out of square tiles). The square letter tiles above are only for .ls-say-tiles. */
+.box.lesson .ls-tiles button.ls-tile, body.phone .box.lesson .ls-tiles button.ls-tile { width: auto; min-width: calc(var(--u) * 44); height: auto; min-height: calc(var(--u) * 28);
+  padding: calc(var(--u) * 4) calc(var(--u) * 12); font-size: calc(var(--u) * 14); line-height: 1.2; text-transform: none; flex: none; white-space: nowrap; }
+body.phone .box.lesson .ls-tiles button.ls-tile { min-height: 44px; font-size: 18px; }

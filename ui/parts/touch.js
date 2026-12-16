@@ -328,13 +328,31 @@
   // Daniel (16 Dec): the mic sits on the dialogue box's left end, at the bottom where her thumb already is,
   // half over the box's top edge so it never covers the line she reads or an answer. Its words show just right of it.
   function placeMic() {
-    // (when thumbs.js has moved it into the side strip, the strip places it, low by the box's end)
-    var p = box.querySelector('.ls-panel'); if (mic.parentNode !== stage || !p || p.offsetParent === null) { mic.style.left = mic.style.top = micFb.style.left = micFb.style.top = ''; return; }
-    var sr = stage.getBoundingClientRect(), r = p.getBoundingClientRect(), size = mic.offsetWidth || 56;
-    var x = Math.round(r.left - sr.left + 12), y = Math.round(r.top - sr.top - size * 0.6);
+    var p = box.querySelector('.ls-panel'), comp = box.querySelector('.ls-comp'), r;
+    var chat = !!(comp && comp.offsetParent !== null) && !(p && p.offsetParent !== null);
+    // The phone chat sits mid-picture, so there the mic leaves the side strip (thumbs.js) for a spot beside the reply
+    // area, and goes back to the strip afterwards. With the dialogue box, the strip already has it low by the box's end.
+    if (chat && mic.parentNode !== stage && mic.parentNode.classList.contains('tw-rail')) { placeMic.rail = mic.parentNode; stage.appendChild(mic); }
+    if (!chat && placeMic.rail && mic.parentNode === stage) { if (document.body.classList.contains('tw-rail-on')) { placeMic.rail.appendChild(mic); } placeMic.rail = null; }
+    var clear = function () { mic.style.left = mic.style.top = mic.style.right = micFb.style.left = micFb.style.top = micFb.style.right = ''; };
+    if (mic.parentNode !== stage) { clear(); return; }
+    var sr = stage.getBoundingClientRect(), size = mic.offsetWidth || 56, x, y;
+    if (p && p.offsetParent !== null) {
+      // the dialogue box: on its left end, half over its top edge
+      r = p.getBoundingClientRect(); x = r.left - sr.left + 12; y = r.top - sr.top - size * 0.6;
+    } else if (comp && comp.offsetParent !== null) {
+      // the phone chat: just right of the reply area, level with the word tiles
+      r = comp.getBoundingClientRect(); var t = (box.querySelector('.ls-tiles') || comp).getBoundingClientRect();
+      x = r.right - sr.left + 14; y = t.top - sr.top + t.height / 2 - size / 2;
+      if (x + size > sr.width - 4) { x = r.left - sr.left - size - 14; }
+    } else { clear(); return; }
+    x = Math.round(Math.max(4, Math.min(sr.width - size - 4, x))); y = Math.round(Math.max(4, Math.min(sr.height - size - 4, y)));
     mic.style.left = x + 'px'; mic.style.top = y + 'px'; mic.style.right = 'auto';
-    micFb.style.left = (x + size + 10) + 'px'; micFb.style.top = (y + Math.round(size / 2) - 18) + 'px'; micFb.style.right = 'auto';
+    var fx = x + size + 10, right = fx + 160 > sr.width;
+    micFb.style.left = right ? 'auto' : fx + 'px'; micFb.style.right = right ? (sr.width - x + 10) + 'px' : 'auto';
+    micFb.style.top = (y + Math.round(size / 2) - 18) + 'px';
   }
+
 
   /* ---------- every frame: show what fits the moment ---------- */
   function frame() {
@@ -348,7 +366,7 @@
     stage.classList.toggle('ph-open', !!(window.UI && UI.isOpen));
     lookHere();
     mic.classList.toggle('on', answers().length >= 2 || !!rec);
-    if (mic.classList.contains('on')) { placeMic(); }
+    if (mic.classList.contains('on') || placeMic.rail) { placeMic(); }
     // mini-games
     var playing = !!rt && rt.state === 'play';
     mg.classList.toggle('on', !!rt);
