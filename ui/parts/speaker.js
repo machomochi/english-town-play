@@ -24,6 +24,13 @@
   var ART = 'assets/characters/';
   // Art names with a talking strip bust-<art>.png: 6 frames of 144x144 (neutral, blink, mouth half, mouth open, happy, oops).
   var BUSTS = ['her', 'him', 'companion', 'barista', 'waiter', 'nurse', 'driver', 'clerk', 'boutique-owner'];
+  // The soft talk portraits (Daniel, 16 Dec: Francis's soft look, our cast): soft-<art>.png, one row of 6 frames of
+  // 256x256 in the same order. Used first when the art has one; the bust strip stays as the fallback.
+  var SOFT = ['her', 'him', 'barista', 'nurse', 'clerk', 'boutique-owner', 'driver', 'grandma', 'companion'];
+  // Each speaker's colour: the name tab and the bar at the left of the paper panel.
+  var COLOUR = { her: '#c8453c', bf: '#2f4a7a', ben: '#8a5a34', amy: '#3f9c86', may: '#d9822b', coco: '#c75a8c', wong: '#b23a3a', mrslee: '#8a6bb0', cat: '#b88a2e' };
+  var ART_COLOUR = { grandma: '#8a6bb0', companion: '#b88a2e' };
+  function colour(id) { var c = CAST[id] || {}; return COLOUR[id] || ART_COLOUR[c.art] || '#7a5a3a'; }
 
   // Who is who. voice = the key in the voice manifest. art = the file name part.
   var CAST = {
@@ -66,8 +73,8 @@
     el.setAttribute('aria-hidden', 'true');
     el.dataset.who = id;
     var fig = h('div', 'sp-fig');
-    var strip = BUSTS.indexOf(c.art) >= 0;
-    if (strip) { fig.classList.add('strip'); fig.style.backgroundImage = 'url("' + ART + 'bust-' + c.art + '.png")'; }
+    var soft = SOFT.indexOf(c.art) >= 0, strip = soft || BUSTS.indexOf(c.art) >= 0;
+    if (strip) { fig.classList.add('strip'); if (soft) { fig.classList.add('soft'); } fig.style.backgroundImage = 'url("' + ART + (soft ? 'soft-' : 'bust-') + c.art + '.png")'; }
     else if (c.art) { var img = h('img'); img.alt = ''; img.draggable = false; img.src = ART + 'portrait-' + c.art + '.png'; fig.appendChild(img); }
     var emo = h('div', 'sp-emote');
     el.appendChild(emo); el.appendChild(fig);
@@ -172,6 +179,7 @@
         box.appendChild(stand);
         box.classList.add('has-who');
         var tn = displayName(id);
+        box.style.setProperty('--sp-c', colour(id));
         if (tn) { box.appendChild(h('span', 'sp-tab', tn)); }
         dim(true);
       } else if (name) {
@@ -212,7 +220,7 @@
       if (f && emote) { f.emote(emote); }
       say(f, plain, voice);
       var gone = false;
-      function go() { if (gone) { return; } gone = true; UI.close(); res(); }
+      function go() { if (gone) { return; } gone = true; box.style.removeProperty('--sp-c'); UI.close(); res(); }
       setTimeout(function () { if (!gone) { box.onclick = function (e) { if (!e.target.closest('button')) { go(); } }; } }, 0);
       UI.onKey = function (k) {
         if (k === 'e' || k === 'enter' || k === ' ') { go(); return true; }
@@ -222,5 +230,5 @@
     });
   };
 
-  window.Speaker = { CAST: CAST, BUSTS: BUSTS, EMOTE: EMOTE, who: who, name: displayName, figure: figure, say: say, dim: dim, wordFromEmoji: wordFromEmoji, NOPIC: NOPIC };
+  window.Speaker = { CAST: CAST, BUSTS: BUSTS, SOFT: SOFT, colour: colour, EMOTE: EMOTE, who: who, name: displayName, figure: figure, say: say, dim: dim, wordFromEmoji: wordFromEmoji, NOPIC: NOPIC };
 })();

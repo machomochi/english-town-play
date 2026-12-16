@@ -1,0 +1,137 @@
+{
+ "her": {
+  "file": "assets/characters/soft-her.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-her.jpg"
+ },
+ "him": {
+  "file": "assets/characters/soft-him.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-him.jpg"
+ },
+ "barista": {
+  "file": "assets/characters/soft-barista.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-barista.jpg"
+ },
+ "nurse": {
+  "file": "assets/characters/soft-nurse.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-nurse.jpg"
+ },
+ "clerk": {
+  "file": "assets/characters/soft-clerk.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-clerk.jpg"
+ },
+ "boutique-owner": {
+  "file": "assets/characters/soft-boutique-owner.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-boutique-owner.jpg"
+ },
+ "driver": {
+  "file": "assets/characters/soft-driver.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-driver.jpg"
+ },
+ "grandma": {
+  "file": "assets/characters/soft-grandma.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-grandma.jpg"
+ },
+ "companion": {
+  "file": "assets/characters/soft-companion.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-companion.jpg"
+ }
+}

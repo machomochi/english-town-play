@@ -6,12 +6,30 @@ const {W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas
 /* ================= Minibus Run ================= */
 const DIRS={go:'up',left:'left',right:'right',stop:'down'};
 function cmdOf(w){let k=(w.key||w.t||'').toLowerCase();if(k==='up'||k==='straight')k='go';return DIRS[k]?k:null;}
+
+/* ---- Old Town street pictures (assets/world/, listed in assets/world/art.js; the shelter is read by path) ---- */
+const FILES={'bus-shelter':'assets/world/building-stop.png','bust-driver':'assets/characters/bust-driver.png','bust-him':'assets/characters/bust-him.png'};
+const pics={};
+function art(id){let im=pics[id];if(!im){const src=(window.ART||{})[id]||FILES[id];if(!src)return null;im=pics[id]=new Image();im.onerror=()=>{im.bad=1;};im.src=src;}return im.complete&&im.naturalWidth&&!im.bad?im:null;}
+/* the order of lots along the street; the right side runs the same list from further along */
+const SEQ=['bld-bakery','bld-noodles','park','bld-stationery','bld-fish','bld-tailor','bld-shoes','garden','bld-barber','bld-laundromat','bld-bookshop','bld-fong','park','bld-kwan','bld-ho','bld-cafe','bld-flowers'];
+const PRELOAD=SEQ.filter(x=>x.startsWith('bld-')).concat(['tex-pavement','tex-road','tex-grass','prop-tree','prop-street-lamp','prop-planter','prop-bench','prop-mailbox','prop-hydrant','prop-bush','prop-flowers','prop-bin','bus-shelter','bust-driver','bust-him']);
+const half=v=>Math.round(v*2)/2;
+/* a picture at its own pixel size (the world is drawn at 640x360; the game's 320x180 canvas is doubled), bottom centre at (x,y) */
+function put(c,id,x,y){const im=art(id);if(!im)return 0;const w=im.naturalWidth/2,h=im.naturalHeight/2;c.drawImage(im,half(x-w/2),half(y-h),w,h);return h;}
+/* a tiling texture over a box, its rows moving with the street (oy) */
+function tile(c,id,x,y,w,h,oy){const im=art(id);if(!im)return;const tw=im.naturalWidth/2,th=im.naturalHeight/2;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+ const y0=y-((((y-oy)%th)+th)%th);for(let ty=half(y0);ty<y+h;ty+=th)for(let tx=x;tx<x+w;tx+=tw)c.drawImage(im,tx,ty,tw,th);c.restore();}
 MiniGames.register('minibus',function(){
- const g={cfg:{warm:3,rush:6},minWords:4,maxWords:4,title:'MINIBUS RUN',accepts:w=>!!cmdOf(w),hearHint:true,outro:true};
+ const g={cfg:{warm:3,rush:6},minWords:4,maxWords:4,title:'MINIBUS RUN',card:{art:'driver',host:'Uncle Wong',goal:'Listen and drive.',zh:'听指令，开巴士。'},accepts:w=>!!cmdOf(w),hearHint:true,outro:true};
  const JH=40,BUSY=134,LINE=BUSY-20,BX=172;
+ /* the street is cut into slots L tall (world rows). Each slot holds one Old Town building or a little park on each side, drawn whole,
+    so nothing is ever cut in half. A junction or the last stop takes a whole slot (this.special[k]), and the street scrolls with no seams. */
+ const L=76;
  /* time from hearing the call to the junction: shrinks by phase and as the round speeds up (rt.speed rises through the round) */
  const LIMIT={show:99,warm:5,new:4,again:4.5,rush:3,finale:3};
- g.init=function(rt){this.rt=rt;this.scroll=0;this.bus={x:BX,y:0,rot:0};this.j=null;this.state='cruise';this.wait=1;this.fade=0;this.choice=null;this.glowKey=null;this.rider=null;this.pressed=null;this.pressT=0;this.obs=null;this.stars=0;};
+ g.init=function(rt){this.rt=rt;this.scroll=0;this.bus={x:BX,y:0,rot:0};this.j=null;this.state='cruise';this.wait=1;this.fade=0;this.choice=null;this.glowKey=null;this.rider=null;this.pressed=null;this.pressT=0;this.obs=null;this.stars=0;this.special={};
+  for(const id of PRELOAD)art(id);};
  /* keys (Daniel): A and D turn on the left; STOP on Space and GO on Enter on the right. W and S also work as go and stop. */
  const KEYS=[['left','A'],['right','D'],['stop','Space'],['go','Enter']];
  g.drawKeys=function(c,x,y,t){
@@ -62,10 +80,10 @@ MiniGames.register('minibus',function(){
   const scrollBy=v=>{this.scroll+=v;if(this.j)this.j.y+=v;if(this.arrive)this.arrive.y+=v;};
   if(this.state==='cruise'){scrollBy(70*sp*dt);this.wait-=dt;if(this.wait<=0){const t=rt.noMore?null:rt.nextTurn();
     /* no more calls: the last stop comes into view, the bus pulls in, Uncle Wong says "Here we are!" and the round ends */
-    if(!t&&rt.noMore&&!this.arrive){this.arrive={y:-70,t:0,said:false};this.state='arrive';}
-    if(t){this.j={y:-JH-30,word:t.word,called:false,slow:!!t.slow,tries:0};this.state='approach';if(t.special)rt.caption('♥',1.5);}}}
+    if(!t&&rt.noMore&&!this.arrive){const k=this.freeSlot();this.special[k]='arrive';this.arrive={k,y:k*L+this.scroll+30,t:0,said:false};this.state='arrive';}
+    if(t){this.j={y:0,word:t.word,called:false,slow:!!t.slow,tries:0};this.place(this.j);this.state='approach';}}}
   else if(this.state==='approach'){const j=this.j;
-   if(!j.called){scrollBy(55*sp*dt);if(j.y>-JH-10)this.call();}
+   if(!j.called){scrollBy((j.y<-80?150:55)*sp*dt);if(j.y>-JH-10)this.call();}
    else{j.age+=dt;scrollBy((this.choice?150:j.v)*dt);
     if(rt.isAuto()&&!this.choice&&j.age>(rt.turn.demo?1:0.35)){let cmd=cmdOf(j.word);if(rt.auto&&rt.err&&!rt.turn.missed&&Math.random()<rt.err)cmd=pick(['go','left','right','stop'].filter(x=>x!==cmd));this.pressed=cmd;this.pressT=0.3;this.choice=cmd;}}
    if(j.called&&j.limit){j.left-=dt;if(j.left<=0&&!this.choice){this.crash('timeout');return;}}
@@ -76,7 +94,7 @@ MiniGames.register('minibus',function(){
   else if(this.state==='arrive'){const a=this.arrive;
    if(a.y<BUSY-36){scrollBy(Math.max(18,Math.min(70*sp,(BUSY-36-a.y)*2.2))*dt);}
    else{if(!a.stopped){a.stopped=true;Sound.brake();this.rider={x:this.bus.x+6,y:BUSY-12,off:true};}
-    a.t+=dt;const r=this.rider;if(r&&r.off)r.x+=(222-r.x)*Math.min(1,dt*3);
+    a.t+=dt;const r=this.rider;if(r&&r.off)r.x+=(250-r.x)*Math.min(1,dt*3);
     if(a.t>0.6&&!a.said){a.said=true;rt.say('Here we are!');rt.caption('Here we are!',2.5);Sound.honk();}
     if(a.t>2.6)rt.endRound();}}
   else if(this.state==='straight'){scrollBy(90*sp*dt);if(this.j.y>H+10)this.afterLeave();}
@@ -88,18 +106,54 @@ MiniGames.register('minibus',function(){
     else{this.bus.x+=o.dx*70*dt;this.bus.y+=o.dy*70*dt;
      const gap=o.dx?Math.abs(o.x-this.bus.x)-21:(this.bus.y+BUSY-18)-(o.y+4);if(gap<=0||this.actT>0.4)this.impact();}}
    else{this.stars+=dt;if(this.stars>1.3)this.afterLeave();}}
-  else if(this.state==='fade'){this.fade+=dt;if(this.fade>=0.3&&!this.reset){this.reset=true;this.bus.x=BX;this.bus.y=0;this.bus.rot=0;this.obs=null;this.stars=0;
-    if(this.j.ok){this.j=null;this.state='cruise';this.wait=0.5/sp;this.fade=0;this.reset=false;}
-    else{const j=this.j;j.y=-JH-30;j.called=false;j.ok=undefined;j.said=false;j.rep=0;j.tries++;j.slow=true;}}
-   if(this.fade>=0.6){this.fade=0;this.reset=false;if(this.j)this.state='approach';}}
+  else if(this.state==='fade'){this.fade+=dt;
+   /* while the screen is dark: a new street (after a turn) or the same call again (after a bump) */
+   if(this.fade>=0.3&&!this.reset){this.reset=true;this.bus.x=BX;this.bus.y=0;this.bus.rot=0;this.obs=null;this.stars=0;this.special={};
+    if(this.j.ok)this.j=null;
+    else{const j=this.j;this.place(j);j.called=false;j.ok=undefined;j.said=false;j.rep=0;j.tries++;j.slow=true;}}
+   if(this.fade>=0.6){this.fade=0;this.reset=false;if(this.j)this.state='approach';else{this.state='cruise';this.wait=0.3/sp;}}}
   if(this.state!=='wait')this.autoDone=false;
  };
  g.impact=function(){const rt=this.rt,j=this.j;this.hit=true;this.stars=0;
   Sound.bang();rt.shake(0.3);rt.fxWrong(this.bus.x,BUSY-24);rt.markMiss();rt.turn.hint=true;this.glowKey=cmdOf(j.word);
   for(let i=0;i<10;i++)rt.parts.push(new Px(this.bus.x,BUSY-18+this.bus.y,rnd(-60,60),rnd(-60,20),0.35,i%2?'#ffd43b':'#f47a20'));};
- g.afterLeave=function(){if(this.j&&this.j.ok){this.j=null;this.state='cruise';this.wait=0.4/this.rt.speed();this.bus.x=BX;this.bus.y=0;this.bus.rot=0;}else{this.state='fade';this.fade=0;this.reset=false;}};
+ g.afterLeave=function(){if(this.j&&this.j.ok&&this.state!=='turn'){this.j=null;this.state='cruise';this.wait=0.4/this.rt.speed();this.bus.x=BX;this.bus.y=0;this.bus.rot=0;}else{this.state='fade';this.fade=0;this.reset=false;}};
+
+ /* Old Town on both sides: pavement, one shop (or a little park) per slot, lamps and planters on the kerb, the road in the middle */
+ g.street=function(c,t){
+  const sc=this.scroll,sp=this.special,j=this.j;c.imageSmoothingEnabled=false;
+  tile(c,'tex-pavement',0,0,120,H,sc);tile(c,'tex-pavement',200,0,120,H,sc);
+  tile(c,'tex-road',120,0,80,H,sc);
+  R(c,118,0,2,H,'#8a857c');R(c,120,0,1,H,'#2f3036');R(c,200,0,2,H,'#8a857c');R(c,199,0,1,H,'#2f3036');
+  for(let y=-20;y<H;y+=24)R(c,159,((y+sc)%240+240)%240-20,2,12,'#e8e8e8');
+  const k0=Math.floor(-sc/L)-1,k1=Math.floor((H-sc)/L)+1,n=SEQ.length,md=v=>((v%n)+n)%n;
+  /* cross streets first, so nothing of a shop is ever under them */
+  for(let k=k0;k<=k1;k++)if(sp[k]==='junction'){const y=Math.round(k*L+sc+(L-JH)/2);
+   tile(c,'tex-road',0,y,W,JH,sc);R(c,0,y-1,120,1,'#8a857c');R(c,200,y-1,120,1,'#8a857c');R(c,0,y+JH,120,1,'#8a857c');R(c,200,y+JH,120,1,'#8a857c');
+   for(let x=0;x<W;x+=24)if(x<110||x>210)R(c,x,y+JH/2-1,12,2,'#e8e8e8');
+   for(let x=124;x<198;x+=8)R(c,x,y+JH+1,5,5,'#e8e8e8');
+   R(c,120,y+JH+10,40,2,'#e8e8e8');}
+  for(let k=k0;k<=k1;k++){const top=k*L+sc,kind=sp[k];if(kind==='junction')continue;
+   for(const side of[0,1]){const cx=side?272:48,id=SEQ[md(k+side*8)],base=top+L-3;
+    if(side&&kind==='arrive'){put(c,'prop-bush',300,base-4);put(c,'bus-shelter',252,base-12);continue;}
+    if(id==='park'||id==='garden'){tile(c,'tex-grass',cx-42,top+6,84,L-10,sc);R(c,cx-42,top+L-4,84,1,'#5b7a3a');
+     if(id==='park'){put(c,'prop-tree',cx-14,base-8);put(c,'prop-bench',cx+22,base-6);put(c,'prop-flowers',cx+24,base-24);}
+     else{put(c,'prop-bush',cx-26,base-34);put(c,'prop-bush',cx+26,base-34);put(c,'prop-flowers',cx-20,base-8);put(c,'prop-flowers',cx,base-12);put(c,'prop-flowers',cx+20,base-8);put(c,'prop-bin',cx+36,base-4);}
+     continue;}
+    const h=put(c,id,cx,base);
+    const im=art(id);if(im&&im.naturalWidth<140){const dx=im.naturalWidth/4+10;put(c,'prop-planter',cx-dx,base);put(c,'prop-planter',cx+dx,base);}}
+   /* the kerbs: a lamp each side, and now and then a planter, a postbox or a hydrant */
+   put(c,'prop-street-lamp',114,top+10);put(c,'prop-street-lamp',206,top+70);
+   if(md(k)%3===1)put(c,'prop-planter',108,top+52);
+   if(md(k)%4===2)put(c,'prop-mailbox',110,top+70);
+   if(md(k)%3===0&&kind!=='arrive')put(c,'prop-hydrant',217,top+40);}
+ };
+ /* the first whole slot above the screen */
+ g.freeSlot=function(){return Math.floor(-this.scroll/L)-1;};
+ g.place=function(j){if(j.k!==undefined)delete this.special[j.k];const k=this.freeSlot();j.k=k;this.special[k]='junction';j.y=k*L+this.scroll+(L-JH)/2;};
  g.draw=function(c,t){
   const rt=this.rt,j=this.j,turn=rt.turn,sc=this.scroll;
+  if(art('tex-pavement')&&art('tex-road')){this.street(c,t);}else{
   R(c,0,0,W,H,'#7ec850');
   for(let y=-20;y<H+20;y+=10)for(let x=0;x<W;x+=40)R(c,x+((y/10)%2?12:28),((y+sc)%200+200)%200-10,1,2,'#5fa83a');
   R(c,96,0,24,H,'#cfc7bb');R(c,200,0,24,H,'#cfc7bb');R(c,120,0,80,H,'#4a4a4f');R(c,119,0,1,H,'#8a857c');R(c,200,0,1,H,'#8a857c');
@@ -108,12 +162,13 @@ MiniGames.register('minibus',function(){
   if(j){const y=Math.round(j.y);R(c,0,y-6,W,JH+12,'#cfc7bb');R(c,0,y,W,JH,'#4a4a4f');
    for(let x=0;x<W;x+=24)if(x<110||x>210)R(c,x,y+JH/2-1,12,2,'#e8e8e8');
    for(let x=124;x<198;x+=8)R(c,x,y+JH+1,5,5,'#e8e8e8');
-   R(c,120,y+JH+10,40,2,'#e8e8e8');
-   const sy=y+JH+12;R(c,204,sy,16,20,K);R(c,205,sy+1,14,18,'#9ad0ec');R(c,203,sy-2,18,3,'#2e8b57');R(c,218,sy+22,2,10,'#555');frame(c,214,sy+18,10,8,'#2e8b57');txt(c,'B',219,sy+22,'#fff',8);
+   R(c,120,y+JH+10,40,2,'#e8e8e8');}
+  if(this.arrive){const sy=Math.round(this.arrive.y);R(c,200,sy-30,24,90,'#cfc7bb');R(c,204,sy,16,20,K);R(c,205,sy+1,14,18,'#9ad0ec');R(c,203,sy-2,18,3,'#2e8b57');}}
+  if(j){const y=Math.round(j.y),sy=y+JH+12;R(c,204,sy,16,20,K);R(c,205,sy+1,14,18,'#9ad0ec');R(c,203,sy-2,18,3,'#2e8b57');R(c,218,sy+22,2,10,'#555');frame(c,214,sy+18,10,8,'#2e8b57');txt(c,'B',219,sy+22,'#fff',8);
    if(!this.rider||this.state!=='board')person(c,214,sy+40,CUST[2],0,true);}
   if(this.rider)person(c,this.rider.x,this.rider.y,CUST[2],0,true);
-  if(this.arrive){const sy=Math.round(this.arrive.y);R(c,200,sy-30,24,90,'#cfc7bb');R(c,204,sy,16,20,K);R(c,205,sy+1,14,18,'#9ad0ec');R(c,203,sy-2,18,3,'#2e8b57');R(c,218,sy+22,2,10,'#555');frame(c,214,sy+18,10,8,'#2e8b57');txt(c,'B',219,sy+22,'#fff',8);
-   const lw=Math.ceil(txtW(c,'Last stop',8,true))+8;frame(c,226,sy+2,lw,11,'#fdf8ec');wtxt(c,'Last stop',226+lw/2,sy+7.5,K,8);
+  if(this.arrive){const sy=Math.round(this.arrive.y);
+   const lw=Math.ceil(txtW(c,'Last stop',8,true))+10;frame(c,252-lw/2,sy-27,lw,12,'#fdf8ec','#2e8b57');wtxt(c,'Last stop',252,sy-21,K,8);
    for(let i=0;i<4;i++)R(c,124+i*18,sy+44,10,3,'#e8e8e8');}
   const o=this.obs;if(o&&o.kind!=='tail')drawObs(c,o);
   const wob=this.state==='crash'&&this.hit&&this.stars<0.4?Math.sin(this.stars*40)*0.08:0;
@@ -124,7 +179,9 @@ MiniGames.register('minibus',function(){
    if(this.stars<0.5){c.globalAlpha=1-this.stars*2;txt(c,'BANG!',bx,by-30,'#d2483c',13.5);c.globalAlpha=1;}}
   // passenger window
   frame(c,4,4,72,46,'#fdf8ec');R(c,5,5,70,10,'#2e8b57');txt(c,'BUS',40,10,'#fff',8);
-  const pal=turn&&turn.special?PAL.bf:PAL.driver;c.save();c.translate(8,18);c.scale(2,2);spr(c,NS,0,0,pal);c.restore();
+  const pal=turn&&turn.special?PAL.bf:PAL.driver,face=art(turn&&turn.special?'bust-him':'bust-driver');
+  if(face){const f=rt.speaking>0?(Math.floor(t*8)%2?3:2):(t%3.4)>3.25?1:0;c.imageSmoothingEnabled=false;c.drawImage(face,f*144,0,144,144,5,15,34,34);}
+  else{c.save();c.translate(8,18);c.scale(2,2);spr(c,NS,0,0,pal);c.restore();}
   if(j&&j.called&&(this.state==='approach'||this.state==='wait'||this.state==='crash'))bubble(c,rt,38,18,turn,true);
   // time left before the junction
   if(j&&j.called&&j.limit&&(this.state==='approach'||this.state==='wait')){const f=Math.max(0,j.left/j.limit),fw=Math.round(66*f),col=f>0.5?'#2f8f73':f>0.25?'#f2b632':'#d2483c';
@@ -144,7 +201,11 @@ function drawObs(c,o){const x=Math.round(o.x),y=Math.round(o.y);
 }
 function drawBus(c,x,y,rot){
  c.save();c.translate(Math.round(x)+11,Math.round(y)+18);if(rot)c.rotate(rot*Math.PI/2);c.translate(-11,-18);
- R(c,0,0,22,36,K);R(c,1,1,20,34,'#f2ead3');R(c,1,8,20,20,'#2e8b57');R(c,3,10,16,16,'#f2ead3');R(c,2,2,18,5,'#8fc3e8');R(c,9,0,4,1,'#e03a2a');R(c,2,33,4,2,'#ffd43b');R(c,16,33,4,2,'#ffd43b');
+ R(c,-2,5,2,3,K);R(c,22,5,2,3,K); /* mirrors */
+ R(c,0,0,22,36,K);R(c,1,1,20,34,'#f2ead3');R(c,2,2,18,5,'#8fc3e8');R(c,3,3,5,1,'#d6ecf8');
+ R(c,1,8,20,22,'#2e8b57');R(c,3,10,16,18,'#f2ead3');R(c,5,12,12,6,'#e6dcc0');R(c,8,13,6,4,'#c9bea0'); /* green roof, cream top, hatch */
+ for(let i=0;i<4;i++){R(c,1,10+i*5,1,3,'#2b4a6b');R(c,20,10+i*5,1,3,'#2b4a6b');} /* side windows */
+ R(c,1,30,20,1,'#d2483c');R(c,9,0,4,1,'#e03a2a');R(c,2,33,4,2,'#ffd43b');R(c,16,33,4,2,'#ffd43b');R(c,7,34,8,1,'#8a857c');
  c.restore();
 }
 

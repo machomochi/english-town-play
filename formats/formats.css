@@ -59,7 +59,7 @@
 
 /* the dialogue panel along the bottom */
 .box.lesson > .ls-panel { position: absolute; left: 0; right: 0; bottom: 0; min-height: calc(var(--u) * 84); display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 12) calc(var(--u) * 14) calc(var(--u) * 10); }
-.box.lesson .ls-panel > .sp-tab { right: calc(var(--u) * 82); }
+.box.lesson .ls-panel > .sp-tab { right: calc(var(--u) * 10 + var(--sp-bust) / 2); }   /* centred under the face (the bust is whole pixels, the units are not) */
 .box.lesson .ls-panel > .sp-tab.left { right: auto; left: calc(var(--u) * 10); transform: none; }
 .ls-text { flex: 1; min-width: 0; }
 .ls-pre { margin-bottom: calc(var(--u) * 2); }

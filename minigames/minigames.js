@@ -264,7 +264,8 @@ Runner.prototype.onKey=function(e,down){
 };
 /* a tap or click on the picture: a game with onTap(x,y) picks the thing under the finger (Card Table, Hopscotch).
    Returns true when the game used it. x,y are game pixels (W x H), the canvas is drawn with object-fit: contain. */
-Runner.prototype.tap=function(cx,cy){if(this.state!=='play'||this.isAuto()||this.lockT>0||!this.game.onTap)return false;
+Runner.prototype.tap=function(cx,cy){if(this.state==='title'&&this.game.card&&!this.auto){this.begin();return true;}
+ if(this.state!=='play'||this.isAuto()||this.lockT>0||!this.game.onTap)return false;
  const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return false;const s=Math.min(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2;
  return !!this.game.onTap((cx-r.left-ox)/s,(cy-r.top-oy)/s);};
 /* progress marker for checks: grows with game time so a watcher sees the round moving */
@@ -288,7 +289,7 @@ Runner.prototype.update=function(dt){
  if(this.jarBump>0)this.jarBump-=dt;
  for(const p of this.parts)p.update(dt,this);
  this.parts=this.parts.filter(p=>!p.done);
- if(this.state==='title'){if(this.stateT>2.2||this.auto)this.begin();return;}
+ if(this.state==='title'){if((!this.game.card&&this.stateT>2.2)||this.auto)this.begin();return;} /* a title card waits for her tap (Daniel 16 Dec) */
  if(this.state==='play'){this.game.update(dt);if(this.ending){this.ending-=dt;if(this.ending<=0)this.showResult();}}
  if(this.state==='result'&&this.auto&&this.stateT>1.5)this.close();
 };
@@ -324,7 +325,31 @@ Runner.prototype.drawHear=function(c){
  if(this.lifeT>0)this.lifeT-=1/60;
  for(let i=0;i<3;i++){const hx=x+70+i*10,hy=y+4-(this.lifeT>0?1:0);if(i<this.lives)heart(c,hx,hy);else{c.globalAlpha=0.3;heart(c,hx,hy);c.globalAlpha=1;}}
 };
+/* the host's face for a title card: the talking strip assets/characters/bust-<art>.png (6 frames of 144x144), drawn at half size (native pixels) */
+const busts={};
+function bustImg(art){let im=busts[art];if(!im){im=busts[art]=new Image();im.onerror=()=>{im.bad=1;};im.src='assets/characters/bust-'+art+'.png';}return im.complete&&im.naturalWidth&&!im.bad?im:null;}
+/* Title card for a game with card:{art,host,goal,zh} (Daniel 16 Dec: his friend's card style, minimal text).
+   The host's face and name on the left, one short goal line with a small Chinese line under it, and Play. No key list. */
+Runner.prototype.drawCard=function(c){
+ const g=this.game,cd=g.card,t=this.t;
+ c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
+ frame(c,26,22,268,136,'#e9b949');frame(c,29,25,262,130,'#fdf8ec');
+ R(c,30,26,260,22,'#3b2a4d');txt(c,g.title,160,37,'#ffd43b',13.5);
+ /* face, blinking now and then */
+ frame(c,38,56,76,76,'#f4ecd8');const im=bustImg(cd.art);
+ if(im){const f=(t%3.4)>3.25?1:0;c.imageSmoothingEnabled=false;c.drawImage(im,f*144,0,144,144,40,58,72,72);}
+ else{c.save();c.translate(60,66);c.scale(3,3);spr(c,NS,0,0,PAL.driver);c.restore();}
+ const nw=Math.ceil(txtW(c,cd.host,8,true))+14;frame(c,76-nw/2,126,nw,14,'#1f7a6c');wtxt(c,cd.host,76,133,'#fff',8);
+ /* goal */
+ wtxt(c,cd.goal,206,72,K,11);
+ if(cd.zh)wtxt(c,cd.zh,206,88,'#7b6a8c',8);
+ const ph=!!global.PHONE,bx=148,by=106,bw=116,bh=20,on=Math.sin(t*4)>0.6;
+ frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
+ if(ph)wtxt(c,'Tap to play',bx+bw/2,by+bh/2,'#fff',10);
+ else{txt(c,'Play',bx+bw/2-12,by+bh/2,'#fff',13.5);keycap(c,bx+bw/2+12,by+3,'E',true,false,t);}
+};
 Runner.prototype.drawTitle=function(c){
+ if(this.game.card){this.drawCard(c);return;}
  c.globalAlpha=0.75;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
  frame(c,60,40,200,100,'#fdf8ec');R(c,61,41,198,18,'#8e1c22');
  txt(c,this.game.title,160,50,'#fff',13.5);
@@ -357,9 +382,9 @@ Runner.prototype.nextTurn=function(){
  if(!t){this.noMore=true;if(!this.game.concurrent&&!this.game.outro)this.ending=0.9;return null;} /* game.outro: the game plays its own ending, then calls endRound() (Minibus pulls in at the last stop) */
  this.turn=Object.assign(t,{missed:false,start:this.t});if(!t.demo)this.openN=(this.openN|0)+1;
  if(global.UI)try{global.UI.answer=t.word.id;}catch(e){}
- if(t.demo)this.caption('Watch me first!',99);
- else if(this.lastWasDemo){this.caption('Now you try!',1.6);}
- else if(this.cap&&this.cap.s==='Watch me first!')this.cap=null;
+ if(t.demo)this.caption('Watch.',99);
+ else if(this.lastWasDemo){this.caption('Your turn.',1.6);}
+ else if(this.cap&&this.cap.s==='Watch.')this.cap=null;
  if(t.phase==='finale')this.caption('Last one!',1.6);
  this.lastWasDemo=!!t.demo;
  return this.turn;
@@ -386,7 +411,7 @@ Runner.prototype.say=function(w,slow){
  const text=typeof w==='string'?w:(w.t||w.id);this.speaking=slow?1.6:0.9;
  if(this.opts.silent)return;
  const S=global.Snd;
- if(S&&S.say){try{const r=S.say(text,this.game.voice||(this.game.bossVoice&&this.ctx.voice)||'nar',!!slow); /* game.voice: a game's own caller (the hopscotch girl) */ /* bossVoice games speak in the boss's own voice (ctx.voice from jobs.js or help.js) */if(r&&r.catch)r.catch(()=>{});return;}catch(e){}}
+ if(S&&S.say){try{const r=S.say(text,'nar',!!slow);if(r&&r.catch)r.catch(()=>{});return;}catch(e){}}
  speakFallback(text,slow);
 };
 /* every right action answers at once: note, hop (done by the game) and coins flying to the jar */
@@ -500,7 +525,7 @@ function shopFront(c,t,bq){
  /* till on the counter */
  const tx=W-34;R(c,tx,95,24,14,K);R(c,tx+1,96,22,12,'#3a3f4a');R(c,tx+3,97,11,5,'#9fe0b8');R(c,tx+16,98,5,2,'#ffd43b');R(c,tx+3,103,18,3,'#5a606c');
  /* shop sign on the counter front */
- const lab=bq==='tailor'?'TAILOR':bq?'CLOTHES':'SHOP',sw=bq?44:34,sx=8;R(c,sx,111,sw,11,K);R(c,sx+1,112,sw-2,9,bq==='tailor'?'#6b4f8a':bq?'#c2557a':'#f28c28');txt(c,lab,sx+sw/2,116.5,'#fff',8);
+ const lab=bq==='tailor'?'TAILOR':bq?'CLOTHES':'MART',sw=bq?44:34,sx=8;R(c,sx,111,sw,11,K);R(c,sx+1,112,sw-2,9,bq==='tailor'?'#6b4f8a':bq?'#c2557a':'#f28c28');txt(c,lab,sx+sw/2,116.5,'#fff',8);
  if(bq==='tailor'){/* a sewing machine on the counter, and a dress form by the door */const mx=W-70;R(c,mx,98,22,11,K);R(c,mx+1,99,20,9,'#2b2b2b');R(c,mx+14,92,6,8,K);R(c,mx+15,93,4,6,'#3a3f4a');R(c,mx+2,104,12,2,'#c9a46a');R(c,mx+16,100,1,6,'#c9ced6');
   R(c,W-24,140,14,20,K);R(c,W-23,141,12,18,'#e8d2b0');R(c,W-22,143,10,2,'#d2483c');R(c,W-18,160,2,14,'#555');R(c,W-24,174,14,2,'#555');}
  if(!bq){/* stacked baskets */for(let i=0;i<3;i++){const by=168-i*4;R(c,W-26,by,20,8,K);R(c,W-25,by+1,18,6,'#d2483c');R(c,W-23,by+2,14,1,'#f28c78');}}
@@ -608,7 +633,7 @@ function CounterGame(mode){
   // room
   if(!shelf){R(c,0,0,W,58,'#7a4a24');for(let x=0;x<W;x+=16)R(c,x,0,1,58,'#6b3f1f');R(c,0,56,W,2,K);
    for(let y=58;y<108;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+(y>>3))%2?'#e8d9b8':'#dcc9a0');
-   R(c,8,4,40,10,K);R(c,9,5,38,8,'#1e1e1e');txt(c,'CAFÉ',28,9,'#ffd43b',8);}
+   R(c,8,4,40,10,K);R(c,9,5,38,8,'#1e1e1e');txt(c,'CAFE',28,9,'#ffd43b',8);}
   else shopBack(c,t,this.boutique);
   // stations or shelf slots
   for(const s of this.st){const sx=s.x+(s.shake>0?(Math.floor(s.shake*40)%2?1:-1):0),hy=hopY(s.hop);

@@ -184,7 +184,7 @@
       var ci = h('img', null, null, cat); ci.alt = ''; ci.src = 'assets/characters/portrait-companion.png';
     }
     var panel = h('div', 'ls-panel et-panel', null, box);
-    if (o.who && window.Speaker) { var nm = Speaker.name(o.who); if (nm) { h('span', 'sp-tab', nm, panel); } }
+    if (o.who && window.Speaker) { var nm = Speaker.name(o.who); if (Speaker.colour) { panel.style.setProperty('--sp-c', Speaker.colour(o.who)); } if (nm) { h('span', 'sp-tab', nm, panel); } }
     else if (o.name) { h('span', 'sp-tab left', o.name, panel); }
     sc.picbox = h('span', 'sp-picbox ls-pb', null, panel);
     sc.picbox.style.display = 'none';

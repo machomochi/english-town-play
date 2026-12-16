@@ -58,7 +58,7 @@
   /* ---------- see more of the world ----------
      The laptop zooms the street and small rooms in 2x. On a phone screen that leaves too little to see (Daniel, 16 Dec),
      so phones show the street and rooms at 1.5x (3 buffer pixels per art pixel, still crisp). */
-  if (window.World) { World.ZOOM = 1.5; }
+  if (window.World) { World.ZOOM = 1; }   // Daniel (16 Dec, after Francis's version): the street wider, the whole 20 x 11 tile view
   if (window.Rooms) { Rooms.zoomCap = 1.5; }
 
   /* ---------- sound: phones only play sound after a tap ---------- */
@@ -159,11 +159,25 @@
     }
     S.dirs = d;
   }
+  // Fixed joystick (Daniel, 16 Dec, from Francis's version): it always sits in the same place, low on the left of the
+  // picture, and only a finger on it drives her. A tap anywhere else walks her there (thumbs.js).
+  stick.classList.add('fixed'); stick.style.pointerEvents = 'auto';
+  function stickHome() {
+    var v = window.PHONE_VIEW, R2 = (stick.offsetWidth || 112) / 2; if (!v) { return [80, 200]; }
+    var keep = 24, x = v.x + R2 + 14, y = Math.min(v.y + v.h - R2 - 12, (wrap.clientHeight || window.innerHeight) - keep - R2 - 4);
+    return [Math.round(x), Math.round(y)];
+  }
+  function stickShow() { var hm = stickHome(); stick.style.left = hm[0] + 'px'; stick.style.top = hm[1] + 'px'; }
+  function stickWanted() { var rt = mini(); return walking() || !!(rt && rt.state === 'play' && !rt.tap && rt.name !== 'kitchen' && rt.name !== 'minibus'); }
+  stick.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (S.id !== null) { stickEnd(); }
+    if (walking()) { stickStart(e, 'walk'); stickMove(e); } else if (mini()) { stickStart(e, 'mini'); stickMove(e); }
+  });
   function stickStart(e, mode) {
     S.id = e.pointerId; S.mode = mode;
-    var r = wrap.getBoundingClientRect();
-    S.x = e.clientX; S.y = e.clientY;
-    stick.style.left = (e.clientX - r.left) + 'px'; stick.style.top = (e.clientY - r.top) + 'px';
+    var r = wrap.getBoundingClientRect(), hm = stickHome();
+    S.x = r.left + hm[0]; S.y = r.top + hm[1];
     knob.style.transform = 'translate(-50%,-50%)';
     stick.classList.add('on');
     try { wrap.setPointerCapture(e.pointerId); } catch (x) {}
@@ -177,7 +191,7 @@
   function stickEnd() {
     setDirs({});
     S.id = null; S.mode = '';
-    stick.classList.remove('on');
+    knob.style.transform = 'translate(-50%,-50%)';
   }
 
   /* ---------- the action button (walking) ---------- */
@@ -249,10 +263,8 @@
       if (rt.name === 'kitchen') { drag.id = e.pointerId; drag.x = gameX(e.clientX); try { wrap.setPointerCapture(e.pointerId); } catch (x) {} return; }
       if (rt.name === 'minibus') { var k = busKey(e); if (k) { press(k); } return; }
       if (rt.tap && rt.tap(e.clientX, e.clientY)) { return; }   // Card Table, Hopscotch: tap the card or square itself
-      stickStart(e, 'mini');
-      return;
+      return;   // moving is on the fixed joystick
     }
-    if (walking() && !(e.target.closest && e.target.closest('.box'))) { e.preventDefault(); stickStart(e, 'walk'); }
   });
   wrap.addEventListener('pointermove', function (e) {
     if (e.pointerId === S.id) { stickMove(e); }
@@ -397,6 +409,7 @@
     // walking: the action button appears when there is something to use
     var t = walk && e && e.target ? e.target() : null;
     act.classList.toggle('on', !!t);
+    var sw = stickWanted() || S.id !== null; stick.classList.toggle('on', sw); if (sw) { stickShow(); }
     if (t) { var ic = iconFor(t.label); if (ic !== actLast) { actLast = ic; actIco.innerHTML = ''; icon(actIco, ic, 4); } }
     stage.classList.toggle('ph-open', !!(window.UI && UI.isOpen));
     lookHere();

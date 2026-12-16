@@ -29,7 +29,7 @@
 /* the speaker stands on the panel's top edge at the right */
 .box.talk > .sp-stand { position: absolute; right: calc(var(--u) * 24); bottom: calc(100% - var(--u) * 2); pointer-events: none; }
 /* the name tab sits on the panel edge directly under the speaker, so name and face read together */
-.box.talk > .sp-tab, .box.lesson .sp-tab { position: absolute; top: calc(var(--u) * -15); right: calc(var(--u) * 96); transform: translateX(50%); z-index: 1;
+.box.talk > .sp-tab, .box.lesson .sp-tab { position: absolute; top: calc(var(--u) * -15); right: calc(var(--u) * 24 + var(--sp-bust) / 2); transform: translateX(50%); z-index: 1;
   padding: calc(var(--u) * 3) calc(var(--u) * 9); background: var(--et-red); color: var(--et-white); white-space: nowrap;
   font-family: var(--et-f-px); font-size: var(--et-px-btn); line-height: 1;
   box-shadow: 0 calc(var(--u) * -2) 0 0 var(--et-ink), 0 calc(var(--u) * 2) 0 0 var(--et-ink), calc(var(--u) * -2) 0 0 0 var(--et-ink), calc(var(--u) * 2) 0 0 0 var(--et-ink); }
@@ -55,3 +55,23 @@
 .box button.et-btn:disabled, .box button.et-btn.off { --bg: var(--et-grey); --lip: var(--et-grey-d); --fg: #fffaf0b3; }
 /* Name tags sit on the top edge of a small box, so a small box never clips them (Daniel's bug, 15 Dec). */
 .box:not(.full) { overflow: visible; }
+
+/* ---------- the soft look (Daniel, 16 Dec: Francis's paper panel, our cast) ----------
+   The soft portraits are full colour at 256 px a frame, shown at the bust size, so they scale smoothly.
+   The panel is warm paper with round corners, a thin bar in the speaker's colour at the left, and a round
+   name tab in the same colour, centred under the face. */
+.sp-fig.strip.soft { image-rendering: auto; }
+.box.talk, .box.lesson > .ls-panel { background: #fdf7e8; border-radius: calc(var(--u) * 8);
+  box-shadow: 0 0 0 calc(var(--u) * 2) #c9a77a, 0 0 0 calc(var(--u) * 3.5) #fdf7e8, 0 0 0 calc(var(--u) * 4.5) #8b6a45, 0 calc(var(--u) * 5) 0 calc(var(--u) * 4) #0003; }
+.box.talk.has-who::before, .box.lesson > .ls-panel::before { content: ""; position: absolute; left: calc(var(--u) * 8); top: calc(var(--u) * 12); bottom: calc(var(--u) * 12);
+  width: calc(var(--u) * 3); border-radius: calc(var(--u) * 2); background: var(--sp-c, #8a5a34); }
+.box.talk.has-who, .box.lesson > .ls-panel.et-panel { padding-left: calc(var(--u) * 22); }
+.box.talk > .sp-tab, .box.lesson .sp-tab { background: var(--sp-c, var(--et-red)); border-radius: calc(var(--u) * 6); padding: calc(var(--u) * 4) calc(var(--u) * 10);
+  box-shadow: 0 0 0 calc(var(--u) * 1.5) #fdf7e8, 0 0 0 calc(var(--u) * 2.5) #8b6a45, 0 calc(var(--u) * 2) 0 calc(var(--u) * 2) #0003; }
+.box.talk > .sp-tab.left, .box.lesson .sp-tab.left { background: #8a5a34; }
+/* the soft faces scale smoothly, so their size need not be a whole multiple of 144 px: big enough to read the face on a
+   laptop (about 220 px), about 140 px on a phone */
+#stage { --sp-bust: min(calc(var(--u) * 128), 224px); }
+/* lines read from the left, next to the speaker's bar; the tab never touches the sound buttons */
+.box.talk > .sp-line, .box.lesson > .ls-panel .ls-line { text-align: left; }
+.box.talk.has-who > .sp-side { padding-top: calc(var(--u) * 12); }
