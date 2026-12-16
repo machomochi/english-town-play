@@ -61,7 +61,7 @@ const FURN_NAME={'wardrobe':'Wardrobe','makeup-desk':'Make-up desk','hat-stand':
 /* ---------- quest and HUD ---------- */
 // target: where the arrow points; stop: today's lesson place. They differ only while today's errand is on (jobs/errand.js).
 function quest(){if(S.phase==='tasks'){const id=D.DAYS[S.day-1][S.visit],sh=D.SHOPS[id],er=window.Errand&&Errand.quest(id);if(er)return Object.assign({stop:id},er);return{text:sh.go,pic:sh.goPic,target:id,stop:id}}
- if(S.phase==='nap')return S.carry?{text:'Go home. Sleep.',pic:'🏠',target:'home',say:'Go home.'}:{text:'Go home.',pic:'❤️',target:'bf',say:'Go home.'};
+ if(S.phase==='nap')return S.carry?{text:"Let's go home. Time to sleep!",pic:'🏠',target:'home',say:"Let's go home."}:{text:"Find him. Let's go home together!",pic:'❤️',target:'bf',say:"Let's go home."};
  if(S.phase==='asleep')return S.finished?{text:'January: clear!',pic:'🏆'}:{text:'See you tomorrow!',pic:'🌙'};return{text:'Good morning!',pic:'🌞'}}
 function hud(){$('hp').textContent=S.hp;$('co').textContent=S.coins;$('st').textContent=S.stars;$('dy').textContent='Day '+S.day+'/'+D.DAYS.length;
  $('pl').textContent=G.scene==='out'?((window.Places&&Places.areaAt(Math.floor(P.x/T),Math.floor(P.y/T))||{}).name||Town.title||'Old Street'):UI.nice(((b=>b?b.word||b.name:'')(B.find(b=>b.id===G.scene))));const q=quest();$('quest').textContent=q.text;$('quest-pic').textContent=q.pic||''}
@@ -124,7 +124,7 @@ async function visit(id){const sh=D.SHOPS[id],n=S.vis[id]||0,ctx={known:known(),
  // starts the lesson again (twice at most, so a real beginner is never stuck).
  if(window.Lessons){for(let go=0;;go++){const r=await Lessons.scene(id,{n,newW,known:ctx.known,day:S.day,visit:S.visit,mistakes:due,ctx});const rate=await lessonReward(r,st);
    if(rate>=.5||go>=2)break;await UI.say(sh.npc,"Let's try again!",sh.voice,'💪')}}
- else{if(newW.length){await UI.say(sh.npc,'Look. Listen.',sh.voice,'👀');await Games.learn(newW,ctx)}
+ else{if(newW.length){await UI.say(sh.npc,'Listen to this.',sh.voice,'👀');await Games.learn(newW,ctx)}
  let old=sh.words.filter(w=>S.known[w]);old=old.filter(w=>S.mistakes.includes(w)).concat(Games.shuffle(old.filter(w=>!S.mistakes.includes(w))));
  let pool=newW.concat(old.slice(0,6-newW.length));if(pool.length<3)pool=pool.concat(Games.shuffle(known().filter(w=>!pool.includes(w))).slice(0,3-pool.length));
  const L=sh.games.length;for(const g of[sh.games[n%L],sh.games[(n+1)%L]]){const ok=await playGame(g,pool,ctx,st);await UI.say(sh.npc,ok?'Very good!':'Good!',sh.voice,ok?'🌟':'👍')}}
@@ -223,12 +223,7 @@ function menu(title,opts){return new Promise(res=>{UI.open(false);$('box').class
 /* ---------- her name: asked once, the very first time (an old save without a name is asked too) ---------- */
 function askName(){return new Promise(res=>{UI.open(false);const qn=UI.el('div','What is your name?','big');qn.style.cssText='font-size:24px;font-weight:700;text-align:center;margin:4px 0 10px';const row=UI.el('div','','center');
  const inp=UI.el('input','','',row);inp.id='name-input';inp.maxLength=20;inp.autocomplete='off';inp.spellcheck=false;inp.style.fontSize='20px';inp.style.padding='6px 10px';inp.style.width='12em';
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
- if(SR){mic=UI.icon(UI.el('button','','ico',row),'mic','🎤','Speak');mic.style.cssText='min-width:52px;min-height:52px';const fb=UI.el('div','','fb',UI.el('div','','center'));
-  // Her name is free text: whatever she says is taken as it is (no word list), and she can fix it in the box.
-  mic.onclick=()=>{if(!window.Hear){fb.textContent='The mic is not working. Type your name.';return}fb.textContent='Listening...';// ui/parts/hear.js
-   Hear.listen({heard:t=>{fb.textContent='"'+t+'"'},done:r=>{const t=(r.text||'').replace(/^(hi|hello)[,!.]?\s+/i,'').replace(/^(my name is|my name's|i am|i'm|it's|it is|call me)\s+/i,'').replace(/[.!?,]/g,'').trim().slice(0,20);
-    if(t){inp.value=t.split(/\s+/).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');fb.textContent='Is that right? Tap OK, or fix it.'}else fb.textContent=Hear.why(r.error,'Type your name.')}})}}
+ // No microphone for her name (Daniel, 16 Dec: it kept not hearing her): she types it.
  const ok=UI.el('button','OK','',UI.el('div','','center'));ok.dataset.go=1;ok.style.cssText='min-width:96px;min-height:44px;font-size:20px;margin-top:10px';
  const done=()=>{const v=inp.value.replace(/[<>]/g,'').trim().slice(0,20);if(!v){inp.focus();return}S.name=v;try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.name=v;localStorage.setItem(SAVE,JSON.stringify(j))}else save()}catch(e){}Snd.say('Hi, '+v+'!','bf').then(()=>res())};
  ok.onclick=done;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done()};UI.onKey=()=>true;

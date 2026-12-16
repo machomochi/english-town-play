@@ -80,7 +80,7 @@
   };
   // Wave 3: moving words with Miss Chen at the school (Grandpa Lau and Auntie Fong come when they can be talked to).
   D.SHOPS.school = {
-    name: 'SCHOOL', title: 'School', icon: 'book', npc: 'Miss Chen', voice: 'chen', go: "Go to the school. School's out, and Miss Chen needs a hand.", goPic: '🏫', words: [],
+    name: 'SCHOOL', title: 'School', icon: 'book', npc: 'Miss Chen', voice: 'chen', go: "Go to the school. School's out, and Miss Chen needs help.", goPic: '🏫', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
       { id: 'hi', label: 'Say hello to Miss Chen', pic: '🙋', re: HI, ask: "Hello! School's out. Come in!", ok: 'Nice to see you!', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
@@ -91,7 +91,7 @@
   // Wave 3, people outdoors (places/old-town.js people; talking to them starts the lesson): Grandpa Lau in Banyan
   // Square with the town's places, Auntie Fong at her door with her family photos.
   D.SHOPS.lau = {
-    name: 'GRANDPA LAU', title: 'Banyan Square', icon: 'map', npc: 'Grandpa Lau', voice: 'lau', go: 'Grandpa Lau in Banyan Square needs a hand with his letters.', goPic: '✉️', words: [],
+    name: 'GRANDPA LAU', title: 'Banyan Square', icon: 'map', npc: 'Grandpa Lau', voice: 'lau', go: 'Grandpa Lau in Banyan Square needs help with his letters.', goPic: '✉️', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
       { id: 'hi', label: 'Say hello to Grandpa Lau', pic: '🙋', re: HI, ask: 'Hello, young lady! Sit with me a minute.', ok: 'Lovely day, isn\'t it?', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
@@ -103,10 +103,10 @@
     name: 'AUNTIE FONG', title: "Auntie Fong's", icon: 'house', npc: 'Auntie Fong', voice: 'fong', go: 'Auntie Fong next door wants to show you her family photos.', goPic: '📷', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
-      { id: 'hi', label: 'Say good morning to Auntie Fong', pic: '🙋', re: HI, ask: 'Good morning, neighbour!', ok: 'Have you eaten yet?', hint: 'Good morning!', no: ['Good night!', 'Bye!'] },
-      { id: 'family', label: 'Tell Auntie Fong about your family', pic: '👪', re: /\b(mother|father|sister|brother|baby|family|mum|dad)s?(?![a-z])/i, ask: 'Who is in your family?', ok: 'How lovely! You must miss them.', hint: 'My mother and my father.', needs: 'mother', no: ['I mother and I father.', 'Mother my and father my.', 'My mother my father is.'] },
-      { id: 'thanks', label: 'Thank Auntie Fong', pic: '😊', re: TH, ask: 'Here, take some fruit home with you.', ok: "You're welcome, dear!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
-      { id: 'bye', label: 'Say goodbye to Auntie Fong', pic: '👋', re: BYE, ask: 'Come back and play cards later!', ok: 'Bye, dear!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+      { id: 'hi', label: 'Say good morning to Auntie Fong', pic: '🙋', re: HI, ask: 'Good morning, my girl!', ok: 'So nice to see you! Come and look at my photos.', hint: 'Good morning!', no: ['Good night!', 'Bye!'] },
+      { id: 'family', label: 'Tell Auntie Fong about your family', pic: '👪', re: /\b(mother|father|sister|brother|baby|family|mum|dad)s?(?![a-z])/i, ask: 'Who is in your family?', ok: 'How lovely! You must miss them.', hint: 'My mother and my father.', needs: 'mother', no: ['I mother and I father.', 'Me mother and me father.', 'My mother and I father.'] },
+      { id: 'thanks', label: 'Thank Auntie Fong', pic: '😊', re: TH, ask: 'Here, take some fruit home with you.', ok: "You're welcome, my girl!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Auntie Fong', pic: '👋', re: BYE, ask: 'Come back later. The cats like you!', ok: 'Bye, my girl! See you soon!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
   };
   // Lily talks in lessons like the shop people (the speaker, ui/parts/speaker.js), and her mouth moves in the street
   // (js/core/actors.js). Both load after this file, so this waits until the page has loaded every script.
@@ -171,8 +171,8 @@
   D.LEVEL = Object.assign({}, D.LEVEL, { month: 1, objectiveLang: 'zh' });
 
   // Real-life missions: she says it to him, he presses K. One a day.
-  D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I love you!', 'Look! A cat!', 'Ouch! My back!',
-    'Wait for me!', 'Come here!', 'The park, please.', 'Pink, please.', 'Look! The moon!', 'More, please.', 'Good night!', 'Thank you! I love you!']);
+  D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I love you!', 'Look! A cat!', 'Ouch! My back hurts!',
+    'Wait for me!', 'Come here, please!', 'The park, please.', 'Pink, please.', 'Look! The moon!', 'More, please.', 'Good night!', 'Thank you! I love you!']);
   // His text when lesson lines have none for the day (the old phone screen in main.js): [what he says, her reply, word id].
   D.TEXTS = D.TEXTS.slice(0, 12).concat([['Good morning! Did you sleep well?', 'Good morning!', 'goodmorning'], ['Do you want a cookie?', 'Yes, please.', 'yes'],
     ['I love you!', 'I love you!', 'love'], ['Look! A cat in the street!', 'Wow!', 'cat'], ['How is your back today?', 'Okay!', 'okay'],

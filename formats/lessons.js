@@ -44,7 +44,10 @@
   }
 
   function has(list, x) { return (list || []).indexOf(x) >= 0; }
-  function shopRows(shop, format) { return F.rows(function (r) { return r.shop === shop && r.format === format && r.month <= month(); }); }
+  // Rows with a day (callbacks between people: Ben sends her for bread, Mrs Lee knows) play only on that day, first
+  // in the practice (dayRows); his texts keep their own day lookup.
+  function shopRows(shop, format) { return F.rows(function (r) { return r.shop === shop && r.format === format && r.month <= month() && (!r.day || format === 'text'); }); }
+  function dayRows(shop, day) { return F.rows(function (r) { return r.shop === shop && r.day === day && r.format !== 'text' && r.month <= month(); }); }
   function month() { return 1; }
   function pickFrom(list, seed) { return list.length ? list[Math.abs(seed | 0) % list.length] : null; }
   function screenFor(shop, step, total, extra) {
@@ -179,6 +182,8 @@
     var want = sessionTurns(sessionSize(info.day)) + (newW.length ? 0 : 1) - extra.length;
     var order = ORDER.slice(n % 3).concat(ORDER.slice(0, n % 3));
     var practice = [], last = 'intro', k = 0, tries = 0;
+    // today's moment with this person, if there is one (each place is a stop at most once a day)
+    { dayRows(shop, info.day || 1).forEach(function (r) { if (!used[r.id]) { used[r.id] = 1; practice.push(Object.assign({}, r)); last = r.format; } }); }
     while (practice.length < want && tries < want * 4) {
       var fmt = order[k % order.length]; k++; tries++;
       if (fmt === last) { continue; }

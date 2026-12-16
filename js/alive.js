@@ -407,7 +407,8 @@ A.greet=function(id){const S=ST(),m=mem(),sh=D().SHOPS[id],G=TOWN().greet||{},g=
  // what she asked for last time
  const last=m.said[id];if(last&&last.day===S.day-1&&D().WORDS[last.w]&&g.again){const l=fill(g.again,{word:cap(D().WORDS[last.w].t)});if(canSay(l)){A.greetPic=D().WORDS[last.w].p;return l}}
  // a line for today
- const daily=(g.daily||[]).filter(canSay);if(daily.length){return daily[(S.day*7+n)%daily.length]}
+ // the third visit is the evening one, so no "Good morning!" then (she is tested on good morning against good night)
+ const daily=(g.daily||[]).filter(l=>canSay(l)&&!((S.visit||0)>=2&&/morning/i.test(l)));if(daily.length){return daily[(S.day*7+n)%daily.length]}
  }catch(e){}
  return line};
 // main.js calls this for the first line of a shop visit.

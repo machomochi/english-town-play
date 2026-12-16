@@ -21,7 +21,7 @@ const WORDS={};for(const id in W){const f=W[id][2]||{};WORDS[id]={id,t:W[id][0],
 const TH=/thank/i, HI=/\b(hello|hi|hey)\b/i, BYE=/\b(bye|goodbye)\b/i;
 // A conversation is a list of tasks. needs = a word she must already know for the task to appear.
 const SHOPS={
- cafe:{name:'CAFE',npc:'BEN',voice:'ben',go:'Go to the café.',goPic:'☕',
+ cafe:{name:'CAFE',npc:'BEN',voice:'ben',go:'Go to the café. Ben has your coffee ready.',goPic:'☕',
   words:['hello','coffee','tea','please','thankyou','milk','water','juice','cake','bread','egg','yes','no','bye','drink','eat'],
   games:['listen','barista','match','order','catch','spell'],
   talk:[{id:'hi',label:'Say hello to Ben',pic:'🙋',re:HI,ask:'Hi there! Welcome in!',ok:'Nice to see you!',hint:'Hello!',no:["Bye!","Good night!"]},
@@ -29,7 +29,7 @@ const SHOPS={
    {id:'food',label:'Order something to eat',pic:'🍰',re:/\b(cake|bread|egg)s?(?![a-z])/i,ask:'Are you hungry? Something to eat?',ok:'Here you go. Enjoy!',hint:'Cake, please.',needs:'cake',no:["I like cake, please.","Me cake, please.","Cake, sorry."]},
    {id:'thanks',label:'Thank Ben',pic:'😊',re:TH,ask:'Here you go!',ok:"You're welcome!",hint:'Thank you!',needs:'thankyou',no:["Thanks you!","Thank for you!","You're welcome!"]},
    {id:'bye',label:'Say goodbye to Ben',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]},
- lumi:{name:'LUMI',npc:'COCO',voice:'coco',go:'Go to Lumi.',goPic:'👒',
+ lumi:{name:'LUMI',npc:'COCO',voice:'coco',go:'Go to Lumi. Coco has new colours.',goPic:'👒',
   words:['hat','bag','red','blue','shoes','dress','green','yellow','shirt','black','white','look'],
   games:['listen','shelf','match','catch','spell','order'],
   talk:[{id:'hi',label:'Say hello to Coco',pic:'🙋',re:HI,ask:'Hi! Welcome to Lumi!',ok:'Have a look around!',hint:'Hello!',no:["Bye!","Good night!"]},
@@ -37,7 +37,7 @@ const SHOPS={
    {id:'col',label:'Tell Coco the colour you like',pic:'🎨',re:/\b(red|blue|green|yellow|black|white)(?![a-z])/i,ask:'What colour do you like?',ok:'Great choice!',hint:'Red, please.',needs:'red',no:["A red, please.","The red, please."]},
    {id:'thanks',label:'Thank Coco',pic:'😊',re:TH,ask:'Here you go!',ok:"You're welcome!",hint:'Thank you!',needs:'thankyou',no:["Thanks you!","Thank for you!","You're welcome!"]},
    {id:'bye',label:'Say goodbye to Coco',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]},
- clinic:{name:'CLINIC',npc:'AMY',voice:'amy',go:'Go to the clinic.',goPic:'🏥',
+ clinic:{name:'CLINIC',npc:'AMY',voice:'amy',go:'Go to the clinic. Amy wants to check on you.',goPic:'🏥',
   words:['eye','ear','nose','sit','mouth','hand','open','close','foot','sorry'],
   games:['listen','match','catch','spell'],
   talk:[{id:'hi',label:'Say hello to Amy',pic:'🙋',re:HI,ask:'Hi! Come on in.',ok:'Please sit down.',hint:'Hello!',no:["Bye!","Good night!"]},
@@ -45,7 +45,7 @@ const SHOPS={
    {id:'yes',label:'Tell Amy if it feels better',pic:'✅',re:/\b(yes|no|okay|ok)\b/i,ask:'How is it now? Better?',ok:"Good! I'm glad.",hint:'Yes!',needs:'yes',no:["Yes, please!","You're welcome!"]},
    {id:'thanks',label:'Thank Amy',pic:'😊',re:TH,ask:"All done! You're fine.",ok:"You're welcome. Take care!",hint:'Thank you!',needs:'thankyou',no:["Thanks you!","Thank for you!","You're welcome!"]},
    {id:'bye',label:'Say goodbye to Amy',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Take care!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]},
- bus:{name:'BUS',npc:'UNCLE WONG',voice:'wong',go:'Go to the bus.',goPic:'🚌',
+ bus:{name:'BUS',npc:'UNCLE WONG',voice:'wong',go:'Go to the bus stop. Uncle Wong is waiting.',goPic:'🚌',
   words:['go','stop','left','right','bus','home','up','down','street','shop','clinic','door'],
   games:['listen','minibus','doit','match','catch','spell'],
   talk:[{id:'hi',label:'Say hello to Uncle Wong',pic:'🙋',re:HI,ask:'Hi! Hop on!',ok:'Nice to see you!',hint:'Hello!',no:["Bye!","Good night!"]},
@@ -54,7 +54,7 @@ const SHOPS={
    {id:'stop',label:'Ask him to stop the bus',pic:'🛑',re:/\bstop(?![a-z])/i,ask:'Is this your stop?',ok:'Okay, here we are!',hint:'Stop, please!',needs:'stop',no:["Go, please!","Stops, please!"]},
    {id:'thanks',label:'Thank Uncle Wong',pic:'😊',re:TH,ask:'Here we are!',ok:"You're welcome!",hint:'Thank you!',needs:'thankyou',no:["Thanks you!","Thank for you!","You're welcome!"]},
    {id:'bye',label:'Say goodbye to Uncle Wong',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]},
- mart:{name:'SHOP',npc:'MAY',voice:'may',go:'Go to the shop.',goPic:'🏪',
+ mart:{name:'SHOP',npc:'MAY',voice:'may',go:'Go to the shop. You need food for dinner.',goPic:'🏪',
   words:['apple','banana','orange','rice','noodles'],
   games:['listen','kitchen','order','shelf','match','spell','catch'],
   talk:[{id:'hi',label:'Say hello to May',pic:'🙋',re:HI,ask:'Hi! Welcome in!',ok:'Hello! Can I help you?',hint:'Hello!',no:["Bye!","Good night!"]},
@@ -63,9 +63,9 @@ const SHOPS={
    {id:'bye',label:'Say goodbye to May',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]}
 };
 // Lines every shop person can say (recorded in each voice).
-const NPC_LINES=['Hello! Welcome!','Look. Listen.','Good!','Very good!','Sorry?','Bye! See you!','Hello!','A gift for you! A red hat!'];
+const NPC_LINES=['Hello! Welcome!','Listen to this.','Good!','Very good!','Sorry?','Bye! See you!','Hello!','A gift for you! A red hat!'];
 // Narrator lines.
-const NAR=['Good morning!','Good night!','Listen.','Go home.','Sleep.','See you tomorrow!','Time for a break!','Closed.','Go to the clinic.','Oh no!','Look!','café','hotel','Walk.','Say it.'];
+const NAR=['Good morning!','Good night!','Listen to this.',"Let's go home.",'Time to sleep.','See you tomorrow!','Time for a break!','Closed.','Go to the clinic.','Oh no!','Look!','café','hotel',"Let's walk.",'Now you say it.'];
 
 // Three shop visits a day. The third one ends with the conversation.
 const DAYS=[['cafe','bus','clinic'],['cafe','lumi','bus'],['cafe','clinic','mart'],['cafe','lumi','bus'],
@@ -76,11 +76,11 @@ const DAYS=[['cafe','bus','clinic'],['cafe','lumi','bus'],['cafe','clinic','mart
 // She hears it, then picks the reply. Wrong choices are made from words she already knows.
 // Every reply uses only words she has learned by that morning (day 1's text comes after the first shop).
 const TEXTS=[["Hi! How's your first day?",'Hello!','hello'],['Coffee or tea for you?','Coffee, please.','coffee'],['I got you some tea!','Thank you!','thankyou'],
- ['Do you want milk or water?','Water, please.','water'],['Look! I got you a red hat!','Thank you!','thankyou'],["I'm at the shop. An apple or a banana?",'Banana, please.','banana'],
+ ['Do you want milk or water?','Water, please.','water'],['Look! I got you a red hat!','Thank you!','thankyou'],["I'm at the shop. An apple or a banana?",'A banana, please.','banana'],
  ['Do you want some cake?','Yes, please.','yes'],['Rice or noodles for dinner?','Noodles, please.','noodles'],["Let's go home soon, okay?",'Yes!','yes'],
  ["Don't forget to drink some water!",'Yes! Thank you!','thankyou'],['A black bag or a white bag?','White, please.','white'],['Have a great day!','Thank you! Bye!','bye']];
 // Real-life missions: she says it to him, he presses K.
-const MISSIONS=['Hello!','Coffee, please.','Thank you!','Go left.','Sorry!','Apple, please.','Look!','Stop!','Yes, please.','Good night!','Bye!','Thank you! Bye!'];
+const MISSIONS=['Hello!','Coffee, please.','Thank you!','Left, please!','Sorry!','An apple, please.','Look at this!','Stop here, please.','Yes, please.','Good night!','Bye!','Thank you! Bye!'];
 
 // Accessories. Brand is invented. price 0 = level prize.
 // furniture: where she keeps it at home (wardrobe, makeup-desk, hat-stand, bag-hooks, shoe-rack); see game/ui/parts/belongings.js.
@@ -121,7 +121,7 @@ window.DATA.TOWN={
   cafe:{daily:['Hi! How are you today?','Good morning! Nice to see you again.','Hello! The coffee is fresh today.','Hi there! Sit anywhere you like.','Welcome back! Are you hungry today?','Hello! The cake is very good today.'],again:'Hi! {word} again today?',thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
   lumi:{daily:['Hi! You look lovely today.','Hello! We have new colours today.','Welcome back! Take a look around.','Good morning! Try something on!','Hi! I like your style.'],again:'Hi! {word} again? It looks great on you!',thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
   clinic:{daily:['Hello! How are you feeling today?','Hi! Please sit down.','Good morning! Feeling okay today?','Hello again! Let me have a look.'],thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
-  bus:{daily:['Morning! Where are we going today?','Hi! Hop on, please.','Hello again! Nice day for a ride.','Hi! Sit down, we go soon.'],thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
+  bus:{daily:['Morning! Where are we going today?','Morning! Hop on!','Hello again! Nice day for a ride.',"Hi! Take a seat. We're leaving soon."],thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
   mart:{daily:['Hi! The fruit is fresh today.','Hello! Do you need anything today?','Welcome back! Bananas are cheap today.','Good morning! Take a basket.'],again:'Hi! More {word} today?',thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'}},
  secrets:[
   {id:'water',row:3,word:'water',anim:'fish',sound:'splash'},
@@ -148,7 +148,7 @@ window.DATA.TOWN={
    path:[[25,16,30,'sit'],[26,14],[19,14],[19,20],[14,20,10,'in'],[19,20],[19,14],[25,14]]},
   {id:'bo',voice:'bo',kid:true,balloon:true,pal:{h:'#1e1e1e',s:'#f0c9a0',p:'#e84a5f',b:'#2b3e5c'},speed:38,lines:['Hi! Look at my balloon!','Do you want to play later?','Hello! I like your bag!'],
    path:[[26,15],[27,20],[32,20],[35,17],[33,15],[31,16,3],[26,15]]}],
- chats:[['Good morning! How are you?','Very well, thank you!'],['Coffee later?','Yes, that sounds nice!'],['Look at that cat!','So cute!'],['Is it going to rain today?','I hope not!'],['Where are you going?','To the shop. See you!'],['I love this street.','Me too. It is so pretty.'],['Nice hat!','Thank you! It is new.'],['See you tomorrow!','Bye! Take care!']],
+ chats:[['Good morning! How are you?',"I'm good, thanks! And you?"],["Coffee later, at Ben's?",'Yes, that sounds nice!'],['Look at that cat!','So cute!'],['Is it going to rain today?','I hope not!'],['Where are you going?','To the shop. See you!'],['I love this street.',"Me too. It's so pretty."],['Nice hat!',"Thank you! It's new."],['See you tomorrow!','Bye! Take care!']],
  changes:[
   {id:'cafeflowers',day:1,at:[6,8],say:'Look! New flowers at the café!',pic:'🌼',decor:'plant'},
   {id:'bunting',day:3,at:[20,9],say:'Look! The street looks so pretty now!',pic:'🎏',decor:'poster'},

@@ -40,7 +40,7 @@
       var done = S.phase === 'tasks' ? i < S.visit : (S.phase === 'nap' || S.phase === 'asleep');
       return { label: sh.go || id, pic: sh.goPic || '', done: done };
     });
-    list.push({ label: 'Go home. Sleep.', pic: '🏠', done: S.phase === 'asleep' });
+    list.push({ label: 'Go home and sleep', pic: '🏠', done: S.phase === 'asleep' });
     var now = S.phase === 'tasks' ? S.visit : S.phase === 'nap' ? shops.length : -1;
     return { list: list, now: now };
   }
