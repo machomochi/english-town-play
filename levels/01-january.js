@@ -12,20 +12,20 @@
     name: 'HOME', npc: him, voice: 'bf', go: 'Go home. He is waiting for you.', goPic: '🏠', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
-      { id: 'hi', label: 'Say hello to him', pic: '🙋', re: HI, ask: "Hey, you're back! How was your day?", ok: 'I missed you!', hint: 'Hello!' },
-      { id: 'want', label: 'Ask him for your phone', pic: '📱', re: /\b(phone|book|key|photo|clock)s?(?![a-z])/i, ask: 'What are you looking for?', ok: 'Here it is!', hint: 'My phone, please.', needs: 'phone' },
-      { id: 'love', label: 'Tell him you love him', pic: '❤️', re: /\blove\b/i, ask: 'Come here. You look happy today.', ok: 'I love you too!', hint: 'I love you!', needs: 'love' },
-      { id: 'thanks', label: 'Thank him', pic: '😊', re: TH, ask: 'I made you some tea.', ok: "You're welcome!", hint: 'Thank you!', needs: 'thankyou' },
-      { id: 'bye', label: 'Say bye to him', pic: '👋', re: BYE, ask: 'I have to go out for a bit.', ok: 'Bye! See you soon!', hint: 'Bye!', needs: 'bye' }]
+      { id: 'hi', label: 'Say hello to him', pic: '🙋', re: HI, ask: "Hey, you're back! How was your day?", ok: 'I missed you!', hint: 'Hello!', no: ["Bye!","Good night!"] },
+      { id: 'want', label: 'Ask him for your phone', pic: '📱', re: /\b(phone|book|key|photo|clock)s?(?![a-z])/i, ask: 'What are you looking for?', ok: 'Here it is!', hint: 'My phone, please.', needs: 'phone', no: ["Me phone, please.","I phone, please.","Mine phone, please."] },
+      { id: 'love', label: 'Tell him you love him', pic: '❤️', re: /\blove\b/i, ask: 'Come here. You look happy today.', ok: 'I love you too!', hint: 'I love you!', needs: 'love', no: ["I loves you!","Me love you!","I love you too!"] },
+      { id: 'thanks', label: 'Thank him', pic: '😊', re: TH, ask: 'I made you some tea.', ok: "You're welcome!", hint: 'Thank you!', needs: 'thankyou', no: ["Thanks you!","Thank for you!","You're welcome!"] },
+      { id: 'bye', label: 'Say bye to him', pic: '👋', re: BYE, ask: 'I have to go out for a bit.', ok: 'Bye! See you soon!', hint: 'Bye!', needs: 'bye', no: ["Hello!","Good morning!"] }]
   };
   D.SHOPS.street = {
     name: 'STREET', npc: 'LILY', voice: 'lily', go: 'Go outside. Lily wants to say hi.', goPic: '🌼', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
-      { id: 'hi', label: 'Say hello to Lily', pic: '🙋', re: HI, ask: 'Hi, neighbour! Nice to see you!', ok: 'Lovely day, right?', hint: 'Hello!' },
-      { id: 'see', label: 'Tell Lily what you can see', pic: '🐱', re: /\b(cat|dog|bird|flower|tree|ball|bike|sun|moon|star|sky|sea|cloud|people)s?(?![a-z])/i, ask: 'Look over there! What can you see?', ok: 'Oh, yes! I see it too!', hint: 'A cat!', needs: 'cat' },
-      { id: 'sky', label: 'Tell Lily about the weather', pic: '☀️', re: /\b(sun|rain|wind|cloud|sunny|rainy|windy|cloudy)s?(?![a-z])/i, ask: "What's the weather like today?", ok: 'Yes, you are right!', hint: 'Sun!', needs: 'sun' },
-      { id: 'bye', label: 'Say goodbye to Lily', pic: '👋', re: BYE, ask: 'Okay, I have to go. See you!', ok: 'Bye! See you later!', hint: 'Bye!', needs: 'bye' }]
+      { id: 'hi', label: 'Say hello to Lily', pic: '🙋', re: HI, ask: 'Hi, neighbour! Nice to see you!', ok: 'Lovely day, right?', hint: 'Hello!', no: ["Bye!","Good night!"] },
+      { id: 'see', label: 'Tell Lily what you can see', pic: '🐱', re: /\b(cat|dog|bird|flower|tree|ball|bike|sun|moon|star|sky|sea|cloud|people)s?(?![a-z])/i, ask: 'Look over there! What can you see?', ok: 'Oh, yes! I see it too!', hint: 'A cat!', needs: 'cat', no: ["An cat!","Cat a!"] },
+      { id: 'sky', label: 'Tell Lily about the weather', pic: '☀️', re: /\b(sun|rain|wind|cloud|sunny|rainy|windy|cloudy)s?(?![a-z])/i, ask: "What's the weather like today?", ok: 'Yes, you are right!', hint: 'Sun!', needs: 'sun', no: ["A sun!","The suns!"] },
+      { id: 'bye', label: 'Say goodbye to Lily', pic: '👋', re: BYE, ask: 'Okay, I have to go. See you!', ok: 'Bye! See you later!', hint: 'Bye!', needs: 'bye', no: ["Hello!","Good morning!"] }]
   };
   // Lily talks in lessons like the shop people (the speaker, ui/parts/speaker.js), and her mouth moves in the street
   // (js/core/actors.js). Both load after this file, so this waits until the page has loaded every script.

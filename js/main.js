@@ -140,7 +140,7 @@ async function practice(id,asked){const sh=D.SHOPS[id],have=sh.words.filter(w=>S
  const ctx={known:known(),shopWords:sh.words,hints:0},g=sh.games[Math.floor(Math.random()*sh.games.length)];const r=window.Lessons?await Lessons.practice(id,{known:window.Memory?Memory.askable(known()):known(),focus:S.mistakes}):await startGame(g,Games.shuffle(have).slice(0,6),ctx);miss(r.missed);
  if(r.score/r.total>=.7)S.coins+=1;await UI.say(sh.npc,'Good!',sh.voice,'👍')}
 async function heal(){const sh=D.SHOPS.clinic,ws=reviewWords(3);Snd.voice=sh.voice;if(!ws.length){await UI.say(sh.npc,'Hi! You look fine today!',sh.voice,'🙋');return}
- if(!await askFirst(sh,"Oh, you don't look well. Can I ask you a few questions?"))return;let ok=0;if(window.Alive&&Alive.mouthCheck)await Alive.mouthCheck(sh);if(window.Alive&&Alive.mouthCheck)await Alive.mouthCheck(sh);
+ if(!await askFirst(sh,"Oh, you don't look well. Can I ask you a few questions?"))return;let ok=0;if(window.Alive&&Alive.mouthCheck)await Alive.mouthCheck(sh);
  const healOne=w=>{ok++;S.hp=Math.min(5,S.hp+1);S.mistakes=S.mistakes.filter(x=>x!==w);hud()};
  if(window.Lessons)await Lessons.review(ws,{known:known(),each:(w,r)=>{if(r)healOne(w)}});
  else for(let i=0;i<ws.length;i++){const r=await Games.pickRound({title:'Clinic',count:(i+1)+'/'+ws.length,word:ws[i],mode:'read',ctx:{known:known()}});if(r)healOne(ws[i])}
@@ -155,14 +155,16 @@ function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=sh.talk.fil
  // Wrong replies come from this same conversation: lines that answer one of its other questions ("Thank you!" when Amy asks
  // what hurts), never lines from another shop ("Red, please." at the clinic). Small everyday lines fill up when the talk is short.
  const SMALL=[['Hello!','hello'],['Yes!','yes'],['No!','no'],['Thank you!','thankyou'],['Bye!','bye'],['Sorry!','sorry']];
- const wrongFor=n=>{const a=[];tasks.forEach(t=>{if(t!==n&&t.hint&&!n.re.test(t.hint)&&!a.includes(t.hint))a.push(t.hint)});
+ // Daniel, 16 Dec: the wrong replies must make her think. A task's own near misses come first (no: "Thanks you!",
+// "A apple, please.", "Bye!" when May says hi); a tapped near miss is a miss even if it has the right word in it.
+const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).slice(0,2);const a=[];tasks.forEach(t=>{if(t!==n&&t.hint&&!n.re.test(t.hint)&&!a.includes(t.hint))a.push(t.hint)});
   SMALL.forEach(([l,w])=>{if((S.known[w]||newW.includes(w))&&!n.re.test(l)&&!a.includes(l))a.push(l)});return Games.shuffle(a).slice(0,2)};
  const offer=()=>{if(!reps)return;reps.innerHTML='';const n=next();if(!n)return;
   const wrong=wrongFor(n);UI.answer=n.hint;
   Games.shuffle([n.hint].concat(wrong)).forEach(l=>{const b=UI.el('button','','reply',reps);b.dataset.w=l;const ear=UI.icon(UI.el('span','','ear',b),'speaker','🔊','Listen');UI.el('span',l,'tx',b);
    ear.onclick=e=>{e.stopPropagation();Snd.say(l)};b.onclick=()=>{if(busy||reps.dataset.lock)return;reps.dataset.lock=1;b.classList.add('picked');Snd.say(l).then(()=>{delete reps.dataset.lock;send(l,n)})}})};
  const tl=UI.el('div','','',right),hb=UI.icon(UI.el('button','','ico',right),'hint','💡','Hint');let mic=null;
- const line=(who,t,cls)=>{UI.el('div',UI.nice(who)+': '+t,cls,log);log.scrollTop=1e6};
+ const line=(who,t,cls)=>{UI.el('div',UI.nice(who)+': '+t,cls,log);const k=[...log.children].filter(e=>e.style.display!=='none');for(let i=0;i<k.length-1&&log.scrollHeight>log.clientHeight+1;i++)k[i].style.display='none';log.scrollTop=1e6};
  const npc=async t=>{line(sh.npc,t,'npc');hist.push({role:'assistant',content:t});await Snd.say(t,sh.voice)};
  const next=()=>tasks.find(t=>!done[t.id]);
  // The task's picture without emoji (text check, 15 Dec): the word card whose emoji matches, else a pixel icon, else none.
@@ -175,7 +177,7 @@ function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=sh.talk.fil
  UI.hint=()=>{const n=next();return n?n.hint:''};
  // only: a tapped reply counts for the question being asked, not for a later one
  const send=async(v,only)=>{if(busy||!v)return;busy=true;inp.value='';er.textContent='';line('ME',v,'me');hist.push({role:'user',content:v});Alive.heard(sh,v);
-  const hit=tasks.filter(t=>!done[t.id]&&(!only||t===only)&&t.re.test(v));
+  const hit=only&&(only.no||[]).includes(v)?[]:tasks.filter(t=>!done[t.id]&&(!only||t===only)&&t.re.test(v));
   if(hit.length){hit.forEach(t=>done[t.id]=1);misses=0;Snd.beep('ok');draw();const n=next();
    if(!n){await npc(hit[hit.length-1].ok);if(gift){await UI.wait(500);await npc('A gift for you! A red hat!');if(!S.owned.includes('beret')){S.owned.push('beret');S.worn.push('beret')}}S.coins+=3;await UI.wait(900);res();return}
    const ai=await AI.reply(sh,hist,known().map(w=>D.WORDS[w].t),n);if(ai)await npc(ai);else{await npc(hit[0].ok);await UI.wait(300);await npc(n.ask)}}
@@ -332,9 +334,9 @@ function draw(){const q=quest(),out=G.scene==='out',people=[],inBed=G.inBed&&G.s
  if(G.scene==='home'&&lessonHere('home')){const h=himAtHome();people.push({who:'him',x:h.x,y:h.y+2,dir:h.x>P.x?'left':'right',seed:2})}
  if(G.bf&&G.bf.scene===G.scene)people.push({who:'him',x:G.bf.x,y:G.bf.y,dir:G.bf.x>P.x?'left':'right',seed:2});
  // Carrying him home: he rides piggyback on her shoulders (drawn just behind her). In bed: both tucked in (props.js).
- const ride=S.carry&&!inBed&&!G.bf;if(ride)people.push({who:'him',x:P.x,y:P.y-17,dir:P.dir,noShadow:true,seed:2});
+ const ride=S.carry&&!inBed&&!G.bf;// the two of them are one sprite then (char-her-carry-walk.png, js/core/actors.js)
  Props.sleepers=inBed?['her','him']:null;
- World.draw(c,{scene:G.scene,P,worn:S.worn,glow:out&&pulse()?q.target:null,dark:night(),people,hideMe:inBed,over:cc=>{
+ World.draw(c,{scene:G.scene,P,worn:ride?[]:S.worn,meWho:ride?'her-carry':null,glow:out&&pulse()?q.target:null,dark:night(),people,hideMe:inBed,over:cc=>{
   if(out){S.lost.forEach(l=>sparkle(SPOTS[l.s][0]*T+8,SPOTS[l.s][1]*T+8));
    if(!night()&&q.target==='bus')arrow(DRIVER.tx*T+8,DRIVER.ty*T-20);if(q.target==='street'&&S.phase==='tasks'){const l=lilyAt();arrow(l.x,l.y-36)}
    B.forEach(b=>{if(q.target===b.id)arrow(b.dx*T+8,b.dy*T-20)})/* on the door itself, below the shop sign (it covered "CAFE" and the clinic's cross) */}
@@ -343,8 +345,6 @@ function draw(){const q=quest(),out=G.scene==='out',people=[],inBed=G.inBed&&G.s
   // With the job somewhere else, the arrow shows the way out.
   else if(Rooms.npcOf(G.scene)){if(q.target===G.scene)arrow(160,22);else{if(G.scene==='clinic'&&S.hp<5&&!night())bubble(160,20,'#7fe0b0');if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}}
   if(G.bf&&G.bf.scene===G.scene)arrow(G.bf.x,G.bf.y-36);
-  // piggyback: his legs hang down over her shoulders, in front of her
-  if(ride&&P.dir==='down'){const im=View.img('assets/characters/char-him-walk.png'),row={down:0,left:1,right:2}[P.dir]||0;if(im){View.at(cc,P.x,P.y-17);const parts=[[0,-10],[24,10]],w=24;for(const[sx,dx]of parts)cc.drawImage(im,sx,row*64+46,w,16,-24+sx+dx,-63+54,w,16)}}
 }});}
 
 /* ---------- who is speaking (talk frames in js/core/actors.js) ---------- */

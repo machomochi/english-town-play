@@ -45,7 +45,7 @@ World.draw=function(c,o){const sc=o.scene,P=o.P,t=o.t||performance.now()/1000,ou
  if(out){Town.drawGround(c,t);Town.queue(c,t,o.glow)}else{Rooms.drawGround(c,sc,t);Rooms.queue(c,sc,t);
   const npc=Rooms.npcOf(sc);if(npc)person(npc,Rooms.NPC.x,Rooms.NPC.y,{dir:'down',seed:3})}
  (o.people||[]).forEach(p=>person(p.who,p.x,p.y,p));
- if(P&&!o.hideMe)person('her',P.x,P.y,{dir:P.dir,moving:P.moving,step:P.step,talk:o.meTalk,after:c2=>Actors.worn(c2,o.worn,P.dir,P.step,P.moving)});
+ if(P&&!o.hideMe)person(o.meWho||'her',P.x,P.y,{dir:P.dir,moving:P.moving,step:P.step,talk:o.meTalk,after:c2=>Actors.worn(c2,o.worn,P.dir,P.step,P.moving)});
  View.world(c);if(o.under)o.under(c);
  // js/core/life.js: grass bending under her feet, a bird sorted with everyone, then smoke, steam and leaves after.
  if(window.Life){try{Life.ground(c,sc,t);Life.queue(c,sc,t)}catch(e){View.err(e)}View.world(c)}

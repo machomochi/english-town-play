@@ -1,7 +1,7 @@
 /* EnglishTown mini-game: Card Table (Banyan Square, cards with Mr Wu and Grandpa Lau's friends).
    Cards lie face up for a few seconds, then face down on the stone table. Mr Wu calls one: "Where is the cat?" She moves to a card and turns it
-   over (E). The right card goes to her pile and a new card is dealt in its place; a wrong card is shown for a moment
-   and turned back, so she can remember where it was. Three wrong cards for one call (two at level 3) cost a heart; each call
+   over (E). The right card is shown for a moment (a copy flies to her pile) and turned back in the same place; a wrong card
+   is shown for a moment and turned back too. Cards never move or change during a round, so remembering where they are pays off. Three wrong cards for one call (two at level 3) cost a heart; each call
    has a time limit. Levels (opts.level): 1 eight cards with pictures and words, 2 ten cards and voice-only calls,
    3 twelve cards that show only the word. Needs minigames.js loaded first. */
 (function(){
@@ -24,7 +24,7 @@ MiniGames.register('pairs',function(){
   const ws=ids.map(mk);if(known.size)ws.forEach(w=>{w.isNew=!known.has(w.id)});return ws;};
  g.init=function(rt){this.rt=rt;const n=rt.words.length,cols=n/2,x0=Math.round((W-cols*(CW+6)+6)/2);
   this.cards=shuffle(rt.words).map((w,i)=>({w,x:x0+(i%cols)*(CW+6),y:58+Math.floor(i/cols)*(CH+8),up:0,flip:0,gone:0,shake:0}));
-  this.cols=cols;this.sel=0;this.call=null;this.wait=0.6;this.peek=0;this.say='';this.sayT=0;this.wuHop=0;this.pile=0;this.auto={seen:{}};};
+  this.cols=cols;this.sel=0;this.call=null;this.wait=0.6;this.peek=0;this.say='';this.sayT=0;this.wuHop=0;this.pile=0;this.won=[];this.auto={seen:{}};};
  g.drawHelp=function(c,t){const w=this.rt.words[0];frame(c,104,64,22,28,'#3d6895');frame(c,134,64,22,28,'#fdf8ec');drawIcon(c,w,139,68,1);wtxt(c,w.t,145,86,K,7);
   keycap(c,166,70,'E',false,false,t);txt(c,'?',190,78,K,11);};
  g.begin=function(){/* a look at every card first, then they are turned over */this.peek=[0,4.5,4,3.5][this.level];this.cards.forEach(k=>{k.up=1;k.flip=0.15;});this.wait=0;this.talk('Look carefully!',this.peek);
@@ -40,25 +40,24 @@ MiniGames.register('pairs',function(){
  g.newCall=function(t){const lv=this.level,tl=[0,14,12,12][lv];this.call={word:t.word,t:tl,max:tl,wrong:0,show:0};this.call.said=this.line(t.word);this.wuHop=0.3;this.rt.say(this.call.said,t.slow||this.rt.dir.slow);};
  g.onAct=function(){const rt=this.rt,cl=this.call,k=this.cards[this.sel];if(!cl||!k||k.up||k.flip>0)return;
   k.up=1;k.flip=0.15;Sound.pick();this.auto.seen[k.w.id]=this.sel;
-  if(k.w.id===cl.word.id){k.gone=0.7;this.pile++;rt.fxRight(k.x+CW/2,k.y,rt.turn.missed?0:1);if(rt.turn.special)rt.fxHearts(k.x+CW/2,k.y-10);this.talk(pick(['Yes, that one!','Well done!','Good memory!']));rt.say(k.w);rt.endTurn();this.call=null;this.wait=1.1;}
+  if(k.w.id===cl.word.id){k.back=1.0;this.won.push({w:k.w,x:k.x,y:k.y,t:0});rt.fxRight(k.x+CW/2,k.y,rt.turn.missed?0:1);if(rt.turn.special)rt.fxHearts(k.x+CW/2,k.y-10);this.talk(pick(['Yes, that one!','Well done!','Good memory!']));rt.say(k.w);rt.endTurn();this.call=null;this.wait=1.1;}
   else{k.back=1.0;cl.wrong++;rt.say(k.w);if(cl.wrong>=(this.level<3?3:2)&&!rt.turn.missed){rt.markMiss();rt.fxWrong(k.x+CW/2,k.y);cl.show=2;}else Sound.boing();}};
  g.update=function(dt){
   const rt=this.rt,lv=this.level;if(this.sayT>0)this.sayT-=dt;if(this.wuHop>0)this.wuHop-=dt;
   for(const k of this.cards){if(k.flip>0)k.flip-=dt;if(k.shake>0)k.shake-=dt;
    if(k.back>0){k.back-=dt;if(k.back<=0){k.up=0;k.flip=0.15;}}
-   if(k.gone>0){k.gone-=dt;if(k.gone<=0){/* the card goes to her pile; a new one is dealt face down in its place */
-     const used=new Set(this.cards.map(c=>c.w.id)),fresh=rt.words.filter(w=>!used.has(w.id));
-     if(fresh.length){k.w=pick(fresh);}else{/* every word is on the table: shuffle this one with another card */const o=pick(this.cards.filter(c=>c!==k&&!c.up));if(o){const tw=o.w;o.w=k.w;k.w=tw;delete this.auto.seen[o.w.id];}}
-     delete this.auto.seen[k.w.id];k.up=1;k.back=0.9;k.flip=0.2;if(Math.random()<0.75)this.auto.seen[k.w.id]=this.cards.indexOf(k);}}}
+  }
+  /* the copy of a won card flies to her pile */
+  for(const f of this.won){f.t+=dt;if(f.t>=0.6&&!f.done){f.done=true;this.pile++;Sound.pop&&Sound.pop();}}this.won=this.won.filter(f=>f.t<0.6);
   if(this.peek>0){this.peek-=dt;if(this.peek<=0)this.cards.forEach(k=>{k.up=0;k.flip=0.15;});return;}
   const cl=this.call;
-  if(!cl){this.wait-=dt;if(this.wait<=0&&!this.cards.some(k=>k.gone>0)){const t=rt.nextTurn();if(t){/* the called card is always on the table */
+  if(!cl){this.wait-=dt;if(this.wait<=0&&!this.cards.some(k=>k.back>0)){const t=rt.nextTurn();if(t){/* the called card is always on the table */
      if(!this.cards.some(k=>k.w.id===t.word.id)){const k=pick(this.cards.filter(k=>!k.up));if(k){delete this.auto.seen[k.w.id];k.w=t.word;}}this.newCall(t);}}}
   else{if(cl.show>0)cl.show-=dt;if(!rt.turn.demo){cl.t-=dt*(rt.dir.slow?0.75:1);if(cl.t<=0){rt.markMiss();Sound.wrong();const k=this.cards.find(k=>k.w.id===cl.word.id);if(k){k.up=1;k.back=1.2;}this.talk('It was this one!',1.4);rt.endTurn();this.call=null;this.wait=1.4;}}}
   if(rt.isAuto())this.autopilot(dt);
  };
  /* a player with a fair memory: goes to a card she has seen, else tries one she hasn't */
- g.autopilot=function(dt){const rt=this.rt,cl=this.call,A=this.auto;if(!cl||this.cards.some(k=>k.back>0||k.gone>0))return;
+ g.autopilot=function(dt){const rt=this.rt,cl=this.call,A=this.auto;if(!cl||this.cards.some(k=>k.back>0))return;
   A.t=(A.t||0)-dt;if(A.t>0)return;A.t=rt.turn.demo?0.5:0.3;
   let goal=A.seen[cl.word.id];if(goal!=null&&this.cards[goal].w.id!==cl.word.id)goal=null;
   if(goal==null||(rt.auto&&rt.err&&Math.random()<rt.err)){const unseen=this.cards.map((k,i)=>i).filter(i=>!this.cards[i].up&&A.seen[this.cards[i].w.id]!==i);goal=unseen.length?pick(unseen):this.cards.findIndex(k=>k.w.id===cl.word.id);}
@@ -83,6 +82,8 @@ MiniGames.register('pairs',function(){
    c.globalAlpha=1;
    if(i===this.sel&&!rt.isAuto())glow(c,sx,y,CW,CH,t);
    if(cl&&cl.show>0&&k.w.id===cl.word.id&&!k.up)glow(c,sx,y,CW,CH,t*2);});
+  /* won cards flying to her pile (top right) */
+  for(const f of this.won){const e=Math.min(1,f.t/0.6),x=f.x+(W-84-f.x)*e,y=f.y+(14-f.y)*e-Math.sin(e*Math.PI)*16;c.globalAlpha=1-e*0.3;frame(c,x,y,CW*(1-e*0.35),CH*(1-e*0.35),'#fdf8ec');c.globalAlpha=1;}
   /* the call */
   if(cl&&turn){const showText=lv===1||turn.text||turn.demo||cl.show>0||turn.hint,showPic=turn.hint||cl.show>0,lab=cl.said,bw=(showText?Math.ceil(txtW(c,lab,9,true))+14:40)+(showPic?26:0),bx=44,by=16;
    frame(c,bx,by,bw,24,'#fff');R(c,bx-3,by+14,4,3,K);R(c,bx-1,by+15,2,1,'#fff');

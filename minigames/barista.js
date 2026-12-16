@@ -133,7 +133,6 @@ MiniGames.register('barista',function(){
   const qi=(this.qn=(this.qn|0)+1);
   this.cs.push({turn:t,kind,pal,x:-12,y:DOOR_Y,state:'walkin',qi,pat:1,patMax:this.patBase(t)*mult/rt.speed()*(rt.dir.slow?1.5:1),mult,
    hop:0,shake:0,t:0,step:0,req:0,reqHint:false,table:null,face:1,since:0});
-  if(t.special)rt.caption('♥',1.5);
  };
  g.leave=function(cu,angry){
   const rt=this.rt;if(cu.table){if(this.dirtyOn&&cu.served)cu.table.dirty=true;cu.table.cu=null;cu.table=null;}if(this.p.lead===cu)this.p.lead=null;

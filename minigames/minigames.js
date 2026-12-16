@@ -308,7 +308,12 @@ Runner.prototype.drawJar=function(c){
  const fill=Math.min(20,Math.round(this.jar*2));
  if(fill>0){R(c,x+2,y+25-b-fill,18,fill,'#ffd43b');for(let i=0;i<fill;i+=3)R(c,x+3+(i%9),y+25-b-fill+i,3,1,'#f2a91a');}
  R(c,x+3,y+6-b,2,10,'#fff');
- txt(c,String(this.jar),x-4,y+15,'#ffd43b',13.5,'right');
+ /* the jar holds coins, not points: a coin beside the number */
+ const nw=txtW(c,String(this.jar),13.5);txt(c,String(this.jar),x-4,y+15,'#ffd43b',13.5,'right');{const cx=x-11-nw,cy=y+14;R(c,cx-3,cy-4,7,9,K);R(c,cx-4,cy-3,9,7,K);R(c,cx-2,cy-3,5,7,'#ffd43b');R(c,cx-3,cy-2,7,5,'#ffd43b');R(c,cx-1,cy-2,2,3,'#fff6c0');R(c,cx+1,cy+1,1,2,'#f2a91a');}
+ /* the round's length: "4 of 12" under the jar (hidden while the first one is shown) */
+ if(this.state==='play'&&!(this.turn&&this.turn.demo&&!this.dir.total)){const pl=this.plan(),k=this.game.concurrent?pl.done:Math.min(pl.n,pl.done+Math.min(1,pl.open));
+  if(pl.n>0){const s=k+' of '+pl.n,w=Math.ceil(txtW(c,s,8,true))+16,bx=W-4-w,by=y+29;frame(c,bx,by,w,11,'#fdf8ec');
+   R(c,bx+3,by+2,1,7,K);R(c,bx+4,by+2,4,3,'#d2483c');wtxt(c,s,bx+10+(w-12)/2,by+5.5,K,8);}}
 };
 Runner.prototype.drawHear=function(c){
  const x=4,y=163,ph=!!global.PHONE;if(!ph)keycap(c,x,y,'Q',false,false,this.t);speaker(c,x+18,y+2,this.speaking>0,this.t); /* phones: touch buttons instead of key caps (ui/parts/touch.js) */
@@ -347,15 +352,16 @@ Runner.prototype.nextTurn=function(){
  if(this.ending||this.state!=='play')return null;
  const t=this.dir.next();
  if(!t){this.noMore=true;if(!this.game.concurrent)this.ending=0.9;return null;}
- this.turn=Object.assign(t,{missed:false,start:this.t});
+ this.turn=Object.assign(t,{missed:false,start:this.t});if(!t.demo)this.openN=(this.openN|0)+1;
  if(global.UI)try{global.UI.answer=t.word.id;}catch(e){}
  if(t.demo)this.caption('Watch.',99);
  else if(this.lastWasDemo){this.caption('Your turn.',1.6);}
  else if(this.cap&&this.cap.s==='Watch.')this.cap=null;
+ if(t.phase==='finale')this.caption('Last one!',1.6);
  this.lastWasDemo=!!t.demo;
  return this.turn;
 };
-Runner.prototype.endTurn=function(turn){turn=turn||this.turn;if(!turn||turn.done)return;turn.done=true;this.dir.result(!turn.missed,turn);
+Runner.prototype.endTurn=function(turn){turn=turn||this.turn;if(!turn||turn.done)return;turn.done=true;if(!turn.demo)this.openN=Math.max(0,(this.openN|0)-1);this.dir.result(!turn.missed,turn);
  if(!turn.missed&&!turn.demo&&++this.lifeRun>=5&&this.lives<3){this.lifeRun=0;this.lives++;this.lifeT=0.6;Sound.coin();}};
 /* hearts (Daniel's rule 3): 3 per round. From the new words on, each question she misses costs one; 5 right in a row
    gives one back. No hearts left = the round ends early with 1 star. Mini-games never cost the town's hearts. */
@@ -365,6 +371,10 @@ Runner.prototype.markMiss=function(turn){turn=turn||this.turn;if(turn&&!turn.mis
 Runner.prototype.endRound=function(){if(!this.ending&&this.state==='play')this.ending=0.9;};
 /* speed of the round: rises from 1x to about 1.8x as the round goes on (faster orders, shorter windows, more items),
    times her own pace (Director.speed: up after 5 right in a row, down after 3 misses), slower only while she struggles */
+/* how far through the round she is, for the "4 of 12" counter under the coin jar: done = answered,
+   n = answered + in play + still to come (a missed word comes back once or twice, so n can grow by one) */
+Runner.prototype.plan=function(){const d=this.dir,open=this.openN|0,left=d.q.filter(x=>!x.demo).length;
+ return {done:d.total,open,n:d.total+open+left+(d.finale?0:1)};};
 Runner.prototype.progress=function(){const d=this.dir,n=d.total+d.q.length+(d.finale?0:1);return n?Math.min(1,d.total/n):0;};
 Runner.prototype.speed=function(){const ph=this.turn&&this.turn.phase;return this.dir.speed*(this.dir.slow?0.8:1)*(ph==='warm'||ph==='show'?0.85:1)*(1+0.8*this.progress());};
 Runner.prototype.shake=function(t){if(!reduceMotion)this.shakeT=t||0.3;};

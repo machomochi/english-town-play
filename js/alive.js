@@ -578,6 +578,9 @@ const SLOTS={wallL:[196,12],shelf:[94,20],floorL:[104,118],floorR:[256,110],rug:
 // The rug spot covers the room's own rug; the shelf spot sits on the wall shelf.
 const SLOTS34={wallL:[121,74],shelf:[105,58],sill:[146,72],floorL:[100,160],floorR:[196,128],rug:[150,135]};
 // things that already have room art are drawn with it, so they match the furniture
+// the art thread's room decorations (assets/world/prop-decor-*.png, 15 Dec); the clock reuses the clinic clock
+const DECOR_PIC={poster:'prop-decor-poster',heart:'prop-decor-heart',fish:'prop-decor-fish',teddy:'prop-decor-teddy',flowers:'prop-decor-flowers',books:'prop-decor-books',radio:'prop-decor-radio',cactus:'prop-decor-cactus',clock:'prop-clock'};
+const SHELF_TOP=66;
 const ART34={plant:{p:'plant-tall',w:.7,h:.5},cactus:{p:'plant-small',w:.3,h:.3},lamp:{p:'lamp',w:.6,h:.6}};
 const SIZE={poster:[22,28],lamp:[14,26],fish:[18,22]};
 // where she stands to decorate: the right end of the rug
@@ -585,6 +588,9 @@ const DECO34=[176,140];
 function drawDecor(t){const m=mem();if(m.place.shelf&&!V34()){R(80,38,30,3,'#7a4a24');R(82,41,2,3,'#54301c');R(106,41,2,3,'#54301c')}for(const slot in m.place){const id=m.place[slot],it=(TOWN().decor||[]).find(d=>d.id===id);if(!it)continue;
  if(V34()){const xy=SLOTS34[slot];if(!xy)continue;const[w,h]=it.draw==='rug'?[0,0]:SIZE[it.draw]||[16,16],x=xy[0]-w/2,y=xy[1]-h/2,wall=slot==='wallL'||slot==='sill'||slot==='shelf';
   // floor things are sorted by their bottom edge so she can walk in front of and behind them
+  const pic=DECOR_PIC[it.id]&&View.img('assets/world/'+DECOR_PIC[it.id]+'.png');
+  if(pic){const pw=pic.naturalWidth,ph=pic.naturalHeight,bot=slot==='shelf'?SHELF_TOP:xy[1]+ph/4;// pictures: 1 px = half a map unit, anchored bottom-centre
+   const put=cc=>{View.at(cc,xy[0],bot);cc.drawImage(pic,-Math.round(pw/2),-ph);View.world(cc)};if(wall)put(c);else at(bot,put);continue}
   const art=ART34[it.id];if(art&&!wall&&window.Props&&Props.defs[art.p]){Props.place(c,{p:art.p,x:xy[0]/T-art.w/2,y:(xy[1]+4)/T-art.h,w:art.w,h:art.h},t);continue}
   if(it.draw==='rug'){rug34(it.col||'#e8a0b4');continue}
   if(wall)drawItem(it,x,y,t);else at(y+h,()=>drawItem(it,x,y,t));continue}
@@ -606,7 +612,9 @@ function roomScreen(){const UI=window.UI,S=ST(),m=mem();return new Promise(res=>
  const draw=()=>{UI.open(false);const hd=UI.el('div','','nm alive-room-h');UI.el('span','Decorate','',hd);UI.el('span','🪙 '+S.coins,'alive-n',hd);
   const row=UI.el('div','','alive-room');
   all.forEach((it,i)=>{const own=!!m.decor[it.id],at=placedSlot(it.id),b=UI.el('button','','alive-thing'+(at?' on':'')+(own?'':' shop'),row);if(i<9)b.dataset.k=i+1;
-   const e=UI.el('span',it.pic,'alive-pic',b);if(!own&&!it.price)b.classList.add('locked');
+   const e=UI.el('span',DECOR_PIC[it.id]||ART34[it.id]||it.id==='rug'?'':it.pic,'alive-pic',b);if(!own&&!it.price)b.classList.add('locked');
+   // the same picture as in her room, not an emoji
+   {const f=DECOR_PIC[it.id]||(ART34[it.id]&&'prop-'+ART34[it.id].p)||(it.id==='rug'&&'prop-rug');if(f){const im=document.createElement('img');im.src='assets/world/'+f+'.png';im.alt='';im.className='alive-thing-img';e.appendChild(im)}}
    UI.el('span',at?'✓':own?'':it.price?'🪙'+it.price:'🔒','alive-tag2',b);
    b.onclick=()=>{if(at){delete m.place[at];sfx('pop')}else if(own)placeIt(it);else if(it.price&&S.coins>=it.price){S.coins-=it.price;m.decor[it.id]=1;hudNum();placeIt(it)}
     else{sfx('no');b.classList.remove('alive-shake');void b.offsetWidth;b.classList.add('alive-shake');return}save();draw()}});

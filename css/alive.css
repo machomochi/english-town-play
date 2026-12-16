@@ -86,3 +86,5 @@
 .box button.alive-st{position:relative}
 .box button.alive-st.gold{outline:2px solid #f2b632;outline-offset:1px}
 .box button.alive-st .alive-gold{position:absolute;top:3px;right:3px;line-height:0;image-rendering:pixelated}
+/* room decorations shown as their pictures in the Decorate row */
+.alive-thing-img{display:block;height:calc(var(--u,2px)*22);width:auto;margin:0 auto;image-rendering:pixelated;object-fit:contain}

@@ -7,7 +7,7 @@ const {W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas
 const DIRS={go:'up',left:'left',right:'right',stop:'down'};
 function cmdOf(w){let k=(w.key||w.t||'').toLowerCase();if(k==='up'||k==='straight')k='go';return DIRS[k]?k:null;}
 MiniGames.register('minibus',function(){
- const g={cfg:{warm:3,rush:8},minWords:4,maxWords:4,title:'MINIBUS RUN',accepts:w=>!!cmdOf(w),hearHint:true};
+ const g={cfg:{warm:3,rush:6},minWords:4,maxWords:4,title:'MINIBUS RUN',accepts:w=>!!cmdOf(w),hearHint:true};
  const JH=40,BUSY=134,LINE=BUSY-20,BX=172;
  /* time from hearing the call to the junction: shrinks by phase and as the round speeds up (rt.speed rises through the round) */
  const LIMIT={show:99,warm:5,new:4,again:4.5,rush:3,finale:3};

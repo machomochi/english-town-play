@@ -13,6 +13,8 @@ const DIRS={down:0,left:1,right:2,up:3};
 const WHO={her:{walk:1,talk:1},him:{walk:1,talk:1},companion:{walk:1,talk:1,small:1},barista:{talk:1},clerk:{talk:1},driver:{talk:1},nurse:{talk:1},waiter:{talk:1},'boutique-owner':{talk:1}};
 // Townspeople with walk and talk sheets (alive.js and places/visits.js also register them; listed here so they load at start).
 ['grandma','office-man','student','passer-bo','passer-lee','passer-lily'].forEach(id=>{WHO[id]={walk:1,talk:1}});
+// She carries him piggyback (art thread, 16 Dec): one sheet of the pair, frames 48x72 (fh), feet on the bottom line.
+WHO['her-carry']={walk:1,fh:72};
 Actors.WHO=WHO;
 // Which shop voice belongs to which person on screen (D.SHOPS[id].voice → person).
 Actors.BY_SHOP={cafe:'barista',clinic:'nurse',mart:'clerk',lumi:'boutique-owner',bus:'driver'};
@@ -47,11 +49,12 @@ Actors.frame=function(who,o){o=o||{};const t=now(),dir=o.dir||'down',w=WHO[who]|
 Actors.draw=function(c,who,ux,uy,o){o=o||{};View.at(c,ux,uy);const t=now();
  if(!o.noShadow){const s=WHO[who]&&WHO[who].small;View.oval(c,0,-1,s?11:14,s?3:4,.38)}
  const f=Actors.frame(who,o),im=sheet(who,f.kind);
- if(im){const cols=im.naturalWidth/48|0,sx=(f.i%cols)*48,sy=Math.floor(f.i/cols)*64;let flip=false;
+ const FH=(WHO[who]&&WHO[who].fh)||64;
+ if(im){const cols=im.naturalWidth/48|0,sx=(f.i%cols)*48,sy=Math.floor(f.i/cols)*FH;let flip=false;
   // Standing still, people breathe: the body above the waist sinks 1 px and comes back on a slow beat, each on their own.
-  const br=!o.moving&&!o.still&&!View.still()&&((t+(o.seed||0)*1.3)%3.4)<1.5?1:0;
+  const br=FH===64&&!o.moving&&!o.still&&!View.still()&&((t+(o.seed||0)*1.3)%3.4)<1.5?1:0;
   if(br){c.drawImage(im,sx,sy+WAIST,48,64-WAIST,-24,-63+WAIST,48,64-WAIST);c.drawImage(im,sx,sy,48,WAIST,-24,-62,48,WAIST);c.translate(0,1)}
-  else c.drawImage(im,sx,sy,48,64,-24,-63,48,64);}
+  else c.drawImage(im,sx,sy,48,FH,-24,-FH+1,48,FH);}
  // The stand-in figure only when the sheet is missing or failed; while it is still loading, draw nothing for a moment.
  else if(!(WHO[who]&&WHO[who][f.kind])||View.imgBad(path(who,f.kind)))fallback(c,who,o);else{View.world(c);return f}
  if(o.after)o.after(c,f);View.world(c);return f};

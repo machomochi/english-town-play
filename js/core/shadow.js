@@ -28,5 +28,5 @@ Shadow.slot=function(c,im,ux,uy,a){View.at(c,ux,uy);return Shadow.cast(c,im,0,0,
 Shadow.actor=function(c,who,ux,uy,o){const A=window.Actors;if(!A)return;o=o||{};const small=A.WHO[who]&&A.WHO[who].small;View.at(c,ux,uy);
  View.oval(c,0,-1,small?10:12,small?3:4,.34);
  const f=A.frame(who,o),im=View.img('assets/characters/char-'+who+'-'+f.kind+'.png');if(!im)return;
- const cols=im.naturalWidth/48|0;Shadow.cast(c,im,(f.i%cols)*48,Math.floor(f.i/cols)*64,48,64,-24,1,.2)};
+ const cols=im.naturalWidth/48|0,FH=(A.WHO[who]&&A.WHO[who].fh)||64;Shadow.cast(c,im,(f.i%cols)*48,Math.floor(f.i/cols)*FH,48,FH,-24,1,.2)};
 })();

@@ -198,7 +198,7 @@ Places.add({id:'old-town',title:'Old Town',month:1,W,H,ground:g,paved:'.arpt',ar
  alive,
  art:{home:{door:107},cafe:{door:104,board:[85,38,39,13],text:'CAFE'},clinic:{door:116},mart:{door:148,board:[33,34,162,21],text:'SHOP'},lumi:{door:153,board:[136,53,36,14],text:'LUMI'},
   // Old Town's own building pictures (assets/world/building-<id>.png, art thread 848b779): door = the painted door's centre, px from the left
-  school:{door:157,board:[116,83,80,16],text:'SCHOOL'},temple:{door:107},bakery:{door:158,board:[28,29,132,18],text:'BAKERY'},noodles:{door:102},laundromat:{door:132,board:[32,39,123,15],text:'LAUNDRY'},tailor:{door:140,board:[67,23,52,18],text:'TAILOR'},fish:{door:93,board:[46,4,94,21],text:'FRESH FISH'},boathut:{door:128},lau:{door:145},kwan:{door:118},stationery:{door:110,board:[31,19,94,16],text:'STATIONERY'},bookshop:{door:112},farmhouse:{door:44},barn:{door:78},fong:{door:76},shoes:{door:76},barber:{door:92},ho:{door:66},flowers:{door:66}},
+  school:{door:157,board:[116,83,80,16],text:'SCHOOL'},temple:{door:107},bakery:{door:158,board:[28,29,132,18],text:'BAKERY'},noodles:{door:102},laundromat:{door:132,board:[32,39,123,15],text:'LAUNDRY'},tailor:{door:140,board:[67,23,52,18],text:'TAILOR'},fish:{door:93,board:[46,4,94,21],text:'FRESH FISH'},boathut:{door:128},lau:{door:153},kwan:{door:123},stationery:{door:110,board:[31,19,94,16],text:'STATIONERY'},bookshop:{door:112},farmhouse:{door:44},barn:{door:78},fong:{door:76},shoes:{door:76},barber:{door:92},ho:{door:66},flowers:{door:66}},
  busStop:{tx:74,ty:20},
  city:{x:.125,y:.81}});
 })();

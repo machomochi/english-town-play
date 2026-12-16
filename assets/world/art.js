@@ -34,6 +34,8 @@ window.ART={
  'bld-bakery':'assets/world/building-bakery.png',
  'bld-noodles':'assets/world/building-noodles.png',
  'bld-laundromat':'assets/world/building-laundromat.png',
+ 'bld-lau':'assets/world/building-lau.png',
+ 'bld-kwan':'assets/world/building-kwan.png',
  'bld-tailor':'assets/world/building-tailor.png',
  'bld-fish':'assets/world/building-fish.png',
  'bld-boathut':'assets/world/building-boathut.png',
