@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Speech test">
+<title>Speech test</title>
+<!-- EnglishTown speech test (plans/speech-plan.md, step 4). For Daniel, not for her: which built-in recognizer hears
+     January's phrases best and fastest on his iPhone, next to the phone's own recognizer. Runs only from the hosted copy
+     (https). Nothing here talks to any other site. -->
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font: 16px/1.35 -apple-system, system-ui, sans-serif; background: #f4f1ea; color: #222; padding: 12px 12px 80px; padding-top: max(12px, env(safe-area-inset-top)); }
+  h1 { font-size: 20px; margin: 4px 0 8px; }
+  .card { background: #fff; border-radius: 12px; padding: 12px; margin: 10px 0; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .small { font-size: 13px; color: #555; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .seg button, button.b { font: inherit; font-size: 15px; border: 1px solid #bbb; background: #fafafa; border-radius: 9px; padding: 9px 11px; }
+  .seg button.on { background: #2f7d4a; color: #fff; border-color: #2f7d4a; }
+  button.go { background: #2f7d4a; color: #fff; border-color: #2f7d4a; }
+  button.wrong { background: #fff4f0; border-color: #e3a48f; }
+  button.phone { background: #eef3ff; border-color: #9fb3e6; }
+  button.rec { background: #c0392b !important; color: #fff !important; border-color: #c0392b !important; }
+  button:disabled { opacity: .45; }
+  .bar { height: 10px; background: #e5e1d8; border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
+  .bar i { display: block; height: 100%; width: 0; background: #2f7d4a; transition: width .15s; }
+  .row { border-top: 1px solid #eee; padding: 10px 0; }
+  .row:first-child { border-top: 0; }
+  .say { font-size: 19px; font-weight: 600; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .res { font-size: 13px; margin: 3px 0 0; padding: 4px 6px; border-radius: 6px; background: #f6f6f6; }
+  .res.ok { background: #e7f5ea; } .res.bad { background: #fbe9e5; }
+  .meter { display: inline-block; width: 60px; height: 8px; background: #eee; border-radius: 4px; vertical-align: middle; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: #c0392b; }
+  textarea { width: 100%; box-sizing: border-box; height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; }
+  label { font-size: 14px; }
+  .sum b { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<h1>Speech test</h1>
+<div class="card small" id="dev">...</div>
+
+<div class="card">
+  <div><b>1. Pick a recognizer</b></div>
+  <div class="seg" id="eng">
+    <button data-e="moonshine" class="on">Moonshine tiny</button>
+    <button data-e="whisper">Whisper tiny.en</button>
+    <button data-e="whisper-short">Whisper, short window</button>
+  </div>
+  <div class="small" id="engNote"></div>
+  <div class="btns"><button class="b go" id="load">Download and load</button></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="small" id="loadInfo">Not loaded.</div>
+  <div class="small" style="margin-top:6px">
+    <label><input type="checkbox" id="threads"> 2 threads</label> <span id="thrNote"></span>
+  </div>
+</div>
+
+<div class="card">
+  <div><b>2. Say each phrase</b> <span class="meter"><i id="lvl"></i></span></div>
+  <div class="small">"Say it": say the big phrase. "Say the wrong one": say the phrase on that button; it should refuse.
+    "Phone's recognizer": the same phrase through the phone's own recognizer (the one the game uses now).
+    Tap a red button again to stop early.</div>
+  <div id="rows"></div>
+</div>
+
+<div class="card">
+  <div><b>3. Results</b></div>
+  <div class="small sum" id="sum">No tries yet.</div>
+  <div class="btns"><button class="b go" id="copy">Copy results</button> <button class="b" id="clear">Clear</button></div>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<script src="../ui/parts/hear.js"></script>
+<script src="mic.js"></script>
+<script src="test.js"></script>
+</body>
+</html>

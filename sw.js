@@ -76,8 +76,18 @@ self.addEventListener('fetch', function (ev) {
 
   if (/\/version\.txt$/.test(path)) { return; }   // always the network: it says whether a new version is out
 
-  // the page: fresh when online (up to 4 s), else the kept copy
-  if (req.mode === 'navigate' || /\/(index\.html)?$/.test(path)) {
+  // the game's page (the site's root or index.html): fresh when online (up to 4 s), else the kept copy.
+  // Any other page (speech/test.html, minigames/test.html ...) is fetched fresh and kept under its own name.
+  var scope = new URL(self.registration.scope).pathname;
+  if (req.mode === 'navigate' && path !== scope && path !== scope + 'index.html') {
+    var own = u.origin + path;
+    ev.respondWith(fetch(req).then(function (r) {
+      if (r && r.ok && r.status === 200) { var copy = r.clone(); caches.open(CORE).then(function (c) { c.put(own, copy); }); }
+      return r;
+    }).catch(function () { return caches.open(CORE).then(function (c) { return c.match(own); }).then(function (hit) { return hit || Response.error(); }); }));
+    return;
+  }
+  if (path === scope || path === scope + 'index.html') {
     var page = url('index.html');
     ev.respondWith(new Promise(function (res) {
       var done = false, fall = function () { if (done) { return; } caches.open(CORE).then(function (c) { return c.match(page); }).then(function (hit) { if (!done && hit) { done = true; res(hit); } }); };

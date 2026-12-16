@@ -1,0 +1,7 @@
+Files in game/speech/ that come from other projects (fetched by game/tools/get-speech.sh):
+- lib/ort.wasm.min.mjs, lib/ort-wasm-simd-threaded.mjs, lib/ort-wasm-simd-threaded.wasm: onnxruntime-web 1.31.1,
+  MIT License, Copyright (c) Microsoft Corporation.
+- lib/llama-tokenizer.mjs: llama-tokenizer-js 1.2.2, MIT License, Copyright 2023 belladore.ai (LICENSE-llama-tokenizer.md).
+- models/moonshine-tiny/: Moonshine tiny (English), MIT License, Copyright (c) 2025 Useful Sensors, Inc. (LICENSE.txt, section 1).
+- models/whisper-tiny.en/: Whisper tiny.en, MIT License, Copyright (c) 2022 OpenAI; ONNX export by k2-fsa/sherpa-onnx,
+  Apache License 2.0. The decoder's word table was re-stored in 8 bits by game/tools/speech-shrink-whisper.py.

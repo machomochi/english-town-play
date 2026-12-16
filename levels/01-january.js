@@ -38,13 +38,16 @@
   }
   if (typeof document === 'undefined') { /* node (tools/lines.js) */ } else if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', cast); } else { cast(); }
 
-  // Three visits a day; the third one ends with the conversation. Days 1 to 3 are the same as before the change,
-  // so a game already in progress carries on. Home from day 4, Street from day 5. Lumi is last on day 25 (the red hat).
-  D.DAYS = [['cafe', 'bus', 'clinic'], ['cafe', 'lumi', 'bus'], ['cafe', 'clinic', 'mart'], ['home', 'lumi', 'cafe'], ['street', 'mart', 'bus'],
-    ['cafe', 'clinic', 'lumi'], ['home', 'mart', 'bus'], ['cafe', 'lumi', 'mart'], ['street', 'clinic', 'home'], ['bus', 'cafe', 'mart'],
-    ['lumi', 'home', 'clinic'], ['cafe', 'mart', 'street'], ['bus', 'lumi', 'home'], ['cafe', 'mart', 'clinic'], ['bus', 'lumi', 'home'],
-    ['street', 'cafe', 'mart'], ['clinic', 'bus', 'lumi'], ['home', 'cafe', 'mart'], ['street', 'bus', 'clinic'], ['lumi', 'cafe', 'mart'],
-    ['home', 'bus', 'clinic'], ['street', 'cafe', 'lumi'], ['mart', 'home', 'bus'], ['clinic', 'cafe', 'home'], ['street', 'mart', 'lumi']];
+  // Three visits a day; the third one ends with the conversation. Spread out (Daniel, 16 Dec: "I only go to the same
+  // store over and over"): no place starts two days running, each day differs from the one before, and every place is
+  // the first stop 2 to 4 times. Same number of visits per place as before. Home from day 4, Street from day 9.
+  // Lumi is last on day 25 (the red hat).
+  D.DAYS = [
+    ['cafe', 'bus', 'clinic'], ['mart', 'lumi', 'cafe'], ['clinic', 'bus', 'cafe'], ['lumi', 'mart', 'home'], ['cafe', 'bus', 'clinic'],
+    ['home', 'lumi', 'mart'], ['bus', 'clinic', 'cafe'], ['lumi', 'home', 'mart'], ['clinic', 'cafe', 'street'], ['home', 'mart', 'bus'],
+    ['street', 'lumi', 'cafe'], ['bus', 'mart', 'home'], ['cafe', 'lumi', 'clinic'], ['home', 'mart', 'street'], ['lumi', 'bus', 'cafe'],
+    ['mart', 'clinic', 'home'], ['street', 'lumi', 'cafe'], ['home', 'mart', 'bus'], ['clinic', 'cafe', 'street'], ['lumi', 'bus', 'mart'],
+    ['street', 'clinic', 'cafe'], ['bus', 'lumi', 'mart'], ['clinic', 'cafe', 'home'], ['street', 'bus', 'mart'], ['cafe', 'home', 'lumi']];
   D.GIFT = { day: D.DAYS.length, shop: 'lumi' };
   // The level's settings. objectiveLang 'zh': the lesson objective shows in Simplified Chinese after an English
   // "OBJECTIVE:" label (Daniel, 16 Dec: Chinese objectives for the easy early months, English later). The Chinese is in
