@@ -16,8 +16,8 @@ KEYS
 HOW A DAY WORKS
   Wake up at home -> morning test (from day 2) -> a text from him -> three shops, shown one at a time
   by the yellow arrow -> the third shop ends with a conversation -> go home, press E at the bed to nap.
-  The next day opens on the next real day. January has 12 days and teaches 55 words.
-  When January is finished she gets the red hat from Lumi.
+  The next day opens on the next real day. January has 25 days and teaches 200 words.
+  January's story is "Rent is due". When it is finished Coco gives her the Vellora glasses at Lumi.
 
 FOR THE HELPER (the cog button, top right)
   - Start the next day now: skips the wait for the next real day (only after the nap).

@@ -122,12 +122,12 @@ body.phone .box button.et-btn.sq { width: 40px; }
 /* 16 px text in inputs, so the iPhone does not zoom the page when she taps one */
 body.phone .box input:not([type=checkbox]), body.phone .box select { font-size: 16px; }
 /* the helper's settings screen keeps every row and its Close button on the screen */
-body.phone .box:has(#ai-key) button { min-height: 34px; }
-body.phone .box:has(#ai-key) select { min-height: 34px; }
+body.phone .box:has(#ai-key) button { min-height: 36px; }
+body.phone .box:has(#ai-key) select { min-height: 36px; }
 body.phone .box:has(#ai-key) input { min-height: 30px; padding-top: 2px; padding-bottom: 2px; }
 body.phone #next-now { font-size: 13px !important; padding: 0 12px; }
 /* lessons: the answers start under the objective strip; her replies are 40 px bubbles with a gap */
-body.phone .box.lesson > .ls-area { top: calc(var(--u) * 66); }
+body.phone .box.lesson > .ls-area { top: calc(var(--u) * 70); }
 body.phone .box.lesson .ls-reply > .et-bub { min-height: 40px; padding-left: 12px; padding-right: 12px; }
 body.phone .box.lesson .ls-opts.k-reply { gap: 8px; }
 body.phone .box.lesson button.ls-hint { width: 40px; }
@@ -229,3 +229,13 @@ img.in-pic { padding: 0; image-rendering: pixelated; }
   background: radial-gradient(circle at 40% 26%, #ffe6ac, #d68657 70%); border: 2px solid #48253e;
   box-shadow: 0 4px 0 #8d4856, inset 0 2px 0 #fff7cf; }
 .ph-stick.fixed.held .ph-knob { box-shadow: 0 2px 0 #8d4856, inset 0 2px 0 #fff7cf; }
+
+/* Today's mission on a phone (QA, 16 Dec): the January story's longer goals made the card taller than the picture and
+   pushed OK off the bottom. Wider, a smaller headline, and never taller than the picture (the list scrolls if it must). */
+body.phone .box.mission { width: calc(var(--u) * 440); max-width: calc(100% - var(--u) * 20); max-height: calc(100% - var(--u) * 12); overflow-y: auto; }
+body.phone .box.mission > .now { font-size: calc(var(--u) * 16); padding-bottom: calc(var(--u) * 6); }
+body.phone .box.mission > .now > .mpic.mpix > img { width: calc(var(--u) * 36); height: calc(var(--u) * 36); }
+body.phone .box.mission > .list { gap: 0; padding-top: calc(var(--u) * 4); }
+body.phone .box.mission > .list .et-task { padding-top: 2px; padding-bottom: 2px; min-height: 0; }
+/* picture cards a little shorter on a phone, so on short screens they never ride up over the objective strip */
+body.phone .box.lesson button.ls-card { padding-top: calc(var(--u) * 12); padding-bottom: calc(var(--u) * 12); }

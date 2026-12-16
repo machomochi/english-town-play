@@ -21,7 +21,7 @@ const WORDS={};for(const id in W){const f=W[id][2]||{};WORDS[id]={id,t:W[id][0],
 const TH=/thank/i, HI=/\b(hello|hi|hey)\b/i, BYE=/\b(bye|goodbye)\b/i;
 // A conversation is a list of tasks. needs = a word she must already know for the task to appear.
 const SHOPS={
- cafe:{name:'CAFE',npc:'BEN',voice:'ben',go:'Go to the café. Ben has your coffee ready.',goPic:'☕',
+ cafe:{name:'CAFE',npc:'BEN',voice:'ben',go:'Go to the café. Ben needs help with the orders.',goPic:'☕',
   words:['hello','coffee','tea','please','thankyou','milk','water','juice','cake','bread','egg','yes','no','bye','drink','eat'],
   games:['listen','barista','match','order','catch','spell'],
   talk:[{id:'hi',label:'Say hello to Ben',pic:'🙋',re:HI,ask:'Hi there! Welcome in!',ok:'Nice to see you!',hint:'Hello!',no:["Bye!","Good night!"]},
@@ -29,7 +29,7 @@ const SHOPS={
    {id:'food',label:'Order something to eat',pic:'🍰',re:/\b(cake|bread|egg)s?(?![a-z])/i,ask:'Are you hungry? Something to eat?',ok:'Here you go. Enjoy!',hint:'Cake, please.',needs:'cake',no:["I like cake, please.","Me cake, please.","Cake, sorry."]},
    {id:'thanks',label:'Thank Ben',pic:'😊',re:TH,ask:'Here you go!',ok:"You're welcome!",hint:'Thank you!',needs:'thankyou',no:["Thanks you!","Thank for you!","You're welcome!"]},
    {id:'bye',label:'Say goodbye to Ben',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]},
- lumi:{name:'LUMI',npc:'COCO',voice:'coco',go:'Go to Lumi. Coco has new colours.',goPic:'👒',
+ lumi:{name:'LUMI',npc:'COCO',voice:'coco',go:'Go to Lumi. Coco needs a hand in the shop.',goPic:'👒',
   words:['hat','bag','red','blue','shoes','dress','green','yellow','shirt','black','white','look'],
   games:['listen','shelf','match','catch','spell','order'],
   talk:[{id:'hi',label:'Say hello to Coco',pic:'🙋',re:HI,ask:'Hi! Welcome to Lumi!',ok:'Have a look around!',hint:'Hello!',no:["Bye!","Good night!"]},
@@ -54,7 +54,7 @@ const SHOPS={
    {id:'stop',label:'Ask him to stop the bus',pic:'🛑',re:/\bstop(?![a-z])/i,ask:'Is this your stop?',ok:'Okay, here we are!',hint:'Stop, please!',needs:'stop',no:["Go, please!","Stops, please!"]},
    {id:'thanks',label:'Thank Uncle Wong',pic:'😊',re:TH,ask:'Here we are!',ok:"You're welcome!",hint:'Thank you!',needs:'thankyou',no:["Thanks you!","Thank for you!","You're welcome!"]},
    {id:'bye',label:'Say goodbye to Uncle Wong',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]},
- mart:{name:'SHOP',npc:'MAY',voice:'may',go:'Go to the shop. You need food for dinner.',goPic:'🏪',
+ mart:{name:'SHOP',npc:'MAY',voice:'may',go:'Go to the shop. May needs help in the storeroom.',goPic:'🏪',
   words:['apple','banana','orange','rice','noodles'],
   games:['listen','kitchen','order','shelf','match','spell','catch'],
   talk:[{id:'hi',label:'Say hello to May',pic:'🙋',re:HI,ask:'Hi! Welcome in!',ok:'Hello! Can I help you?',hint:'Hello!',no:["Bye!","Good night!"]},
@@ -63,7 +63,7 @@ const SHOPS={
    {id:'bye',label:'Say goodbye to May',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]}
 };
 // Lines every shop person can say (recorded in each voice).
-const NPC_LINES=['Hello! Welcome!','Listen to this.','Good!','Very good!','Sorry?','Bye! See you!','Hello!','A gift for you! A red hat!'];
+const NPC_LINES=['Hello! Welcome!','Listen to this.','Good!','Very good!','Sorry?','Bye! See you!','Hello!',"Your Vellora glasses! And he says: come home, he's cooking."];
 // Narrator lines.
 const NAR=['Good morning!','Good night!','Listen to this.',"Let's go home.",'Time to sleep.','See you tomorrow!','Time for a break!','Closed.','Go to the clinic.','Oh no!','Look!','café','hotel',"Let's walk.",'Now you say it.'];
 
@@ -76,15 +76,18 @@ const DAYS=[['cafe','bus','clinic'],['cafe','lumi','bus'],['cafe','clinic','mart
 // She hears it, then picks the reply. Wrong choices are made from words she already knows.
 // Every reply uses only words she has learned by that morning (day 1's text comes after the first shop).
 const TEXTS=[["Hi! How's your first day?",'Hello!','hello'],['Coffee or tea for you?','Coffee, please.','coffee'],['I got you some tea!','Thank you!','thankyou'],
- ['Do you want milk or water?','Water, please.','water'],['Look! I got you a red hat!','Thank you!','thankyou'],["I'm at the shop. An apple or a banana?",'A banana, please.','banana'],
+ ['Do you want milk or water?','Water, please.','water'],['I left some money by the door. Go and have lunch!','Thank you!','thankyou'],["I'm at the shop. An apple or a banana?",'A banana, please.','banana'],
  ['Do you want some cake?','Yes, please.','yes'],['Rice or noodles for dinner?','Noodles, please.','noodles'],["Let's go home soon, okay?",'Yes!','yes'],
  ["Don't forget to drink some water!",'Yes! Thank you!','thankyou'],['A black bag or a white bag?','White, please.','white'],['Have a great day!','Thank you! Bye!','bye']];
 // Real-life missions: she says it to him, he presses K.
-const MISSIONS=['Hello!','Coffee, please.','Thank you!','Left, please!','Sorry!','An apple, please.','Look at this!','Stop here, please.','Yes, please.','Good night!','Bye!','Thank you! Bye!'];
+const MISSIONS=['Hello!','Coffee, please.','Thank you!','Left, please!','Look! A cat!','An apple, please.','Look at this!','Stop here, please.','Yes, please.','Good night!','Bye!','Thank you! Bye!'];
 
-// Accessories. Brand is invented. price 0 = level prize.
+// Accessories. Brands are invented. price 0 = level prize: prize names its month, gift is what the keeper says
+// when she hands it over (js/main.js reads the item whose prize is the level's month). old = no longer a prize;
+// kept so old saves still own it, and shown only to someone who owns it (ui/parts/belongings.js).
 // furniture: where she keeps it at home (wardrobe, makeup-desk, hat-stand, bag-hooks, shoe-rack); see game/ui/parts/belongings.js.
-const ITEMS=[{id:'beret',name:'Red hat',pic:'👒',price:0,prize:'January',furniture:'hat-stand'},{id:'flower',name:'Flower',pic:'🌸',price:30,furniture:'makeup-desk'},
+const ITEMS=[{id:'vellora',name:'Vellora glasses',pic:'👓',price:0,prize:'January',furniture:'makeup-desk',gift:"Your Vellora glasses! And he says: come home, he's cooking."},
+ {id:'beret',name:'Red hat',pic:'👒',price:0,old:true,furniture:'hat-stand'},{id:'flower',name:'Flower',pic:'🌸',price:30,furniture:'makeup-desk'},
  {id:'scarf',name:'Yellow scarf',pic:'🧣',price:50,furniture:'wardrobe'},{id:'bagb',name:'Blue bag',pic:'👜',price:60,furniture:'bag-hooks'},{id:'shades',name:'Sunglasses',pic:'🕶️',price:80,furniture:'makeup-desk'}];
 
 window.DATA={WORDS,SHOPS,NPC_LINES,NAR,DAYS,TEXTS,MISSIONS,ITEMS,BF_VOICE:'bf',

@@ -29,6 +29,10 @@ const ART={// 32x32 pixel drawings for January's things
   r(6,4,20,6,K);r(7,5,18,4,'#f1d413');r(4,8,8,22,K);r(20,8,8,22,K);r(5,9,6,20,'#f1d413');r(21,9,6,20,'#f1d413');r(5,9,2,20,'#faeb66');r(21,9,2,20,'#faeb66');
   for(const x of[5,21]){r(x,24,6,2,'#c0861a');for(let i=0;i<3;i++)r(x+i*2,30,1,2,'#c0861a')}r(11,6,10,2,'#e8bc42')},
  bagb(c,r){r(10,4,12,3,K);r(9,6,3,8,K);r(20,6,3,8,K);r(10,7,1,6,'#1d4a94');r(21,7,1,6,'#1d4a94');r(4,12,24,17,K);r(5,13,22,15,'#2f6fd0');r(5,13,22,3,'#5a8fe0');r(14,17,4,4,'#f1d413')},
+ vellora(c,r){const T='#8a4a2a',L='#c07a3a',G='#f1c232',P='#f6cfd8';// January's prize (plans/story.md): drawn from the sunglasses, an invented designer brand
+  r(1,9,3,3,K);r(28,9,3,3,K);r(2,10,1,1,G);r(29,10,1,1,G);r(2,11,28,3,K);r(3,12,26,1,T);r(6,12,3,1,L);r(23,12,3,1,L);
+  r(3,13,11,10,K);r(18,13,11,10,K);r(4,14,9,8,T);r(19,14,9,8,T);r(5,15,7,6,P);r(20,15,7,6,P);r(6,16,2,2,'#ffffff');r(21,16,2,2,'#ffffff');r(9,19,2,1,'#e8aab8');r(24,19,2,1,'#e8aab8');
+  r(14,14,4,2,K);r(15,14,2,1,L);r(4,14,1,1,G);r(27,14,1,1,G)},
  shades(c,r){r(2,11,28,3,K);r(3,13,11,9,K);r(18,13,11,9,K);r(4,14,9,7,'#3a3a40');r(19,14,9,7,'#3a3a40');r(5,15,3,2,'#8c8f92');r(20,15,3,2,'#8c8f92');r(14,14,4,2,K)}};
 // Drawn pictures from assets/outfits for January's things; a red picture is recoloured to the item's colour
 // with canvas blending (no pixel reading, so it works offline from file://). Things without one use ART.
@@ -124,7 +128,7 @@ function frame(c,x,y,w,h,pul){const g=pul?'#ffe680':'#f2b632';c.fillStyle=K;c.fi
    f: furniture id. o: {S (saved game), save(), hud(), back (canvas of the room to dim behind)}.
    Resolves when she closes it (Esc, OK, or E on nothing). */
 Bl.open=function(f,o){return new Promise(res=>{const UI=window.UI,S=o.S,D=window.DATA;if(!FURN[f])f='wardrobe';
- const items=Bl.itemsOf(f),st={S,items,page:0,sel:0,pages:Math.max(1,Math.ceil(items.length/PER)),back:o.back};
+ const items=Bl.itemsOf(f).filter(it=>!it.old||(S.owned||[]).includes(it.id)),st={S,items,page:0,sel:0,pages:Math.max(1,Math.ceil(items.length/PER)),back:o.back};
  UI.open(true);const box=document.getElementById('box');box.classList.add('closeup');
  const cv=document.createElement('canvas');cv.width=640;cv.height=360;cv.className='cu';box.appendChild(cv);
  // Drawn at the screen's real pixel size, on the same 640x360 plan (View.crisp): sharp pictures and text at any window size.

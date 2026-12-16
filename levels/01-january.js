@@ -14,7 +14,7 @@
     talk: [
       { id: 'hi', label: 'Say hello to him', pic: '🙋', re: HI, ask: "Hey, you're back! How was your day?", ok: 'I missed you!', hint: 'Hello!', no: ["Bye!","Good night!"] },
       { id: 'want', label: 'Ask him for your phone', pic: '📱', re: /\b(phone|book|key|photo|clock)s?(?![a-z])/i, ask: 'What are you looking for?', ok: 'Here it is!', hint: 'My phone, please.', needs: 'phone', no: ["Me phone, please.","I phone, please.","Mine phone, please."] },
-      { id: 'love', label: 'Tell him you love him', pic: '❤️', re: /\blove\b/i, ask: 'Come here. You look happy today.', ok: 'I love you too!', hint: 'I love you!', needs: 'love', no: ["I loves you!","Me love you!","I love you too!"] },
+      { id: 'love', label: 'Tell him you love him', pic: '❤️', re: /\blove\b/i, ask: 'Come here. I missed you today.', ok: 'I love you too!', hint: 'I love you!', needs: 'love', no: ["I loves you!","Me love you!","I love you too!"] },
       { id: 'thanks', label: 'Thank him', pic: '😊', re: TH, ask: 'I made you some tea.', ok: "You're welcome!", hint: 'Thank you!', needs: 'thankyou', no: ["Thanks you!","Thank for you!","You're welcome!"] },
       { id: 'bye', label: 'Say bye to him', pic: '👋', re: BYE, ask: 'I have to go out for a bit.', ok: 'Bye! See you soon!', hint: 'Bye!', needs: 'bye', no: ["Hello!","Good morning!"] }]
   };
@@ -31,7 +31,7 @@
   // Each is a building in places/old-town.js with its keeper; the people's voices are in levels/january-stores.js.
   var EAT = /\b(bread|cake|cookie|sandwich|toast|egg|cheese|chocolate|butter)s?(?![a-z])/i;
   D.SHOPS.bakery = {
-    name: 'BAKERY', title: 'Bakery', icon: 'shop', npc: 'Mrs Lee', voice: 'mrslee', go: 'Go to the bakery. Ben needs some bread.', goPic: '🍞', words: [],
+    name: 'BAKERY', title: 'Bakery', icon: 'shop', npc: 'Mrs Lee', voice: 'mrslee', go: 'Go to the bakery. Mrs Lee needs hands this morning.', goPic: '🍞', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
       { id: 'hi', label: 'Say hello to Mrs Lee', pic: '🙋', re: HI, ask: 'Good morning, dear! Come in, come in.', ok: 'Hello! The bread is still warm.', hint: 'Good morning!', no: ['Bye!', 'Good night!'] },
@@ -40,7 +40,7 @@
       { id: 'bye', label: 'Say goodbye to Mrs Lee', pic: '👋', re: BYE, ask: 'Come back tomorrow for fresh bread!', ok: 'Bye, dear! See you!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
   };
   D.SHOPS.noodles = {
-    name: 'NOODLES', title: 'Noodles', icon: 'shop', npc: 'Uncle Bo', voice: 'unclebo', go: 'Go to the noodle shop. He wants to have lunch with you.', goPic: '🍜', words: [],
+    name: 'NOODLES', title: 'Noodles', icon: 'shop', npc: 'Uncle Bo', voice: 'unclebo', go: 'Go to the noodle shop. Uncle Bo needs help at lunchtime.', goPic: '🍜', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
       { id: 'hi', label: 'Say hello to Uncle Bo', pic: '🙋', re: HI, ask: 'Hi! Sit down, sit down!', ok: 'Hello! Nice to see you again.', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
@@ -50,7 +50,7 @@
       { id: 'bye', label: 'Say goodbye to Uncle Bo', pic: '👋', re: BYE, ask: 'Okay, see you next time!', ok: 'Bye! Take care!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
   };
   D.SHOPS.farmhouse = {
-    name: 'FARM', title: 'Farm', icon: 'house', npc: 'Farmer Jo', voice: 'jo', go: 'Go up Hill Road to the farm. May has no fruit today.', goPic: '🍎', words: [],
+    name: 'FARM', title: 'Farm', icon: 'house', npc: 'Farmer Jo', voice: 'jo', go: 'Go up Hill Road to the farm. Farmer Jo needs help with the eggs.', goPic: '🍎', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
       { id: 'hi', label: 'Say hello to Farmer Jo', pic: '🙋', re: HI, ask: 'Hello there! You came all the way up the hill!', ok: 'Welcome to the farm!', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
@@ -60,7 +60,7 @@
   };
   // Wave 2: clothes at the tailor (Mrs Yip) and hair at the barber (Mr Kwok).
   D.SHOPS.tailor = {
-    name: 'TAILOR', title: 'Tailor', icon: 'shop', npc: 'Mrs Yip', voice: 'yip', go: 'Take the coat to Mrs Yip, the tailor. Coco says it is too big.', goPic: '🧥', words: [],
+    name: 'TAILOR', title: 'Tailor', icon: 'shop', npc: 'Mrs Yip', voice: 'yip', go: 'Go to Mrs Yip, the tailor. She has mending for you.', goPic: '🧥', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
       { id: 'hi', label: 'Say hello to Mrs Yip', pic: '🙋', re: HI, ask: 'Hello, dear! Come in.', ok: 'Nice to see you!', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
@@ -70,7 +70,7 @@
       { id: 'bye', label: 'Say goodbye to Mrs Yip', pic: '👋', re: BYE, ask: 'Come back any time!', ok: 'Bye, dear!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
   };
   D.SHOPS.barber = {
-    name: 'BARBER', title: 'Barber', icon: 'shop', npc: 'Mr Kwok', voice: 'kwok', go: 'Go to the barber. Your hair is getting long!', goPic: '💈', words: [],
+    name: 'BARBER', title: 'Barber', icon: 'shop', npc: 'Mr Kwok', voice: 'kwok', go: 'Go to the barber. Mr Kwok always has news.', goPic: '💈', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
       { id: 'hi', label: 'Say hello to Mr Kwok', pic: '🙋', re: HI, ask: 'Hello! Sit down, please.', ok: 'Nice to see you again!', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
@@ -100,7 +100,7 @@
       { id: 'bye', label: 'Say goodbye to Grandpa Lau', pic: '👋', re: BYE, ask: 'Off you go. Thank you for your help!', ok: 'Bye! See you tomorrow!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
   };
   D.SHOPS.fong = {
-    name: 'AUNTIE FONG', title: "Auntie Fong's", icon: 'house', npc: 'Auntie Fong', voice: 'fong', go: 'Auntie Fong next door wants to show you her family photos.', goPic: '📷', words: [],
+    name: 'AUNTIE FONG', title: "Auntie Fong's", icon: 'house', npc: 'Auntie Fong', voice: 'fong', go: 'Go next door. Auntie Fong wants to see you.', goPic: '📷', words: [],
     games: ['listen', 'match', 'catch', 'spell'],
     talk: [
       { id: 'hi', label: 'Say good morning to Auntie Fong', pic: '🙋', re: HI, ask: 'Good morning, my girl!', ok: 'So nice to see you! Come and look at my photos.', hint: 'Good morning!', no: ['Good night!', 'Bye!'] },
@@ -126,7 +126,8 @@
   // Fifteen lesson places. Three visits a day; the third one ends with the conversation. No place comes up two days
   // running, and the café is the first stop 4 times. A place that isn't built yet (no D.SHOPS entry) is swapped for
   // one of the places that still teach its words, chosen so the no-repeat rule still holds; when its wave lands, the
-  // table fills itself in. Day 1 is unchanged, and Lumi is last on day 25 (the red hat).
+  // table fills itself in. Day 1 is unchanged, and Lumi is last on day 25 (the Vellora glasses,
+  // plans/story.md: January's story "Rent is due" runs through the day-pinned rows of curriculum/lines.csv).
   var PLAN = [
     ['cafe', 'bus', 'clinic'], ['lumi', 'bakery', 'home'], ['clinic', 'mart', 'bus'], ['home', 'cafe', 'lumi'], ['street', 'noodles', 'mart'],
     ['bus', 'bakery', 'clinic'], ['home', 'farmhouse', 'cafe'], ['lumi', 'street', 'mart'], ['clinic', 'fong', 'home'], ['cafe', 'tailor', 'bus'],
@@ -171,14 +172,15 @@
   D.LEVEL = Object.assign({}, D.LEVEL, { month: 1, objectiveLang: 'zh' });
 
   // Real-life missions: she says it to him, he presses K. One a day.
-  D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I love you!', 'Look! A cat!', 'Ouch! My back hurts!',
-    'Wait for me!', 'Come here, please!', 'The park, please.', 'Pink, please.', 'Look! The moon!', 'More, please.', 'Good night!', 'Thank you! I love you!']);
+  D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I love you!', 'Pink, please.', 'Ouch! My back hurts!',
+    'Wait for me!', 'Come here, please!', 'The park, please.', 'Sorry!', 'Look! The moon!', 'More, please.', 'Good night!', 'Thank you! I love you!']);
   // His text when lesson lines have none for the day (the old phone screen in main.js): [what he says, her reply, word id].
-  D.TEXTS = D.TEXTS.slice(0, 12).concat([['Good morning! Did you sleep well?', 'Good morning!', 'goodmorning'], ['Do you want a cookie?', 'Yes, please.', 'yes'],
-    ['I love you!', 'I love you!', 'love'], ['Look! A cat in the street!', 'Wow!', 'cat'], ['How is your back today?', 'Okay!', 'okay'],
-    ['I am at the station. Wait for me?', 'Okay!', 'okay'], ['Dinner is ready. Come home!', 'Okay!', 'okay'], ['Do you want to go to the park?', 'Yes, please.', 'yes'],
-    ['Pink or purple?', 'Pink, please.', 'pink'], ['Look at the moon tonight!', 'Wow!', 'moon'], ['Do you want more tea?', 'Yes, please.', 'yes'],
-    ['I am so tired. Good night!', 'Good night!', 'goodnight'], ['You did it! January is done!', 'Thank you!', 'thankyou']]);
+  // Days 13 to 17 are the story's cold week (plans/story.md): short, practical texts, no "I love you".
+  D.TEXTS = D.TEXTS.slice(0, 12).concat([['Morning. At work. Back late.', 'Good morning!', 'goodmorning'], ['A cookie for your lunch?', 'Yes, please.', 'yes'],
+    ['A new toothbrush for you. Pink or purple?', 'Pink, please.', 'pink'], ['Back late. There is a cat at our door again.', 'Wow!', 'cat'], ['How is your back today?', 'Okay!', 'okay'],
+    ["I'll be home at six. Wait for me?", 'Okay!', 'okay'], ['Night shift again. Dinner is in the fridge.', 'Okay!', 'okay'], ['Do you want to go to the park on Sunday?', 'Yes, please.', 'yes'],
+    ['Come home early tonight? I love you.', 'I love you!', 'love'], ['Good morning! Look out of the window!', 'Wow!', 'window'], ['Making tea. Do you want some?', 'Yes, please.', 'yes'],
+    ['Last night shift! I am so tired. Good night!', 'Good night!', 'goodnight'], ["I'm sorry I said guest. Go and see Auntie Fong.", 'Thank you!', 'thankyou']]);
 
   /* ---------- which new words a visit teaches ---------- */
   // 3, 3 and 2 new words for the day's first, second and third visit (8 a day). A place that is behind (fewer visits

@@ -181,7 +181,7 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
  const send=async(v,only)=>{if(busy||!v)return;busy=true;inp.value='';er.textContent='';line('ME',v,'me');hist.push({role:'user',content:v});Alive.heard(sh,v);
   const hit=only&&(only.no||[]).includes(v)?[]:tasks.filter(t=>!done[t.id]&&(!only||t===only)&&t.re.test(v));
   if(hit.length){hit.forEach(t=>done[t.id]=1);misses=0;Snd.beep('ok');draw();const n=next();
-   if(!n){await npc(hit[hit.length-1].ok);if(gift){await UI.wait(500);await npc('A gift for you! A red hat!');if(!S.owned.includes('beret')){S.owned.push('beret');S.worn.push('beret')}}S.coins+=3;await UI.wait(900);res();return}
+   if(!n){await npc(hit[hit.length-1].ok);if(gift){const pz=prizeItem();await UI.wait(500);await npc(pz?pz.gift||'A gift for you!':'A gift for you!');if(pz&&!S.owned.includes(pz.id)){S.owned.push(pz.id);S.worn.push(pz.id)}}S.coins+=3;await UI.wait(900);res();return}
    const ai=await AI.reply(sh,hist,known().map(w=>D.WORDS[w].t),n);if(ai)await npc(ai);else{await npc(hit[0].ok);await UI.wait(300);await npc(n.ask)}}
   else{misses++;const n=next(),ai=await AI.reply(sh,hist,known().map(w=>D.WORDS[w].t),n);if(ai)await npc(ai);else{await npc('Sorry?');await npc(n.ask)}if(misses>=2)hint()}
   busy=false;focus();offer()};
@@ -232,9 +232,12 @@ function askName(){return new Promise(res=>{UI.open(false);const qn=UI.el('div',
 
 /* ---------- map and settings ---------- */
 // "My year": the twelve months and her progress. The town map itself is ui/parts/minimap.js (M, or a click on the round minimap).
+// The month's prize: the item in DATA.ITEMS whose prize is that month's name (January: the Vellora glasses). i = month index, default this level's.
+const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function prizeItem(i){const n=MONTH_NAMES[i==null?((D.LEVEL&&D.LEVEL.month)||1)-1:i];return(D.ITEMS||[]).find(it=>it.prize===n)}
 function showMap(){return new Promise(res=>{UI.open(true);{const h=UI.head('My year');const t=UI.el('span','','',h);UI.pix(t,'star','★ ',2);t.appendChild(document.createTextNode(' '+S.stars))}const m=UI.el('div','','map');
- D.MONTHS.forEach((mo,i)=>{const d=UI.el('div',UI.nice(mo),i===0?(S.finished?'':'now'):'lock',m);// the prize: January's red hat drawn in pixels (a dark shape until she has it); later months a "?" and a padlock icon
-  const pr=i===0&&window.Belongings&&(D.ITEMS||[]).find(it=>it.id==='beret');if(pr){const cv=document.createElement('canvas');cv.width=cv.height=96;cv.className='e pz';Belongings.drawItem(cv.getContext('2d'),pr,0,0,96,S.owned.includes('beret'));d.appendChild(cv)}else UI.el('span','?','e q',d);
+ D.MONTHS.forEach((mo,i)=>{const d=UI.el('div',UI.nice(mo),i===0?(S.finished?'':'now'):'lock',m);// the prize (DATA.ITEMS, prize: the month's name) drawn in pixels, a dark shape until she has it; months after this one a "?" and a padlock icon
+  const pr=i<=((D.LEVEL&&D.LEVEL.month)||1)-1&&window.Belongings&&prizeItem(i);if(pr){const cv=document.createElement('canvas');cv.width=cv.height=96;cv.className='e pz';Belongings.drawItem(cv.getContext('2d'),pr,0,0,96,S.owned.includes(pr.id));d.appendChild(cv)}else UI.el('span','?','e q',d);
   const st=UI.el('span',i===0?(S.finished?'Clear!':'Day '+S.day+'/'+D.DAYS.length):'','',d);if(i>0)UI.pix(st,'lock','',1)});
  UI.el('div','Words: '+known().length+' / '+Object.keys(D.WORDS).length+(window.Memory?'  ·  Mastered: '+Memory.counts().mastered:''),'center');const c=UI.el('div','','center');const x=UI.el('button','OK','',c);x.dataset.go=1;x.onclick=()=>res();UI.onKey=k=>{if(k==='escape'||k==='m'){res();return true}}})}
 function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.head('Settings (for the helper)');

@@ -33,7 +33,7 @@
     var cs = getComputedStyle(probe), n = function (v) { return parseFloat(v) || 0; };
     return { l: n(cs.paddingLeft), r: n(cs.paddingRight), t: n(cs.paddingTop), b: n(cs.paddingBottom) };
   }
-  var RAILW = 64;   // thumbs.js needs at least 60 px of strip
+  var RAILW = 64, MINH = 372;   // thumbs.js needs at least 60 px of strip
   function notchRight() {
     var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
     return a === 270 || a === -90;
@@ -51,8 +51,15 @@
       if (aw - w >= RAILW) { left = notchRight() ? sw - s.r - w : s.l; }
     }
     stage.style.left = Math.round(left) + 'px'; stage.style.top = Math.round(s.t + (ah - hh) / 2) + 'px';
-    stage.style.width = w + 'px'; stage.style.height = hh + 'px';
-    var dpr = window.devicePixelRatio || 1, k = Math.floor(w * dpr / 640 + 0.001), u = k >= 1 ? k / dpr : w / 640;
+    // Short screens (an Android 360 px tall, or a browser with its bars showing): the interface needs about 372 px of
+    // height with its phone-size buttons and text, so the stage is laid out at that height and the whole picture is
+    // scaled down to fit (QA, 16 Dec: below that the mission's OK button and the Chinese objective were hidden).
+    var K = hh < MINH ? hh / MINH : 1, lw = Math.round(w / K), lh = Math.round(hh / K);
+    stage.style.width = lw + 'px'; stage.style.height = lh + 'px';
+    stage.style.transformOrigin = '0 0'; stage.style.transform = K < 1 ? 'scale(' + K + ')' : '';
+    var dpr = window.devicePixelRatio || 1, k = Math.floor(lw * dpr / 640 + 0.001), u = k >= 1 ? k / dpr : lw / 640;
+    // whole screen pixels keep the pixel text crisp, but never at the price of text a quarter smaller than it should be
+    if (u < 0.85 * lw / 640) { u = lw / 640; }
     stage.style.setProperty('--u', u + 'px');
     if (window.UIKit && UIKit.jersey) {
       stage.style.setProperty('--et-px-key', UIKit.jersey(u * 13, dpr) + 'px');
@@ -61,7 +68,7 @@
       stage.style.setProperty('--et-px-title', UIKit.jersey(u * 20, dpr) + 'px');
     }
     if (window.UIKit) { UIKit.unit = u; }
-    window.PHONE_VIEW = { x: stage.offsetLeft, y: stage.offsetTop, w: w, h: hh, u: u, safe: s };
+    window.PHONE_VIEW = { x: stage.offsetLeft, y: stage.offsetTop, w: w, h: hh, u: u * K, k: K, safe: s };
   }
   layout();
   if (window.ResizeObserver) { new ResizeObserver(function () { requestAnimationFrame(layout); }).observe(wrap); new ResizeObserver(function () { requestAnimationFrame(layout); }).observe(stage); }
@@ -406,15 +413,18 @@
     if (!chat && placeMic.rail && mic.parentNode === stage) { if (document.body.classList.contains('tw-rail-on')) { placeMic.rail.appendChild(mic); } placeMic.rail = null; }
     var clear = function () { mic.style.left = mic.style.top = mic.style.right = micFb.style.left = micFb.style.top = micFb.style.right = ''; };
     if (mic.parentNode !== stage) { clear(); return; }
-    var sr = stage.getBoundingClientRect(), size = mic.offsetWidth || 56, x, y;
+    // screen rectangles, turned into the stage's own units (a short screen scales the stage down, see layout)
+    var K = (window.PHONE_VIEW && PHONE_VIEW.k) || 1, s0 = stage.getBoundingClientRect(), size = mic.offsetWidth || 56, x, y;
+    var rel = function (q) { return { left: (q.left - s0.left) / K, top: (q.top - s0.top) / K, right: (q.right - s0.left) / K, width: q.width / K, height: q.height / K }; };
+    var sr = { width: s0.width / K, height: s0.height / K };
     if (p && p.offsetParent !== null) {
       // the dialogue box: on its left end, half over its top edge
-      r = p.getBoundingClientRect(); x = r.left - sr.left + 12; y = r.top - sr.top - size * 0.6;
+      r = rel(p.getBoundingClientRect()); x = r.left + 12; y = r.top - size * 0.6;
     } else if (comp && comp.offsetParent !== null) {
       // the phone chat: just right of the reply area, level with the word tiles
-      r = comp.getBoundingClientRect(); var t = (box.querySelector('.ls-tiles') || comp).getBoundingClientRect();
-      x = r.right - sr.left + 14; y = t.top - sr.top + t.height / 2 - size / 2;
-      if (x + size > sr.width - 4) { x = r.left - sr.left - size - 14; }
+      r = rel(comp.getBoundingClientRect()); var t = rel((box.querySelector('.ls-tiles') || comp).getBoundingClientRect());
+      x = r.right + 14; y = t.top + t.height / 2 - size / 2;
+      if (x + size > sr.width - 4) { x = r.left - size - 14; }
     } else { clear(); return; }
     x = Math.round(Math.max(4, Math.min(sr.width - size - 4, x))); y = Math.round(Math.max(4, Math.min(sr.height - size - 4, y)));
     mic.style.left = x + 'px'; mic.style.top = y + 'px'; mic.style.right = 'auto';
