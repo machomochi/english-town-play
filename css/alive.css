@@ -88,3 +88,22 @@
 .box button.alive-st .alive-gold{position:absolute;top:3px;right:3px;line-height:0;image-rendering:pixelated}
 /* room decorations shown as their pictures in the Decorate row */
 .alive-thing-img{display:block;height:calc(var(--u,2px)*22);width:auto;margin:0 auto;image-rendering:pixelated;object-fit:contain}
+
+/* the noticeboard: today's plan */
+.alive-board{display:flex;gap:calc(var(--u,2px)*6);justify-content:center;margin:calc(var(--u,2px)*4) 0}
+.alive-stop{position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u,2px)*2);width:calc(var(--u,2px)*96);padding:calc(var(--u,2px)*4);border:calc(var(--u,2px)*1.5) solid #2a1a12;border-radius:calc(var(--u,2px)*3);background:#fffaf0}
+.alive-stop.now{border-color:#c9861a;box-shadow:0 0 0 calc(var(--u,2px)*2) #f2b632}
+.alive-stop.done{opacity:.7}
+.alive-stop img{height:calc(var(--u,2px)*48);width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}
+.alive-stop-n{position:absolute;left:calc(var(--u,2px)*-5);top:calc(var(--u,2px)*-5);width:calc(var(--u,2px)*16);height:calc(var(--u,2px)*16);border-radius:50%;background:#2a1a12;color:#fbf0d6;display:grid;place-items:center;font-family:var(--et-f-px);font-size:var(--et-px-key,13px)}
+.alive-stop-t{font-family:var(--et-f-read,Andika,sans-serif);font-weight:700;font-size:calc(var(--u,2px)*11);color:#2a1a12}
+.alive-stop-w{font-family:var(--et-f-read,Andika,sans-serif);font-size:calc(var(--u,2px)*9);color:#6a645b}
+.alive-stop-ok{position:absolute;right:calc(var(--u,2px)*3);top:calc(var(--u,2px)*1);color:#2f8f73;font-weight:700;font-size:calc(var(--u,2px)*14)}
+.alive-errand{position:relative;display:flex;gap:calc(var(--u,2px)*4);align-items:baseline;justify-content:center;margin:calc(var(--u,2px)*3) auto;padding:calc(var(--u,2px)*3) calc(var(--u,2px)*8);max-width:80%;border:calc(var(--u,2px)*1) dashed #c9861a;border-radius:calc(var(--u,2px)*3);font-family:var(--et-f-read,Andika,sans-serif);font-size:calc(var(--u,2px)*10);color:#2a1a12}
+.alive-errand-h{font-weight:700;color:#c9861a}
+.alive-stamps{margin:calc(var(--u,2px)*3) auto;max-width:92%}
+.alive-stamps-h{font-family:var(--et-f-read,Andika,sans-serif);font-weight:700;font-size:calc(var(--u,2px)*10);color:#6a645b;text-align:center;margin-bottom:calc(var(--u,2px)*2)}
+.alive-stamps-g{display:flex;flex-wrap:wrap;gap:calc(var(--u,2px)*3);justify-content:center}
+.alive-stamp{display:flex;align-items:center;gap:calc(var(--u,2px)*2);padding:calc(var(--u,2px)*1) calc(var(--u,2px)*4);border-radius:calc(var(--u,2px)*8);border:calc(var(--u,2px)*1) solid #a39c8f;font-family:var(--et-f-read,Andika,sans-serif);font-size:calc(var(--u,2px)*9);color:#6a645b;background:#fffaf0}
+.alive-stamp.on{border-color:#b8382f;color:#7f2220;background:#fde8e4}
+.alive-stamp-i{color:#b8382f}

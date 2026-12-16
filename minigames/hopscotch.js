@@ -37,6 +37,7 @@ MiniGames.register('hopscotch',function(){
   for(let i=0;i<3;i++){frame(c,148+i*16,64,15,15,i===1?'#ffe9a8':'#e9e4da','#7a756c');txt(c,String(i+1),155.5+i*16,71.5,K,9);}
   glow(c,164,64,15,15,t);keycap(c,206,64,'E',false,true,t);};
  g.begin=function(){this.wait=0.3;};
+ g.voice='girl';   // the girl who calls has her own voice (tools/make_voices.py); words fall back to the narrator
  g.line=function(w){return pick(['Throw it on '+w.t+'!','Can you get '+w.t+'?','Try number '+w.t+'!']);};
  g.onHear=function(){if(this.call)this.rt.say(this.call.said,this.rt.dir.slow);};
  g.talk=function(s,t){this.say=s;this.sayT=t||1.6;};

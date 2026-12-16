@@ -33,7 +33,7 @@ Wish.open=async function(){const s=S();if(!s)return;if(typeof s.wish!=='string')
    sc.say(line,{voice:'nar',spoken:enough?line:'You are saving for the '+low(cur)+'.'});
    const r=await F().choose(sc,[{key:'k',text:'Keep my wish.',ok:true},{key:'c',text:'Change my wish.'}],{kind:'reply',any:true});
    sc.area.textContent='';if(r.picked.key==='k')return;}
-  if(!left.length){sc.say('You have everything from the shops! Come back when there are new things.',{voice:'nar'});await sc.cont('OK');return}
+  if(!left.length){sc.say('You have everything! New things are coming soon.',{voice:'nar'});await sc.cont('OK');return}
   sc.say('Make a wish! What are you saving for?',{voice:'nar',pre:'You have '+s.coins+' coins'});
   const opts=left.slice(0,3).map(it=>({key:it.id,text:it.name+', '+it.price+' coins',ok:false}));
   opts.push({key:'',text:'Nothing for now.',ok:false});opts[0].ok=true;

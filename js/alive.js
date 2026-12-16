@@ -291,7 +291,8 @@ const LAMPS=[[10,10],[19,13],[31,10],[2,13]];
 // Each secret: id, where (tile x, y, radius in pixels), the word it says, and its little animation.
 function catSpot(d){const a=PL();if(!a)return d.cat;const cs=a.cats||[];return cs.length?cs[((ST().day||1)-1)%cs.length]:null}
 function secrets(){return pl('secrets',TOWN().secrets||[])}
-function pokeSecret(s){const m=mem(),first=!m.found[s.id];const x=s.x*T+8,y=s.y*T+4;A.poke={id:s.id,t:now()};
+function pokeSecret(s){if(s.id==='board'&&V34()&&window.UI){const e=ET();A.poke={id:s.id,t:now()};sfx('page');const first=!mem().found.board;if(first){mem().found.board=1;save()}e.run(boardScreen);return}
+const m=mem(),first=!m.found[s.id];const x=s.x*T+8,y=s.y*T+4;A.poke={id:s.id,t:now()};
  if(s.sound)sfx(s.sound);if(s.id==='cat'){A.catPoke=now();sfx('meow');heart(x,y-6)}
  const wid=s.id==='board'?today().poster:s.word,w=wid&&D().WORDS[wid];const line=s.say||(w?w.t:'');
  if(line){setTimeout(()=>window.Snd&&Snd.say(line),s.sound?250:0);popWord(line,x,y-6,s.pic||'',w&&w.col,!s.pic&&w&&!w.col?wid:null)}
@@ -299,7 +300,7 @@ function pokeSecret(s){const m=mem(),first=!m.found[s.id];const x=s.x*T+8,y=s.y*
  if(first){m.found[s.id]=1;const S=ST();S.coins+=1;hudNum();save();setTimeout(()=>{sfx('secret');sparkleAt(x,y,10);const n=Object.keys(m.found).length,tot=secrets().length;popWord('✨ '+n+' / '+tot,x,y-20)},500)}}
 function nearSecret(){const P=ET().P,d=today();let best=null,bd=1e9;
  for(const s of secrets()){let sx=s.x,sy=s.y;if(s.id==='cat'){const cs=catSpot(d);if(!cs)continue;sx=cs[0];sy=cs[1]}
-  if(s.id==='board'&&!d.poster)continue;if(s.needsMs&&!mem().ms[s.needsMs])continue;
+  if(s.id==='board'&&!d.poster&&!V34())continue;if(s.needsMs&&!mem().ms[s.needsMs])continue;
   if(s.row!=null){if(Math.abs(P.y-(s.row*T+12))<10){return Object.assign({},s,{x:P.x/T-.5,y:s.row})}continue}
   const dd=Math.hypot(P.x-(sx*T+8),P.y-(sy*T+12));if(dd<(s.r||20)&&dd<bd){bd=dd;best=Object.assign({},s,{x:sx,y:sy})}}return best}
 function drawPokes(t){const p=A.poke;if(!p)return;const a=t-p.t;if(a>1.5){A.poke=null;return}const s=secrets().find(s=>s.id===p.id);if(!s)return;
@@ -444,7 +445,7 @@ function route(fx,fy,tx,ty){const W=OWn(),H=OHn(),blk=(x,y)=>window.Town&&Town.b
 function regPassers(){const W=window.Actors&&Actors.WHO;if(!W)return;['lily','lee','bo'].forEach(id=>{if(!W['passer-'+id])W['passer-'+id]={walk:1,talk:1}})}
 function passerArt(p){regPassers();const w=window.Actors&&Actors.WHO,id='passer-'+p.def.id;return w&&w[id]&&w[id].walk?id:null}
 // While Lily's street lesson is waiting, she stands at her flowers stall (main.js), so the walking Lily stays home.
-function lilyBusy(p){try{const e=ET();return p.def.id==='lily'&&!!e&&e.S().phase==='tasks'&&e.quest().target==='street'}catch(_){return false}}
+function lilyBusy(p){try{const e=ET();return p.def.id==='lily'&&!!e&&e.S().phase==='tasks'&&e.quest().stop==='street'}catch(_){return false}}
 function gone(p){return p.hidden||(V34()&&!passerArt(p))||lilyBusy(p)}
 function drawPassers(t,dt){initPassers();const S=ST(),rain=!!today().rain&&S.phase!=='asleep';if(S.phase==='asleep')return;
  // 3/4 view: a passer-by only walks the street once they have a real 48x64 walk sheet (Actors.WHO['passer-'+id]),
@@ -606,6 +607,27 @@ function drawItem(it,x,y,t){if(it.draw==='rug'){R(x-26,y-8,52,20,K);R(x-25,y-7,5
  emoji(it.pic,x+8,y+8,it.size||14)}
 // Decorating her room: a row of things under the room. Tap one she has and it appears in its spot; tap again to take it away.
 // Things with a price can be bought with coins; gifts from town changes show a lock until she gets them.
+/* The noticeboard (January polish 4c): today's three stops as pictures with a tick when done, today's errand,
+   and a stamp for every job she has tried (jobs/errand.js Errand.today()). */
+const STOP_PIC={cafe:'world/building-cafe',lumi:'world/building-boutique',clinic:'world/building-clinic',bus:'world/building-stop',mart:'world/building-shop',
+ home:'world/building-home',street:'characters/portrait-passer-lily',bakery:'world/building-bakery',noodles:'world/building-noodles',farmhouse:'world/building-farmhouse',
+ tailor:'world/building-tailor',barber:'world/building-barber',school:'world/building-school'};
+const niceName=n=>String(n||'').toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());
+function boardScreen(){const UI=window.UI,S=ST(),Dd=D();return new Promise(res=>{UI.open(false);
+ const hd=UI.el('div','','nm alive-room-h');UI.el('span','Today','',hd);UI.el('span','Day '+(S.day||1),'alive-n',hd);
+ const day=(Dd.DAYS||[])[(S.day||1)-1]||[],row=UI.el('div','','alive-board');
+ day.forEach((id,i)=>{const sh=Dd.SHOPS[id]||{},done=S.phase!=='tasks'||i<S.visit,now_=S.phase==='tasks'&&i===S.visit;
+  const c=UI.el('div','','alive-stop'+(done?' done':'')+(now_?' now':''),row);UI.el('span',String(i+1),'alive-stop-n',c);
+  const f=STOP_PIC[id];if(f){const im=document.createElement('img');im.src='assets/'+f+'.png';im.alt='';c.appendChild(im)}
+  UI.el('span',niceName(sh.name||id),'alive-stop-t',c);UI.el('span',sh.npc?niceName(sh.npc):'','alive-stop-w',c);if(done)UI.el('span','✓','alive-stop-ok',c)});
+ const er=window.Errand&&Errand.today&&Errand.today();
+ if(er&&er.goal){const e=UI.el('div','','alive-errand'+(er.state==='done'?' done':''));UI.el('span','Favour','alive-errand-h',e);UI.el('span',er.goal+(er.boss?'  ('+er.boss+')':''),'alive-errand-t',e);if(er.state==='done')UI.el('span','✓','alive-stop-ok',e)}
+ const jobs=window.Jobs&&Jobs.list?Object.values(Jobs.list).filter(j=>!window.Town||!Town.place||j.place===Town.place):[];
+ if(jobs.length){const tried=new Set((er&&er.tried)||[]);const st=UI.el('div','','alive-stamps');UI.el('div','Jobs tried  ·  '+jobs.filter(j=>tried.has(j.id)).length+' / '+jobs.length,'alive-stamps-h',st);
+  const g=UI.el('div','','alive-stamps-g',st);jobs.forEach(j=>{const b=UI.el('span','','alive-stamp'+(tried.has(j.id)?' on':''),g);UI.el('span',tried.has(j.id)?'★':'','alive-stamp-i',b);UI.el('span',j.title||j.id,'alive-stamp-t',b)})}
+ const cc=UI.el('div','','center');const x=iconBtn('tick','OK',cc);x.dataset.go=1;x.onclick=()=>res();
+ UI.onKey=k=>{if(k==='escape'||k==='e'){res();return true}};
+ window.Snd&&Snd.say(TOWN().boardSay||"Here's your plan for today!",'nar')})}
 function roomScreen(){const UI=window.UI,S=ST(),m=mem();return new Promise(res=>{const all=TOWN().decor||[];
  const placedSlot=id=>Object.keys(m.place).find(s=>m.place[s]===id);
  const placeIt=it=>{const slot=(it.slots||[]).find(s=>!m.place[s])||(it.slots||[])[0];if(!slot)return;m.place[slot]=it.id;const xy=V34()?SLOTS34[slot]:SLOTS[slot];if(xy)sparkleAt(xy[0]+(V34()?0:8),xy[1]+(V34()?0:8),10);sfx('star')};

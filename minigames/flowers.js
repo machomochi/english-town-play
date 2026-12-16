@@ -31,7 +31,7 @@ MiniGames.register('flowers',function(){
  g.begin=function(){this.wait=0.3;};
  g.text=function(o){if(o.parts.length===1)return NUM[o.parts[0].n]+' '+o.parts[0].w.t+' '+(o.parts[0].n===1?'rose':'roses');
   return o.parts.map(p=>NUM[p.n]+' '+p.w.t).join(' and ');};
- g.line=function(o){const s=this.text(o),S=s.charAt(0).toUpperCase()+s.slice(1);return o.parts.length>1?S+', please.':pick([S+', please.','Can I have '+s+', please?','I would like '+s+', please.']);};
+ g.line=function(o){const s=this.text(o),S=s.charAt(0).toUpperCase()+s.slice(1);return o.parts.length>1?S+', please.':pick([S+', please.','Can I have '+s+', please?','I\'d like '+s+', please.']);};
  g.onHear=function(){if(this.cust)this.rt.say(this.cust.said,this.rt.dir.slow);};
  g.talk=function(s,t){this.say=s;this.sayT=t||1.6;};
  g.newCust=function(t){const lv=this.level,max=lv===1?3:4,parts=[{w:t.word,n:t.demo?2:1+Math.floor(Math.random()*max)}];
@@ -41,11 +41,11 @@ MiniGames.register('flowers',function(){
  g.counts=function(list){const m={};list.forEach(w=>{m[w.id]=(m[w.id]||0)+1});return m;};
  g.bucketAt=function(){return this.buckets.find(b=>Math.abs(b.x-this.p.x)<12)||null;};
  g.onAct=function(){const rt=this.rt,p=this.p,cu=this.cust;
-  if(p.x<BIN+14){if(this.hand.length){this.hand=[];rt.poof(BIN,FY-20);this.talk('Start again.',1);}return;}
+  if(p.x<BIN+14){if(this.hand.length){this.hand=[];rt.poof(BIN,FY-20);this.talk('Oops! Let\'s start again.',1.4);}return;}
   if(p.x>WRAP-12){if(!cu||cu.state!=='wait'||!this.hand.length)return;
    const want=this.counts(cu.parts.reduce((a,q)=>a.concat(Array(q.n).fill(q.w)),[])),got=this.counts(this.hand);
    const ok=Object.keys(want).length===Object.keys(got).length&&Object.keys(want).every(k=>want[k]===got[k]);
-   if(ok){cu.hop=0.3;cu.state='out';rt.fxRight(WRAP,FY-30,rt.turn.missed?0:1+(this.hand.length>=4?1:0));if(rt.turn.special)rt.fxHearts(WRAP,FY-40);this.talk(pick(['They are beautiful. Thank you!','Lovely! Thank you!','Perfect, thanks!']));rt.endTurn();this.hand=[];this.wait=0.8;}
+   if(ok){cu.hop=0.3;cu.state='out';rt.fxRight(WRAP,FY-30,rt.turn.missed?0:1+(this.hand.length>=4?1:0));if(rt.turn.special)rt.fxHearts(WRAP,FY-40);this.talk(pick(['They\'re beautiful. Thank you!','Lovely! Thank you!','Perfect, thanks!']));rt.endTurn();this.hand=[];this.wait=0.8;}
    else{rt.fxWrong(WRAP,FY-30);rt.markMiss();cu.show=3;this.talk('Hmm, I asked for '+this.text(cu)+'.',2.6);rt.say(cu.said);this.hand=[];}
    return;}
   const b=this.bucketAt();if(!b)return;if(this.hand.length>=8){this.talk('Your hands are full!',1.2);return;}

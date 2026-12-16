@@ -145,8 +145,13 @@ TM.path=function(from,to){const p=TM.place(),W=p.W,H=p.H,key=(x,y)=>y*W+x,prev=n
   if(p.blocked(nx,ny)&&!(nx===to[0]&&ny===to[1]))continue;prev[kk]=key(x,y);q.push([nx,ny])}}
  if(!found)return[];const out=[];let cur=key(to[0],to[1]);while(cur>=0){out.push([cur%W,(cur/W)|0]);cur=prev[cur]}return out.reverse()};
 // Today's goal as a tile [x, y] (the door of the building), or null.
+// A person of the place who is a lesson stop or an errand's boss (id, or their shop field), as main.js personFor():
+// the person wins over a building of the same name (Grandpa Lau stands outside, not in his house).
+TM.person=function(id){const pl=window.Places&&Places.current&&Places.current();return id&&pl?(pl.people||[]).find(q=>(q.id===id||q.shop===id)&&!(q.when&&!q.when()))||null:null};
 TM.goal=function(){const e=ET();if(!e)return null;const q=e.quest&&e.quest();if(!q||!q.target)return null;const p=TM.place();
+ const pq=TM.person(q.target);if(pq)return{x:pq.x,y:pq.y,id:q.target,person:pq};
  const b=p.B.find(b=>b.id===q.target);if(b)return{x:b.dx,y:b.dy,id:b.id,b};
+ if(q.target==='street'){const L=p.T.LILY||(p.T.BF&&{tx:p.T.BF.tx+3,ty:p.T.BF.ty});if(L&&L.tx>-50)return{x:L.tx,y:L.ty,id:'street'}}
  if(q.target==='bus'&&p.T.DRIVER)return{x:p.T.DRIVER.tx,y:p.T.DRIVER.ty,id:'bus'};
  const s=p.spots.find(s=>s.id===q.target);if(s)return{x:s.x+((s.w||1)>>1),y:s.y+((s.h||1)>>1),id:s.id};
  if(q.target==='bf'&&p.T.BF)return{x:p.T.BF.tx,y:p.T.BF.ty,id:'bf'};return null};
@@ -179,10 +184,9 @@ function flag(c,X,Y,u,up){X=Math.round(X);Y=Math.round(Y)-(up?u*2:0);const r=(x,
 TM.flag=flag;
 /* ---------- today's stops (plans/january-polish.md, 5b): numbered badges, a tick on the ones she has done ---------- */
 // Where a lesson stop is, in tiles: a building's front, the bus driver, Lily, a person or a spot of the place.
-TM.where=function(id){const p=TM.place(),b=p.B.find(b=>b.id===id);if(b)return{x:b.x+b.w/2,y:b.y+Math.max(1,b.h*.35),b};
+TM.where=function(id){const p=TM.place(),pq=TM.person(id);if(pq)return{x:pq.x+.5,y:pq.y-1};const b=p.B.find(b=>b.id===id);if(b)return{x:b.x+b.w/2,y:b.y+Math.max(1,b.h*.35),b};
  const T=p.T||{},at=(o)=>o&&o.tx>-50?{x:o.tx+.5,y:o.ty-1.2}:null;
  if(id==='bus')return at(T.DRIVER);if(id==='street')return at(T.LILY||(T.BF&&{tx:T.BF.tx+3,ty:T.BF.ty}));
- const pl=window.Places&&Places.current&&Places.current(),q=pl&&(pl.people||[]).find(q=>q.id===id||q.shop===id);if(q)return{x:q.x+.5,y:q.y-1};
  const s=p.spots.find(s=>s.id===id);return s?{x:s.x+(s.w||1)/2,y:s.y+(s.h||1)/2-1}:null};
 // Today's stops in order: {n, id, x, y, done, now}. Before the day starts none is done; after the last one all are.
 TM.stops=function(){const e=ET(),D=window.DATA;if(!e||!e.S||!D||!D.DAYS)return[];const S=e.S(),day=D.DAYS[(S.day||1)-1];if(!day)return[];

@@ -1,6 +1,6 @@
 /* EnglishTown: one errand a day (plans/january-polish.md, item 4).
    After the second stop of the day, the person there asks a favour that sends her to a job or game she hasn't tried:
-   "Farmer Jo needs help with his hens today. Can you go up to the farm?" She can say "Maybe later." and go on to the
+   "I just saw Farmer Jo. Eggs everywhere, and nobody to pick them up!" She can say "Not today, sorry." and go on to the
    third stop; the errand never blocks the day. Said yes, the day's goal and the arrow point at the job's boss until
    she has worked one shift there (paid as usual), then they go back to the third stop.
 
@@ -18,25 +18,26 @@ const D=()=>window.DATA||{};
 const ORDER=['farm','bakery','paper','cats','boxes','hopscotch','noodles','flowers','fish-stall','cards','pier','shelves','cafe'];
 // What the person at the second stop says. Anyone in town can say these.
 const ASK={
- farm:'Farmer Jo needs help with his hens today. Can you go up to the farm?',
- bakery:'Mrs Lee at the bakery needs a helper today. Can you go?',
- paper:'Grandpa Lau has lots of letters today. Can you help him take them round?',
- cats:"Auntie Fong's cats are hiding again. Can you help her find them?",
- boxes:'Mr Ho has so many heavy boxes today. Can you give him a hand?',
- hopscotch:'The children want to play hopscotch. Can you go and play with them?',
- noodles:'The noodle shop is so busy at lunch. Can you help Uncle Bo?',
- flowers:'Lily needs help at her flower stall today. Can you go?',
- 'fish-stall':"Uncle Chan's fish stall is really busy. Can you help him?",
- cards:'Mr Wu wants someone to play cards with. Can you go and see him?',
+ farm:'I just saw Farmer Jo. Eggs everywhere, and nobody to pick them up! Can you go up and help him?',
+ bakery:"Mrs Lee's oven is full and there's a line out the door. Can you go and help her?",
+ paper:'Poor Grandpa Lau has a big bag of letters and tired legs. Can you help him?',
+ cats:'Auntie Fong is calling her cats again. They never listen! Can you help her find them?',
+ boxes:'A van just came for Mr Ho. So many boxes! Can you help him?',
+ hopscotch:"School's out, and the children are looking for someone to play with. Do you want to go?",
+ noodles:'Have you seen the noodle shop? People are waiting outside! Can you help Uncle Bo?',
+ flowers:"Everyone wants flowers today. Lily can't keep up! Can you help her?",
+ 'fish-stall':"Uncle Chan has no fish left and it's only lunch time. Can you help him?",
+ cards:'Mr Wu is sitting alone with his cards again. Do you want to play with him?',
  pier:'Mr Tam says the fish are biting at the pier. Do you want to try?',
- shelves:'May has new boxes at the corner shop. Can you help her?',
- cafe:'Ben is so busy at the café today. Can you help him make drinks?'};
+ shelves:"May's shelves are empty and the van just came. Can you help her?",
+ cafe:'Ben is running around like crazy at the café. Can you help him make the drinks?'};
 // The day's goal while the errand is on: something she can picture.
 const GOAL={farm:'Help Farmer Jo with the eggs.',bakery:'Help Mrs Lee at the bakery.',paper:'Help Grandpa Lau with the letters.',
  cats:"Find Auntie Fong's cats.",boxes:'Help Mr Ho with the boxes.',hopscotch:'Play hopscotch with the children.',
  noodles:'Help Uncle Bo at the noodle shop.',flowers:'Help Lily sell flowers.','fish-stall':'Help Uncle Chan at the fish stall.',
  cards:'Play cards with Mr Wu.',pier:'Go fishing at the pier.',shelves:'Help May stack the shelves.',cafe:'Help Ben make drinks.'};
-Errand.YES='Sure, I can help!';Errand.NO='Maybe later.';Errand.THANKS='Thank you so much!';Errand.OKAY='No problem!';
+// Her answers: the job reply she already uses with the bosses, "Yes, let's go!" for the games, one way to say no.
+Errand.YES='Yes, I can help!';Errand.GO="Yes, let's go!";Errand.NO='Not today, sorry.';Errand.THANKS='Thank you so much!';Errand.OKAY='No problem!';
 Errand.ASK=ASK;Errand.GOAL=GOAL;
 
 // Where she finds a job: a person first (the arrow goes over them), then a building, a January shop, a spot.
@@ -60,7 +61,8 @@ Errand.pick=function(s){if(!s||!window.Jobs)return null;const day=(D().DAYS||[])
 Errand.offer=async function(sh){const s=S();if(!s||!sh||mine(s))return;const id=Errand.pick(s);if(!id)return;
  const F=window.Formats,v=sh.voice||'nar';let yes=true;
  if(F&&F.screen&&F.choose){const sc=F.screen({who:v,voice:v,title:window.UI?UI.nice(sh.name):sh.name});sc.say(ASK[id],{voice:v});
-  const r=await F.choose(sc,[{key:'y',text:Errand.YES,ok:true},{key:'n',text:Errand.NO,ok:true}],{kind:'reply',any:true});yes=!(r&&r.picked&&r.picked.key==='n')}
+  const game=window.Jobs&&Jobs.list[id]&&Jobs.list[id].pay===false;
+  const r=await F.choose(sc,[{key:'y',text:game?Errand.GO:Errand.YES,ok:true},{key:'n',text:Errand.NO,ok:true}],{kind:'reply',any:true});yes=!(r&&r.picked&&r.picked.key==='n')}
  else if(window.UI)await UI.say(sh.npc,ASK[id],v);
  s.errand={day:s.day,job:id,state:yes?'on':'no'};save();
  if(window.UI)await UI.say(sh.npc,yes?Errand.THANKS:Errand.OKAY,v)};

@@ -58,15 +58,66 @@
       { id: 'thanks', label: 'Thank Farmer Jo', pic: '😊', re: TH, ask: "Here's a bag for you.", ok: "You're welcome!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
       { id: 'bye', label: 'Say goodbye to Farmer Jo', pic: '👋', re: BYE, ask: 'Be careful going down the hill!', ok: 'Bye! Come back soon!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
   };
+  // Wave 2: clothes at the tailor (Mrs Yip) and hair at the barber (Mr Kwok).
+  D.SHOPS.tailor = {
+    name: 'TAILOR', title: 'Tailor', icon: 'shop', npc: 'Mrs Yip', voice: 'yip', go: 'Take the coat to Mrs Yip, the tailor. Coco says it is too big.', goPic: '🧥', words: [],
+    games: ['listen', 'match', 'catch', 'spell'],
+    talk: [
+      { id: 'hi', label: 'Say hello to Mrs Yip', pic: '🙋', re: HI, ask: 'Hello, dear! Come in.', ok: 'Nice to see you!', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
+      { id: 'fix', label: 'Tell Mrs Yip what needs fixing', pic: '🧥', re: /\b(coat|jacket|skirt|pants|scarf|socks|dress|shirt)s?(?![a-z])/i, ask: 'What do you need fixed today?', ok: 'No problem. I can do that.', hint: 'My coat, please.', needs: 'coat', no: ['I coat, please.', 'Coat my, please.', 'A my coat, please.'] },
+      { id: 'size', label: 'Tell Mrs Yip it is too big', pic: '📏', re: /\b(big|small)(?![a-z])/i, ask: 'Try it on. How is it?', ok: "Okay, I'll make it a little smaller.", hint: 'Too big!', needs: 'big', no: ['Too bigs!', 'Is big too!', 'Very too big!'] },
+      { id: 'thanks', label: 'Thank Mrs Yip', pic: '😊', re: TH, ask: 'All done! Here you are.', ok: "You're welcome, dear!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Mrs Yip', pic: '👋', re: BYE, ask: 'Come back any time!', ok: 'Bye, dear!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+  };
+  D.SHOPS.barber = {
+    name: 'BARBER', title: 'Barber', icon: 'shop', npc: 'Mr Kwok', voice: 'kwok', go: 'Go to the barber. Your hair is getting long!', goPic: '💈', words: [],
+    games: ['listen', 'match', 'catch', 'spell'],
+    talk: [
+      { id: 'hi', label: 'Say hello to Mr Kwok', pic: '🙋', re: HI, ask: 'Hello! Sit down, please.', ok: 'Nice to see you again!', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
+      { id: 'wash', label: 'Ask Mr Kwok to wash your hair', pic: '🚿', re: /\b(wash|hair)(?![a-z])/i, ask: 'What would you like today?', ok: 'Sure. Lean back for me.', hint: 'Wash my hair, please.', needs: 'wash', no: ['Hair wash me, please.', 'My hair wash you.', 'Wash you hair, please.'] },
+      { id: 'thanks', label: 'Thank Mr Kwok', pic: '😊', re: TH, ask: 'All done! You look great.', ok: "You're welcome!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Mr Kwok', pic: '👋', re: BYE, ask: 'See you next month!', ok: 'Bye! Take care!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+  };
+  // Wave 3: moving words with Miss Chen at the school (Grandpa Lau and Auntie Fong come when they can be talked to).
+  D.SHOPS.school = {
+    name: 'SCHOOL', title: 'School', icon: 'book', npc: 'Miss Chen', voice: 'chen', go: "Go to the school. School's out, and Miss Chen needs a hand.", goPic: '🏫', words: [],
+    games: ['listen', 'match', 'catch', 'spell'],
+    talk: [
+      { id: 'hi', label: 'Say hello to Miss Chen', pic: '🙋', re: HI, ask: "Hello! School's out. Come in!", ok: 'Nice to see you!', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
+      { id: 'kids', label: 'Tell the children to walk', pic: '🚶', re: /\b(walk|wait|stop)(?![a-z])/i, ask: 'The children are running everywhere!', ok: 'Thank you! They listen to you.', hint: 'Walk, please!', needs: 'walk', no: ['Walks, please!', 'You walk me!', 'Please walking!'] },
+      { id: 'thanks', label: 'Thank Miss Chen', pic: '😊', re: TH, ask: 'Here, the children made this card for you.', ok: "You're welcome!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Miss Chen', pic: '👋', re: BYE, ask: 'See you tomorrow!', ok: 'Bye! Come back soon!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+  };
+  // Wave 3, people outdoors (places/old-town.js people; talking to them starts the lesson): Grandpa Lau in Banyan
+  // Square with the town's places, Auntie Fong at her door with her family photos.
+  D.SHOPS.lau = {
+    name: 'GRANDPA LAU', title: 'Banyan Square', icon: 'map', npc: 'Grandpa Lau', voice: 'lau', go: 'Grandpa Lau in Banyan Square needs a hand with his letters.', goPic: '✉️', words: [],
+    games: ['listen', 'match', 'catch', 'spell'],
+    talk: [
+      { id: 'hi', label: 'Say hello to Grandpa Lau', pic: '🙋', re: HI, ask: 'Hello, young lady! Sit with me a minute.', ok: 'Lovely day, isn\'t it?', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
+      { id: 'way', label: 'Ask Grandpa Lau the way to the bank', pic: '🏦', re: /\b(bank|station|hotel|market|bridge|road)s?(?![a-z])/i, ask: 'Where do you need to go?', ok: 'Go down this road, then turn left.', hint: 'Where is the bank?', needs: 'bank', no: ['Where the bank is?', 'Bank where?', 'Where is bank the?'] },
+      { id: 'thanks', label: 'Thank Grandpa Lau', pic: '😊', re: TH, ask: 'There you go. Easy!', ok: "You're welcome!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Grandpa Lau', pic: '👋', re: BYE, ask: 'Off you go. Thank you for your help!', ok: 'Bye! See you tomorrow!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+  };
+  D.SHOPS.fong = {
+    name: 'AUNTIE FONG', title: "Auntie Fong's", icon: 'house', npc: 'Auntie Fong', voice: 'fong', go: 'Auntie Fong next door wants to show you her family photos.', goPic: '📷', words: [],
+    games: ['listen', 'match', 'catch', 'spell'],
+    talk: [
+      { id: 'hi', label: 'Say good morning to Auntie Fong', pic: '🙋', re: HI, ask: 'Good morning, neighbour!', ok: 'Have you eaten yet?', hint: 'Good morning!', no: ['Good night!', 'Bye!'] },
+      { id: 'family', label: 'Tell Auntie Fong about your family', pic: '👪', re: /\b(mother|father|sister|brother|baby|family|mum|dad)s?(?![a-z])/i, ask: 'Who is in your family?', ok: 'How lovely! You must miss them.', hint: 'My mother and my father.', needs: 'mother', no: ['I mother and I father.', 'Mother my and father my.', 'My mother my father is.'] },
+      { id: 'thanks', label: 'Thank Auntie Fong', pic: '😊', re: TH, ask: 'Here, take some fruit home with you.', ok: "You're welcome, dear!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Auntie Fong', pic: '👋', re: BYE, ask: 'Come back and play cards later!', ok: 'Bye, dear!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+  };
   // Lily talks in lessons like the shop people (the speaker, ui/parts/speaker.js), and her mouth moves in the street
   // (js/core/actors.js). Both load after this file, so this waits until the page has loaded every script.
   function cast() {
     if (window.Speaker && Speaker.CAST && !Speaker.CAST.lily) { Speaker.CAST.lily = { name: 'Lily', art: 'passer-lily' }; }
+    if (window.Speaker && Speaker.CAST) { [['lau', 'Grandpa Lau'], ['fong', 'Auntie Fong']].forEach(function (x) { if (!Speaker.CAST[x[0]]) { Speaker.CAST[x[0]] = { name: x[1], art: 'grandma' }; } }); }
     if (window.Actors) {
       if (Actors.WHO && !Actors.WHO['passer-lily']) { Actors.WHO['passer-lily'] = { walk: 1, talk: 1 }; }
       if (Actors.BY_SHOP && !Actors.BY_SHOP.street) { Actors.BY_SHOP.street = 'passer-lily'; }
       // the keepers of the new lesson places stand behind their counters (their sprites from places/old-town.js)
-      if (Actors.BY_SHOP) { [['bakery', 'grandma'], ['noodles', 'waiter'], ['farmhouse', 'passer-bo']].forEach(function (x) { if (!Actors.BY_SHOP[x[0]]) { Actors.BY_SHOP[x[0]] = x[1]; } }); }
+      if (Actors.BY_SHOP) { [['bakery', 'grandma'], ['noodles', 'waiter'], ['farmhouse', 'passer-bo'], ['tailor', 'boutique-owner'], ['barber', 'office-man'], ['school', 'office-man']].forEach(function (x) { if (!Actors.BY_SHOP[x[0]]) { Actors.BY_SHOP[x[0]] = x[1]; } }); }
     }
   }
   if (typeof document === 'undefined') { /* node (tools/lines.js) */ } else if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', cast); } else { cast(); }

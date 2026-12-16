@@ -19,7 +19,7 @@ const CW=34,CH=44;
 
 MiniGames.titles.pairs='Card Table';
 MiniGames.register('pairs',function(){
- const g={cfg:{warm:2,rush:7},minWords:8,maxWords:12,title:'CARD TABLE',hintKey:true};
+ const g={bossVoice:true,cfg:{warm:2,rush:7},minWords:8,maxWords:12,title:'CARD TABLE',hintKey:true};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,6,8,9][lv]};this.n=[0,8,10,12][lv];
   const pl=ctx&&ctx.place;this.skin=SKIN[pl]?pl:'square';this.title=SKIN[this.skin].title;const POOL=SKIN[this.skin].pool;
@@ -36,7 +36,7 @@ MiniGames.register('pairs',function(){
   keycap(c,166,70,'E',false,false,t);txt(c,'?',190,78,K,11);};
  g.begin=function(){/* a look at every card first, then they are turned over */this.peek=[0,4.5,4,3.5][this.level];this.cards.forEach(k=>{k.up=1;k.flip=0.15;});this.wait=0;this.talk('Look carefully!',this.peek);
   this.cards.forEach((k,i)=>{if(Math.random()<0.75)this.auto.seen[k.w.id]=i;});};
- g.line=function(w){return pick(['Where is the '+w.t+'?','Can you find the '+w.t+'?','Find me the '+w.t+'.']);};
+ g.line=function(w){return pick(['Where is the '+w.t+'?','Can you find the '+w.t+'?','Now, where\'s the '+w.t+'?']);};
  g.onHear=function(){if(this.call)this.rt.say(this.call.said,this.rt.dir.slow);};
  g.talk=function(s,t){this.say=s;this.sayT=t||1.4;};
  g.onHint=function(){const cl=this.call;if(!cl)return;this.rt.hint();const k=this.cards.find(k=>k.w.id===cl.word.id);if(k)k.shake=1.2;};

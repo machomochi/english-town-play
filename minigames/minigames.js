@@ -357,9 +357,9 @@ Runner.prototype.nextTurn=function(){
  if(!t){this.noMore=true;if(!this.game.concurrent&&!this.game.outro)this.ending=0.9;return null;} /* game.outro: the game plays its own ending, then calls endRound() (Minibus pulls in at the last stop) */
  this.turn=Object.assign(t,{missed:false,start:this.t});if(!t.demo)this.openN=(this.openN|0)+1;
  if(global.UI)try{global.UI.answer=t.word.id;}catch(e){}
- if(t.demo)this.caption('Watch.',99);
- else if(this.lastWasDemo){this.caption('Your turn.',1.6);}
- else if(this.cap&&this.cap.s==='Watch.')this.cap=null;
+ if(t.demo)this.caption('Watch me first!',99);
+ else if(this.lastWasDemo){this.caption('Now you try!',1.6);}
+ else if(this.cap&&this.cap.s==='Watch me first!')this.cap=null;
  if(t.phase==='finale')this.caption('Last one!',1.6);
  this.lastWasDemo=!!t.demo;
  return this.turn;
@@ -386,7 +386,7 @@ Runner.prototype.say=function(w,slow){
  const text=typeof w==='string'?w:(w.t||w.id);this.speaking=slow?1.6:0.9;
  if(this.opts.silent)return;
  const S=global.Snd;
- if(S&&S.say){try{const r=S.say(text,'nar',!!slow);if(r&&r.catch)r.catch(()=>{});return;}catch(e){}}
+ if(S&&S.say){try{const r=S.say(text,this.game.voice||(this.game.bossVoice&&this.ctx.voice)||'nar',!!slow); /* game.voice: a game's own caller (the hopscotch girl) */ /* bossVoice games speak in the boss's own voice (ctx.voice from jobs.js or help.js) */if(r&&r.catch)r.catch(()=>{});return;}catch(e){}}
  speakFallback(text,slow);
 };
 /* every right action answers at once: note, hop (done by the game) and coins flying to the jar */
@@ -500,7 +500,7 @@ function shopFront(c,t,bq){
  /* till on the counter */
  const tx=W-34;R(c,tx,95,24,14,K);R(c,tx+1,96,22,12,'#3a3f4a');R(c,tx+3,97,11,5,'#9fe0b8');R(c,tx+16,98,5,2,'#ffd43b');R(c,tx+3,103,18,3,'#5a606c');
  /* shop sign on the counter front */
- const lab=bq==='tailor'?'TAILOR':bq?'CLOTHES':'MART',sw=bq?44:34,sx=8;R(c,sx,111,sw,11,K);R(c,sx+1,112,sw-2,9,bq==='tailor'?'#6b4f8a':bq?'#c2557a':'#f28c28');txt(c,lab,sx+sw/2,116.5,'#fff',8);
+ const lab=bq==='tailor'?'TAILOR':bq?'CLOTHES':'SHOP',sw=bq?44:34,sx=8;R(c,sx,111,sw,11,K);R(c,sx+1,112,sw-2,9,bq==='tailor'?'#6b4f8a':bq?'#c2557a':'#f28c28');txt(c,lab,sx+sw/2,116.5,'#fff',8);
  if(bq==='tailor'){/* a sewing machine on the counter, and a dress form by the door */const mx=W-70;R(c,mx,98,22,11,K);R(c,mx+1,99,20,9,'#2b2b2b');R(c,mx+14,92,6,8,K);R(c,mx+15,93,4,6,'#3a3f4a');R(c,mx+2,104,12,2,'#c9a46a');R(c,mx+16,100,1,6,'#c9ced6');
   R(c,W-24,140,14,20,K);R(c,W-23,141,12,18,'#e8d2b0');R(c,W-22,143,10,2,'#d2483c');R(c,W-18,160,2,14,'#555');R(c,W-24,174,14,2,'#555');}
  if(!bq){/* stacked baskets */for(let i=0;i<3;i++){const by=168-i*4;R(c,W-26,by,20,8,K);R(c,W-25,by+1,18,6,'#d2483c');R(c,W-23,by+2,14,1,'#f28c78');}}
@@ -608,7 +608,7 @@ function CounterGame(mode){
   // room
   if(!shelf){R(c,0,0,W,58,'#7a4a24');for(let x=0;x<W;x+=16)R(c,x,0,1,58,'#6b3f1f');R(c,0,56,W,2,K);
    for(let y=58;y<108;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+(y>>3))%2?'#e8d9b8':'#dcc9a0');
-   R(c,8,4,40,10,K);R(c,9,5,38,8,'#1e1e1e');txt(c,'CAFE',28,9,'#ffd43b',8);}
+   R(c,8,4,40,10,K);R(c,9,5,38,8,'#1e1e1e');txt(c,'CAFÉ',28,9,'#ffd43b',8);}
   else shopBack(c,t,this.boutique);
   // stations or shelf slots
   for(const s of this.st){const sx=s.x+(s.shake>0?(Math.floor(s.shake*40)%2?1:-1):0),hy=hopY(s.hop);

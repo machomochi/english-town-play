@@ -1,5 +1,5 @@
 /* Buying food in Old Town (game/jobs/buy.js): the bakery and the noodle shop sell real food for coins.
-   At the counter the seller asks "Hi! What would you like?"; she answers with what she wants ("Some bread, please."),
+   At the counter the seller asks "Hi! What would you like?"; she answers with what she wants ("Bread, please."),
    pays, and eats it: one heart back (up to five), so food is a second way to feel better besides the clinic.
    When the shop also has a job, one more reply asks for work ("Do you need any help today?").
    Hooks: Visits.buyHook in game/places/visits.js (buildings with an entry in Buy.SHOPS). Needs: formats/formats.js.
@@ -8,8 +8,8 @@
 'use strict';
 const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
 const Buy={SHOPS:{
- bakery:{voice:'mrslee',menu:[{id:'bread',price:2,ask:'Some bread, please.'},{id:'cookie',price:2,ask:'A cookie, please.'},{id:'cake',price:4,ask:'A piece of cake, please.'}]},
- noodles:{voice:'unclebo',menu:[{id:'noodles',price:4,ask:'Noodles, please.'},{id:'soup',price:3,ask:'Some soup, please.'},{id:'rice',price:3,ask:'Some rice, please.'}]}}};
+ bakery:{voice:'mrslee',menu:[{id:'bread',price:2,ask:'Bread, please.'},{id:'cookie',price:2,ask:'A cookie, please.'},{id:'cake',price:4,ask:'Cake, please.'}]},
+ noodles:{voice:'unclebo',menu:[{id:'noodles',price:4,ask:'Noodles, please.'},{id:'soup',price:3,ask:'Soup, please.'},{id:'rice',price:3,ask:'Rice, please.'}]}}};
 window.Buy=Buy;
 const ET=()=>window.ET,S=()=>ET()&&ET().S&&ET().S();
 const F=()=>window.Formats,TEST=!!window.TEST;

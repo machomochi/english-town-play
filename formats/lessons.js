@@ -79,15 +79,6 @@
     return ok ? Object.assign({}, t, { base: t.format, format: 'say' }) : t;
   }
 
-  // A word she knows well (Memory.mode = 'type') is made, not picked: the turn becomes 'say' (formats/say.js), where
-  // she writes it, taps its letters or says it. Order and line turns with a slot word, and the morning picture rows.
-  function sayTurn(t) {
-    if (!t || !t.w || window.TEST || !F.has('say') || !F.typeable || !F.typeable(t.w)) { return t; }
-    if (!(window.Memory && Memory.mode && Memory.mode(t.w) === 'type')) { return t; }
-    var ok = t.format === 'order' ? /\{a?[wW]\}/.test(t.answer || '') : t.format === 'line' ? /\{[wW]\}/.test(t.line || '') : (t.format === 'teach' && !!t.slot);
-    return ok ? Object.assign({}, t, { base: t.format, format: 'say' }) : t;
-  }
-
   function build(format, shop, known, focus, seed, used) {
     var rows = shopRows(shop, format).filter(function (r) { return !used[r.id]; });
     if (!rows.length) { rows = shopRows(shop, format); }
@@ -116,15 +107,29 @@
     return sayTurn(t);
   }
 
-  // The day's plan: which of the three visits gets Help out and which gets Listen in.
+  // The day's plan: which visits get Help out and which gets Listen in (plans/january-polish.md, item 2).
+  // One Help out a day until day 7, two from day 8 (with two different games), and never a game that was
+  // Help out the day before. helps: visit indexes (0..2); help: the first one (kept for older callers).
+  var planCache = {};
+  function helpGames(shop) { var r = shopRows(shop, 'help')[0]; return r ? (r.options || []).filter(function (n) { return window.MiniGames && MiniGames.has && MiniGames.has(n); }) : []; } // the action games only (Order is the fallback everywhere)
   function dayPlan(day) {
+    var key = day + ':' + ((D().DAYS || []).length);
+    if (planCache[key]) { return planCache[key]; }
     var shops = (D().DAYS || [])[day - 1] || [];
     var helpC = [], listenC = [];
     shops.forEach(function (s, i) { if (shopRows(s, 'help').length && helpAvailable(s)) { helpC.push(i); } if (shopRows(s, 'listen').length) { listenC.push(i); } });
-    var help = helpC.length ? helpC[day % helpC.length] : -1;
-    var lc = listenC.filter(function (i) { return i !== help; });
+    var prev = day > 1 ? dayPlan(day - 1) : null, before = [];
+    if (prev) { prev.helps.forEach(function (i) { before = before.concat(helpGames(((D().DAYS || [])[day - 2] || [])[i])); }); }
+    var fresh = helpC.filter(function (i) { return !helpGames(shops[i]).some(function (n) { return before.indexOf(n) >= 0; }); });
+    var cands = fresh.length ? fresh : helpC, want = day >= 8 ? 2 : 1, helps = [], games = [];
+    for (var k = 0; k < cands.length && helps.length < want; k++) {
+      var i = cands[(day + k) % cands.length], gs = helpGames(shops[i]);
+      if (helps.indexOf(i) >= 0 || gs.every(function (n) { return games.indexOf(n) >= 0; })) { continue; }
+      helps.push(i); games = games.concat(gs);
+    }
+    var lc = listenC.filter(function (i) { return helps.indexOf(i) < 0; });
     var listen = lc.length ? lc[(day + 1) % lc.length] : -1;
-    return { help: help, listen: listen };
+    return (planCache[key] = { help: helps.length ? helps[0] : -1, helps: helps, listen: listen });
   }
   function helpAvailable(shop) {
     var r = shopRows(shop, 'help')[0]; if (!r) { return false; }
@@ -169,7 +174,7 @@
     // 2. Practice: opener rotates with the shop's visit count; Help out / Listen in come last ("on the way out").
     var plan = dayPlan(info.day || 1), n = info.n || 0;
     var extra = [];
-    if (plan.help === info.visit) { extra.push('help'); }
+    if (plan.helps.indexOf(info.visit) >= 0) { extra.push('help'); }
     if (plan.listen === info.visit) { extra.push('listen'); }
     var want = sessionTurns(sessionSize(info.day)) + (newW.length ? 0 : 1) - extra.length;
     var order = ORDER.slice(n % 3).concat(ORDER.slice(0, n % 3));
@@ -186,7 +191,7 @@
       if (t && fmt !== last) { practice.push(t); last = fmt; }
     });
     turns = turns.concat(practice);
-    var base = { known: known, focus: focus, pool: known, shopWords: ((D().SHOPS[shop] || {}).words || []).filter(function (w) { return !(window.Memory && Memory.mastered(w)) && (D().WORDS[w] || {}).pic !== false; }), n: n, onHints: function (h) { if (info.ctx && h) { info.ctx.hints = (info.ctx.hints || 0) + h; } } };
+    var base = { shop: shop, known: known, focus: focus, pool: known, shopWords: ((D().SHOPS[shop] || {}).words || []).filter(function (w) { return !(window.Memory && Memory.mastered(w)) && (D().WORDS[w] || {}).pic !== false; }), n: n, onHints: function (h) { if (info.ctx && h) { info.ctx.hints = (info.ctx.hints || 0) + h; } } };
     return runTurns(turns, base, shop);
   }
 
@@ -199,7 +204,10 @@
       var t = build(fmt, shop, known, o.focus || [], seed + i, used);
       if (t && fmt !== last) { used[t.id] = 1; turns.push(t); last = fmt; }
     });
-    return runTurns(turns, { known: known, focus: [], pool: known }, shop);
+    // o.help: a store visit (levels/january-stores.js) ends with that place's Help out game when it has one
+    if (o.help && helpAvailable(shop)) { var h = build('help', shop, known, o.focus || [], seed, used); if (h) { turns.push(h); } }
+    var sw = ((D().SHOPS[shop] || (D().STORES || {})[shop] || {}).words || []);
+    return runTurns(turns, { shop: shop, known: known, focus: [], pool: known, shopWords: sw, n: o.n || 0 }, shop);
   }
 
   /* ---------- the morning chat with him (from day 2) ---------- */

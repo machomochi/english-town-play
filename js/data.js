@@ -135,6 +135,7 @@ window.DATA.TOWN={
   {id:'board',x:22,y:9,r:18},
   {id:'cat',r:18,pic:'🐱'}],
  // people waiting at the clinic (shown once they have sprites in the new style); at = feet in map units, beside the chairs
+ boardSay:"Here's your plan for today!",
  // the check-up picture at the clinic (js/alive.js A.mouthCheck, said by the nurse)
  mouthCheck:{img:'assets/world/scene-mouth-check.png',say:'Open your mouth and say "Ahh"!'},
  patients:[

@@ -19,7 +19,7 @@ const BCOL=[['#f2e6c8','#3d6895'],['#fbeed6','#ce2e32'],['#e6eef6','#2f8f73'],['
 
 MiniGames.titles.crossing='Paper Round';
 MiniGames.register('crossing',function(){
- const g={cfg:{warm:1,rush:4},minWords:3,maxWords:5,title:'PAPER ROUND'};
+ const g={bossVoice:true,cfg:{warm:1,rush:4},minWords:3,maxWords:5,title:'PAPER ROUND'};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:1,rush:[0,3,4,5][lv]};
   const D=window.DATA&&DATA.WORDS,mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id,thing:true};w.id=id;w.t=w.t||id;return w};
@@ -71,7 +71,7 @@ MiniGames.register('crossing',function(){
   this.cars=this.cars.filter(v=>v.x>-60&&v.x<W+60);
   /* the letter's clock */
   const l=this.letter;
-  if(l){if(l.hint>0)l.hint-=dt;if(!rt.turn.demo){l.t-=dt*(rt.dir.slow?0.75:1);if(l.t<=0){rt.markMiss();Sound.wrong();this.talk("Never mind, I'll take it later.",2);rt.endTurn();this.letter=null;}}}
+  if(l){if(l.hint>0)l.hint-=dt;if(!rt.turn.demo){l.t-=dt*(rt.dir.slow?0.75:1);if(l.t<=0){rt.markMiss();Sound.wrong();this.talk("I'll take it later, then.",2);rt.endTurn();this.letter=null;}}}
   /* a new letter when she is back at the newsstand */
   if(!this.letter&&p.y>140&&Math.abs(p.x-NX)<24){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t)this.give(t);this.wait=0.4;}}
   /* moving */
@@ -140,7 +140,7 @@ MiniGames.register('crossing',function(){
    rt.bubbles[showPic?'pic':showText?'text':'listen']=(rt.bubbles[showPic?'pic':showText?'text':'listen']|0)+1;
    if(!turn.demo){const f=Math.max(0,l.t/l.max),col=f>0.5?'#2f8f73':f>0.25?'#f2b632':'#d2483c';R(c,cx,cy-5,cw,4,K);R(c,cx+1,cy-4,Math.round((cw-2)*f),2,col);}
    const d=this.doorAt();if(d&&!rt.isAuto())keycap(c,d.x+18,TOP-26,'E',false,true,t);}
-  else if(!l&&p.y<BOT&&!rt.isAuto()){wtxt(c,'Back to the newsstand',W-64,162,K,8);}
+  else if(!l&&p.y<BOT&&!rt.isAuto()){wtxt(c,'Back to Grandpa Lau',W-64,162,K,8);}
   if(this.sayT>0&&this.say){const sw=Math.min(220,txtW(c,this.say,9,true)+14),sx=Math.max(4,Math.min(W-sw-4,p.x-sw/2)),sy=p.y>100?p.y-46:p.y+8;frame(c,sx,sy,sw,16,'#fff8d6');wtxt(c,this.say,sx+sw/2,sy+8,K,9);}
  };
  return g;

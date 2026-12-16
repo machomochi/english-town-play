@@ -62,7 +62,7 @@
     var mine = s.words.filter(function (w) { return ask.indexOf(w) >= 0; });
     if (!mine.length) { return Promise.resolve(false); }
     mark(id, day);
-    return L.practice(id, { known: ask, focus: mine, turns: 3 }).then(function (r) {
+    return L.practice(id, { known: ask, focus: mine, turns: 3, help: true }).then(function (r) {
       if (r && r.total) { S.coins = (S.coins || 0) + (r.score || 0); if (ET.hud) { ET.hud(); } }
       return !!(r && r.total);
     });

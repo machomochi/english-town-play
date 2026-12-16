@@ -17,7 +17,7 @@ const DIRW={up:'up',down:'down',left:'left',right:'right'};
 
 MiniGames.titles.cats='Cat Alley';
 MiniGames.register('cats',function(){
- const g={cfg:{warm:1,rush:4},minWords:3,maxWords:4,title:'CAT ALLEY'};
+ const g={bossVoice:true,cfg:{warm:1,rush:4},minWords:3,maxWords:4,title:'CAT ALLEY'};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:1,rush:[0,3,4,5][lv]};
   const D=window.DATA&&DATA.WORDS,ids=Object.keys(COLS),mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id};w.id=id;w.t=w.t||id;w.col=COLS[id];w.draw=(c,x,y,s)=>{c.save();c.translate(x,y);c.scale(s,s);catPx(c,6,11,COLS[id],true,1,false);c.restore();};return w};
@@ -55,7 +55,7 @@ MiniGames.register('cats',function(){
  /* H: Auntie Fong calls out which way to go */
  g.onHint=function(){const o=this.order;if(!o)return;const tgt=this.carry?[0,4]:[o.cat.cx,o.cat.cy],path=this.path(this.cellOf(this.p.x,this.p.y),tgt);
   if(!path||path.length<2){this.rt.hint();return;}const [a,b]=[path[0],path[1]],d=b[0]>a[0]?'right':b[0]<a[0]?'left':b[1]>a[1]?'down':'up';
-  const r=this.rt;if(r.turn&&!r.turn.hint){r.turn.hint=true;r.markMiss();}const s='Go '+DIRW[d]+'!';this.talk(s,1.4);r.say(s);};
+  const r=this.rt;if(r.turn&&!r.turn.hint){r.turn.hint=true;r.markMiss();}const s='She went '+DIRW[d]+'!';this.talk(s,1.4);r.say(s);};
  g.path=function(from,to){const key=(x,y)=>x+','+y,prev={},q=[from];prev[key(from[0],from[1])]=null;
   while(q.length){const [x,y]=q.shift();if(x===to[0]&&y===to[1]){const out=[];let k=key(x,y),cur=[x,y];while(cur){out.unshift(cur);cur=prev[key(cur[0],cur[1])];}return out;}
    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH||this.m[ny][nx]||key(nx,ny) in prev)continue;prev[key(nx,ny)]=[x,y];q.push([nx,ny]);}}return null;};

@@ -16,7 +16,7 @@ const dark=hex=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.round(v*
 
 MiniGames.titles.fishing='Pier Fishing';
 MiniGames.register('fishing',function(){
- const g={cfg:{warm:2,rush:6},minWords:3,maxWords:5,title:'PIER FISHING'};
+ const g={bossVoice:true,cfg:{warm:2,rush:6},minWords:3,maxWords:5,title:'PIER FISHING'};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,5,6,8][lv]};
   const D=window.DATA&&DATA.WORDS,ids=Object.keys(COLS),mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id};w.id=id;w.t=w.t||id;w.col=COLS[id];w.draw=(c,x,y,s)=>fishPx(c,x+6*s,y+6*s,COLS[id],s>1,1,0);return w};
@@ -24,7 +24,7 @@ MiniGames.register('fishing',function(){
   const known=new Set((ctx&&ctx.known||[]).map(String));
   const pickIds=want.concat(shuffle(ids.filter(f=>want.indexOf(f)<0&&known.has(f))),shuffle(ids.filter(f=>want.indexOf(f)<0&&!known.has(f)))).slice(0,[0,3,4,5][lv]);
   const ws=pickIds.map(mk);if(known.size)ws.forEach(w=>{w.isNew=!known.has(w.id)});return ws;};
- // "Watch." / "Your turn." go right of Uncle Chan's order bubble (it starts at x 80), not over the word he asks for
+ // "Watch me first!" / "Now you try!" go right of Uncle Chan's order bubble (it starts at x 80), not over the word he asks for
  g.capX=250;
  g.init=function(rt){this.rt=rt;this.hook={x:150,y:110,state:'free',fish:null};this.fish=[];this.junk=[];this.order=null;this.wait=0.6;this.chanHop=0;this.say='';this.sayT=0;this.reel=null;this.bubbles=[];this.auto={};
   for(let i=0;i<6;i++)this.fish.push(this.newFish(null,Math.random()*W));
@@ -50,7 +50,7 @@ MiniGames.register('fishing',function(){
   else{Sound.wrong();this.talk('It got away!',1.3);const f=r.f;f.state='flee';f.dir=f.x<150?-1:1;f.v=90;this.reel=null;this.hook.state='free';this.hook.fish=null;}};
  g.landed=function(f){const rt=this.rt,o=this.order;f.state='gone';this.hook.state='free';this.hook.fish=null;this.reel=null;this.hook.y=SURF+10;
   if(!o)return;
-  if(this.matches(f)){this.chanHop=0.3;rt.fxRight(40,30,rt.turn.missed?0:(f.big?2:1));if(rt.turn.special)rt.fxHearts(40,20);this.talk(pick(['Beautiful fish! Thank you!','Great catch!','That is the one!']));this.endOrder();}
+  if(this.matches(f)){this.chanHop=0.3;rt.fxRight(40,30,rt.turn.missed?0:(f.big?2:1));if(rt.turn.special)rt.fxHearts(40,20);this.talk(pick(['Beautiful fish! Thank you!','Great catch!','That\'s the one!']));this.endOrder();}
   else{rt.fxWrong(40,30);rt.markMiss();o.show=2.5;const what=(o.size&&(f.big?'big':'small')!==o.size&&f.w.id===o.word.id)?'That one is too '+(f.big?'big':'small')+'.':"That's not the one. I want a "+o.word.t+' one.';
    this.talk(what,2.6);rt.say(what);this.splash(60,SURF);}};
  g.splash=function(x,y){for(let i=0;i<8;i++)this.rt.parts.push(new Px(x,y,rnd(-40,40),rnd(-70,-20),0.35,'#d8eef7'));};
@@ -59,7 +59,7 @@ MiniGames.register('fishing',function(){
   if(this.chanHop>0)this.chanHop-=dt;if(this.sayT>0)this.sayT-=dt;
   if(!this.order){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t)this.newOrder(t);}}
   const o=this.order;
-  if(o){if(o.show>0)o.show-=dt;if(!rt.turn.demo&&!this.reel){o.t-=dt*(rt.dir.slow?0.75:1);if(o.t<=0){rt.markMiss();Sound.wrong();this.talk("Never mind. Maybe next time!",1.8);this.endOrder();}}
+  if(o){if(o.show>0)o.show-=dt;if(!rt.turn.demo&&!this.reel){o.t-=dt*(rt.dir.slow?0.75:1);if(o.t<=0){rt.markMiss();Sound.wrong();this.talk("Oh well. Maybe next time!",1.8);this.endOrder();}}
    if(!this.fish.some(f=>f.state!=='gone'&&this.matches(f))){const f=this.newFish(o.word);if(o.size)f.big=o.size==='big';this.fish.push(f);}}
   /* fish swim, turn at the edges, and keep coming */
   for(const f of this.fish){if(f.state==='swim'){f.x+=f.dir*f.v*sp*dt;f.wob+=dt*3;f.y+=Math.sin(f.wob)*6*dt;if(f.y<SURF+12)f.y=SURF+12;if(f.y>SAND-10)f.y=SAND-10;

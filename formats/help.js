@@ -11,7 +11,7 @@
       return new Promise(function (res) {
         UI.open(true);
         try {
-          MiniGames.start(name, { words: pool.map(function (id) { return D.WORDS[id]; }), ctx: { known: ctx.known, shopWords: ctx.shopWords, place: ctx.shop }, mount: box,
+          MiniGames.start(name, { words: pool.map(function (id) { return D.WORDS[id]; }), ctx: { known: ctx.known, shopWords: ctx.shopWords, place: ctx.shop, voice: ctx.screen && ctx.screen.voice }, mount: box,
             autoplay: !!window.TEST, timeScale: window.TEST ? 4 : 1, silent: !!window.TEST,
             onDone: function (r) { res(Object.assign({ score: 1, total: 1, missed: [] }, r)); } });
         } catch (e) { console.warn('Help out: ' + name + ' could not start', e); res(null); }

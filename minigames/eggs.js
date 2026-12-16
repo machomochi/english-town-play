@@ -16,7 +16,7 @@ const JO={k:K,h:'#5e3a24',s:'#e8b88a',p:'#3f8a52',b:'#3d4f6e'};
 
 MiniGames.titles.eggs='Farm Basket';
 MiniGames.register('eggs',function(){
- const g={cfg:{warm:2,rush:7},minWords:3,maxWords:5,title:'FARM BASKET',hintKey:true};
+ const g={bossVoice:true,cfg:{warm:2,rush:7},minWords:3,maxWords:5,title:'FARM BASKET',hintKey:true};
  const TRAY=142,GROUND=170;
  /* egg always; fruit she has met first, then any farm fruit */
  g.makeWords=function(list,ctx,opts){
@@ -64,7 +64,7 @@ MiniGames.register('eggs',function(){
   const wv=this.wave;
   if(wv){if(wv.show>0)wv.show-=dt;
    if(!rt.turn.demo){wv.t-=dt*(rt.dir.slow?0.75:1);
-    if(wv.t<=0){rt.markMiss();Sound.wrong();this.talk('Never mind. Too slow!',1.6);wv.show=2;this.finish(false);return;}}
+    if(wv.t<=0){rt.markMiss();Sound.wrong();this.talk('Never mind. The hens ate it!',1.6);wv.show=2;this.finish(false);return;}}
    this.spawnT-=dt*sp;
    if(this.spawnT<=0){this.spawnT=rnd(0.75,1.05);
     const others=rt.words.filter(w=>w.id!==wv.word.id);const tFalling=this.items.filter(it=>it.state==='fall'&&it.w.id===wv.word.id).length;

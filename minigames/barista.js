@@ -123,7 +123,7 @@ MiniGames.register('barista',function(){
  g.cupDrink=function(cup){return DRINKS.find(d=>sameSet(d.rec,cup))||null;};
  g.showRecipe=function(o){if(!o)return false;const t=o.turn;return this.level<=2||t.hint||t.demo||this.rt.dir.slow||t.special&&this.level<=3;};
  g.chainStep=function(kind,x,y){const ch=this.chain;if(ch.kind===kind)ch.n++;else{ch.kind=kind;ch.n=1;}
-  if(ch.n===3){ch.n=0;this.rt.addCoins(x,y,1);this.rt.caption('Chain! +1',1.2);}};
+  if(ch.n===3){ch.n=0;this.rt.addCoins(x,y,1);this.rt.caption('Three in a row! +1',1.2);}};
  g.patBase=function(t){return t.demo?999:({warm:42,new:34,again:34,rush:26,finale:30}[t.phase]||32)*(this.level>=3?1.1:1);};
  g.spawn=function(){
   const rt=this.rt,t=rt.nextTurn();if(!t)return;
@@ -386,7 +386,7 @@ MiniGames.register('barista',function(){
   R(c,0,0,W,3,'#4a2c18');
   R(c,0,COUNTER_Y-14,W,14,'#6b3f22');R(c,0,COUNTER_Y-14,W,2,'#c08a4e');R(c,0,COUNTER_Y,W,2,K);
   for(const lx of [60,160,260]){R(c,lx,0,1,5,K);R(c,lx-4,5,9,3,K);R(c,lx-3,6,7,1,'#f2b632');}
-  R(c,3,4,46,11,K);R(c,4,5,44,9,'#1e1e1e');txt(c,'CAFE',26,10,'#ffd43b',8);
+  R(c,3,4,46,11,K);R(c,4,5,44,9,'#1e1e1e');txt(c,'CAFÉ',26,10,'#ffd43b',8);
   /* floor: warm boards; the door on the left with a mat */
   for(let y=COUNTER_Y+2;y<H;y+=6){R(c,0,y,W,6,(y/6|0)%2?'#c79a68':'#bd905e');R(c,0,y+5,W,1,'#a87a4c');for(let x=((y*7)%40);x<W;x+=40)R(c,x,y,1,5,'#a87a4c');}
   R(c,0,DOOR_Y-28,8,34,K);R(c,1,DOOR_Y-27,6,32,'#5a3a22');R(c,4,DOOR_Y-12,2,2,'#ffd43b');R(c,8,DOOR_Y+2,14,5,'#2f8f73');

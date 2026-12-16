@@ -72,7 +72,7 @@ async function payslip(j,name,rows,total,line,spoken){
 function play(j,level){return new Promise(res=>{const e=ET(),s=S();if(!window.MiniGames||!MiniGames.has||!MiniGames.has(j.game)){res(null);return}
  if(e&&e.G)e.G.mini=true;UI.open(true);
  const box=document.getElementById('box');
- MiniGames.start(j.game,{words:words(j),ctx:{known:s?Object.keys(s.known||{}):[],shopWords:j.words||[]},level,mount:box,autoplay:TEST,timeScale:TEST?4:1,silent:TEST,
+ MiniGames.start(j.game,{words:words(j),ctx:{known:s?Object.keys(s.known||{}):[],shopWords:j.words||[],voice:j.voice},level,mount:box,autoplay:TEST,timeScale:TEST?4:1,silent:TEST,
   onDone:r=>{if(e&&e.G)e.G.mini=false;UI.close();res(r)}})})}
 function plural(j,n){const u=j.unit||['order','orders'];return n+' '+(n===1?u[0]:u[1])}
 
@@ -93,8 +93,8 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
  const choices=[];for(let lv=st.lv;lv>=1;lv--)choices.push(lv);
  const replies=(choices.length>1?choices.map(lv=>L[lv].ask):['Yes, I can help!']).concat(o.extra?[o.extra]:[],['Not today, sorry.']);
  const pre=choices.map(lv=>L[lv].name+' '+pay(lv)).join('   ')+' coins';
- const v=j.voice,k=await ask(name,title,j.offer||'We are busy today. Can you help me?',replies,pre,v);
- if(o.extra&&k===choices.length)return 'extra';// e.g. "I just want to practice.": the shop's own lesson goes on
+ const v=j.voice,k=await ask(name,title,j.offer||"We're so busy today! Can you help me?",replies,pre,v);
+ if(o.extra&&k===choices.length)return 'extra';// e.g. "I just want to practise.": the shop's own lesson goes on
  if(k>=choices.length){await tell(name,title,j.later||'No problem. Come back any time!','OK',v);return true}
  const lv=choices[k];
  const r=await play(j,lv);
@@ -111,9 +111,9 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
  const total=base+tips+bonus;
  s.coins+=total;st.n++;st.today++;if(perfect&&lv===3)st.stars++;
  miss(s,r.missed);
- let up='';if(good&&lv===st.lv&&st.lv<3){if(++st.good>=2){st.lv++;st.good=0;up="You're really good at this! Next time you can do the "+(st.lv===2?'busy':'busiest')+' shift. It pays '+pay(st.lv)+'.'}}
+ let up='';if(good&&lv===st.lv&&st.lv<3){if(++st.good>=2){st.lv++;st.good=0;up="You're really good at this! Next time you can do the "+(st.lv===2?'busy':'busiest')+' shift. It pays '+pay(st.lv)+' coins.'}}
  hud();save();
- const verdict=perfect?'Perfect work!':good?'Good job!':'Thank you for trying!',line=(r.score?plural(j,r.score)+'. ':'')+verdict;
+ const verdict=perfect?'Perfect! Not one mistake!':good?'Good job!':'Good try! It gets easier.',line=(r.score?plural(j,r.score)+'. ':'')+verdict;
  await payslip(j,name,rows,total,line,verdict);
  if(up)await tell(name,title,up,'Great!',v);
  return true}

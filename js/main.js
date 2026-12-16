@@ -264,7 +264,7 @@ const OWN_COUNTER={cafe:1,mart:1,lumi:1,clinic:1,bus:1,home:1};
 async function counter(id){if(S.phase==='tasks'&&quest().stop===id)return visit(id);
  if(window.Visits&&!OWN_COUNTER[id])return Visits.counter(id);
  if(id==='clinic')return heal();
- if(window.Jobs&&Jobs.forShop&&!night()){const jid=Jobs.forShop(id);if(jid){const r=await Jobs.offer(jid,null,{extra:'I just want to practice.'});if(r!=='extra')return}}
+ if(window.Jobs&&Jobs.forShop&&!night()){const jid=Jobs.forShop(id);if(jid){const r=await Jobs.offer(jid,null,{extra:'I just want to practise.'});if(r!=='extra')return}}
  if(id==='lumi'){const pick=await menu('Lumi',[['👗','dress'],['🎮','play']]);if(pick==='dress')return dress(true);if(pick==='play')return practice(id,true);return}
  return practice(id)}
 async function lostItem(l){const r=window.Lessons?(await Lessons.find(l.w,{known:known()})).ok:await Games.pickRound({title:'Look!',word:l.w,mode:'read',ctx:{known:known()}});if(r){S.lost=S.lost.filter(x=>x!==l);S.mistakes=S.mistakes.filter(w=>w!==l.w);S.coins+=2;Snd.beep('star')}}

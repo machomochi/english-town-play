@@ -16,7 +16,7 @@ const many=w=>PL[w.id]||w.t;
 
 MiniGames.titles.boxes='Storeroom Stack';
 MiniGames.register('boxes',function(){
- const g={cfg:{warm:2,rush:8},minWords:3,maxWords:4,title:'STOREROOM STACK'};
+ const g={bossVoice:true,cfg:{warm:2,rush:8},minWords:3,maxWords:4,title:'STOREROOM STACK'};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,7,9,11][lv]};
   const D=window.DATA&&DATA.WORDS,mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id,thing:true};w.id=id;w.t=w.t||id;return w};
@@ -59,7 +59,7 @@ MiniGames.register('boxes',function(){
   if(!this.box){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t)this.newBox(t);}return;}
   const b=this.box;
   if(b.state==='ride'){b.x=h.x;
-   if(!rt.turn.demo){b.t-=dt*(rt.dir.slow?0.75:1);if(b.t<=0){rt.markMiss();Sound.wrong();this.talk('Too slow! The van is waiting.');this.done(false);return;}}
+   if(!rt.turn.demo){b.t-=dt*(rt.dir.slow?0.75:1);if(b.t<=0){rt.markMiss();Sound.wrong();this.talk('Hurry! The van is waiting.');this.done(false);return;}}
    if(rt.isAuto()){const want=b.autoP||(b.autoP=(rt.auto&&rt.err&&Math.random()<rt.err)?pick(this.piles.filter(p=>p.w.id!==b.word.id))||this.piles[0]:this.piles.find(p=>p.w.id===b.word.id));
     if(want&&want.clear<=0){const d=h.x-this.top(want);if(Math.abs(d)<2.5||(b.lastD!==undefined&&Math.sign(d)!==Math.sign(b.lastD)&&Math.abs(d)<6))this.onAct();b.lastD=d;}}}
   else if(b.state==='drop'){b.vy+=520*dt;b.y+=b.vy*dt;
