@@ -151,25 +151,20 @@
     // say it: the browser's speech recognition; what she said counts if the word is in it
     function listen() {
       if (over || busy || !SR) { return; }
-      var rec;
-      try { rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 5; } catch (e) { fb.textContent = 'The mic is not working. Write it.'; return; }
-      try { if (window.Snd && Snd.stop) { Snd.stop(); } } catch (e) {}
+      // through window.Hear (ui/parts/hear.js): every guess is checked as it comes, and it stops when she stops talking
+      if (!window.Hear) { fb.textContent = 'The mic is not working. Write it.'; return; }
+      var hit = function (alts) { return alts.some(function (t) { var a = norm(t); return a.split(' ').some(function (x) { return close(x, word); }) || close(a.replace(/ /g, ''), word); }); };
       micB.classList.add('rec'); fb.textContent = 'Listening...';
-      var got = false;
-      rec.onresult = function (ev) {
-        got = true;
-        var r = ev.results[0], alts = [];
-        for (var i = 0; i < r.length; i++) { alts.push(norm(r[i].transcript)); }
-        var hit = alts.some(function (a) { return a.split(' ').some(function (x) { return close(x, word); }) || close(a.replace(/ /g, ''), word); });
-        fb.textContent = '"' + (r[0] ? r[0].transcript : '') + '"';
-        if (hit) { finish(true); } else { check(alts[0] || '?'); }
-      };
-      rec.onerror = function (ev) {
-        var e = ev && ev.error;
-        fb.textContent = e === 'not-allowed' || e === 'service-not-allowed' ? 'The mic is not allowed. Write it.' : e === 'network' ? 'The mic needs the internet. Write it.' : "I didn't hear you. Again!";
-      };
-      rec.onend = function () { micB.classList.remove('rec'); if (!got && fb.textContent === 'Listening...') { fb.textContent = "I didn't hear you. Again!"; } };
-      try { rec.start(); } catch (e) { micB.classList.remove('rec'); fb.textContent = 'The mic is not working. Write it.'; }
+      Hear.listen({
+        fits: function (g) { return hit(g); },
+        heard: function (t) { fb.textContent = '"' + t + '"'; },
+        done: function (r) {
+          micB.classList.remove('rec');
+          if (r.ok) { fb.textContent = '"' + r.text + '"'; finish(true); return; }
+          if (r.text) { fb.textContent = '"' + r.text + '"'; check(norm(r.guesses[0] || r.text) || '?'); return; }
+          fb.textContent = Hear.why(r.error, 'Write it.');
+        }
+      });
     }
 
     draw();

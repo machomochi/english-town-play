@@ -185,7 +185,8 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
   busy=false;focus();offer()};
  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')send(inp.value.trim())};
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{try{const r=new SR();r.lang='en-US';r.onresult=e=>send(e.results[0][0].transcript.trim());r.onerror=ev=>{er.textContent=ev&&(ev.error==='not-allowed'||ev.error==='service-not-allowed')?'The mic is not allowed. Tap your answer.':ev&&ev.error==='network'?'The mic needs the internet.':"I didn't hear you. Again!"};r.start();er.textContent='Listening...'}catch(e){er.textContent='The mic is not working. Tap your answer.'}}}
+ if(SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Tap your answer.';return}er.textContent='Listening...';// ui/parts/hear.js: stops by itself when she stops talking
+  Hear.listen({heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.text)send(r.text.trim());else er.textContent=Hear.why(r.error)}})}}
  if(!PH)UI.cap(UI.el('div','','more',right),'Enter').appendChild(document.createTextNode('Say it'));draw();offer();npc(next().ask);setTimeout(focus,30)})}
 
 /* ---------- home: nap, clothes ---------- */
@@ -224,11 +225,9 @@ function askName(){return new Promise(res=>{UI.open(false);const qn=UI.el('div',
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
  if(SR){mic=UI.icon(UI.el('button','','ico',row),'mic','🎤','Speak');mic.style.cssText='min-width:52px;min-height:52px';const fb=UI.el('div','','fb',UI.el('div','','center'));
   // Her name is free text: whatever she says is taken as it is (no word list), and she can fix it in the box.
-  mic.onclick=()=>{try{Snd.stop()}catch(e){}try{const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=1;let got=false;fb.textContent='Listening...';
-   r.onresult=e=>{got=true;const t=(e.results[0][0].transcript||'').replace(/^(hi|hello)[,!.]?\s+/i,'').replace(/^(my name is|my name's|i am|i'm|it's|it is|call me)\s+/i,'').replace(/[.!?,]/g,'').trim().slice(0,20);
-    if(t){inp.value=t.split(/\s+/).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');fb.textContent='Is that right? Tap OK, or fix it.'}else fb.textContent="I didn't hear you. Again!"};
-   r.onerror=ev=>{fb.textContent=ev&&(ev.error==='not-allowed'||ev.error==='service-not-allowed')?'The mic is not allowed. Type your name.':ev&&ev.error==='network'?'The mic needs the internet. Type your name.':"I didn't hear you. Again!"};
-   r.onend=()=>{if(!got&&fb.textContent==='Listening...')fb.textContent="I didn't hear you. Again!"};r.start()}catch(e){fb.textContent='The mic is not working. Type your name.'}}}
+  mic.onclick=()=>{if(!window.Hear){fb.textContent='The mic is not working. Type your name.';return}fb.textContent='Listening...';// ui/parts/hear.js
+   Hear.listen({heard:t=>{fb.textContent='"'+t+'"'},done:r=>{const t=(r.text||'').replace(/^(hi|hello)[,!.]?\s+/i,'').replace(/^(my name is|my name's|i am|i'm|it's|it is|call me)\s+/i,'').replace(/[.!?,]/g,'').trim().slice(0,20);
+    if(t){inp.value=t.split(/\s+/).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');fb.textContent='Is that right? Tap OK, or fix it.'}else fb.textContent=Hear.why(r.error,'Type your name.')}})}}
  const ok=UI.el('button','OK','',UI.el('div','','center'));ok.dataset.go=1;ok.style.cssText='min-width:96px;min-height:44px;font-size:20px;margin-top:10px';
  const done=()=>{const v=inp.value.replace(/[<>]/g,'').trim().slice(0,20);if(!v){inp.focus();return}S.name=v;try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.name=v;localStorage.setItem(SAVE,JSON.stringify(j))}else save()}catch(e){}Snd.say('Hi, '+v+'!','bf').then(()=>res())};
  ok.onclick=done;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done()};UI.onKey=()=>true;

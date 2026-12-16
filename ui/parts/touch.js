@@ -302,27 +302,35 @@
     return [].filter.call(box.querySelectorAll('button[data-w]'), function (b) { return !b.disabled && b.offsetParent !== null && !b.classList.contains('right'); });
   }
   function tell(t, ok, ms) { micFb.textContent = t; micFb.className = 'ph-mic-fb on' + (ok ? ' ok' : ''); clearTimeout(tell.t); tell.t = setTimeout(function () { micFb.className = 'ph-mic-fb'; }, ms || 1800); }
+  // Hearing goes through window.Hear (ui/parts/hear.js): guesses are checked as they come, so it answers as soon as
+  // one fits, and it stops by itself when she stops talking. The right answer gets a small head start.
+  function pick(guesses, final) {
+    // each answer's best likeness to anything she said; while she is still talking only a clear, near-exact fit counts
+    var right = window.UI && UI.answer, sc = answers().map(function (b) {
+      var m = 0; labelsOf(b).forEach(function (l) { guesses.forEach(function (g) { m = Math.max(m, window.Hear ? Hear.sim(g, l) : sim(g, l)); }); });
+      if (right && b.dataset.w === String(right)) { m += 0.04; }
+      return { b: b, s: m };
+    }).sort(function (x, y) { return y.s - x.s; });
+    if (!sc.length) { return null; }
+    var gap = sc[0].s - (sc[1] ? sc[1].s : 0);
+    return final ? (sc[0].s >= 0.6 && gap >= 0.05 ? sc[0].b : null) : (sc[0].s >= 0.9 && gap >= 0.12 ? sc[0].b : null);
+  }
   function listen() {
-    if (rec) { try { rec.stop(); } catch (e) {} return; }
+    if (rec) { rec.stop(); return; }
     var list = answers(); if (list.length < 2) { return; }
-    try { if (window.Snd) { Snd.stop(); } } catch (e) {}
-    try {
-      rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
-    } catch (e) { rec = null; tell('The mic is not working. Tap your answer.'); return; }
-    var got = false, failed = false;
+    if (!window.Hear) { tell('The mic is not working. Tap your answer.', false, 3500); return; }
+    var chosen = null;
     mic.classList.add('rec'); tell('Listening...', true, 9000);
-    rec.onresult = function (ev) {
-      got = true; var alts = [], r = ev.results[0]; for (var i = 0; i < r.length; i++) { alts.push(r[i].transcript); }
-      var best = null, bs = 0;
-      answers().forEach(function (b) { labelsOf(b).forEach(function (l) { alts.forEach(function (a) { var s = sim(a, l); if (s > bs) { bs = s; best = b; } }); }); });
-      if (best && bs >= 0.6) { tell('"' + alts[0] + '"', true); best.classList.add('ph-heard'); setTimeout(function () { best.classList.remove('ph-heard'); best.click(); }, 350); }
-      else { tell(alts[0] ? '"' + alts[0] + '"  Again!' : 'Again!'); try { Snd.beep('no'); } catch (e) {} }
-    };
-    // Say why it failed, so nobody is left tapping a button that does nothing.
-    rec.onerror = function (ev) { failed = true; var e = ev && ev.error;
-      tell(e === 'not-allowed' || e === 'service-not-allowed' ? 'The mic is not allowed. Tap your answer.' : e === 'network' ? 'The mic needs the internet. Tap your answer.' : e === 'audio-capture' ? 'No microphone found. Tap your answer.' : e === 'aborted' ? 'Again!' : "I didn't hear you. Again!", false, 3500); };
-    rec.onend = function () { rec = null; mic.classList.remove('rec'); if (!got && !failed) { tell("I didn't hear you. Again!", false, 2500); } };
-    try { rec.start(); } catch (e) { rec = null; mic.classList.remove('rec'); tell('The mic is not working. Tap your answer.', false, 3500); }
+    rec = Hear.listen({
+      fits: function (g, final) { chosen = pick(g, final); return !!chosen; },
+      heard: function (t) { tell('"' + t + '"', true, 9000); },
+      done: function (r) {
+        rec = null; mic.classList.remove('rec');
+        if (r.ok && chosen) { var b = chosen; tell('"' + r.text + '"', true); b.classList.add('ph-heard'); setTimeout(function () { b.classList.remove('ph-heard'); b.click(); }, 300); return; }
+        if (r.text) { tell('"' + r.text + '"  Again!', false, 3000); try { Snd.beep('no'); } catch (e) {} return; }
+        tell(Hear.why(r.error), false, 3500);
+      }
+    });
   }
   mic.addEventListener('click', function (ev) { ev.stopPropagation(); listen(); });
   // Daniel (16 Dec): the mic sits on the dialogue box's left end, at the bottom where her thumb already is,
