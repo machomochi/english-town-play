@@ -12,7 +12,9 @@ MiniGames.register('kitchen',function(){
  /* the host and the title card: Ben at the café, Mrs Lee at the bakery, Uncle Bo at the noodle shop */
  const HOSTS={ben:{art:'barista',face:'assets/characters/spring-barista.png',host:'Ben'},mrslee:{host:'Mrs Lee'},unclebo:{host:'Uncle Bo'}};
  g.init=function(rt){this.rt=rt;kitchenPic();
-  this.card=Object.assign({goal:'Catch only the food you hear.',zh:'只接住你听到的食物。'},HOSTS[rt.ctx&&rt.ctx.voice]||HOSTS.ben);this.p={x:160,hop:0,step:0,face:1};this.items=[];this.wave=null;this.wait=0.5;this.spawnT=0;this.sinceTarget=0;this.chefHop=0;this.stack=[];};
+  this.card=Object.assign({goal:'Catch only the food you hear.',zh:'只接住你听到的食物。'},HOSTS[rt.ctx&&rt.ctx.voice]||HOSTS.ben);
+  /* the host behind the pass, drawn from their own walking picture (Ben, Mrs Lee, Uncle Bo), as in town */
+  this.chefPal=Object.assign({},PAL.chef,{sheet:{mrslee:'grandma',unclebo:'waiter'}[rt.ctx&&rt.ctx.voice]||'barista'});this.p={x:160,hop:0,step:0,face:1};this.items=[];this.wave=null;this.wait=0.5;this.spawnT=0;this.sinceTarget=0;this.chefHop=0;this.stack=[];};
  g.drawHelp=function(c,t){const ws=this.rt.words;drawIcon(c,ws[0],110,64,2);drawIcon(c,ws[1]||ws[0],150,70,1);txt(c,'↓',122,92,K);
   frame(c,104,98,26,4,'#c0c4cc');keycap(c,170,84,'A',false,false,t);keycap(c,188,84,'D',false,false,t);};
  g.begin=function(){this.wait=0.3;};
@@ -58,7 +60,7 @@ MiniGames.register('kitchen',function(){
   const pic=kitchenPic();
   if(pic){/* Francis's painted kitchen (Daniel 16 Dec): window, shelves, copper pans, green tiles, the worktop */
    c.imageSmoothingEnabled=false;c.drawImage(pic,0,0,W,H);
-   const ch=hopY(this.chefHop);person(c,160,58,PAL.chef,ch,false,true);R(c,153,20-ch,14,9,'#f7f7f5');R(c,152,28-ch,16,2,K);
+   const ch=hopY(this.chefHop),cp=this.chefPal||PAL.chef;person(c,160,58,cp,ch,false,true);if(!MiniGames.lib.walkSheet(cp)){R(c,153,20-ch,14,9,'#f7f7f5');R(c,152,28-ch,16,2,K);}
    if(turn&&turn.special)person(c,190,58,PAL.bf,0,false,true);}
   else{
   /* kitchen wall: white tiles, a stove with pots, pans on hooks, heat lamps over the pass */

@@ -74,6 +74,9 @@
 .ls-phone { width: calc(var(--u) * 300); height: 100%; padding: 0; display: flex; flex-direction: column; }
 .ls-phead { display: flex; align-items: center; gap: calc(var(--u) * 8); padding: calc(var(--u) * 6) calc(var(--u) * 8); background: var(--et-paper-2); box-shadow: 0 calc(var(--u) * 2) 0 0 var(--et-ink); }
 .ls-chat { flex: 1; min-height: 0; padding: calc(var(--u) * 10); }
+/* Long texts: keep messages at the bottom but let the chat scroll, so the top of his first text is never cut off */
+.ls-chat.et-chat { justify-content: flex-start; overflow-y: auto; scrollbar-width: thin; }
+.ls-chat.et-chat > :first-child { margin-top: auto; }
 .ls-comp { padding: calc(var(--u) * 8); background: var(--et-paper-2); box-shadow: 0 calc(var(--u) * -2) 0 0 var(--et-ink); display: flex; flex-direction: column; gap: calc(var(--u) * 8); }
 .ls-build { display: flex; align-items: center; gap: calc(var(--u) * 6); min-height: calc(var(--u) * 30); background: var(--et-white); box-shadow: 0 0 0 var(--u) var(--et-ink); padding: calc(var(--u) * 4) calc(var(--u) * 6); }
 .ls-tray, .ls-slots { display: inline-flex; align-items: center; gap: calc(var(--u) * 6); }
@@ -85,6 +88,14 @@
 .box.lesson button.ls-tile { font-family: var(--et-f-read); font-weight: 700; font-size: calc(var(--u) * 14); flex: 1; }
 .box.lesson button.ls-tile.shake { animation: sp-shake .42s steps(6, end) 1; }
 .ls-comp > .ls-go { justify-content: flex-end; }
+/* Send sits beside the answer line, not on its own row, so the chat keeps room for his longer texts on short phones */
+.ls-phone > .ls-comp { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.ls-phone > .ls-comp > .ls-build { grid-column: 1; grid-row: 1; min-width: 0; }
+.ls-phone > .ls-comp > .ls-go { grid-column: 2; grid-row: 1; }
+.ls-phone > .ls-comp > .ls-tiles { grid-column: 1 / -1; grid-row: 2; }
+.ls-phone .ls-slots { min-width: 0; flex: 0 1 auto; }
+.ls-phone .ls-slot { flex: 0 1 calc(var(--u) * 44); min-width: calc(var(--u) * 22); }
+.ls-chat .et-bub { max-width: 90%; }
 
 /* Listen in */
 .ls-listen { width: 100%; max-width: calc(var(--u) * 380); }
@@ -104,6 +115,9 @@
 .ls-goal-t.ls-goal-zh { font-family: "ET Pixel SC", monospace; font-weight: 400; line-height: 1; letter-spacing: 0; white-space: nowrap; color: var(--et-ink); -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
 .ls-goal-pic { display: inline-block; width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
 .ls-goal-pic > * { width: 100%; height: 100%; }
+/* phone, two-line objective: the answers start under it (formats.js fitGoal), so the hint sits beside the first answer (above her head) to keep three rows */
+body.phone .box.lesson.ls-tallgoal .ls-opts.k-reply { position: relative; }
+body.phone .box.lesson.ls-tallgoal .ls-opts.k-reply > .ls-hint { position: absolute; right: calc(100% + 10px); top: 0; }
 
 /* Say it or write it (formats/say.js): the sentence with its gap, letter slots, letter tiles, delete, hint, Say it */
 .ls-say { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 8); }

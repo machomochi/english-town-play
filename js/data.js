@@ -63,7 +63,7 @@ const SHOPS={
    {id:'bye',label:'Say goodbye to May',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]}
 };
 // Lines every shop person can say (recorded in each voice).
-const NPC_LINES=['Hello! Welcome!','Listen to this.','Good!','Very good!','Sorry?','Bye! See you!','Hello!',"Your Vellora glasses! And he says: come home, he's cooking."];
+const NPC_LINES=['Hello! Welcome!','Listen to this.','Good!','Very good!','Sorry?','Bye! See you!','Hello!',"Your Kucci glasses! And he says: come home, he's cooking."];
 // Narrator lines.
 const NAR=['Good morning!','Good night!','Listen to this.',"Let's go home.",'Time to sleep.','See you tomorrow!','Time for a break!','Closed.','Go to the clinic.','Oh no!','Look!','café','hotel',"Let's walk.",'Now you say it.'];
 
@@ -82,11 +82,11 @@ const TEXTS=[["Hi! How's your first day?",'Hello!','hello'],['Coffee or tea for 
 // Real-life missions: she says it to him, he presses K.
 const MISSIONS=['Hello!','Coffee, please.','Thank you!','Left, please!','Look! A cat!','An apple, please.','Look at this!','Stop here, please.','Yes, please.','Good night!','Bye!','Thank you! Bye!'];
 
-// Accessories. Brands are invented. price 0 = level prize: prize names its month, gift is what the keeper says
+// Accessories. Brands are made up for the game (Kucci is a playful nod in name only: never a real logo, lettering or pattern). price 0 = level prize: prize names its month, gift is what the keeper says
 // when she hands it over (js/main.js reads the item whose prize is the level's month). old = no longer a prize;
 // kept so old saves still own it, and shown only to someone who owns it (ui/parts/belongings.js).
 // furniture: where she keeps it at home (wardrobe, makeup-desk, hat-stand, bag-hooks, shoe-rack); see game/ui/parts/belongings.js.
-const ITEMS=[{id:'vellora',name:'Vellora glasses',pic:'👓',price:0,prize:'January',furniture:'makeup-desk',gift:"Your Vellora glasses! And he says: come home, he's cooking."},
+const ITEMS=[{id:'kucci',name:'Kucci glasses',pic:'👓',price:0,prize:'January',furniture:'makeup-desk',gift:"Your Kucci glasses! And he says: come home, he's cooking."},
  {id:'beret',name:'Red hat',pic:'👒',price:0,old:true,furniture:'hat-stand'},{id:'flower',name:'Flower',pic:'🌸',price:30,furniture:'makeup-desk'},
  {id:'scarf',name:'Yellow scarf',pic:'🧣',price:50,furniture:'wardrobe'},{id:'bagb',name:'Blue bag',pic:'👜',price:60,furniture:'bag-hooks'},{id:'shades',name:'Sunglasses',pic:'🕶️',price:80,furniture:'makeup-desk'}];
 

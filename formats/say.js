@@ -162,7 +162,7 @@
           micB.classList.remove('rec');
           if (r.ok) { fb.textContent = '"' + r.text + '"'; finish(true); return; }
           if (r.text) { fb.textContent = '"' + r.text + '"'; check(norm(r.guesses[0] || r.text) || '?'); return; }
-          fb.textContent = Hear.why(r.error, 'Write it.');
+          fb.textContent = Hear.why(r.error, 'Spell it.');
         }
       });
     }
@@ -173,7 +173,7 @@
     var line = h('div', 'ls-say-line', null, wrap);
     wrap.insertBefore(line, slots);
     if (base === 'teach') { sc.goal('Say this in English:', w); }   // the picture is the question
-    var help = h('div', 'ls-say-help', SR ? 'Type it, tap the letters, or say it.' : 'Type it or tap the letters.', wrap);
+    var help = h('div', 'ls-say-help', SR ? 'Spell it or say it.' : 'Spell it.', wrap);
     wrap.insertBefore(help, tiles);
     if (base === 'line' || base === 'teach') { line.style.display = 'none'; }
     if (base === 'line') { sc.say(full, { shown: gapLine(false) }); }

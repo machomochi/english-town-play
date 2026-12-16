@@ -59,7 +59,7 @@ const B=[
  {id:'bookshop',name:'Books',kind:'shop',x:26,y:5,w:5,h:5,dx:29,wall:'#efe3d0',band:'#7a3a5a',roof:'#5e3a24',open:1,npc:'grandma',say:'Hello, dear. Take your time and look around.'},
  {id:'laundromat',name:'Wash',kind:'shop',x:31,y:4,w:6,h:6,dx:35,wall:'#e6eef6',band:'#3d6895',roof:'#7a7a72',awning:['#85aacc','#f3f5f6'],open:1,npc:'passer-lily',say:'Hi! The machines are all busy today.'},
  {id:'temple',name:'Temple',kind:'temple',x:42,y:4,w:7,h:6,dx:45,wall:'#c8443a',band:'#f1d413',roof:'#3f8a52',open:1,npc:'grandma',who:'the temple keeper',say:'Welcome. You can make a wish at the tree.'},
- {id:'farmhouse',name:'Farm',kind:'farmhouse',x:55,y:3,w:5,h:5,dx:56,wall:'#f2e2c4',band:'#8a4a32',roof:'#b2513a',open:1,npc:'passer-bo',who:'Farmer Jo',say:'Hello! The hens are laying well today.'},
+ {id:'farmhouse',name:'Farm',kind:'farmhouse',x:55,y:3,w:5,h:5,dx:56,wall:'#f2e2c4',band:'#8a4a32',roof:'#b2513a',open:1,npc:'waiter',who:'Farmer Jo',say:'Hello! The hens are laying well today.'},
  {id:'barn',name:'Barn',kind:'barn',x:61,y:2,w:5,h:4,dx:63,wall:'#b2513a',band:'#f3efe2',roof:'#6f6a5e',dy:6},
  // Old Street, north side
  {id:'bakery',name:'Bakery',kind:'shop',x:2,y:15,w:6,h:5,dx:7,wall:'#fbeed6',band:'#c08a4e',roof:'#8a4a32',awning:['#c08a4e','#fbf0d6'],open:1,npc:'grandma',who:'Mrs Lee',say:'Good morning! The bread is still warm.'},
@@ -165,7 +165,7 @@ const people=[
  {id:'lau',who:'passer-lee',x:38,y:19,dir:'down',name:'Grandpa Lau',say:["Hello! Have you read the news today?","The old tree is older than me!","Lovely day for sitting outside."]},
  {id:'fong',who:'grandma',x:15,y:31,dir:'down',name:'Auntie Fong',say:["Good morning, neighbour!","Have you eaten yet?","Come and play cards with me later."]},
  {id:'chen',who:'passer-lily',x:13,y:11,dir:'down',name:'Miss Chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
- {id:'jo',who:'passer-bo',x:58,y:11,dir:'down',name:'Farmer Jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
+ {id:'jo',who:'waiter',x:58,y:11,dir:'down',name:'Farmer Jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
  {id:'ho',who:'driver',x:54,y:20,dir:'down',name:'Mr Ho',say:["These boxes are heavy!","I bring fruit to the corner shop every morning."]},
  {id:'wu',who:'office-man',x:43,y:20,dir:'down',name:'Mr Wu',say:["Hello! Do you play cards?","I sit under this tree every afternoon."]}];
 

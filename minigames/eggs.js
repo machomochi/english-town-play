@@ -12,7 +12,7 @@ const NUM=['zero','one','two','three','four','five','six'];
 const FRUIT=['apple','pear','peach','orange','lemon','mango'];
 const PLURAL={peach:'peaches',mango:'mangoes'};
 const plural=(w,n)=>n===1?w.t:(PLURAL[w.id]||w.t+'s');
-const JO={k:K,h:'#5e3a24',s:'#e8b88a',p:'#3f8a52',b:'#3d4f6e'};
+const JO={k:K,h:'#5e3a24',s:'#e8b88a',p:'#3f8a52',b:'#3d4f6e',sheet:'waiter'};
 
 MiniGames.titles.eggs='Farm Basket';
 MiniGames.lib.pic('assets/world/bg-eggs.png'); /* start loading the painting with the page, so init() knows where the nests and trees are */

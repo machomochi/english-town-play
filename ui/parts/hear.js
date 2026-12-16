@@ -94,7 +94,7 @@
   }
   // what to tell her when it went wrong (English only, short)
   function why(err, tapWord) {
-    var t = tapWord || 'Tap your answer.';
+    var t = tapWord || 'Pick your answer.';   // words fit a finger and a key alike (ui-spec, Controls)
     return err === 'not-allowed' || err === 'service-not-allowed' ? 'The mic is not allowed. ' + t
       : err === 'network' ? 'The mic needs the internet. ' + t
       : err === 'audio-capture' ? 'No microphone found. ' + t

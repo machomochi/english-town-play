@@ -10,11 +10,16 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 
 /* ---------- saved game ---------- */
 const SAVE='englishtown.save.v1';
-const fresh=()=>({v:1,day:1,phase:'new',visit:0,known:{},vis:{},mistakes:[],lost:[],hp:5,coins:0,stars:0,todayWords:[],todayStars:0,owned:[],worn:[],napDate:'',finished:false,name:'',lang:'',testDone:0,textDone:0,missionDone:0,log:[],carry:false,diary:{},mem:{},jobs:{},seen:{},capsules:{},capsulePrize:{},wish:'',errand:null});
+const fresh=()=>({v:1,day:1,phase:'new',visit:0,known:{},vis:{},mistakes:[],lost:[],hp:5,coins:0,stars:0,todayWords:[],todayStars:0,owned:[],worn:[],napDate:'',finished:false,name:'',lang:'',testDone:0,textDone:0,missionDone:0,log:[],carry:false,diary:{},mem:{},jobs:{},seen:{},capsules:{},capsulePrize:{},wish:'',errand:null,month:1,past:{}});
 let S=fresh();
 // Word memory (js/core/memory.js): only its own field is written while a visit runs, so a half-played visit is never saved.
-if(window.Memory)Memory.attach({S:()=>S,day:()=>S.day,save:()=>{try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.mem=S.mem;localStorage.setItem(SAVE,JSON.stringify(j))}}catch(e){}}});
-function load(){try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1)S=repair(j)}catch(e){console.warn('Save could not be read, starting fresh.',e)}}
+if(window.Memory)Memory.attach({S:()=>S,day:()=>window.Levels?Levels.yearDay(S.day):S.day,save:()=>{try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.mem=S.mem;localStorage.setItem(SAVE,JSON.stringify(j))}}catch(e){}}});
+// The save's month picks the live level (levels/levels.js) before the save is repaired, so its days fit that month.
+function load(){let j=null;try{j=JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){}
+ if(window.Levels)Levels.use(j&&typeof j==='object'?j.month:1);
+ try{if(j&&typeof j==='object'&&j.v===1)S=repair(j)}catch(e){console.warn('Save could not be read, starting fresh.',e)}
+ if(!S.past||typeof S.past!=='object'||Array.isArray(S.past))S.past={};
+ const lv=window.Levels?Levels.live():1;if(lv>(S.month|0||1)&&window.Levels){Levels.start(S,lv);save()}S.month=lv}
 // A damaged or hand-edited save must never stop the game: keep what makes sense, reset the rest.
 function repair(j){const s=Object.assign(fresh(),j),f=fresh(),N=D.DAYS.length,isW=id=>!!D.WORDS[id],isI=id=>D.ITEMS.some(it=>it.id===id);
  const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x),num=(x,a,b,d)=>Number.isFinite(x)?Math.max(a,Math.min(b,Math.floor(x))):d,
@@ -63,7 +68,7 @@ const FURN_NAME={'wardrobe':'Wardrobe','makeup-desk':'Make-up desk','hat-stand':
 // target: where the arrow points; stop: today's lesson place. They differ only while today's errand is on (jobs/errand.js).
 function quest(){if(S.phase==='tasks'){const id=D.DAYS[S.day-1][S.visit],sh=D.SHOPS[id],er=window.Errand&&Errand.quest(id);if(er)return Object.assign({stop:id},er);return{text:sh.go,pic:sh.goPic,target:id,stop:id}}
  if(S.phase==='nap')return S.carry?{text:"Let's go home. Time to sleep!",pic:'🏠',target:'home',say:"Let's go home."}:{text:"Find him. Let's go home together!",pic:'❤️',target:'bf',say:"Let's go home."};
- if(S.phase==='asleep')return S.finished?{text:'January: clear!',pic:'🏆'}:{text:'See you tomorrow!',pic:'🌙'};return{text:'Good morning!',pic:'🌞'}}
+ if(S.phase==='asleep')return S.finished?{text:monthName()+': clear!',pic:'🏆'}:{text:'See you tomorrow!',pic:'🌙'};return{text:'Good morning!',pic:'🌞'}}
 function hud(){$('hp').textContent=S.hp;$('co').textContent=S.coins;$('st').textContent=S.stars;$('dy').textContent='Day '+S.day+'/'+D.DAYS.length;
  $('pl').textContent=G.scene==='out'?((window.Places&&Places.areaAt(Math.floor(P.x/T),Math.floor(P.y/T))||{}).name||Town.title||'Old Street'):UI.nice(((b=>b?b.word||b.name:'')(B.find(b=>b.id===G.scene))));const q=quest();$('quest').textContent=q.text;$('quest-pic').textContent=q.pic||''}
 function tellQuest(){const q=quest();hud();return Snd.say(q.say||q.text)}
@@ -116,7 +121,7 @@ async function lessonReward(r,st){miss(r.missed);S.coins+=r.coins||0;const rate=
 async function visit(id){const sh=D.SHOPS[id],n=S.vis[id]||0,ctx={known:known(),shopWords:sh.words,hints:0},st={lost:false};Snd.voice=sh.voice;
  await Alive.greetSay(sh,id);
  // 3, 3 and 2 new words a day, only words with a picture card (levels/01-january.js); the memory meets them now.
- const newW=D.January?D.January.newWords(id,S,S.day,S.visit):sh.words.filter(w=>!S.known[w]).slice(0,n?2:3);
+ const newW=window.Levels?Levels.newWords(id,S,S.day,S.visit):D.January?D.January.newWords(id,S,S.day,S.visit):sh.words.filter(w=>!S.known[w]).slice(0,n?2:3);
  if(window.Memory)Memory.teach(newW);
  ctx.known=(window.Memory?Memory.askable(known()):known()).concat(newW);
  const due=window.Memory?S.mistakes.filter(w=>!Memory.mastered(w)).concat(Memory.pool(30,{from:id}),Memory.pool(30,{})):S.mistakes;
@@ -152,8 +157,10 @@ async function heal(){const sh=D.SHOPS.clinic,ws=reviewWords(3);Snd.voice=sh.voi
 function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=sh.talk.filter(t=>!t.needs||S.known[t.needs]||newW.includes(t.needs)),done={},hist=[];let busy=false,misses=0;
  UI.open(true);UI.head('Talk  ·  '+UI.nice(sh.npc));const cols=UI.el('div','','cols'),left=UI.el('div','','',cols),right=UI.el('div','','',cols);
  const PH=!!window.PHONE,log=UI.el('div','','log',left),inp=UI.el('input','','',left);inp.id='talk-input';inp.autocomplete='off';inp.spellcheck=false;inp.placeholder='...';const er=UI.el('div','','fb',left);
- // On a phone she does not type: three reply buttons, one right for the task she is on and two real lines from other talks (ui/parts/touch.js).
- const reps=PH?UI.el('div','','replies',left):null;if(PH){inp.style.display='none';inp.readOnly=true;inp.tabIndex=-1}const focus=()=>{if(!PH)inp.focus()};
+ // Every device: three reply buttons, one right for the task she is on and two real lines from other talks, with number
+ // caps on a keyboard (ui-spec, Controls 18). With a keyboard the typing box stays as an extra; it takes the keys only
+ // once she has clicked into it, so 1 to 3 pick a reply until then.
+ const reps=UI.el('div','','replies',left);let typing=false;if(PH){inp.style.display='none';inp.readOnly=true;inp.tabIndex=-1}else inp.addEventListener('focus',()=>{typing=true});const focus=()=>{if(!PH&&typing)inp.focus()};
  // Wrong replies come from this same conversation: lines that answer one of its other questions ("Thank you!" when Amy asks
  // what hurts), never lines from another shop ("Red, please." at the clinic). Small everyday lines fill up when the talk is short.
  const SMALL=[['Hello!','hello'],['Yes!','yes'],['No!','no'],['Thank you!','thankyou'],['Bye!','bye'],['Sorry!','sorry']];
@@ -163,7 +170,7 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
   SMALL.forEach(([l,w])=>{if((S.known[w]||newW.includes(w))&&!n.re.test(l)&&!a.includes(l))a.push(l)});return Games.shuffle(a).slice(0,2)};
  const offer=()=>{if(!reps)return;reps.innerHTML='';const n=next();if(!n)return;
   const wrong=wrongFor(n);UI.answer=n.hint;
-  Games.shuffle([n.hint].concat(wrong)).forEach(l=>{const b=UI.el('button','','reply',reps);b.dataset.w=l;const ear=UI.icon(UI.el('span','','ear',b),'speaker','🔊','Listen');UI.el('span',l,'tx',b);
+  Games.shuffle([n.hint].concat(wrong)).forEach((l,i)=>{const b=UI.el('button','','reply',reps);b.dataset.w=l;b.dataset.k=i+1;UI.cap(b,String(i+1));const ear=UI.icon(UI.el('span','','ear',b),'speaker','🔊','Listen');UI.el('span',l,'tx',b);
    ear.onclick=e=>{e.stopPropagation();Snd.say(l)};b.onclick=()=>{if(busy||reps.dataset.lock)return;reps.dataset.lock=1;b.classList.add('picked');Snd.say(l).then(()=>{delete reps.dataset.lock;send(l,n)})}})};
  const tl=UI.el('div','','',right),hb=UI.icon(UI.el('button','','ico',right),'hint','💡','Hint');let mic=null;
  const line=(who,t,cls)=>{UI.el('div',UI.nice(who)+': '+t,cls,log);const k=[...log.children].filter(e=>e.style.display!=='none');for(let i=0;i<k.length-1&&log.scrollHeight>log.clientHeight+1;i++)k[i].style.display='none';log.scrollTop=1e6};
@@ -187,9 +194,10 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
   busy=false;focus();offer()};
  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')send(inp.value.trim())};
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Tap your answer.';return}er.textContent='Listening...';// ui/parts/hear.js: stops by itself when she stops talking
+ if(SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Pick your answer.';return}er.textContent='Listening...';// ui/parts/hear.js: stops by itself when she stops talking
   Hear.listen({heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.text)send(r.text.trim());else er.textContent=Hear.why(r.error)}})}}
- if(!PH)UI.cap(UI.el('div','','more',right),'Enter').appendChild(document.createTextNode('Say it'));draw();offer();npc(next().ask);setTimeout(focus,30)})}
+ if(!PH){const sb=UI.el('button','Say it','',UI.el('div','','more',right));UI.cap(sb,'Enter');sb.onclick=()=>send(inp.value.trim())}// a button with an Enter cap (ui-spec, Controls 19)
+draw();offer();npc(next().ask);setTimeout(focus,30)})}
 
 /* ---------- home: nap, clothes ---------- */
 // Tonight's page in the diary (ui/parts/diary.js) replaces the old summary; the old card stays as the fallback.
@@ -206,20 +214,29 @@ function placeBF(){if(S.phase!=='nap'||S.carry){G.bf=null;return}
  G.bf=G.scene==='out'?{scene:'out',x:Math.min(OW*T-12,P.x+18),y:P.y}:G.scene==='home'?{scene:'home',x:Math.min(226,P.x+22),y:Math.max(112,P.y)}:null}
 async function pickUp(){S.carry=true;G.bf=null;save();Snd.beep('star');await UI.say(CONFIG.boyfriendName,"Let's go home!",'bf','❤️');UI.close();tellQuest()}
 async function nextDay(){G.inBed=false;S.day++;S.phase='new';S.carry=false;save();return beginDay()}
-function dayDone(){if(S.finished)return UI.say('January','January: clear!','','🏆');
+function dayDone(){if(S.finished)return monthDone();
  return new Promise(res=>{UI.open(true);UI.head('Day '+S.day);{const pc=UI.el('div','','pic');if(window.Icons&&Icons.el){pc.style.cssText='display:grid;place-items:center';pc.appendChild(Icons.el('moon',6))}else pc.textContent='🌙'}UI.el('div','See you tomorrow!','big');const c=UI.el('div','','center');
   const ok=UI.el('button','OK','',c);ok.dataset.go=1;ok.onclick=()=>res();const nx=UI.el('button','Helper: next day now','',c);nx.id='next-now';nx.style.fontSize='.6em';nx.onclick=()=>res('next');
   Snd.say('See you tomorrow!','bf')}).then(r=>r==='next'?nextDay():null)}
 async function nap(){G.inBed=true;await Alive.dim();await UI.say(CONFIG.boyfriendName,'Good night!','bf','🌙');await summary();Alive.undim();
  S.log.push({day:S.day,stars:S.todayStars,words:S.todayWords.length});S.phase='asleep';S.carry=false;S.napDate=today();if(S.day>=D.DAYS.length)S.finished=true;save();
- if(S.finished){Snd.beep('star');await UI.say('January','January: clear!','','🏆');await showMap()}else await dayDone()}
+ if(S.finished){Snd.beep('star');await UI.say(monthName(),monthName()+': clear!','','🏆');await showMap();await nextMonth()}else await dayDone()}
+// The month is clear. When the next month's level is ready (levels/levels.js), she can start it; words, memory, coins and
+// belongings carry on, the days start again at 1, and the page reloads so the new month's level is the live one.
+const monthName=()=>window.Levels?Levels.name():'January';
+async function monthDone(){await UI.say(monthName(),monthName()+': clear!','','🏆');return nextMonth()}
+function nextMonth(){const n=window.Levels&&Levels.next();if(!n)return Promise.resolve();
+ return new Promise(res=>{UI.open(true);UI.head(Levels.name(n));UI.el('div',Levels.name(n)+' is here!','big');const c=UI.el('div','','center');
+  const go=UI.el('button','Start '+Levels.name(n),'',c);go.dataset.go=1;go.id='next-month';go.onclick=()=>res(true);
+  const no=UI.el('button','Not yet','',c);no.onclick=()=>res(false)}).then(yes=>{UI.close();if(!yes)return;Levels.start(S,n);save();location.reload()})}
 async function bed(){if(S.phase==='nap'){if(!S.carry){placeBF();return}return nap()}
  if(S.phase==='asleep'){if(!S.finished&&today()!==S.napDate)return nextDay();return dayDone()}return tellQuest()}
 // Her things: each piece of furniture opens its own close-up (ui/parts/belongings.js). Lumi's rack sells everything.
 function dress(canBuy,f){return Belongings.open(canBuy?'rack':(f||'wardrobe'),{S,save,hud,back:View.snapshot()})}
 // A small choice popup (Lumi: dress up or play). Back (or Esc, or a tap outside it on a phone) closes it with nothing picked.
 function menu(title,opts){return new Promise(res=>{UI.open(false);$('box').classList.add('ph-popup');UI.el('div',UI.nice(title),'nm');const row=UI.el('div','','row');opts.forEach((o,i)=>{const b=UI.el('button',o[0],'opt',row);b.dataset.k=i+1;b.style.fontFamily='var(--emoji)';b.style.fontSize='2.6em';b.style.minWidth='3em';b.style.minHeight='2.6em';b.onclick=()=>res(o[1])});
- const bk=UI.el('button','Back','',UI.el('div','','center'));bk.dataset.go=1;bk.onclick=()=>res(null);UI.onKey=k=>{if(k==='escape'){res(null);return true}}})}
+ const bk=UI.el('button','Back','',UI.el('div','','center'));bk.dataset.back=1;bk.onclick=()=>res(null);// data-go is for forward buttons only: Enter must not press Back (ui-spec, Controls 13)
+UI.onKey=k=>{if(k==='escape'){res(null);return true}}})}
 
 /* ---------- her name: asked once, the very first time (an old save without a name is asked too) ---------- */
 function askName(){return new Promise(res=>{UI.open(false);const qn=UI.el('div','What is your name?','big');qn.style.cssText='font-size:24px;font-weight:700;text-align:center;margin:4px 0 10px';const row=UI.el('div','','center');
@@ -232,13 +249,13 @@ function askName(){return new Promise(res=>{UI.open(false);const qn=UI.el('div',
 
 /* ---------- map and settings ---------- */
 // "My year": the twelve months and her progress. The town map itself is ui/parts/minimap.js (M, or a click on the round minimap).
-// The month's prize: the item in DATA.ITEMS whose prize is that month's name (January: the Vellora glasses). i = month index, default this level's.
+// The month's prize: the item in DATA.ITEMS whose prize is that month's name (January: the Kucci glasses). i = month index, default this level's.
 const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function prizeItem(i){const n=MONTH_NAMES[i==null?((D.LEVEL&&D.LEVEL.month)||1)-1:i];return(D.ITEMS||[]).find(it=>it.prize===n)}
 function showMap(){return new Promise(res=>{UI.open(true);{const h=UI.head('My year');const t=UI.el('span','','',h);UI.pix(t,'star','★ ',2);t.appendChild(document.createTextNode(' '+S.stars))}const m=UI.el('div','','map');
- D.MONTHS.forEach((mo,i)=>{const d=UI.el('div',UI.nice(mo),i===0?(S.finished?'':'now'):'lock',m);// the prize (DATA.ITEMS, prize: the month's name) drawn in pixels, a dark shape until she has it; months after this one a "?" and a padlock icon
+ const cur=((D.LEVEL&&D.LEVEL.month)||1)-1;D.MONTHS.forEach((mo,i)=>{const d=UI.el('div',UI.nice(mo),i<cur?'':i===cur?(S.finished?'':'now'):'lock',m);// the prize (DATA.ITEMS, prize: the month's name) drawn in pixels, a dark shape until she has it; months after this one a "?" and a padlock icon
   const pr=i<=((D.LEVEL&&D.LEVEL.month)||1)-1&&window.Belongings&&prizeItem(i);if(pr){const cv=document.createElement('canvas');cv.width=cv.height=96;cv.className='e pz';Belongings.drawItem(cv.getContext('2d'),pr,0,0,96,S.owned.includes(pr.id));d.appendChild(cv)}else UI.el('span','?','e q',d);
-  const st=UI.el('span',i===0?(S.finished?'Clear!':'Day '+S.day+'/'+D.DAYS.length):'','',d);if(i>0)UI.pix(st,'lock','',1)});
+  const st=UI.el('span',i<cur?'Clear!':i===cur?(S.finished?'Clear!':'Day '+S.day+'/'+D.DAYS.length):'','',d);if(i>cur)UI.pix(st,'lock','',1)});
  UI.el('div','Words: '+known().length+' / '+Object.keys(D.WORDS).length+(window.Memory?'  ·  Mastered: '+Memory.counts().mastered:''),'center');const c=UI.el('div','','center');const x=UI.el('button','OK','',c);x.dataset.go=1;x.onclick=()=>res();UI.onKey=k=>{if(k==='escape'||k==='m'){res();return true}}})}
 function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.head('Settings (for the helper)');
  const lab=(t,el)=>{const l=UI.el('label',t);l.appendChild(el);return el},mk=(tag,val,type)=>{const e=document.createElement(tag);if(type)e.type=type;if(val!=null)e.value=val;return e};
@@ -247,12 +264,14 @@ function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.
  sel.onchange=()=>{const p=CONFIG.providers[sel.value];url.value=p.baseUrl||'';model.value=p.model||''};
  [url,model,key].forEach(i=>i.onkeydown=e=>e.stopPropagation());
  const row=UI.el('div','','row'),out=UI.el('div','','fb');const keep=()=>AI.save({provider:sel.value,baseUrl:url.value.trim(),model:model.value.trim(),key:key.value.trim()});
+ // the sound switch, on every device (phones hide the top-right one to save room; ui-spec, Controls 22)
  UI.el('button','Save','',row).onclick=()=>{keep();out.textContent='Saved.'};
  UI.el('button','Test the AI','',row).onclick=async()=>{keep();out.textContent='Testing...';out.textContent=await AI.test()};
  const nd=UI.el('button','Start the next day now','',row);nd.id='next-day';nd.disabled=!(S.phase==='asleep'&&!S.finished);nd.onclick=()=>{S.napDate='';save();res('next')};
- let armed=false;const rs=UI.el('button','Erase the saved game','',row);rs.onclick=()=>{if(!armed){armed=true;rs.textContent='Press again to erase everything';return}localStorage.removeItem(SAVE);(window.SaveCopy?SaveCopy.erase():Promise.resolve()).then(()=>location.reload(),()=>location.reload())};
+ let armed=false;const rs=UI.el('button','Erase the saved game','',row);rs.onclick=()=>{if(!armed){armed=true;rs.textContent='Erase everything?';return}localStorage.removeItem(SAVE);(window.SaveCopy?SaveCopy.erase():Promise.resolve()).then(()=>location.reload(),()=>location.reload())};
  UI.el('div','The next day normally opens on the next real day, after the nap. With the AI off, shop people use built-in replies and no internet is needed.','small');
- const c=UI.el('div','','center');const x=UI.el('button','Close','',c);x.onclick=()=>{res()};UI.onKey=k=>{if(k==='escape'){res();return true}}})}
+ const c=UI.el('div','','center');const snd=UI.el('button',Snd.muted?'Sound: off':'Sound: on','',c);snd.id='set-snd';snd.onclick=()=>{$('b-snd').click();snd.textContent=Snd.muted?'Sound: off':'Sound: on'};
+ const x=UI.el('button','OK','',c);x.dataset.go=1;x.onclick=()=>{res()};UI.onKey=k=>{if(k==='escape'||k==='e'){res();return true}}})}
 
 /* ---------- who or what is in front of her ---------- */
 function enter(id){if(window.Visits&&!Rooms.has(id))return run(()=>lessonHere(id)?visit(id):Visits.counter(id));G.scene=id;P.x=160;P.y=150;P.dir='up';hud();savePlace();const sh=D.SHOPS[id];if(sh&&id!=='home'&&quest().target!==id)Snd.say('Hello!',sh.voice)}
@@ -286,7 +305,7 @@ let lilyKey='',lilySpot=null;
 // The chosen spot is kept in S.alive.lily {key,id}, so a reload keeps it and the next visit avoids it.
 function lilyAt(){const k=S.day+'|'+S.visit+'|'+(Town.place||'');if(k!==lilyKey||!lilySpot){lilyKey=k;lilySpot=pickLily(k)}return lilySpot}
 function pickLily(k){const A=(S.alive&&typeof S.alive==='object')?S.alive:(S.alive={}),mem=A.lily&&typeof A.lily==='object'?A.lily:{},def=Town.LILY||{tx:BF.tx+3,ty:BF.ty},sp=id=>{if(id==='stand')return def;const o=(Town.spots||[]).find(s=>s.id===id);return o?{tx:Math.floor(o.x+o.w/2),ty:Math.floor(o.y+o.h/2)}:null};
- let ws=[];try{ws=D.January?D.January.newWords('street',S,S.day,S.visit):[]}catch(e){}
+ let ws=[];try{ws=window.Levels?Levels.newWords('street',S,S.day,S.visit):D.January?D.January.newWords('street',S,S.day,S.visit):[]}catch(e){}
  const opts=LILY_SPOTS.map((o,i)=>({o,i,at:o.at?{tx:o.at[0],ty:o.at[1]}:sp(o.id),n:ws.filter(w=>o.w.includes(w)).length})).filter(x=>x.at&&(x.o.id==='stand'||(Town.spots||[]).some(s=>s.id===x.o.id)));
  // never last visit's spot; then most of today's words; with none (or a tie), a different spot on each day
  let pick=opts.find(x=>x.o.id===mem.id&&mem.key===k);
@@ -318,7 +337,7 @@ const mashKey=k=>{if(window.TEST||G.mini||!/^[1-9]$|^enter$|^ $/.test(k))return 
 window.addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;const k=e.key.toLowerCase();
  // A held-down key repeats: ignore the repeats, so holding E can't skip lines she hasn't read.
  if(UI.isOpen){if((e.repeat&&(k==='e'||k==='enter'||k===' '))||mashKey(k)){e.preventDefault();return}if(UI.keys(k))e.preventDefault();return}if(G.busy)return;
- if(MOVE[k]){keys[MOVE[k]]=true;e.preventDefault()}else if((k==='e'||k==='enter')&&target&&!e.repeat){e.preventDefault();target.act()}else if(k==='m')Minimap.open()});
+ if(MOVE[k]){keys[MOVE[k]]=true;e.preventDefault()}else if((k==='e'||k==='enter')&&target&&!e.repeat){e.preventDefault();target.act()}else if(k==='m')Minimap.open();else if(k==='escape'&&!e.repeat)$('b-set').click()});// Esc while walking: Settings, what the gear opens (ui-spec, Controls 7)
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(MOVE[k])keys[MOVE[k]]=false});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 $('stage').addEventListener('click',e=>{if(UI.isOpen||G.busy)return;$('stage').focus();if(G.scene!=='out')return;

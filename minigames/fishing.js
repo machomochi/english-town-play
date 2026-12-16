@@ -14,7 +14,7 @@ const SURF=62,SAND=168,TIPX=72,TIPY=22;
 /* a painted harbour in Francis's style (from the art thread) when assets/world/bg-fishing.png is there; the code-drawn one otherwise */
 let seaImg=null;
 function seaPic(){if(!seaImg){seaImg=new Image();seaImg.onerror=()=>{seaImg.bad=1;};seaImg.src='assets/world/bg-fishing.png';}return seaImg.complete&&seaImg.naturalWidth&&!seaImg.bad?seaImg:null;}
-const CHAN={k:K,h:'#1e1e1e',s:'#e8b88a',p:'#2f6cb8',b:'#333'};
+const CHAN={k:K,h:'#1e1e1e',s:'#e8b88a',p:'#2f6cb8',b:'#333',sheet:'driver'};
 const dark=hex=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.round(v*0.6));return '#'+[(n>>16)&255,(n>>8)&255,n&255].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')};
 
 MiniGames.titles.fishing='Pier Fishing';

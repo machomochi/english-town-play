@@ -19,8 +19,14 @@ const reduceMotion=!!(global.matchMedia&&global.matchMedia('(prefers-reduced-mot
 
 /* ================= drawing helpers ================= */
 function R(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h);}
-function txt(c,s,x,y,col,size,align,word){c.font=(size||9)+'px '+(word?WFONT:FONT);c.textAlign=align||'center';c.textBaseline='middle';c.fillStyle=col||'#fff';c.fillText(s,Math.round(x),Math.round(y)+(word?0:0.5));}
+let CNT=null; /* the running round's counts while it draws (rt.counts): words under 9 game pixels */
+function txt(c,s,x,y,col,size,align,word){if(CNT&&(size||9)<9)CNT.smallText++;c.font=(size||9)+'px '+(word?WFONT:FONT);c.textAlign=align||'center';c.textBaseline='middle';c.fillStyle=col||'#fff';c.fillText(s,Math.round(x),Math.round(y)+(word?0:0.5));}
 function wtxt(c,s,x,y,col,size,align){txt(c,s,x,y,col,size||9,align,true);}
+/* Chinese (the title card's goal line): only in the bundled pixel font "ET Pixel SC" (plans/ui-spec.md, Fonts), on its
+   12 px grid: 6 here is 12 pixels of the 640x360 picture, which the runner copies at a whole multiple. Never bold. */
+const ZFONT='"ET Pixel SC",monospace';
+try{if(document.fonts&&document.fonts.load)document.fonts.load('12px "ET Pixel SC"','中');}catch(e){}
+function ztxt(c,s,x,y,col){c.font='6px '+ZFONT;c.textBaseline='middle';c.fillStyle=col;c.textAlign='left';c.fillText(s,Math.round(x-c.measureText(s).width/2),Math.round(y));}
 function txtW(c,s,size,word){c.font=(size||9)+'px '+(word?WFONT:FONT);return c.measureText(s).width;}
 function spr(c,m,x,y,p,flip){x=Math.round(x);y=Math.round(y);for(let j=0;j<m.length;j++){const r=m[j];for(let i=0;i<r.length;i++){const col=p[r[flip?r.length-1-i:i]];if(col){c.fillStyle=col;c.fillRect(x+i,y+j,1,1);}}}}
 function frame(c,x,y,w,h,fill,edge){R(c,x,y,w,h,edge||K);R(c,x+1,y+1,w-2,h-2,fill);}
@@ -95,24 +101,32 @@ function drawIcon(c,word,x,y,s){
  if(ic){c.imageSmoothingEnabled=false;c.drawImage(ic,Math.round(x),Math.round(y),12*s,12*s);return;}
  if(word.p){c.font=(11*s)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';c.fillText(word.p,Math.round(x+6*s),Math.round(y+6.5*s));return;}
  drawIcon.misses=(drawIcon.misses|0)+1; /* counted by the checks: a letter box means a missing picture */
- frame(c,x,y,12*s,12*s,'#fff');txt(c,(word.t||'?')[0].toUpperCase(),x+6*s,y+6*s+1,K,8);
+ frame(c,x,y,12*s,12*s,'#fff');txt(c,(word.t||'?')[0].toUpperCase(),x+6*s,y+6*s+1,K,9);
 }
 
 /* ================= people sprites (same as the street) ================= */
 const GF=["..gggggg..",".khhhhhhk.","khhhhhhhhk","khsssssshk","kskssssksk","khssmmsshk","hkrrwwrrkh","krrrwwrrrk","kswwRRwwsk","kswtRRwwsk",".kjjRRjjk.",".kjjkkjjk.",".kjk..kjk.",".kbk..kbk."];
 const NS=["..kkkkkk..",".khhhhhhk.","khhhhhhhhk","khsssssshk","kskssssksk","kssssssssk",".kssppssk.",".kpppppppk","kppppppppk","ksppppppsk",".kbbbbbbk.",".kbbkkbbk.",".kbk..kbk.",".kkk..kkk."];
 const PAL={me:{k:K,h:'#3b2418',s:'#f5d2b8',m:'#d46a72',g:'#1e1e1e',w:'#f7f7f5',r:'#c62a2f',R:'#8e1c22',t:'#a3202c',j:'#4b5160',b:'#f0f0ee'},
- bf:{k:K,h:'#1e1e1e',s:'#e8c4a0',p:'#3f6fa8',b:'#2b3e5c'},
+ bf:{k:K,h:'#1e1e1e',s:'#e8c4a0',p:'#3f6fa8',b:'#2b3e5c',sheet:'him'},
  chef:{k:K,h:'#f7f7f5',s:'#f0c9a0',p:'#f7f7f5',b:'#333'},
  driver:{k:K,h:'#666',s:'#e8b88a',p:'#2e8b57',b:'#333'}};
-const CUST=[{k:K,h:'#3b2418',s:'#f5d2b8',p:'#e07a5f',b:'#3d405b'},{k:K,h:'#1e1e1e',s:'#e8b88a',p:'#81b29a',b:'#333'},{k:K,h:'#8a5a32',s:'#f0c9a0',p:'#f2cc8f',b:'#5a3a22'},
- {k:K,h:'#555',s:'#f5d2b8',p:'#9b8ec4',b:'#2b2b2b'},{k:K,h:'#c08a4e',s:'#f5d2b8',p:'#5aa0d8',b:'#2b3e5c'},{k:K,h:'#1e1e1e',s:'#d9a77c',p:'#ef8fb4',b:'#444'}];
-function person(c,x,y,pal,hop,flip,big){if(!big){spr(c,pal===PAL.me?GF:NS,x-5,y-14-(hop||0),pal,flip);return;}c.save();c.translate(Math.round(x)-10,Math.round(y)-28-(hop||0));c.scale(2,2);spr(c,pal===PAL.me?GF:NS,0,0,pal,flip);c.restore();}
+const CUST=[{k:K,h:'#3b2418',s:'#f5d2b8',p:'#e07a5f',b:'#3d405b',sheet:'student'},{k:K,h:'#1e1e1e',s:'#e8b88a',p:'#81b29a',b:'#333',sheet:'office-man'},{k:K,h:'#8a5a32',s:'#f0c9a0',p:'#f2cc8f',b:'#5a3a22',sheet:'passer-lily'},
+ {k:K,h:'#555',s:'#f5d2b8',p:'#9b8ec4',b:'#2b2b2b',sheet:'grandma'},{k:K,h:'#c08a4e',s:'#f5d2b8',p:'#5aa0d8',b:'#2b3e5c',sheet:'passer-lee'},{k:K,h:'#1e1e1e',s:'#d9a77c',p:'#ef8fb4',b:'#444',sheet:'passer-bo'}];
+/* People at the world's size (look consistency, 16 Dec): a big person is drawn from the real walking sheet
+   assets/characters/char-<who>-walk.png (48x64 frames, row 0 = facing her), front frame, at 24x32 here = one sheet pixel
+   per screen pixel of the 640x360 picture, the same size and look as in the street. Her own sheet for PAL.me; anyone else
+   whose palette names a sheet (pal.sheet). Until the sheet has loaded, or for small people, the code-drawn figure stays. */
+function walkSheet(pal){const who=pal===PAL.me?'her':pal&&pal.sheet;return who?pic('assets/characters/char-'+who+'-walk.png'):null;}
+function person(c,x,y,pal,hop,flip,big){if(big){const im=walkSheet(pal);if(im){c.imageSmoothingEnabled=false;c.drawImage(im,0,0,48,64,Math.round(x)-12,Math.round(y)-32-(hop||0),24,32);return;}}
+ if(!big){spr(c,pal===PAL.me?GF:NS,x-5,y-14-(hop||0),pal,flip);return;}c.save();c.translate(Math.round(x)-10,Math.round(y)-28-(hop||0));c.scale(2,2);spr(c,pal===PAL.me?GF:NS,0,0,pal,flip);c.restore();}
 function hopY(t){return t>0?Math.round(Math.sin(Math.PI*(1-t/0.3))*4):0;}
 function heart(c,x,y){const m=[".kk.kk.","krrkrrk","krrrrrk",".krrrk.","..krk..","...k..."];spr(c,m,x,y,{k:K,r:'#e84a5f'});}
 function speaker(c,x,y,on,t){R(c,x,y+3,3,4,K);R(c,x+3,y+1,1,8,K);R(c,x+4,y,1,10,K);if(on){const a=Math.floor(t*6)%3;if(a>=0)R(c,x+6,y+3,1,4,K);if(a>=1)R(c,x+8,y+2,1,6,K);if(a>=2)R(c,x+10,y+1,1,8,K);}else{R(c,x+6,y+4,1,2,K);}}
 const PH_CAP={W:'↑',A:'←',S:'↓',D:'→'}; /* phones: arrows for the joystick, a round tap mark for the action button */
-function keycap(c,x,y,label,on,lit,t){if(global.PHONE&&typeof label==='string'){if(PH_CAP[label])label=PH_CAP[label];else{const cx=x+7,cy=y+7;c.fillStyle=K;c.beginPath();c.arc(cx,cy,7,0,7);c.fill();c.fillStyle=on?'#ffd43b':'#f4ecd8';c.beginPath();c.arc(cx,cy,6,0,7);c.fill();c.fillStyle=K;c.beginPath();c.arc(cx,cy,2.5,0,7);c.fill();if(lit)glow(c,x,y,14,14,t);return;}}frame(c,x,y,14,14,on?'#ffd43b':'#f4ecd8');R(c,x+1,y+12,12,1,'#bdb4a6');if(typeof label==='string')txt(c,label,x+7,y+6.5,K,13.5);else label(x+1,y+1);if(lit)glow(c,x,y,14,14,t);}
+/* key caps or touch marks: the one Input.hints switch (js/core/input.js, plans/ui-spec.md "Controls"); phone mode if it is missing */
+function keysHints(){const I=global.Input;if(I&&I.hints)return I.hints==='keys';return !global.PHONE;}
+function keycap(c,x,y,label,on,lit,t){if(!keysHints()&&typeof label==='string'){if(PH_CAP[label])label=PH_CAP[label];else{const cx=x+7,cy=y+7;c.fillStyle=K;c.beginPath();c.arc(cx,cy,7,0,7);c.fill();c.fillStyle=on?'#ffd43b':'#f4ecd8';c.beginPath();c.arc(cx,cy,6,0,7);c.fill();c.fillStyle=K;c.beginPath();c.arc(cx,cy,2.5,0,7);c.fill();if(lit)glow(c,x,y,14,14,t);return;}}frame(c,x,y,14,14,on?'#ffd43b':'#f4ecd8');R(c,x+1,y+12,12,1,'#bdb4a6');if(typeof label==='string')txt(c,label,x+7,y+6.5,K,13.5);else label(x+1,y+1);if(lit)glow(c,x,y,14,14,t);}
 
 /* ================= Feel: sounds made by the browser ================= */
 const Sound={ctx:null,
@@ -168,15 +182,16 @@ Director.prototype.next=function(){
 };
 Director.prototype.result=function(ok,turn){
  const t=turn||this.cur;if(!t||t.demo)return;
- this.total++;
+ this.total++;if(!ok&&!t.missed){this.helped=this.helped||{};this.helped[t.word.id]=1;} /* a hint: needed help, not an English mistake */
  if(ok){this.right++;this.streak++;this.best=Math.max(this.best,this.streak);this.rightRun++;this.missRun=0;
   if(this.slow&&this.rightRun>=2){this.slow=false;this.speed=Math.max(this.speed,0.85);}
   if(this.rightRun>=5){this.speed=Math.min(1.5,this.speed+0.15);this.rightRun=0;}}
- else{this.streak=0;this.rightRun=0;this.missRun++;const id=t.word.id;this.miss[id]=(this.miss[id]||0)+1;
+ else{this.streak=0;this.rightRun=0;this.missRun++;const id=t.word.id;if(t.missed)this.miss[id]=(this.miss[id]||0)+1;
   if((this.again[id]||0)<2&&t.phase!=='finale'){this.again[id]=(this.again[id]||0)+1;this.q.splice(Math.min(1,this.q.length),0,{word:t.word,phase:'again',pic:false,text:true});}
   if(this.missRun>=3){this.slow=true;this.speed=Math.max(0.7,this.speed-0.2);}}
 };
-Director.prototype.stars=function(){if(!this.total)return 1;const pct=this.right/this.total;let s=1;if(pct>=0.8)s=2;if(s===2&&this.best>=5)s=3;return s;};
+/* stars, one meaning (rulebook 8): 3 = 9 in 10 right first try and no heart lost, 2 = 7 in 10, 1 = anything less */
+Director.prototype.stars=function(lost){if(!this.total)return 1;const pct=this.right/this.total;return pct>=0.9&&!lost?3:pct>=0.7?2:1;};
 
 /* ================= Runner: shared frame, input, coins, captions, result ================= */
 const GAMES={};
@@ -187,16 +202,26 @@ const KEYMAP={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'
 function Runner(name,opts){
  this.name=name;this.opts=opts||{};this.ctx=this.opts.ctx||{};
  this.game=GAMES[name]();
+ /* the game's level lives in the main save (S.games[name], rulebook 6); a caller that passes one (a paid shift) wins */
+ this.gsave=gameSave(name);if(this.opts.level==null&&this.gsave)this.opts.level=this.gsave.lv;
+ this.level=Math.max(1,Math.min(3,this.opts.level|0||1));
  /* a game may build its own word list (Barista Rush: the drinks on its menu at her level) */
  this.words=this.game.makeWords?this.game.makeWords(this.opts.words,this.ctx,this.opts):prepWords(this.opts.words,this.game,this.ctx,name);
+ /* the person who is asking says the lines (rulebook 10.5); Snd falls back to the narrator's recording of a word.
+    After makeWords, which may set it (Card Table: Mr Wu, or Nurse Amy at the clinic). */
+ this.voice=this.game.voice||this.game.bossVoice||this.ctx.voice||this.opts.voice||'nar';
  const known=new Set((this.ctx.known||[]).map(String));
  const anyFlag=this.words.some(w=>w.isNew!==undefined);
  const fallbackNew=new Set(known.size||anyFlag?[]:this.words.slice(-2).map(w=>w.id));
  const isNew=w=>w.isNew!==undefined?!!w.isNew:(known.size?!known.has(w.id):fallbackNew.has(w.id));
- this.dir=new Director(this.words,isNew,this.game.cfg);
+ this.isNew=isNew;this.dir=new Director(this.words,isNew,this.game.cfg);
+ /* Watch (the example) only the first three times she plays this game; a tap fast-forwards it */
+ this.watch=this.opts.watch!=null?!!this.opts.watch:!(this.gsave&&this.gsave.n>=3);if(!this.watch)this.dir.q=this.dir.q.filter(x=>!x.demo);
  this.auto=!!this.opts.autoplay;this.err=this.opts.autoplayErrors||0;this.timeScale=this.opts.timeScale||1;
  this.t=0;this.state='title';this.stateT=0;this.keys={};this.parts=[];this.combo=0;
- this.bubbles={};this.lives=3;this.lifeRun=0;this.lifeT=0;this.failed=false;this.jar=0;this.jarPending=0;this.jarBump=0;this.cap=null;this.speaking=0;this.turn=null;this.lastWasDemo=false;this.dead=false;this.resultSel=0;
+ this.bubbles={};this.lives=3;this.lifeRun=0;this.lifeT=0;this.failed=false;this.jar=0;this.jarPending=0;this.jarBump=0;this.cap=null;this.speaking=0;this.turn=null;this.lastWasDemo=false;this.dead=false;this.resultSel=-1;
+ this.bank=0;this.round=1;this.talkT=0;this.lostAny=false;this.selId=null;this.pauseSel=0;this.drag=null;
+ this.counts={smallText:0,smallTargets:0,keepClear:0,rounds:0};
  // canvas
  const mount=this.opts.mount;
  this.cv=document.createElement('canvas');this.cv.width=W*S;this.cv.height=H*S;
@@ -211,14 +236,20 @@ function Runner(name,opts){
  else document.body.appendChild(this.cv);
  this.mark=document.createElement('span');this.mark.hidden=true;this.mark.className='mg-progress';(mount||document.body).appendChild(this.mark);
  this.c=this.buf.getContext('2d');this.c.imageSmoothingEnabled=false;this.dc=this.cv.getContext('2d');
- // a click on the picture (laptop mouse); phones call tap() from ui/parts/touch.js
- this.cv.addEventListener('pointerdown',e=>{if(this.pauseTap(e.clientX,e.clientY)||this.resultTap(e.clientX,e.clientY)){e.preventDefault();e.stopPropagation();return;} /* a word on the result card: say it, and keep the tap from closing the card */
-  if(e.pointerType==='mouse'&&!document.body.classList.contains('phone')&&this.tap(e.clientX,e.clientY))e.preventDefault();});
+ /* every finger and mouse click on the picture comes here, on every device (rulebook 1.5): ui/parts/touch.js sends taps
+    outside the picture to rt.pointer() too, and its buttons press named actions through Input (rt.input) */
+ this.cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();this.pointer(e.clientX,e.clientY,e);});
+ this.pm=e=>{if(this.drag&&e.pointerId===this.drag.id){const p=this.toGame(e.clientX,e.clientY);if(p)this.drag.x=p.x;}};
+ this.pu=e=>{if(this.drag&&e.pointerId===this.drag.id){this.drag=null;this.keys.left=this.keys.right=false;}};
+ this.cv.addEventListener('pointermove',this.pm);this.cv.addEventListener('pointerup',this.pu);this.cv.addEventListener('pointercancel',this.pu);
  // keys
  this.kd=e=>this.onKey(e,true);this.ku=e=>this.onKey(e,false);this.bl=()=>{this.keys={};};
  global.addEventListener('keydown',this.kd,true);global.addEventListener('keyup',this.ku,true);global.addEventListener('blur',this.bl);
- /* pause by itself when she switches app or tab */
+ /* touch buttons (ui/parts/touch.js) press named actions; while a round runs they come here */
+ this.offs=[];const I=global.Input;if(I&&I.on)['go','use','hear','hint','pause','back','up','down','left','right'].forEach(a=>this.offs.push(I.on(a,(act,down)=>{this.input(a==='go'?'use':a==='back'?'pause':a,down!==false);if(down===undefined)setTimeout(()=>this.input(a,false),60);})));
+ /* pause by itself when she switches app or tab, or turns the phone upright */
  this.vis=()=>{if(document.hidden)this.pause(true);};document.addEventListener('visibilitychange',this.vis);
+ this.rs=()=>{if(global.PHONE&&global.innerHeight>global.innerWidth)this.pause(true);};global.addEventListener('resize',this.rs);
  if(global.UI){this.prevOnKey=global.UI.onKey;global.UI.onKey=()=>true;}
  Sound.init();
  this.game.init(this);
@@ -245,67 +276,137 @@ function prepWords(list,game,ctx,name){
  const seen={};ws=ws.filter(w=>seen[w.t]?false:(seen[w.t]=1));
  return ws.slice(0,game.maxWords);
 }
+/* Words come from the curriculum, by id (rulebook 10.1): a game says which kinds it takes (the group column of
+   curriculum/words.csv) and how many. Order: the place's words and the caller's list, then words she knows, then (only when the
+   round can't be filled otherwise) other curriculum words of those kinds with a picture; mastered words last of all.
+   o: {takes:[groups], n, only: id => bool (an extra test, e.g. has a picture card)} */
+function takeWords(list,ctx,o){ctx=ctx||{};const D=(global.DATA&&global.DATA.WORDS)||{},T=new Set(o.takes||[]),n=o.n||8;
+ const fits=id=>{const w=D[id];return !!w&&T.has(w.group)&&w.pic!==false&&(!o.only||o.only(w));};
+ const mastered=id=>{try{return !!(global.Memory&&global.Memory.mastered&&global.Memory.mastered(id));}catch(e){return false;}};
+ const ids=[],late=[];const add=x=>{const id=String(x&&typeof x==='object'?x.id:x);if(!fits(id)||ids.indexOf(id)>=0||late.indexOf(id)>=0)return;if(mastered(id))late.push(id);else ids.push(id);};
+ const known=(ctx.known||[]).map(String),kset=new Set(known);
+ (ctx.shopWords||[]).forEach(add);shuffle((list||[]).slice()).forEach(x=>{const id=String(x&&typeof x==='object'?x.id:x);if(!kset.size||kset.has(id)||(ctx.shopWords||[]).map(String).indexOf(id)>=0)add(x);});
+ shuffle(known).forEach(add);
+ if(ids.length<n)shuffle(Object.keys(D)).forEach(add);
+ return ids.concat(late).slice(0,n).map(id=>{const w=Object.assign({},D[id]);if(kset.size)w.isNew=!kset.has(id);return w;});}
+/* tricky wrong choices (rulebook 10.4): the same kind of word, words she mixed up before, look-alikes and sound-alikes
+   (Memory.wrong), never a word she hasn't met unless it is in this round. At least 2 wrong ones, so 3 choices. */
+Runner.prototype.choices=function(word,n,pool){const ids=(pool||this.words).map(w=>w.id),out=[];
+ try{if(global.Memory&&global.Memory.wrong)global.Memory.wrong(word.id,n,{known:ids.concat((this.ctx.known||[]).map(String)),pool:ids}).forEach(id=>{if(id!==word.id&&ids.indexOf(id)>=0&&out.indexOf(id)<0)out.push(id);});}catch(e){}
+ const D=(global.DATA&&global.DATA.WORDS)||{},g=(D[word.id]||{}).group;
+ shuffle(ids.filter(id=>id!==word.id&&(D[id]||{}).group===g)).concat(shuffle(ids.filter(id=>id!==word.id))).forEach(id=>{if(out.length<n&&out.indexOf(id)<0)out.push(id);});
+ return out.slice(0,Math.max(2,n)).map(id=>(pool||this.words).find(w=>w.id===id)).filter(Boolean);};
 const DEFAULT_WORDS={barista:['coffee','tea','milk','water','juice','cake'],shelf:['apple','banana','orange','rice','noodles'],kitchen:['apple','banana','orange','egg','bread'],minibus:['left','right','go','stop']};
+/* the game's save (S.games[name] = {lv, good, n}): made here, once, from the level she reached in a paid job with this game */
+function gameSave(name){try{const E=global.ET,S=E&&E.S&&E.S();if(!S)return null;
+ if(!S.games||typeof S.games!=='object'||Array.isArray(S.games))S.games={};let g=S.games[name];
+ if(!g||typeof g!=='object'){g=S.games[name]={lv:1,good:0,n:0};
+  const J=global.Jobs&&global.Jobs.list,sj=S.jobs||{};if(J)for(const id in J)if(J[id]&&J[id].game===name&&sj[id]){g.lv=Math.max(g.lv,sj[id].lv|0||1);g.n=Math.max(g.n,sj[id].n|0);}}
+ g.lv=Math.max(1,Math.min(3,g.lv|0||1));g.good=Math.max(0,g.good|0);g.n=Math.max(0,g.n|0);return g;}catch(e){return null;}}
+const DIRS={up:1,down:1,left:1,right:1};
+/* the action a key means: window.Input's table (js/core/input.js) when it is loaded; Q is a silent extra for hear */
+function keyAction(k){const I=global.Input;
+ if(I&&I.is){if(I.is(k,'up'))return 'up';if(I.is(k,'down'))return 'down';if(I.is(k,'left'))return 'left';if(I.is(k,'right'))return 'right';
+  if(I.is(k,'pause'))return 'pause';if(I.is(k,'hear')||k==='q')return 'hear';if(I.is(k,'hint'))return 'hint';if(I.is(k,'go')||I.is(k,'use'))return 'use';return '';}
+ return KEYMAP[k]||({e:'use',enter:'use',' ':'use',r:'hear',q:'hear',h:'hint',p:'pause',escape:'pause'})[k]||'';}
 Runner.prototype.onKey=function(e,down){
- if(this.dead)return;const k=(e.key||'').toLowerCase();
- const handled=KEYMAP[k]||k==='p'||k==='e'||k==='enter'||k===' '||k==='q'||k==='h'||k==='escape'||k==='tab';
- if(!handled)return;
- e.preventDefault();e.stopImmediatePropagation();
- if(!down){if(KEYMAP[k])this.keys[KEYMAP[k]]=false;return;}
- Sound.init();
- if(e.repeat&&!KEYMAP[k])return;
- if(k==='escape'){this.finish(true);return;}
- if(this.paused){if(k==='p'||k==='e'||k==='enter'||k===' ')this.pause(false);return;}
- if(k==='p'){this.pause(true);return;}
- if(this.state==='title'){if(k==='e'||k==='enter'||k===' ')this.begin();return;}
- if(this.state==='result'){
-  if(k==='e'||k==='enter'||k===' ')this.close();
-  else if(KEYMAP[k]==='left')this.resultSel=Math.max(0,this.resultSel-1);
-  else if(KEYMAP[k]==='right')this.resultSel=Math.min(this.dir.met.length-1,this.resultSel+1);
-  if(KEYMAP[k]==='left'||KEYMAP[k]==='right'||k==='q'){const w=this.dir.met[this.resultSel];if(w)this.say(w);}
-  return;}
- if(this.state!=='play')return;
- if(KEYMAP[k]){const d=KEYMAP[k];if(!e.repeat&&!this.keys[d]&&!this.isAuto()&&this.game.onDir&&!(this.lockT>0))this.game.onDir(d);this.keys[d]=true;return;}
- if(this.isAuto())return;
- if(k==='q'){this.game.onHear&&this.game.onHear();return;}
- if(k==='h'){if(this.game.onHint)this.game.onHint();else this.hint();return;}
- if(this.lockT>0)return;
- if(this.game.onKeyName&&this.game.onKeyName(k))return; /* a game may give Enter or Space its own meaning (Minibus: GO and STOP) */
- if(k==='e'||k==='enter'||k===' ')this.game.onAct&&this.game.onAct();
+ if(this.dead)return;const k=(e.key||'').toLowerCase(),a=keyAction(k);
+ if(!a&&k!=='tab')return;
+ e.preventDefault();e.stopImmediatePropagation();if(!a)return;
+ if(down&&e.repeat&&!DIRS[a])return;
+ /* a game may give a key its own meaning while it plays (Minibus Run: Enter is GO, Space is STOP) */
+ if(down&&a==='use'&&this.state==='play'&&!this.paused&&!this.isAuto()&&!(this.lockT>0)&&this.game.onKeyName&&this.game.onKeyName(k))return;
+ this.input(a,down,e.repeat);
 };
-/* a tap or click on the picture: a game with onTap(x,y) picks the thing under the finger (Card Table, Hopscotch).
-   Returns true when the game used it. x,y are game pixels (W x H), the canvas is drawn with object-fit: contain. */
-Runner.prototype.tap=function(cx,cy){if(this.state==='title'&&this.game.card&&!this.auto){this.begin();return true;}
- if(this.state==='result'&&!this.auto&&this.stateT>0.8){this.close();return true;}
- if(this.state!=='play'||this.isAuto()||this.lockT>0||!this.game.onTap)return false;
- const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return false;const s=Math.min(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2;
- return !!this.game.onTap((cx-r.left-ox)/s,(cy-r.top-oy)/s);};
+/* one named action from a key, a touch button or the checks: use, hear, hint, pause, up, down, left, right */
+Runner.prototype.input=function(a,down,repeat){
+ if(this.dead||this.auto&&this.state!=='result')return;
+ if(DIRS[a]&&!down){this.keys[a]=false;return;}
+ if(!down)return;Sound.init();
+ if(this.paused){if(a==='up'||a==='down'){this.pauseSel=this.pauseSel?0:1;return;}if(a==='pause'){this.pause(false);return;}if(a==='use'){if(this.pauseSel===1)this.finish(true);else this.pause(false);}return;}
+ if(this.state==='title'){if(a==='use')this.begin();return;}
+ if(this.state==='result'){if(this.stateT<0.8||this.auto)return;this.resultKey(a);return;}
+ if(this.state!=='play')return;
+ if(a==='pause'){this.pause(true);return;}
+ if(DIRS[a]){if(!repeat&&!this.keys[a]&&!this.isAuto()&&!(this.lockT>0)){if(this.game.targets&&this.controls()==='tap')this.moveSel(a);else if(this.game.onDir)this.game.onDir(a);}this.keys[a]=true;return;}
+ if(this.turn&&this.turn.demo&&!this.auto){if(a==='use')this.skipDemo();return;}
+ if(this.isAuto())return;
+ if(a==='hear'){if(this.game.onHear)this.game.onHear();else this.hear();return;}
+ if(a==='hint'){if(this.game.onHint)this.game.onHint();else this.hint();return;}
+ if(this.lockT>0)return;
+ if(a==='use'){const t=this.selId!=null&&this.targetList().find(x=>x.id===this.selId);if(t&&this.game.pick){this.game.pick(t.id);return;}this.game.onAct&&this.game.onAct();}
+};
+/* the control style (rulebook 1.1): 'walk', 'slide', 'tap' or 'four'. ui/parts/touch.js reads this, never a game's name. */
+Runner.prototype.controls=function(){const g=this.game;return g.controls||(this.name==='kitchen'?'slide':this.name==='minibus'?'four':g.onTap||g.targets?'tap':'walk');};
+Runner.prototype.toGame=function(cx,cy){const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return null;const s=Math.min(r.width/W,r.height/H);return {x:(cx-r.left-(r.width-W*s)/2)/s,y:(cy-r.top-(r.height-H*s)/2)/s};};
+const inBox=(b,x,y,m)=>!!b&&x>=b.x-(m|0)&&x<=b.x+b.w+(m|0)&&y>=b.y-(m|0)&&y<=b.y+b.h+(m|0);
+/* a finger or a mouse click anywhere on (or beside) the picture */
+Runner.prototype.pointer=function(cx,cy,e){
+ if(this.dead||this.auto)return false;Sound.init();const p=this.toGame(cx,cy);if(!p)return false;const x=p.x,y=p.y;
+ if(this.paused){const b=this.pauseButtons();if(inBox(b.stop,x,y,2))this.finish(true);else this.pause(false);return true;}
+ if(this.state==='title'){this.begin();return true;}
+ if(this.state==='result'){if(this.stateT<0.8)return true;const sp=this.resultSpots().find(s=>inBox({x:s.x-17,y:s.y-2,w:34,h:42},x,y));
+  if(sp){this.resultSel=sp.i;this.say(sp.w);return true;}const bt=this.resultButtons();if(inBox(bt.again,x,y,2)){this.again();return true;}this.close();return true;}
+ if(this.state!=='play')return false;
+ if(inBox(PBHIT,x,y)){this.pause(true);return true;}
+ if(this.turn&&this.turn.demo){this.skipDemo();return true;}
+ if(this.isAuto()||this.lockT>0)return true;
+ const g=this.game;
+ if(g.targets&&g.pick){const t=this.targetAt(x,y);if(t){this.selId=null;g.pick(t.id);return true;}}
+ if(g.onTap&&g.onTap(x,y))return true;
+ if(this.controls()==='slide'&&e&&e.pointerId!=null){this.drag={id:e.pointerId,x};try{this.cv.setPointerCapture(e.pointerId);}catch(er){}return true;}
+ return false;};
+/* old name, kept for callers that still use it */
+Runner.prototype.tap=function(cx,cy){return this.pointer(cx,cy,null);};
+/* tappable things (rulebook 1.2): g.targets() gives {id,x,y,w,h} in game pixels; the runner does the tap, the click, the gold outline for keys and the size check */
+Runner.prototype.targetList=function(){const g=this.game;if(!g.targets||this.state!=='play')return [];try{return g.targets()||[];}catch(e){return [];}};
+Runner.prototype.targetAt=function(x,y){let best=null,bd=1e9;for(const t of this.targetList()){if(inBox(t,x,y,3)){const d=Math.hypot(x-t.x-t.w/2,y-t.y-t.h/2);if(d<bd){bd=d;best=t;}}}return best;};
+Runner.prototype.moveSel=function(dir){const ts=this.targetList();if(!ts.length)return;const cur=ts.find(t=>t.id===this.selId);if(!cur){this.selId=ts[0].id;return;}
+ const v={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[dir],cx=cur.x+cur.w/2,cy=cur.y+cur.h/2;let best=null,bs=1e9;
+ for(const t of ts){if(t===cur)continue;const dx=t.x+t.w/2-cx,dy=t.y+t.h/2-cy,along=dx*v[0]+dy*v[1];if(along<=2)continue;const sc=along+Math.abs(dx*v[1]-dy*v[0])*2;if(sc<bs){bs=sc;best=t;}}
+ if(best)this.selId=best.id;};
+Runner.prototype.drawTargets=function(c){if(this.state!=='play'||this.paused)return;const ts=this.targetList();
+ let small=0;for(const t of ts)if(t.w<25||t.h<25)small++;this.counts.smallTargets=Math.max(this.counts.smallTargets,small);
+ if(!keysHints()||this.selId==null||this.isAuto())return;const t=ts.find(x=>x.id===this.selId);if(!t){this.selId=null;return;}
+ c.strokeStyle='#ffd43b';c.lineWidth=2;c.strokeRect(Math.round(t.x)-1,Math.round(t.y)-1,t.w+2,t.h+2);c.lineWidth=1;};
 /* progress marker for checks: grows with game time so a watcher sees the round moving */
 Runner.prototype.tick=function(){if(this.mark)this.mark.textContent=this.state+' '+'.'.repeat(Math.floor(this.t*2)%40+1);};
 /* the picture as a hint: costs that word's first-try point and its coin */
-Runner.prototype.hint=function(turn){turn=turn||this.turn;if(!turn||turn.done||turn.hint)return;turn.hint=true;this.markMiss(turn);if(!turn.demo)this.ctx.hints=(this.ctx.hints|0)+1;Sound.pop();this.say(turn.word);};
+/* a hint costs the coin, never a heart (rulebook 4); the word counts as "needed help" */
+Runner.prototype.hint=function(turn){turn=turn||this.turn;if(!turn||turn.done||turn.hint)return;turn.hint=true;if(!turn.demo)this.ctx.hints=(this.ctx.hints|0)+1;Sound.pop();this.say(turn.word);};
+/* hear it again: the line that asked the question, or the word */
+Runner.prototype.hear=function(){const t=this.turn;if(!t)return;this.say(t.said||t.word);};
+/* a slip of the hand (a box tips over, a car bumps her): costs time and the coin, never a heart or the word (rulebook 4) */
+Runner.prototype.slip=function(turn){turn=turn||this.turn;if(turn&&!turn.demo)turn.slip=true;};
+Runner.prototype.skipDemo=function(){this.ff=true;};
+/* the written word (rulebook 6): level 1 always, level 2 in the first half of the round, level 3 never.
+   Watch, a hint and a struggling spell (3 misses in a row) bring it back. Games ask this instead of keeping their own rule. */
+Runner.prototype.written=function(turn){turn=turn||this.turn;if(!turn)return false;if(turn.demo||turn.hint||this.dir.slow)return true;
+ const lv=this.level||1;return lv<=1||(lv===2&&this.progress()<0.5);};
 Runner.prototype.isAuto=function(){return this.auto||!!(this.turn&&this.turn.demo);};
 Runner.prototype.held=function(d){return !this.isAuto()&&!!this.keys[d];};
 Runner.prototype.begin=function(){if(this.state!=='title')return;this.state='play';this.stateT=0;this.game.begin&&this.game.begin();};
-/* pause (from Francis's version): P, the button at the right edge, or by itself when the app is hidden. Nothing moves until she taps or presses P or E. */
-const PB={x:302,y:46,w:15,h:15};
-Runner.prototype.pause=function(on){if(on&&(this.state!=='play'||this.auto||this.dead))return;this.paused=!!on;this.keys={};if(on)Sound.pop&&Sound.pop();};
-Runner.prototype.pauseTap=function(cx,cy){if(this.paused){this.pause(false);return true;}
- if(this.state!=='play'||this.auto)return false;
- const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return false;const s=Math.min(r.width/W,r.height/H),x=(cx-r.left-(r.width-W*s)/2)/s,y=(cy-r.top-(r.height-H*s)/2)/s;
- if(x>=PB.x-5&&x<=PB.x+PB.w+3&&y>=PB.y-5&&y<=PB.y+PB.h+5){this.pause(true);return true;}return false;};
+/* pause (rulebook 7, Controls spec): P, Esc or the pause button under the coin jar; by itself when she leaves the app or turns
+   the phone upright. One card, "Go on" and "Stop"; Stop is the only way out of a round. */
+const PB={x:299,y:46,w:18,h:18},PBHIT={x:292,y:42,w:28,h:28};
+Runner.prototype.pause=function(on){if(on&&(this.state!=='play'||this.auto||this.dead||this.paused))return;if(!on&&!this.paused)return;this.paused=!!on;this.keys={};this.drag=null;this.pauseSel=0;
+ if(on){Sound.pop&&Sound.pop();try{global.Snd&&global.Snd.stop&&global.Snd.stop();}catch(e){}}else this.last=performance.now();};
+Runner.prototype.pauseButtons=function(){return {go:{x:112,y:86,w:96,h:22},stop:{x:128,y:114,w:64,h:18}};};
 Runner.prototype.drawPause=function(c){
- if(!this.paused){if(this.state==='play'&&!this.auto){frame(c,PB.x,PB.y,PB.w,PB.h,'#fdf8ec');R(c,PB.x+4,PB.y+4,2,7,K);R(c,PB.x+9,PB.y+4,2,7,K);}return;}
+ if(!this.paused){if(this.state==='play'&&!this.auto){frame(c,PB.x,PB.y,PB.w,PB.h,'#fdf8ec');R(c,PB.x+5,PB.y+5,3,8,K);R(c,PB.x+10,PB.y+5,3,8,K);}return;}
  c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
- frame(c,100,56,120,64,'#fdf8ec');R(c,101,57,118,18,'#8e1c22');txt(c,'Paused',160,66,'#fff',13.5);
- const ph=!!global.PHONE,bx=112,by=88,bw=96,bh=20,on=Math.sin(this.t*4+Date.now()/250)>0.6;frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
- if(ph)wtxt(c,'Tap to go on',bx+bw/2,by+bh/2,'#fff',9);else{txt(c,'Go on',bx+bw/2-12,by+bh/2,'#fff',12);keycap(c,bx+bw/2+18,by+3,'E',true,false,this.t);}};
+ frame(c,96,52,128,88,'#fdf8ec');R(c,97,53,126,18,'#8e1c22');txt(c,'Paused',160,62,'#fff',13.5);
+ const b=this.pauseButtons(),k=keysHints();
+ frame(c,b.go.x,b.go.y,b.go.w,b.go.h,'#c62a2f','#5e1418');txt(c,'Go on',b.go.x+b.go.w/2-(k?9:0),b.go.y+b.go.h/2,'#fff',13.5);if(k)keycap(c,b.go.x+b.go.w-22,b.go.y+4,'E',true,false,this.t);
+ frame(c,b.stop.x,b.stop.y,b.stop.w,b.stop.h,'#f4ecd8');wtxt(c,'Stop',b.stop.x+b.stop.w/2,b.stop.y+b.stop.h/2,K,10);
+ if(k){const s=this.pauseSel?b.stop:b.go;c.strokeStyle='#ffd43b';c.lineWidth=2;c.strokeRect(s.x-2,s.y-2,s.w+4,s.h+4);c.lineWidth=1;}};
 /* the progress line along the bottom: how far through the round she is */
 Runner.prototype.drawLine=function(c){if(this.state!=='play')return;const pl=this.plan();if(!(pl.n>0))return;
  const f=Math.min(1,pl.done/pl.n);R(c,0,H-2,W,2,'rgba(20,22,28,0.45)');R(c,0,H-2,Math.round(W*f),2,'#ffd43b');};
 Runner.prototype.loop=function(t){
  if(this.dead)return;
- let left=Math.min(0.05,(t-this.last)/1000||0)*this.timeScale;this.last=t;
+ if(this.ff&&!(this.turn&&this.turn.demo))this.ff=false;
+ let left=Math.min(0.05,(t-this.last)/1000||0)*this.timeScale*(this.ff?6:1);this.last=t;
  /* small steps, so a fast check run (timeScale up to 12) never skips a catch */
  if(this.paused)left=0;
  while(left>0&&!this.dead){const dt=Math.min(0.05,left);left-=dt;this.t+=dt;this.stateT+=dt;this.update(dt);}
@@ -313,27 +414,33 @@ Runner.prototype.loop=function(t){
  this.raf=global.requestAnimationFrame(x=>this.loop(x));
 };
 Runner.prototype.update=function(dt){
- if(this.speaking>0)this.speaking-=dt;if(this.lockT>0)this.lockT-=dt;
+ if(this.speaking>0)this.speaking-=dt;if(this.lockT>0)this.lockT-=dt;if(this.talkT>0)this.talkT-=dt;
  if(this.cap){this.cap.t-=dt;if(this.cap.t<=0)this.cap=null;}
  if(this.jarBump>0)this.jarBump-=dt;
  for(const p of this.parts)p.update(dt,this);
  this.parts=this.parts.filter(p=>!p.done);
  if(this.state==='title'){if((!this.game.card&&this.stateT>2.2)||this.auto)this.begin();return;} /* a title card waits for her tap (Daniel 16 Dec) */
- if(this.state==='play'){this.game.update(dt);if(this.ending){this.ending-=dt;if(this.ending<=0)this.showResult();}}
+ if(this.state==='play'){
+  /* slide games (Kitchen Catch, Farm Basket): the basket follows a finger or the mouse held down anywhere */
+  if(this.drag&&this.game.p){const dx=this.drag.x-this.game.p.x;this.keys.left=dx<-4;this.keys.right=dx>4;}
+  this.clockStep(dt);
+  this.game.update(dt);if(this.ending){this.ending-=dt;if(this.ending<=0)this.showResult();}}
  if(this.state==='result'&&this.auto&&this.stateT>1.5)this.close();
 };
 Runner.prototype.draw=function(){
  const c=this.c;c.setTransform(S,0,0,S,0,0);c.imageSmoothingEnabled=false;R(c,0,0,W,H,'#000');
  if(this.shakeT>0){this.shakeT-=1/60;c.translate(Math.round(rnd(-2,2)),Math.round(rnd(-2,2)));}
- this.game.draw(c,this.t);
+ CNT=this.counts;this.game.draw(c,this.t);
  if(this.shakeT>0)c.setTransform(S,0,0,S,0,0);
  for(const p of this.parts)p.draw(c,this);
  this.drawJar(c);
- if(this.state==='play'&&this.game.hearHint!==false)this.drawHear(c);
- if(this.cap){const w=txtW(c,this.cap.s,13.5)+16,cx=this.game.capX||160;frame(c,cx-w/2,4,w,16,'#14161c','#ffd43b');txt(c,this.cap.s,cx,12,'#ffd43b',13.5);} // capX: a game whose own top-centre bubble would sit under the caption moves it
+ if(this.state==='play')this.drawHud(c);
+ const cy=this.drawClock(c)?14:4;
+ if(this.cap){const w=txtW(c,this.cap.s,13.5)+16,cx=this.game.capX||160;frame(c,cx-w/2,cy,w,16,'#14161c','#ffd43b');txt(c,this.cap.s,cx,cy+8,'#ffd43b',13.5);} // capX: a game whose own top-centre bubble would sit under the caption moves it
+ this.drawTargets(c);
  if(this.state==='title')this.drawTitle(c);
  if(this.state==='result')this.drawResult(c);
- this.drawLine(c);this.drawPause(c);
+ this.drawLine(c);this.drawPause(c);CNT=null;
  this.present();
 };
 Runner.prototype.present=function(){const cv=this.cv,dc=this.dc;if(!dc)return;
@@ -351,15 +458,29 @@ Runner.prototype.drawJar=function(c){
  const nw=txtW(c,String(this.jar),13.5);{const px=Math.floor(x-18-nw);frame(c,px,y+6,x-1-px,17,'#14161c','#14161c');}txt(c,String(this.jar),x-4,y+15,'#ffd43b',13.5,'right');{const cx=x-11-nw,cy=y+14;R(c,cx-3,cy-4,7,9,K);R(c,cx-4,cy-3,9,7,K);R(c,cx-2,cy-3,5,7,'#ffd43b');R(c,cx-3,cy-2,7,5,'#ffd43b');R(c,cx-1,cy-2,2,3,'#fff6c0');R(c,cx+1,cy+1,1,2,'#f2a91a');}
  /* the round's length: "4 of 12" under the jar (hidden while the first one is shown) */
  if(this.state==='play'&&!(this.turn&&this.turn.demo&&!this.dir.total)){const pl=this.plan(),k=this.game.concurrent?pl.done:Math.min(pl.n,pl.done+Math.min(1,pl.open));
-  if(pl.n>0){const s=k+' of '+pl.n,w=Math.ceil(txtW(c,s,8,true))+16,bx=W-4-w,by=y+29;frame(c,bx,by,w,11,'#fdf8ec');
-   R(c,bx+3,by+2,1,7,K);R(c,bx+4,by+2,4,3,'#d2483c');wtxt(c,s,bx+10+(w-12)/2,by+5.5,K,8);}}
+  if(pl.n>0){const s=k+' of '+pl.n,w=Math.ceil(txtW(c,s,9,true))+16,bx=W-4-w,by=y+29;frame(c,bx,by,w,12,'#fdf8ec');
+   R(c,bx+3,by+2,1,8,K);R(c,bx+4,by+2,4,3,'#d2483c');wtxt(c,s,bx+10+(w-12)/2,by+6,K,9);}}
 };
-Runner.prototype.drawHear=function(c){
- const x=4,y=163,ph=!!global.PHONE;if(!ph)keycap(c,x,y,'Q',false,false,this.t);speaker(c,x+18,y+2,this.speaking>0,this.t); /* phones: touch buttons instead of key caps (ui/parts/touch.js) */
- if(this.game.hintKey!==false){if(!ph)keycap(c,x+34,y,'H',false,false,this.t);frame(c,x+51,y+1,12,12,'#fff');R(c,x+53,y+8,8,3,'#7ec850');R(c,x+54,y+3,3,3,'#ffd43b');}
+/* the frame (rulebook 11): hearts top left on every device; with a keyboard the R and H caps under them.
+   On touch the ear and bulb are buttons beside the picture (ui/parts/touch.js), so nothing sits by the joystick. */
+Runner.prototype.drawHud=function(c){
  if(this.lifeT>0)this.lifeT-=1/60;
- for(let i=0;i<3;i++){const hx=x+70+i*10,hy=y+4-(this.lifeT>0?1:0);if(i<this.lives)heart(c,hx,hy);else{c.globalAlpha=0.3;heart(c,hx,hy);c.globalAlpha=1;}}
+ for(let i=0;i<3;i++){const hx=5+i*10,hy=5-(this.lifeT>0?1:0);if(i<this.lives)heart(c,hx,hy);else{c.globalAlpha=0.3;heart(c,hx,hy);c.globalAlpha=1;}}
+ if(!keysHints())return;const y=15;
+ if(this.game.hearHint!==false){keycap(c,4,y,'R',false,false,this.t);speaker(c,21,y+2,this.speaking>0,this.t);}
+ if(this.game.hintKey!==false){keycap(c,35,y,'H',false,false,this.t);frame(c,52,y+1,12,12,'#fff');R(c,54,y+8,8,3,'#7ec850');R(c,55,y+3,3,3,'#ffd43b');}
 };
+Runner.prototype.drawHear=Runner.prototype.drawHud;
+/* one clock per question (rulebook 3): the game gives clock:[0,l1,l2,l3] seconds; the runner counts and draws it.
+   It starts when the spoken line has finished, stops while paused, is off during Watch, 1.5 times longer while she struggles. */
+Runner.prototype.clockStep=function(dt){const tu=this.turn,cl=tu&&tu.clock;if(!cl||tu.done||tu.timeUp||this.talkT>0)return;
+ const before=cl.t;cl.t-=dt;if(cl.t<3&&Math.ceil(cl.t)!==Math.ceil(before)&&cl.t>0)Sound.tone&&Sound.tone(1200,0.03,'square',0.03);
+ if(cl.t<=0){cl.t=0;tu.timeUp=true;this.timeUp(tu);}};
+/* time up is the same everywhere: a miss, the right answer shown for a moment (the game's onTimeUp), the question ends, the word comes back */
+Runner.prototype.timeUp=function(turn){this.markMiss(turn);this.caption("Time's up!",1.2);Sound.wrong();
+ if(this.game.onTimeUp){try{this.game.onTimeUp(turn);}catch(e){console.error(e);}}else this.endTurn(turn);};
+function clockBar(c,x,y,w,f){const col=f>0.5?'#2f8f73':f>0.25?'#f2b632':'#d2483c';frame(c,x,y,w,7,'#fdf8ec');R(c,x+1,y+1,Math.max(0,Math.round((w-2)*f)),5,col);}
+Runner.prototype.drawClock=function(c){const tu=this.turn,cl=tu&&tu.clock;if(this.state!=='play'||!cl||tu.done)return false;clockBar(c,110,4,100,cl.max?cl.t/cl.max:0);return true;};
 /* a picture under assets/ by path, loaded once; null until it has loaded (or when it is missing, so the code-drawn look stays).
    The outdoor games' painted backgrounds are assets/world/bg-<game>.png, from the art thread in Francis's style. */
 const pics={};
@@ -372,30 +493,40 @@ function faceImg(src){let im=busts['@'+src];if(!im){im=busts['@'+src]=new Image(
 function bustImg(art){let im=busts[art];if(!im){im=busts[art]=new Image();im.onerror=()=>{im.bad=1;};im.src='assets/characters/bust-'+art+'.png';}return im.complete&&im.naturalWidth&&!im.bad?im:null;}
 /* Title card for a game with card:{art,host,goal,zh} (Daniel 16 Dec: his friend's card style, minimal text).
    The host's face and name on the left, one short goal line with a small Chinese line under it, and Play. No key list. */
+/* a host with no portrait yet: their town figure's head and shoulders, from the talking sheet they use in the street
+   (assets/characters/char-<who>-talk.png, 48x64 frames: still, blink, talk, talk wide), cut 36x36 and drawn at 4x.
+   Who they are is looked up by name in the place files (people standing outdoors, and the person in each building). */
+function hostWho(name){const P=global.Places&&Places.all;if(!P||!name)return null;
+ for(const id in P){const pl=P[id];for(const q of pl.people||[])if(q.name===name&&q.who)return q.who;
+  for(const b of pl.B||[])if(b.who===name&&b.npc)return b.npc;}return null;}
+const HEAD_TOP={'passer-bo':14};   /* the child is shorter: his head starts lower in the frame */
 Runner.prototype.drawCard=function(c){
  const g=this.game,cd=g.card,t=this.t;
+ if(cd.who===undefined)cd.who=(!cd.face&&!cd.art&&hostWho(cd.host))||null;
  c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
  frame(c,26,22,268,136,'#e9b949');frame(c,29,25,262,130,'#fdf8ec');
  R(c,30,26,260,22,'#3b2a4d');txt(c,g.title,160,37,'#ffd43b',13.5);
  /* no picture of this host yet: the name, the goal and Play, in the middle */
- if(!cd.face&&!cd.art){const nw=Math.ceil(txtW(c,cd.host,8,true))+14;frame(c,160-nw/2,56,nw,14,'#1f7a6c');wtxt(c,cd.host,160,63,'#fff',8);
-  {let fs=11;while(fs>7&&txtW(c,cd.goal,fs,true)>240)fs-=0.5;wtxt(c,cd.goal,160,84,K,fs);}if(cd.zh)wtxt(c,cd.zh,160,99,'#7b6a8c',8);
-  const ph=!!global.PHONE,bx=102,by=114,bw=116,bh=20,on=Math.sin(t*4)>0.6;frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
-  if(ph)wtxt(c,'Tap to play',bx+bw/2,by+bh/2,'#fff',10);else{txt(c,'Play',bx+bw/2-12,by+bh/2,'#fff',13.5);keycap(c,bx+bw/2+12,by+3,'E',true,false,t);}return;}
+ if(!cd.face&&!cd.art&&!cd.who){const nw=Math.ceil(txtW(c,cd.host,8,true))+14;frame(c,160-nw/2,56,nw,14,'#1f7a6c');wtxt(c,cd.host,160,63,'#fff',8);
+  {let fs=11;while(fs>9&&txtW(c,cd.goal,fs,true)>240)fs-=0.5;wtxt(c,cd.goal,160,84,K,fs);}const zh0=cardZh(cd);if(zh0)ztxt(c,zh0,160,99,'#7b6a8c');
+  playButton(c,102,114,t);return;}
  /* face, blinking now and then */
- frame(c,38,56,76,76,'#f4ecd8');const pf=cd.face&&faceImg(cd.face),im=!pf&&bustImg(cd.art);
+ frame(c,38,56,76,76,'#f4ecd8');const pf=cd.face&&faceImg(cd.face),im=!pf&&cd.art&&bustImg(cd.art);
  if(pf){c.save();c.beginPath();c.rect(39,57,74,74);c.clip();c.imageSmoothingEnabled=true;const w=74,h=w*pf.naturalHeight/pf.naturalWidth;c.drawImage(pf,39,57+74-h,w,h);c.imageSmoothingEnabled=false;c.restore();}
  else if(im){const f=(t%3.4)>3.25?1:0;c.imageSmoothingEnabled=false;c.drawImage(im,f*144,0,144,144,40,58,72,72);}
+ else if(cd.who){const ts=pic('assets/characters/char-'+cd.who+'-talk.png');if(ts){const f=(t%3.4)>3.25?1:0;c.imageSmoothingEnabled=false;c.drawImage(ts,f*48+6,HEAD_TOP[cd.who]||1,36,36,40,58,72,72);}}
  else{c.save();c.translate(60,66);c.scale(3,3);spr(c,NS,0,0,PAL.driver);c.restore();}
  const nw=Math.ceil(txtW(c,cd.host,8,true))+14;frame(c,76-nw/2,126,nw,14,'#1f7a6c');wtxt(c,cd.host,76,133,'#fff',8);
  /* goal */
- {let fs=11;while(fs>7&&txtW(c,cd.goal,fs,true)>160)fs-=0.5;wtxt(c,cd.goal,206,72,K,fs);} /* shrink a long goal line to fit */
- if(cd.zh)wtxt(c,cd.zh,206,88,'#7b6a8c',8);
- const ph=!!global.PHONE,bx=148,by=106,bw=116,bh=20,on=Math.sin(t*4)>0.6;
- frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
- if(ph)wtxt(c,'Tap to play',bx+bw/2,by+bh/2,'#fff',10);
- else{txt(c,'Play',bx+bw/2-12,by+bh/2,'#fff',13.5);keycap(c,bx+bw/2+12,by+3,'E',true,false,t);}
+ {let fs=11;while(fs>9&&txtW(c,cd.goal,fs,true)>160)fs-=0.5;wtxt(c,cd.goal,206,72,K,fs);} /* shrink a long goal line to fit */
+ const zh=cardZh(cd);if(zh)ztxt(c,zh,206,88,'#7b6a8c');
+ playButton(c,148,106,t);
 };
+/* the card's Chinese line: curriculum/goals-zh.csv (window.GOALS_ZH) first, the game's own line until that has a row */
+function cardZh(cd){const Z=global.GOALS_ZH;return (Z&&Z[cd.goal])||cd.zh||'';}
+/* Play: the same word on every device, with the E cap only when she is using keys (Controls spec, row 16) */
+function playButton(c,bx,by,t){const bw=116,bh=20,on=Math.sin(t*4)>0.6,k=keysHints();frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
+ txt(c,'Play',bx+bw/2-(k?12:0),by+bh/2,'#fff',13.5);if(k)keycap(c,bx+bw/2+12,by+3,'E',true,false,t);}
 Runner.prototype.drawTitle=function(c){
  if(this.game.card){this.drawCard(c);return;}
  c.globalAlpha=0.75;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
@@ -407,28 +538,34 @@ Runner.prototype.drawTitle=function(c){
 /* the result card (Francis-style, 16 Dec): a cheer, the stars, the score and best run, the words she met (a red border on
    the ones she missed; tap or click one to hear it again), the coins, and Tap / E to go on */
 const CHEER=['Good try!','Nice work!','Well done!','Brilliant!'];
-Runner.prototype.resultSpots=function(){const met=this.dir.met,per=Math.min(met.length,6),cw=36,x0=160-per*cw/2;
- return met.map((w,i)=>({w,i,x:x0+(i%6)*cw+cw/2,y:64+Math.floor(i/6)*36}));};
-Runner.prototype.resultTap=function(cx,cy){if(this.state!=='result'||this.auto)return false;
- const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return false;const s=Math.min(r.width/W,r.height/H),x=(cx-r.left-(r.width-W*s)/2)/s,y=(cy-r.top-(r.height-H*s)/2)/s;
- const hit=this.resultSpots().find(p=>x>=p.x-17&&x<=p.x+17&&y>=p.y-2&&y<=p.y+40);if(!hit)return false;
- this.resultSel=hit.i;this.say(hit.w);return true;};
+Runner.prototype.resultSpots=function(){const met=this.dir.met,per=Math.min(met.length,6),cw=38,x0=160-per*cw/2;
+ return met.map((w,i)=>({w,i,x:x0+(i%6)*cw+cw/2,y:62+Math.floor(i/6)*38}));};
+/* two buttons, the same words on every device (rulebook 8): Again and Go on; when she ran out of hearts, Try again and Stop */
+Runner.prototype.resultButtons=function(){return {again:{x:48,y:150,w:76,h:20},go:{x:196,y:150,w:76,h:20}};};
+/* keys on the result card: left and right go through the words and the two buttons; E picks; R says the word picked */
+Runner.prototype.resultKey=function(a){const n=this.dir.met.length,last=n+1;let i=this.resultSel<0?last:this.resultSel;
+ if(a==='left')i=Math.max(0,i-1);else if(a==='right')i=Math.min(last,i+1);else if(a==='down'&&i<n)i=last;else if(a==='up'&&i>=n&&n)i=0;
+ else if(a==='use'){if(i<n)this.say(this.dir.met[i]);else if(i===n)this.again();else this.close();return;}
+ else if(a==='hear'){if(i<n)this.say(this.dir.met[i]);return;}else return;
+ this.resultSel=i;if(i<n&&(a==='left'||a==='right'||a==='up'))this.say(this.dir.met[i]);};
 Runner.prototype.drawResult=function(c){
  c.globalAlpha=0.8;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
- const s=this.res.stars,shown=Math.min(3,Math.floor(this.stateT/0.35)),ph=!!global.PHONE;
- frame(c,40,6,240,168,'#fdf8ec');R(c,41,7,238,18,'#8e1c22');txt(c,CHEER[this.res.failed?0:s],160,16,'#fff',13.5);
+ const r=this.res,s=r.stars,shown=Math.min(3,Math.floor(this.stateT/0.35)),k=keysHints();
+ frame(c,40,6,240,168,'#fdf8ec');R(c,41,7,238,18,'#8e1c22');txt(c,r.failed?'Out of hearts':CHEER[r.score*2<r.total?0:s],160,16,'#fff',13.5);
  for(let i=0;i<3;i++){const on=i<s&&i<shown;drawStar(c,132+i*28,29,on);}
- wtxt(c,this.res.score+' of '+this.res.total+' right   ·   best run '+(this.res.bestStreak|0),160,57,'#5d5850',8);
- const missN=this.dir.met.filter(w=>this.res.missedIds.indexOf(w.id)>=0).length;
- for(const p of this.resultSpots()){const missed=this.res.missedIds.indexOf(p.w.id)>=0;
-  frame(c,p.x-15,p.y,30,30,p.i===this.resultSel?'#ffe9a8':'#fff',missed?'#d8343a':K);
+ wtxt(c,r.score+' of '+r.total+' right   ·   best run '+(r.bestStreak|0),160,55,'#5d5850',9);
+ const missN=this.dir.met.filter(w=>r.missedIds.indexOf(w.id)>=0).length,n=this.dir.met.length;
+ for(const p of this.resultSpots()){const missed=r.missedIds.indexOf(p.w.id)>=0,sel=k&&p.i===this.resultSel;
+  frame(c,p.x-15,p.y,30,30,sel?'#ffe9a8':'#fff',missed?'#d8343a':K);
   drawIcon(c,p.w,p.x-12,p.y+2,2);
-  wtxt(c,p.w.t,p.x,p.y+36,missed?'#b0282e':K,p.w.t.length>6?7:8);}
- if(missN)wtxt(c,(ph?'Tap':'Click')+' a missed word to hear it again.',160,143,'#8a5a32',8); /* not "a red one": in Pier Fishing red is one of the words */
- const cy=162;bigCoin(c,66,cy);
- txt(c,'+'+this.res.coins,78,cy,'#8a5a32',13.5,'left');
- const bx=184,by=152,bw=86,bh=18,on=Math.sin(this.t*4)>0.6;frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
- if(ph)wtxt(c,'Tap to go on',bx+bw/2,by+bh/2,'#fff',9);else{txt(c,'Next',bx+bw/2-12,by+bh/2,'#fff',12);keycap(c,bx+bw/2+12,by+2,'E',true,false,this.t);}
+  {let fs=9;while(fs>7&&txtW(c,p.w.t,fs,true)>37)fs-=0.5;CNT=null;wtxt(c,p.w.t,p.x,p.y+36,missed?'#b0282e':K,fs);}}
+ if(missN)wtxt(c,'Pick a missed word to hear it again.',160,141,'#8a5a32',9); /* not "a red one": in Pier Fishing red is one of the words */
+ const b=this.resultButtons(),on=Math.sin(this.t*4)>0.6,ready=this.stateT>=0.8;
+ bigCoin(c,140,160);txt(c,'+'+r.coins,151,160,'#8a5a32',13.5,'left');wtxt(c,this.opts.paid?'Tips':'Coins',140,148,'#8a5a32',9);
+ frame(c,b.again.x,b.again.y,b.again.w,b.again.h,'#f4ecd8');wtxt(c,r.failed?'Try again':'Again',b.again.x+b.again.w/2,b.again.y+b.again.h/2,K,10);
+ frame(c,b.go.x,b.go.y,b.go.w,b.go.h,ready&&on?'#25917f':'#1f7a6c');txt(c,r.failed?'Stop':'Go on',b.go.x+b.go.w/2-(k?9:0),b.go.y+b.go.h/2,'#fff',13.5);
+ if(k)keycap(c,b.go.x+b.go.w-21,b.go.y+3,'E',true,false,this.t);
+ if(k&&this.resultSel>=n){const q=this.resultSel===n?b.again:b.go;c.strokeStyle='#ffd43b';c.lineWidth=2;c.strokeRect(q.x-2,q.y-2,q.w+4,q.h+4);c.lineWidth=1;}
 };
 function bigCoin(c,cx,cy){R(c,cx-4,cy-6,9,13,K);R(c,cx-6,cy-4,13,9,K);R(c,cx-5,cy-5,11,11,K);R(c,cx-3,cy-5,7,11,'#ffd43b');R(c,cx-5,cy-3,11,7,'#ffd43b');R(c,cx-4,cy-4,9,9,'#ffd43b');
  R(c,cx-3,cy-4,2,4,'#fff6c0');R(c,cx+2,cy+1,2,3,'#f2a91a');R(c,cx-1,cy+3,4,1,'#f2a91a');}
@@ -442,6 +579,8 @@ Runner.prototype.nextTurn=function(){
  const t=this.dir.next();
  if(!t){this.noMore=true;if(!this.game.concurrent&&!this.game.outro)this.ending=0.9;return null;} /* game.outro: the game plays its own ending, then calls endRound() (Minibus pulls in at the last stop) */
  this.turn=Object.assign(t,{missed:false,start:this.t});if(!t.demo)this.openN=(this.openN|0)+1;
+ /* the question's clock (rulebook 3): from the game's one number per level, divided by the round's speed */
+ const cl=this.game.clock;if(cl&&!t.demo){const base=cl[this.level]||cl[cl.length-1]||0;if(base>0){const m=base/Math.max(0.6,this.speed())*(this.dir.slow?1.5:1);t.clock={t:m,max:m};}}
  if(global.UI)try{global.UI.answer=t.word.id;}catch(e){}
  if(t.demo)this.caption('Watch.',99);
  else if(this.lastWasDemo){this.caption('Your turn.',1.6);}
@@ -450,12 +589,14 @@ Runner.prototype.nextTurn=function(){
  this.lastWasDemo=!!t.demo;
  return this.turn;
 };
-Runner.prototype.endTurn=function(turn){turn=turn||this.turn;if(!turn||turn.done)return;turn.done=true;if(!turn.demo)this.openN=Math.max(0,(this.openN|0)-1);this.dir.result(!turn.missed,turn);
+Runner.prototype.endTurn=function(turn){turn=turn||this.turn;if(!turn||turn.done)return;turn.done=true;if(!turn.demo)this.openN=Math.max(0,(this.openN|0)-1);this.dir.result(!turn.missed&&!turn.hint,turn);
+ /* coins (rulebook 9): one for each question right first try with no hint (and no slip), at most 10 a round. Barista Rush keeps its own. */
+ if(!this.game.concurrent&&!turn.demo&&!turn.missed&&!turn.hint&&!turn.slip){const f=this.fxAt||{x:160,y:90};this.payCoin(f.x,f.y);}
  if(!turn.missed&&!turn.demo&&++this.lifeRun>=5&&this.lives<3){this.lifeRun=0;this.lives++;this.lifeT=0.6;Sound.coin();}};
 /* hearts (Daniel's rule 3): 3 per round. From the new words on, each question she misses costs one; 5 right in a row
    gives one back. No hearts left = the round ends early with 1 star. Mini-games never cost the town's hearts. */
 Runner.prototype.markMiss=function(turn){turn=turn||this.turn;if(turn&&!turn.missed&&!turn.demo){turn.missed=true;this.lifeRun=0;
- if(turn.phase!=='show'&&turn.phase!=='warm'&&!this.failed){this.lives--;this.lifeT=0.6;if(this.lives<=0){this.failed=true;this.caption('Out of hearts!',2);this.endRound();}}}};
+ if(turn.phase!=='show'&&turn.phase!=='warm'&&!this.failed&&this.lives>0){this.lives--;this.lostAny=true;this.lifeT=0.6;if(this.lives<=0){this.failed=true;this.caption('Out of hearts!',2);this.endRound();}}}};
 /* games with several requests at once (game.concurrent) end the round themselves */
 Runner.prototype.endRound=function(){if(!this.ending&&this.state==='play')this.ending=0.9;};
 /* speed of the round: rises from 1x to about 1.8x as the round goes on (faster orders, shorter windows, more items),
@@ -465,24 +606,32 @@ Runner.prototype.endRound=function(){if(!this.ending&&this.state==='play')this.e
 Runner.prototype.plan=function(){const d=this.dir,open=this.openN|0,left=d.q.filter(x=>!x.demo).length;
  return {done:d.total,open,n:d.total+open+left+(d.finale?0:1)};};
 Runner.prototype.progress=function(){const d=this.dir,n=d.total+d.q.length+(d.finale?0:1);return n?Math.min(1,d.total/n):0;};
-Runner.prototype.speed=function(){const ph=this.turn&&this.turn.phase;return this.dir.speed*(this.dir.slow?0.8:1)*(ph==='warm'||ph==='show'?0.85:1)*(1+0.8*this.progress());};
+/* one speed number (rulebook 5): the round's rise, her pace, and the level's speed from one table; never over 2.5.
+   The level's part is only for games on the rulebook (g.rulebook); the others still multiply their own table until they move over. */
+const LVSPEED=[1,0.85,1,1.2];
+Runner.prototype.speed=function(){const ph=this.turn&&this.turn.phase;let v=this.dir.speed*(this.dir.slow?0.8:1)*(ph==='warm'||ph==='show'?0.85:1)*(1+0.8*this.progress());
+ if(this.game.rulebook)v*=LVSPEED[this.level]||1;return Math.min(2.5,v);};
 Runner.prototype.shake=function(t){if(!reduceMotion)this.shakeT=t||0.3;};
 Runner.prototype.caption=function(s,t){this.cap={s,t:t||1.4};};
 Runner.prototype.say=function(w,slow){
  const text=typeof w==='string'?w:(w.t||w.id);this.speaking=slow?1.6:0.9;
+ /* the clock waits for the line to end: until Snd says it has, or a guess from its length */
+ this.talkT=this.opts.silent?0:(0.6+text.length*0.07)*(slow?1.4:1);
  if(this.opts.silent)return;
  const S=global.Snd;
- if(S&&S.say){try{const r=S.say(text,'nar',!!slow);if(r&&r.catch)r.catch(()=>{});return;}catch(e){}}
+ if(S&&S.say){try{const r=S.say(text,this.voice,!!slow);if(r&&r.then)r.then(()=>{this.talkT=0;},()=>{this.talkT=0;});return;}catch(e){}}
  speakFallback(text,slow);
 };
 /* every right action answers at once: note, hop (done by the game) and coins flying to the jar */
 Runner.prototype.fxRight=function(x,y,coins){
- this.combo++;Sound.right(this.combo-1);
- coins=Math.max(0,Math.min(coins|0,MAXCOINS-this.jar-this.jarPending));this.jarPending+=coins;for(let i=0;i<coins;i++)this.parts.push(new CoinFly(x,y,i*0.08));
+ this.combo++;Sound.right(this.combo-1);this.fxAt={x,y};
+ if(this.game.concurrent){coins=Math.max(0,Math.min(coins|0,MAXCOINS-this.jar-this.jarPending));this.jarPending+=coins;for(let i=0;i<coins;i++)this.parts.push(new CoinFly(x,y,i*0.08));}
  for(let i=0;i<8;i++)this.parts.push(new Px(x,y,rnd(-60,60),rnd(-80,-20),0.3,pick(['#ffd43b','#fff','#7fe0b0'])));this.parts.push(new Mark(x,y,true));
 };
 /* coins without the right-answer note (tips, bonuses) */
-Runner.prototype.addCoins=function(x,y,n){n=Math.max(0,Math.min(n|0,MAXCOINS-this.jar-this.jarPending));this.jarPending+=n;for(let i=0;i<n;i++)this.parts.push(new CoinFly(x,y,i*0.08));};
+Runner.prototype.payCoin=function(x,y){if(this.jar+this.jarPending>=MAXCOINS)return;this.jarPending++;this.parts.push(new CoinFly(x,y,0.1));};
+/* bonus coins: gone for games on the coin rule; Barista Rush (game.concurrent) keeps its tips */
+Runner.prototype.addCoins=function(x,y,n){if(!this.game.concurrent)return;n=Math.max(0,Math.min(n|0,MAXCOINS-this.jar-this.jarPending));this.jarPending+=n;for(let i=0;i<n;i++)this.parts.push(new CoinFly(x,y,i*0.08));};
 Runner.prototype.fxWrong=function(x,y){this.combo=0;this.lockT=0.8; /* no spamming: after a wrong action, actions pause briefly */Sound.wrong();this.parts.push(new Mark(x,y,false));for(let i=0;i<6;i++)this.parts.push(new Px(x,y,rnd(-40,40),rnd(-40,10),0.3,'#9aa3ad'));};
 Runner.prototype.fxHearts=function(x,y){for(let i=0;i<5;i++)this.parts.push(new Heart(x+rnd(-10,10),y,i*0.12));};
 Runner.prototype.poof=function(x,y){Sound.pop();for(let i=0;i<8;i++)this.parts.push(new Px(x,y,rnd(-50,50),rnd(-50,50),0.25,'#d9d4c7'));};
@@ -493,19 +642,36 @@ Runner.prototype.finish=function(quit){
 };
 Runner.prototype.makeResult=function(quit){
  const d=this.dir,D=global.DATA&&global.DATA.WORDS,inData=id=>!D||!!D[id]; /* the host only knows its own word ids */
- const missedIds=Object.keys(d.miss);
- return {score:d.right,total:Math.max(d.total,1),missed:missedIds.filter(inData),missedIds,stars:quit?0:this.failed?1:d.stars(),failed:!!this.failed,coins:this.jar+this.jarPending,noHeart:true,quit:!!quit,game:this.name,words:d.met.map(w=>w.id).filter(inData),bestStreak:d.best};
+ const missedIds=Object.keys(d.miss),helped=Object.keys(d.helped||{}),tested=this.tested||{};
+ /* every word she had to understand (rulebook 10.2): the turn's word, and anything a game reports with rt.test(id, ok) */
+ const right=d.met.map(w=>w.id).filter(id=>!d.miss[id]&&!(d.helped&&d.helped[id]));for(const id in tested){if(tested[id])right.push(id);else if(missedIds.indexOf(id)<0)missedIds.push(id);}
+ const perfect=!quit&&!this.failed&&d.total>0&&d.right===d.total&&!this.lostAny;
+ return {score:d.right,total:Math.max(d.total,1),missed:missedIds.filter(inData),missedIds,right:[...new Set(right)].filter(inData),helped:helped.filter(inData),
+  stars:quit?0:this.failed?1:d.stars(this.lostAny),perfect,failed:!!this.failed,coins:Math.min(MAXCOINS*this.round,this.bank+this.jar+this.jarPending),noHeart:true,quit:!!quit,game:this.name,level:this.level,rounds:this.round,
+  words:d.met.map(w=>w.id).filter(inData),bestStreak:d.best};
 };
 Runner.prototype.showResult=function(){
  if(this.state==='result')return;
  this.jar+=this.jarPending;this.jarPending=0;
- this.res=this.makeResult(false);this.state='result';this.stateT=0;this.ending=0;this.cap=null;
+ this.res=this.makeResult(false);this.state='result';this.stateT=0;this.ending=0;this.cap=null;this.resultSel=-1;this.paused=false;this.drag=null;
+ /* the level in the main save (rulebook 6): up after 2 good rounds (2 stars or more) at her saved level */
+ const g=this.gsave;if(g){g.n++;if(this.level===g.lv&&this.res.stars>=2&&!this.res.failed){if(++g.good>=2&&g.lv<3){g.lv++;g.good=0;}}
+  try{const E=global.ET;if(E&&E.save&&!this.auto)E.save();}catch(e){}}
  if(this.game.onResult)try{this.game.onResult(this.res);}catch(e){}
  for(let i=0;i<this.res.stars;i++)setTimeout(()=>Sound.star(i),350*(i+1)/this.timeScale);
 };
+/* Again / Try again: the same round again, same words, same level, as often as she likes; the coins so far are kept */
+Runner.prototype.again=function(){if(this.dead)return;
+ this.bank+=this.jar+this.jarPending;this.jar=0;this.jarPending=0;this.round++;
+ this.dir=new Director(this.words,this.isNew,this.game.cfg);this.dir.q=this.dir.q.filter(x=>!x.demo);
+ this.lives=3;this.lifeRun=0;this.failed=false;this.lostAny=false;this.tested={};this.parts=[];this.turn=null;this.openN=0;this.ending=0;this.noMore=false;
+ this.res=null;this.cap=null;this.combo=0;this.selId=null;this.resultSel=-1;this.keys={};this.lastWasDemo=false;this.bubbles={};
+ try{this.game.init(this);}catch(e){console.error(e);}this.state='play';this.stateT=0;this.game.begin&&this.game.begin();};
+/* a word the round also tested (the number in "three red roses", the size in "a big fish"): reaches her word memory */
+Runner.prototype.test=function(id,ok){if(!id)return;this.tested=this.tested||{};const k=String(id);this.tested[k]=(this.tested[k]===false)?false:!!ok;};
 Runner.prototype.close=function(){
  if(this.dead)return;this.dead=true;
- global.cancelAnimationFrame(this.raf);
+ global.cancelAnimationFrame(this.raf);(this.offs||[]).forEach(f=>{try{f();}catch(e){}});this.offs=[];global.removeEventListener('resize',this.rs);
  global.removeEventListener('keydown',this.kd,true);global.removeEventListener('keyup',this.ku,true);global.removeEventListener('blur',this.bl);document.removeEventListener('visibilitychange',this.vis);
  if(global.UI&&global.UI.onKey&&this.prevOnKey!==undefined)global.UI.onKey=this.prevOnKey;
  if(this.cv.parentNode)this.cv.parentNode.removeChild(this.cv);if(this.mark&&this.mark.parentNode)this.mark.parentNode.removeChild(this.mark);
@@ -752,7 +918,7 @@ const MiniGames={
  /* for checks/playthrough.js: turns on autoplay for the running round (one call is enough; it then plays itself) */
  autoplay(box,o){const a=active;if(!a||a.dead)return false;if(!a.auto){a.auto=true;a.err=o&&o.sloppy?0.3:0;a.timeScale=Math.max(a.timeScale,10);}a.tick();return true;},
  /* shared parts for the game files */
- lib:{pic,paint,isFood,isSolid,isThing,bubbleW,listenIcon,W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px,CounterGame}
+ lib:{pic,paint,keysHints,clockBar,takeWords,walkSheet,isFood,isSolid,isThing,bubbleW,listenIcon,W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px,CounterGame}
 };
 global.MiniGames=Object.assign(global.MiniGames||{},MiniGames);
 })(window);

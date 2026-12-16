@@ -29,7 +29,7 @@ const ART={// 32x32 pixel drawings for January's things
   r(6,4,20,6,K);r(7,5,18,4,'#f1d413');r(4,8,8,22,K);r(20,8,8,22,K);r(5,9,6,20,'#f1d413');r(21,9,6,20,'#f1d413');r(5,9,2,20,'#faeb66');r(21,9,2,20,'#faeb66');
   for(const x of[5,21]){r(x,24,6,2,'#c0861a');for(let i=0;i<3;i++)r(x+i*2,30,1,2,'#c0861a')}r(11,6,10,2,'#e8bc42')},
  bagb(c,r){r(10,4,12,3,K);r(9,6,3,8,K);r(20,6,3,8,K);r(10,7,1,6,'#1d4a94');r(21,7,1,6,'#1d4a94');r(4,12,24,17,K);r(5,13,22,15,'#2f6fd0');r(5,13,22,3,'#5a8fe0');r(14,17,4,4,'#f1d413')},
- vellora(c,r){const T='#8a4a2a',L='#c07a3a',G='#f1c232',P='#f6cfd8';// January's prize (plans/story.md): drawn from the sunglasses, an invented designer brand
+ kucci(c,r){const T='#8a4a2a',L='#c07a3a',G='#f1c232',P='#f6cfd8';// January's prize (plans/story.md): drawn from the sunglasses; our own look, no real brand's logo or pattern
   r(1,9,3,3,K);r(28,9,3,3,K);r(2,10,1,1,G);r(29,10,1,1,G);r(2,11,28,3,K);r(3,12,26,1,T);r(6,12,3,1,L);r(23,12,3,1,L);
   r(3,13,11,10,K);r(18,13,11,10,K);r(4,14,9,8,T);r(19,14,9,8,T);r(5,15,7,6,P);r(20,15,7,6,P);r(6,16,2,2,'#ffffff');r(21,16,2,2,'#ffffff');r(9,19,2,1,'#e8aab8');r(24,19,2,1,'#e8aab8');
   r(14,14,4,2,K);r(15,14,2,1,L);r(4,14,1,1,G);r(27,14,1,1,G)},
@@ -99,8 +99,10 @@ function drawScene(c,f,st){const F=FURN[f],P=window.Pix,r=(x,y,w,h,col)=>{c.fill
  if(sel!=null&&SLOTS[sel]){const[sx,sy]=SLOTS[sel];frame(c,sx-38,sy-38,76,76,Math.floor(performance.now()/300)%2)}
  SLOTS.forEach(([sx,sy],i)=>{const it=items[i];if(!(f==='wardrobe'&&i>=COLS))decor(c,sl,sx,sy,F);if(!it)return;const own=S.owned.includes(it.id),on=S.worn.includes(it.id);
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(sx-22,sy+30,48,5);Bl.drawItem(c,it,sx-32,sy-28,64,own);
-  if(!own){const lab=it.price?String(it.price):(it.prize||'');r(sx+2,sy+20,lab.length*8+22,18,K);r(sx+3,sy+21,lab.length*8+20,16,'#fbf0d6');if(it.price){P.disc(c,sx+12,sy+29,5,'#f2b632');View.label(c,lab,sx+20+lab.length*4,sy+29,16,K)}else View.label(c,lab,sx+13+lab.length*4,sy+29,14,K)}
   if(on){r(sx-34,sy-34,12,12,K);r(sx-33,sy-33,10,10,'#3fa283');r(sx-30,sy-29,2,3,'#fff');r(sx-28,sy-31,2,5,'#fff')}});
+ // price and prize tags after all the things, so the next thing never covers a long tag ("January"); a prize tag is centred under its thing
+ SLOTS.forEach(([sx,sy],i)=>{const it=items[i];if(!it||S.owned.includes(it.id))return;const lab=it.price?String(it.price):(it.prize||''),w=lab.length*8+22,x0=it.price?sx+2:sx-Math.round(w/2);
+  r(x0,sy+20,w,18,K);r(x0+1,sy+21,w-2,16,'#fbf0d6');if(it.price){P.disc(c,x0+10,sy+29,5,'#f2b632');View.label(c,lab,x0+18+lab.length*4,sy+29,16,K)}else View.label(c,lab,x0+11+lab.length*4,sy+29,14,K)});
  // the word tag, kept clear of the page arrows at the furniture's edges
  if(sel!=null&&SLOTS[sel]){const[sx,sy]=SLOTS[sel];
   const it=items[sel];if(it){const tw=Math.max(70,(c.textW?c.textW(it.name,16):View.text(it.name,16,K).width)+18),tx=Math.max(X+32,Math.min(X+W-32-tw,sx-tw/2));r(tx,sy+42,tw,22,K);r(tx+1,sy+43,tw-2,20,'#fbf0d6');r(sx-2,sy+36,4,7,'#c9861a');View.label(c,it.name,tx+tw/2,sy+53,16,K)}}
@@ -136,7 +138,8 @@ Bl.open=function(f,o){return new Promise(res=>{const UI=window.UI,S=o.S,D=window
  const bar=UI.el('div','','cu-bar');const hint=(keys,txt)=>{const s=UI.el('span','','',bar);keys.forEach(k=>UI.cap(s,k));s.appendChild(document.createTextNode(txt))};
  // Key hints only where there is a keyboard; on a phone she taps a thing to wear or buy it, and OK closes.
  const touch=window.matchMedia&&matchMedia('(pointer: coarse)').matches;let eLab={};
- if(!touch){hint(['W','A','S','D'],'Look');hint(['E'],'Wear');eLab=bar.lastChild.lastChild;hint(['Esc'],'Close')}const ok=UI.el('button','OK','',bar);ok.dataset.go=1;
+ if(!touch){hint(['W','A','S','D'],'Look');hint(['E'],'Wear');eLab=bar.lastChild.lastChild}// no Esc hint: OK is the close control (ui-spec, Controls 20)
+const ok=UI.el('button','OK','',bar);ok.dataset.go=1;
  let done=false,raf=0;const close=()=>{if(done)return;done=true;cancelAnimationFrame(raf);res()};ok.onclick=close;
  const cur=()=>st.items[st.page*PER+st.sel];
  const what=()=>{const it=cur();eLab.textContent=!it?'Wear':S.owned.includes(it.id)?(S.worn.includes(it.id)?'Take off':'Wear'):(it.price?'Buy':'Locked')};

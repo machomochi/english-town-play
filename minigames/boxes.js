@@ -9,7 +9,7 @@
 if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,keycap,Sound,CUST,listenIcon,Px}=MiniGames.lib;
 const GOODS=['apple','banana','orange','rice','noodles','grape','pear','tomato','potato','onion','carrot','corn','lemon','mango'];
-const MAY={k:K,h:'#1e1e1e',s:'#f0c9a0',p:'#f28c28',b:'#3d405b'};
+const MAY={k:K,h:'#1e1e1e',s:'#f0c9a0',p:'#f28c28',b:'#3d405b',sheet:'clerk'};
 const FLOOR=150,BW=24,BH=16,MAXH=5,RAIL=22;
 const PL={banana:'bananas',grape:'grapes',tomato:'tomatoes',potato:'potatoes',onion:'onions',carrot:'carrots',apple:'apples',orange:'oranges',pear:'pears',lemon:'lemons',mango:'mangoes'};
 const many=w=>PL[w.id]||w.t;

@@ -138,8 +138,8 @@
   var away = h('div', 'ph-away', null, document.body); h('div', 'ph-away-t', 'Tap to go on', away); var awayRt = null, awayScale = 1;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { try { if (window.Snd && Snd.stop) { Snd.stop(); } } catch (e) {} return; }
-    var rt = mini(); if (!rt || rt.state !== 'play' || awayRt) { return; }
-    awayRt = rt; awayScale = rt.timeScale || 1; rt.timeScale = 0; away.classList.add('on');
+    // a mini-game shows its own pause card ("Go on", "Stop") when she comes back (plans/ui-spec.md, Controls row 9)
+    var rt = mini(); if (rt && rt.pause) { rt.pause(true); }
   });
   away.addEventListener('click', function (ev) {
     ev.stopPropagation(); unlock();
@@ -156,6 +156,12 @@
     window.dispatchEvent(ev);
   }
   function press(k) { key(k, true); setTimeout(function () { key(k, false); }, 60); }
+  // a mini-game action by name: window.Input when it is loaded (the running round listens there), else its key
+  function mAction(a, down) {
+    if (window.Input && Input.down) { if (down === undefined) { Input.press(a); } else { Input.down(a, down); } return; }
+    var k = { up: 'w', down: 's', left: 'a', right: 'd', use: 'e', hear: 'r', hint: 'h', pause: 'p' }[a];
+    if (down === undefined) { press(k); } else { key(k, down); }
+  }
   function onControl(t) { return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, .ph-ctl, .mission-note, .tools, .hud, .minimap')); }
 
   /* ---------- the floating joystick ---------- */
@@ -175,9 +181,11 @@
     var e = ET();
     if (S.mode === 'walk' && e && e.keys) { ['u', 'd', 'l', 'r'].forEach(function (k) { e.keys[k] = !!d[k]; }); }
     if (S.mode === 'mini') {
+      // the joystick presses named directions (window.Input), not letters (Controls row 26)
       ['u', 'd', 'l', 'r'].forEach(function (k) {
-        if (d[k] && !S.dirs[k]) { key(KEY[k], true); }
-        if (!d[k] && S.dirs[k]) { key(KEY[k], false); }
+        var a = { u: 'up', d: 'down', l: 'left', r: 'right' }[k];
+        if (d[k] && !S.dirs[k]) { mAction(a, true); }
+        if (!d[k] && S.dirs[k]) { mAction(a, false); }
       });
     }
     S.dirs = d;
@@ -197,7 +205,9 @@
   function stickShow() { var hm = stickHome(); stick.style.left = hm[0] + 'px'; stick.style.top = hm[1] + 'px'; }
   // A game with its own taps (Barista Rush, Card Table, Hopscotch: game.onTap) needs no joystick. Every runner has a tap()
   // method, so the test is the game's onTap, not rt.tap (with rt.tap the joystick never showed in any mini-game).
-  function stickWanted() { var rt = mini(); return walking() || !!(rt && rt.state === 'play' && !(rt.game && rt.game.onTap) && rt.name !== 'kitchen' && rt.name !== 'minibus'); }
+  // in a mini-game the joystick shows for the games that move with it (rt.controls(): 'walk' or 'slide'), never by game name
+  function stickWanted() { var rt = mini(); return walking() || !!(rt && rt.state === 'play' && !rt.paused && ctl(rt) !== 'tap' && ctl(rt) !== 'four'); }
+  function ctl(rt) { return rt && rt.controls ? rt.controls() : 'walk'; }
   stick.addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
     if (S.id !== null) { stickEnd(); }
@@ -229,7 +239,7 @@
   var actIco = h('span', 'ph-act-ico', null, act), actLast = '';
   function doAct() { var e = ET(); if (!walking() || !e.target) { return; } var t = e.target(); if (t && t.act) { setDirs({}); t.act(); } }
   act.addEventListener('click', function (ev) { ev.stopPropagation(); doAct(); });
-  $('prompt').addEventListener('click', function (ev) { ev.stopPropagation(); doAct(); });
+  // the prompt takes clicks on every device: ui/parts/pointer.js
   function iconFor(label) {
     label = String(label || '');
     if (/^Talk/.test(label)) { return 'person'; }
@@ -252,12 +262,12 @@
   [['left', 'a'], ['right', 'd'], ['go', 'w'], ['stop', 's']].forEach(function (x) {
     var b = h('button', 'ph-mbtn ph-bus ph-bus-' + x[0], null, mg); b.type = 'button'; b.dataset.cmd = x[0];
     if (x[0] === 'go' || x[0] === 'stop') { b.textContent = x[0].toUpperCase(); } else { h('span', 'ph-arrow', null, b); }
-    b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); press(x[1]); b.classList.add('down'); });
+    b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); var rt = mini(); if (rt && rt.game && rt.game.pick) { rt.game.pick(x[0]); } b.classList.add('down'); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { b.addEventListener(n, function () { b.classList.remove('down'); }); });
     bus[x[0]] = b;
   });
-  [[mAct, 'e'], [mHear, 'q'], [mHint, 'h']].forEach(function (x) {
-    x[0].addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); press(x[1]); x[0].classList.add('down'); });
+  [[mAct, 'use'], [mHear, 'hear'], [mHint, 'hint']].forEach(function (x) {
+    x[0].addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); mAction(x[1]); x[0].classList.add('down'); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { x[0].addEventListener(n, function () { x[0].classList.remove('down'); }); });
   });
 
@@ -269,13 +279,6 @@
     return { x: (clientX - r.left - ox) / s, y: (clientY - r.top - oy) / s };
   }
   function gameX(clientX) { var g = gameXY(clientX, 0); return g ? g.x : null; }
-  // Minibus Run draws its four keys (left, right, GO, STOP) at the bottom right of its picture: she taps them there.
-  var BUS_KEYS = ['a', 'd', 's', 'w']; // left, right, STOP, GO (minibus.js KEYS)
-  function busKey(e) {
-    var g = gameXY(e.clientX, e.clientY); if (!g) { return null; }
-    for (var i = 0; i < 4; i++) { var tx = 194 + i * 30 + (i >= 2 ? 4 : 0); if (g.x >= tx - 2 && g.x <= tx + 30 && g.y >= 133 && g.y <= 178) { return BUS_KEYS[i]; } }
-    return null;
-  }
   function hold(k) { if (drag.held === k) { return; } if (drag.held) { key(drag.held, false); } drag.held = k; if (k) { key(k, true); } }
 
   /* ---------- one pointer handler on the stage ---------- */
@@ -287,12 +290,9 @@
     var rt = mini();
     if (rt) {
       e.preventDefault();
-      if (rt.state === 'title') { press('e'); return; }
-      if (rt.state === 'result') { if (rt.stateT > 0.8) { press('e'); } return; }
-      if (rt.state !== 'play') { return; }
-      if (rt.name === 'kitchen') { drag.id = e.pointerId; drag.x = gameX(e.clientX); try { wrap.setPointerCapture(e.pointerId); } catch (x) {} return; }
-      if (rt.name === 'minibus') { var k = busKey(e); if (k) { press(k); } return; }
-      if (rt.tap && rt.tap(e.clientX, e.clientY)) { return; }   // Card Table, Hopscotch: tap the card or square itself
+      // the round handles every tap itself (title, pause card, result card with its 0.8 s wait, tap targets, slide):
+      // a tap on the picture goes to it directly; a tap beside the picture is passed on here (Controls rows 8, 10, 26)
+      if (rt.pointer) { rt.pointer(e.clientX, e.clientY, e); }
       return;   // moving is on the fixed joystick
     }
   });
@@ -307,15 +307,7 @@
   wrap.addEventListener('pointerup', up);
   wrap.addEventListener('pointercancel', up);
 
-  // Tap anywhere to go on with a line (the dialogue box already listens to taps on itself).
-  wrap.addEventListener('click', function (e) {
-    if (!UI.isOpen || mini() || onControl(e.target)) { return; }
-    if (e.target.closest && e.target.closest('.box')) { return; }
-    // Today's mission is a small popup: a tap anywhere outside it closes it, like its OK button.
-    // Small popups (Lumi's dress-or-play choice) close the same way, with their Back button.
-    if (box.classList.contains('mission') || box.classList.contains('ph-popup')) { var ok = box.querySelector('button[data-go]'); if (ok) { ok.click(); } return; }
-    if (typeof box.onclick === 'function') { box.onclick({ target: box, stopPropagation: function () {}, preventDefault: function () {} }); }
-  });
+  // A tap anywhere goes on with a line, and a tap outside a small popup closes it, on every device: ui/parts/pointer.js
   // No long-press menu, no double-tap zoom, no pinch.
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
@@ -420,6 +412,12 @@
     if (p && p.offsetParent !== null) {
       // the dialogue box: on its left end, half over its top edge
       r = rel(p.getBoundingClientRect()); x = r.left + 12; y = r.top - size * 0.6;
+      // never over an answer: when the left end would cover a card or a reply, slide along the top edge to the first
+      // place that covers no button (the name tag included)
+      var hits = [].slice.call(box.querySelectorAll('button, .sp-name, .ls-name')).filter(function (b) { return b !== mic && b.offsetParent && !p.contains(b); })
+        .map(function (b) { return rel(b.getBoundingClientRect()); });
+      var free = function (xx) { return !hits.some(function (q) { return xx < q.right + 4 && xx + size > q.left - 4 && y < q.top + q.height + 4 && y + size > q.top - 4; }); };
+      if (!free(x)) { for (var xx = x + 8; xx + size < r.right - 8; xx += 8) { if (free(xx)) { x = xx; break; } } }
     } else if (comp && comp.offsetParent !== null) {
       // the phone chat: just right of the reply area, level with the word tiles
       r = rel(comp.getBoundingClientRect()); var t = rel((box.querySelector('.ls-tiles') || comp).getBoundingClientRect());
@@ -458,12 +456,8 @@
     if (rt) {
       mHear.hidden = !playing || rt.game.hearHint === false;
       mHint.hidden = !playing || rt.game.hintKey === false;
-      mAct.hidden = !playing || rt.name === 'kitchen' || rt.name === 'minibus';
+      mAct.hidden = !playing || ctl(rt) === 'slide' || ctl(rt) === 'four';
       for (var k in bus) { bus[k].hidden = true; }
-      if (rt.name === 'kitchen' && drag.id !== null && drag.x !== null && rt.game.p) {
-        var dx = drag.x - rt.game.p.x;
-        hold(Math.abs(dx) < 4 ? '' : dx < 0 ? 'a' : 'd');
-      }
     }
     requestAnimationFrame(frame);
   }

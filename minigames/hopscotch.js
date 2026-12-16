@@ -11,7 +11,7 @@
 if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,pick,shuffle,drawIcon,person,hopY,keycap,Sound,PAL,CUST,listenIcon}=MiniGames.lib;
 const NUMS=['one','two','three','four','five','six','seven','eight','nine','ten'];
-const KID={k:K,h:'#2a1c14',s:'#f0c9a0',p:'#ef8fb4',b:'#3d405b'};
+const KID={k:K,h:'#2a1c14',s:'#f0c9a0',p:'#ef8fb4',b:'#3d405b',sheet:'passer-bo'};
 /* the court, left to right: 1 2 3, 4 over 5, 6, 7 over 8, 9, 10 (the round end). SQ: square size. */
 const SQ=24,X0=64,MY=112;
 const COL=[0,1,2,3,3,4,5,5,6,7],ROW=[0,0,0,-1,1,0,-1,1,0,0];

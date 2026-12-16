@@ -2,15 +2,16 @@
    Grandpa Lau's newsstand gives her one letter at a time: "This one is for the bank."
    She crosses the busy street, finds the right door on the far side and posts it (E), then comes back for the next.
    The safe way is the crossing: cars stop on the green man. Walking out between cars is faster, but a car
-   that hits her sends her back to the kerb and costs a heart. Posting at the wrong door costs a heart too,
-   and every letter has a time limit, so the far doors tempt her to hurry. Traffic speeds up through the round.
-   Levels (opts.level): 1 the letter and the signs show word and picture, 2 the letter shows a picture and the
-   signs only words (she reads the signs), 3 Grandpa says it (voice only) and traffic is faster. Needs minigames.js loaded first. */
+   that bumps her sends her back to the kerb: that is a slip of the hand, so it costs time and the coin, never a heart.
+   Posting at the wrong door is an English mistake and costs a heart (once per letter).
+   On the rulebook (plans/minigame-rulebook.md): the runner gives the clock, hearts, speed, levels and coins; traffic speeds up with rt.speed().
+   Levels: 1 the letter is written and the door signs show pictures (4 doors); 2 the letter is written in the first half of
+   the round only, signs show pictures (5 doors); 3 Grandpa only says it and the signs show words (5 doors). Never like with like.
+   Places come from the curriculum (takes: place). Needs minigames.js loaded first. */
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,CUST,listenIcon,moveToward,Px}=MiniGames.lib;
-const PLACES=['bank','hotel','clinic','shop','station','market'];
 const TOP=58,LANE=20,NL=4,BOT=TOP+LANE*NL; /* road from y 58 to 138 */
 const CX0=40,CX1=64;                         /* the zebra crossing */
 const NX=168; /* the newsstand on her side */
@@ -19,16 +20,13 @@ const BCOL=[['#f2e6c8','#3d6895'],['#fbeed6','#ce2e32'],['#e6eef6','#2f8f73'],['
 
 MiniGames.titles.crossing='Paper Round';
 MiniGames.register('crossing',function(){
- const g={bossVoice:true,cfg:{warm:1,rush:4},minWords:3,maxWords:5,title:'PAPER ROUND',card:{host:'Grandpa Lau',goal:'Cross safely. Post each letter.',zh:'安全过马路，把信送到。'}};
+ const g={voice:'lau',rulebook:true,clock:[0,26,24,22],cfg:{warm:1,rush:4},minWords:3,maxWords:5,title:'PAPER ROUND',card:{host:'Grandpa Lau',goal:'Cross safely. Post each letter.'}};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:1,rush:[0,3,4,5][lv]};
-  const D=window.DATA&&DATA.WORDS,mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id,thing:true};w.id=id;w.t=w.t||id;return w};
-  const want=(list||[]).map(x=>typeof x==='object'?String(x.id):String(x)).filter(id=>PLACES.indexOf(id)>=0);
-  const known=new Set((ctx&&ctx.known||[]).map(String));
-  const ids=want.concat(shuffle(PLACES.filter(f=>want.indexOf(f)<0&&known.has(f))),shuffle(PLACES.filter(f=>want.indexOf(f)<0&&!known.has(f)))).slice(0,lv===1?4:5);
-  const ws=ids.map(mk);if(known.size)ws.forEach(w=>{w.isNew=!known.has(w.id)});return ws;};
- g.init=function(rt){this.rt=rt;const n=rt.words.length,span=196/n;
-  this.bw=Math.min(52,Math.floor(span)-2);this.doors=shuffle(rt.words).map((w,i)=>({w,x:Math.round(86+span*(i+0.5)),col:BCOL[i%BCOL.length],shake:0,ok:0}));
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:1,rush:[0,4,4,5][lv]};
+  /* level 3 signs show the word, so it has to fit over a door at a readable size */
+  return MiniGames.lib.takeWords(list,ctx,{takes:['place'],n:lv===1?4:5,only:w=>String(w.t).length<=7});};
+ g.init=function(rt){this.rt=rt;const n=rt.words.length,span=184/n;
+  this.bw=Math.min(52,Math.floor(span)-2);this.doors=shuffle(rt.words).map((w,i)=>({w,x:Math.round(72+span*(i+0.5)),col:BCOL[i%BCOL.length],shake:0,ok:0}));
   this.p={x:NX,y:162,hop:0,step:0,face:1,safe:0};this.letter=null;this.cars=[];this.spawn=[0.2,0.9,0.5,1.3];
   this.light={green:false,t:2.5};this.say='';this.sayT=0;this.lauHop=0;this.wait=0.4;this.auto={};
   /* the street already has traffic when she arrives */
@@ -44,16 +42,18 @@ MiniGames.register('crossing',function(){
  g.lineFor=function(w){return pick(['This one is for the '+w.t+'.','Can you take this to the '+w.t+'?','This letter goes to the '+w.t+'.']);};
  g.onHear=function(){if(this.letter)this.rt.say(this.letter.said,this.rt.dir.slow);};
  g.talk=function(s,t){this.say=s;this.sayT=t||1.6;};
- g.give=function(t){const lv=this.level,tl=[0,20,16,14][lv];this.letter={word:t.word,t:tl,max:tl,said:this.lineFor(t.word)};this.lauHop=0.3;this.rt.say(this.letter.said,t.slow||this.rt.dir.slow);};
+ g.give=function(t){this.letter={word:t.word,said:this.lineFor(t.word)};this.lauHop=0.3;this.rt.say(this.letter.said,t.slow||this.rt.dir.slow);};
+ /* time up: the right door lights up for a moment, and she brings the letter back */
+ g.onTimeUp=function(turn){const l=this.letter;if(l)this.showDoor={id:l.word.id,t:1.8};this.talk("I'll take it later, then.",2);this.rt.endTurn(turn);this.letter=null;};
  g.doorAt=function(){const p=this.p;if(p.y>TOP)return null;return this.doors.find(d=>Math.abs(d.x-p.x)<14)||null;};
  g.onAct=function(){const rt=this.rt,l=this.letter;if(!l)return;const d=this.doorAt();if(!d)return;
-  if(d.w.id===l.word.id){d.ok=0.8;this.p.hop=0.3;rt.fxRight(d.x,TOP-20,rt.turn.missed?0:2);if(rt.turn.special)rt.fxHearts(d.x,TOP-30);this.talk(pick(['Thank you!','Thanks, dear!','Oh, lovely. Thank you!']));rt.endTurn();this.letter=null;}
+  if(d.w.id===l.word.id){d.ok=0.8;this.p.hop=0.3;rt.fxRight(d.x,TOP-20);if(rt.turn.special)rt.fxHearts(d.x,TOP-30);this.talk(pick(['Thank you!','Thanks, dear!','Oh, lovely. Thank you!']));rt.endTurn();this.letter=null;}
   else{d.shake=0.4;rt.fxWrong(d.x,TOP-20);rt.markMiss();l.hint=2.5;this.talk("Sorry, that's not for us.",1.8);rt.say(this.say);}};
  g.hit=function(){const rt=this.rt,p=this.p;Sound.honk();rt.shake(0.3);rt.fxWrong(p.x,p.y-20);this.talk('Careful! Use the crossing.',2);
-  if(this.letter)rt.markMiss();else rt.lives=rt.lives; /* walking back without a letter costs no heart, only time */
+  if(this.letter)rt.slip(); /* a slip of the hand: time and the coin, never a heart (rulebook 4) */
   p.y=p.y<(TOP+BOT)/2?TOP-6:162;p.safe=1.4;};
  g.update=function(dt){
-  const rt=this.rt,p=this.p,lv=this.level,sp=rt.speed()*[1,0.85,1,1.25][lv];
+  const rt=this.rt,p=this.p,lv=this.level,sp=rt.speed();
   if(p.hop>0)p.hop-=dt;if(p.safe>0)p.safe-=dt;if(this.sayT>0)this.sayT-=dt;if(this.lauHop>0)this.lauHop-=dt;
   for(const d of this.doors){if(d.shake>0)d.shake-=dt;if(d.ok>0)d.ok-=dt;}
   /* the crossing light: green man for her, then red man (cars go) */
@@ -69,9 +69,8 @@ MiniGames.register('crossing',function(){
     if(must){if(ln.dir>0&&v.x+v.w>stopLine)v.x=stopLine-v.w;if(ln.dir<0&&v.x<stopLine)v.x=stopLine;}});
    this.spawn[i]-=dt*sp;if(this.spawn[i]<=0){this.spawn[i]=rnd(1.2,2.6)/(1+0.15*(lv-1));const v=this.car(i);if(!cs.some(o=>Math.abs(o.x-v.x)<v.w+34))this.cars.push(v);}}
   this.cars=this.cars.filter(v=>v.x>-60&&v.x<W+60);
-  /* the letter's clock */
-  const l=this.letter;
-  if(l){if(l.hint>0)l.hint-=dt;if(!rt.turn.demo){l.t-=dt*(rt.dir.slow?0.75:1);if(l.t<=0){rt.markMiss();Sound.wrong();this.talk("I'll take it later, then.",2);rt.endTurn();this.letter=null;}}}
+  /* the letter's clock is the runner's (onTimeUp below) */
+  const l=this.letter;if(l&&l.hint>0)l.hint-=dt;if(this.showDoor&&(this.showDoor.t-=dt)<=0)this.showDoor=null;
   /* a new letter when she is back at the newsstand */
   if(!this.letter&&p.y>140&&Math.abs(p.x-NX)<24){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t)this.give(t);this.wait=0.4;}}
   /* moving */
@@ -115,9 +114,12 @@ MiniGames.register('crossing',function(){
   if(!painted)R(c,0,0,W,TOP-10,'#d9cfbd');
   const bw=this.bw;for(const d of this.doors){const bx=d.x-bw/2+(d.shake>0?(Math.floor(d.shake*30)%2?1:-1):0);if(!painted){R(c,bx,2,bw,TOP-12,K);R(c,bx+1,3,bw-2,TOP-14,d.col[0]);R(c,bx+1,3,bw-2,3,d.col[1]);
    R(c,bx+3,9,8,8,K);R(c,bx+4,10,6,6,'#9ad0ec');R(c,bx+bw-11,9,8,8,K);R(c,bx+bw-10,10,6,6,'#9ad0ec');}
-   R(c,d.x-6,TOP-26,12,16,K);R(c,d.x-5,TOP-25,10,15,d.ok>0?'#ffd43b':'#8a5a32');R(c,d.x+2,TOP-18,2,2,'#ffd43b');
-   const tw=Math.ceil(txtW(c,d.w.t,7,true)),sw=lv===1?tw+18:tw+8;frame(c,d.x-sw/2,TOP-40,sw,14,'#fdf8ec');if(lv===1){drawIcon(c,d.w,d.x-sw/2+3,TOP-39,1);wtxt(c,d.w.t,d.x-sw/2+16+(sw-17)/2,TOP-33,K,7);}else wtxt(c,d.w.t,d.x,TOP-33,K,7);
-   if(l&&l.hint>0&&d.w.id===l.word.id)glow(c,d.x-sw/2,TOP-40,sw,14,t);}
+   /* the door under its sign; both sit below the clock, the caption and the counter (rulebook 11) */
+   R(c,d.x-6,TOP-13,12,12,K);R(c,d.x-5,TOP-12,10,11,d.ok>0?'#ffd43b':'#8a5a32');R(c,d.x+2,TOP-7,2,2,'#ffd43b');
+   /* the sign: a picture at levels 1 and 2 (the letter is written), the word at level 3 (Grandpa only says it) */
+   const words=lv>=3,sy=TOP-28,sw=words?Math.ceil(txtW(c,d.w.t,9,true))+6:16,sh=words?13:15;
+   frame(c,d.x-sw/2,sy,sw,sh,'#fdf8ec');if(words)wtxt(c,d.w.t,d.x,sy+6.5,K,9);else drawIcon(c,d.w,d.x-6,sy+1.5,1);
+   if((l&&l.hint>0&&d.w.id===l.word.id)||(this.showDoor&&this.showDoor.id===d.w.id))glow(c,d.x-sw/2,sy,sw,sh,t);}
   if(!painted){R(c,0,TOP-10,W,10,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,TOP-10,1,10,'#d4c6a6');R(c,0,TOP-1,W,1,K);}
   /* the road, lane lines and the crossing */
   if(!painted){R(c,0,TOP,W,BOT-TOP,'#5f6470');for(let i=1;i<NL;i++){const y=TOP+LANE*i;if(i===2){R(c,0,y-1,W,1,'#f2c230');R(c,0,y+1,W,1,'#f2c230');}else for(let x=0;x<W;x+=20)R(c,x,y,10,1,'#d9dce0');}}
@@ -127,7 +129,7 @@ MiniGames.register('crossing',function(){
   /* her side: the pavement, Grandpa Lau's newsstand and the crossing light */
   if(!painted){R(c,0,BOT,W,H-BOT,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,BOT,1,H-BOT,'#d4c6a6');R(c,0,BOT,W,1,K);}
   const nx=NX-40;R(c,nx,BOT+4,36,24,K);R(c,nx+1,BOT+5,34,22,'#3f8a52');R(c,nx+1,BOT+5,34,4,'#f3efe2');for(let i=0;i<4;i++){R(c,nx+4+i*8,BOT+12,6,8,'#f3f5f6');R(c,nx+5+i*8,BOT+14,4,1,'#7a7f88');}
-  txt(c,'NEWS',nx+18,BOT+24,'#fff',7);
+  txt(c,'NEWS',nx+18,BOT+23,'#fff',9);
   const lh=hopY(this.lauHop);person(c,nx+44,BOT+30,LAU,lh,true,false);
   const L=this.light;R(c,CX1+6,BOT-16,2,22,K);R(c,CX1+3,BOT-28,8,13,K);R(c,CX1+4,BOT-27,6,5,L.green?'#1e1e1e':'#d8343a');R(c,CX1+4,BOT-21,6,5,L.green?'#2e9b57':'#1e1e1e');
   /* her, with the letter in her hand */
@@ -135,15 +137,14 @@ MiniGames.register('crossing',function(){
   if(!blink)person(c,p.x,p.y,PAL.me,hy+(Math.floor(p.step)%2),p.face<0,false);
   if(l&&!blink){R(c,p.x+3,p.y-10-hy,7,5,K);R(c,p.x+4,p.y-9-hy,5,3,'#fdf8ec');}
   /* the letter card, bottom right: who it is for */
-  if(l&&turn){const showPic=lv<3||turn.demo||turn.hint||l.hint>0||turn.text,showText=lv===1||turn.demo||turn.hint||l.hint>0,lab='To: '+l.word.t,
+  if(l&&turn){const showPic=turn.demo||turn.hint||l.hint>0,showText=rt.written(turn)||l.hint>0,lab='To: '+l.word.t,
     cw=showText?Math.ceil(txtW(c,lab,9,true))+(showPic?32:16):showPic?50:44,cx=W-cw-4,cy=148;
    frame(c,cx,cy,cw,28,'#fdf8ec');R(c,cx+1,cy+1,cw-2,2,'#d2483c');R(c,cx+cw-9,cy+5,6,7,'#e84a5f');
    if(showPic)drawIcon(c,l.word,showText?cx+4:cx+cw-28,cy+9,1);
    if(showText)wtxt(c,lab,cx+(showPic?18:8)+(cw-(showPic?26:16))/2,cy+16,K,9);else if(showPic){wtxt(c,'To:',cx+11,cy+16,K,9);}else listenIcon(c,cx+6,cy+7,rt.speaking>0,rt.t);
    rt.bubbles[showPic?'pic':showText?'text':'listen']=(rt.bubbles[showPic?'pic':showText?'text':'listen']|0)+1;
-   if(!turn.demo){const f=Math.max(0,l.t/l.max),col=f>0.5?'#2f8f73':f>0.25?'#f2b632':'#d2483c';R(c,cx,cy-5,cw,4,K);R(c,cx+1,cy-4,Math.round((cw-2)*f),2,col);}
-   const d=this.doorAt();if(d&&!rt.isAuto())keycap(c,d.x+18,TOP-26,'E',false,true,t);}
-  else if(!l&&p.y<BOT&&!rt.isAuto()){wtxt(c,'Back to Grandpa Lau',W-64,162,K,8);}
+   const d=this.doorAt();if(d&&!rt.isAuto())keycap(c,d.x+(d.x>W/2?-30:18),TOP-14,'E',false,true,t);}
+  else if(!l&&p.y<BOT&&!rt.isAuto()){const s='Back to Grandpa Lau',sw=Math.ceil(txtW(c,s,9,true))+10;frame(c,W-sw-4,156,sw,13,'#fdf8ec');wtxt(c,s,W-4-sw/2,162.5,K,9);}
   if(this.sayT>0&&this.say){const sw=Math.min(220,txtW(c,this.say,9,true)+14),sx=Math.max(4,Math.min(W-sw-4,p.x-sw/2)),sy=p.y>100?p.y-46:p.y+8;frame(c,sx,sy,sw,16,'#fff8d6');wtxt(c,this.say,sx+sw/2,sy+8,K,9);}
  };
  return g;

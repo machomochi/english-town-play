@@ -42,7 +42,7 @@
     h('div', 'in-then', null, row);
     var b = h('div', 'in-step', null, row); h('div', 'in-num', '2', b); h('div', 'in-pic in-add', null, b).innerHTML = ADD; h('div', 'in-txt', 'Add to Home Screen', b);
     h('div', 'in-then', null, row);
-    var c = h('div', 'in-step', null, row); h('div', 'in-num', '3', c); var ic = h('img', 'in-pic in-icon', null, c); ic.src = 'assets/icons/icon-180.png'; ic.alt = ''; h('div', 'in-txt', 'Tap to play', c);
+    var c = h('div', 'in-step', null, row); h('div', 'in-num', '3', c); var ic = h('img', 'in-pic in-icon', null, c); ic.src = 'assets/icons/icon-180.png'; ic.alt = ''; h('div', 'in-txt', 'Open it', c);
     start.appendChild(strip);
   }
 })();

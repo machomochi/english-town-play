@@ -19,7 +19,7 @@ body.phone .foot { display: none; }
 body.phone .et-key, body.phone kbd { display: none !important; }
 body.phone button { touch-action: manipulation; }
 body.phone .box { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
-body.phone .tools .et-btn, body.phone .mission-note { min-width: 40px; min-height: 40px; }
+body.phone .tools .et-btn, body.phone .mission-note { min-width: 44px; min-height: 44px; }   /* 44 px touch targets (ui-spec, Controls 23) */
 
 /* ---------- Tap to play ---------- */
 .ph-start { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #1c1917; color: #efe6d6; }
@@ -184,8 +184,10 @@ img.in-pic { padding: 0; image-rendering: pixelated; }
 /* ---------- first launch: language and voice pack (ui/parts/firstrun.js; laptop too for the language) ---------- */
 .fr-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 4px; text-align: center; }
 .fr-q { font-size: 24px; font-weight: 700; }
-.fr-zh-line, .fr-zh { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif; }
-.fr-zh-line { font-size: 20px; font-weight: 700; }
+/* Chinese only in the bundled pixel font, at a whole multiple of its 12 px grid, never bold (plans/ui-spec.md, Fonts) */
+.fr-zh-line, #box.fr .fr-zh { font-family: "ET Pixel SC", monospace; font-weight: 400; line-height: 1; letter-spacing: 0; }
+.fr-zh-line { font-size: 24px; }
+#box.fr .fr-big.fr-zh { font-size: 24px; }
 .fr-note { font-size: 15px; opacity: .85; max-width: 26em; }
 .fr-pic { display: grid; place-items: center; }
 .fr-row { display: flex; gap: 18px; align-items: center; justify-content: center; flex-wrap: wrap; }
@@ -214,10 +216,12 @@ img.in-pic { padding: 0; image-rendering: pixelated; }
 /* the fixed joystick (touch.js): always in the same place, low on the left; a solid ring so it reads as a control */
 /* the fixed joystick, in the style of Francis's pad (Daniel, 16 Dec): a dark plum disc with a warm gold rim,
    four arrows, and a round peach knob that sits up off the pad */
-.ph-stick.fixed { width: clamp(96px, 30dvh, 140px); height: clamp(96px, 30dvh, 140px); margin: 0; transform: translate(-50%, -50%);
+/* 112 px on phones, 136 px when the screen's short side is 600 px or more (ui-spec, Controls 24) */
+.ph-stick.fixed { width: 112px; height: 112px; margin: 0; transform: translate(-50%, -50%);
   background: #211831c7; border: 3px solid #efb779; box-sizing: border-box;
   box-shadow: 0 4px 0 #271535, inset 0 0 0 4px #4c3147; touch-action: none; transition: border-color .12s, background-color .12s; }
 .ph-stick.fixed.tw-wait { visibility: visible; }
+@media (min-width: 600px) and (min-height: 600px) { .ph-stick.fixed { width: 136px; height: 136px; } }
 .ph-stick.fixed.held { border-color: #ffd98f; background-color: #2d2042d9; }
 .ph-stick .ph-arw { position: absolute; width: 0; height: 0; border: 7px solid transparent; pointer-events: none; opacity: .85; }
 .ph-stick .ph-arw.u { left: 50%; top: 6%; margin-left: -7px; border-bottom: 9px solid #ffdb96; border-top: 0; }

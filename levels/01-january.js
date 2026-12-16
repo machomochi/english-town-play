@@ -126,7 +126,7 @@
   // Fifteen lesson places. Three visits a day; the third one ends with the conversation. No place comes up two days
   // running, and the café is the first stop 4 times. A place that isn't built yet (no D.SHOPS entry) is swapped for
   // one of the places that still teach its words, chosen so the no-repeat rule still holds; when its wave lands, the
-  // table fills itself in. Day 1 is unchanged, and Lumi is last on day 25 (the Vellora glasses,
+  // table fills itself in. Day 1 is unchanged, and Lumi is last on day 25 (the Kucci glasses,
   // plans/story.md: January's story "Rent is due" runs through the day-pinned rows of curriculum/lines.csv).
   var PLAN = [
     ['cafe', 'bus', 'clinic'], ['lumi', 'bakery', 'home'], ['clinic', 'mart', 'bus'], ['home', 'cafe', 'lumi'], ['street', 'noodles', 'mart'],

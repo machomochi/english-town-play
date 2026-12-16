@@ -71,10 +71,10 @@ Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length)return;const
  const has=id=>worn.includes(id);
  if(has('scarf')){const sy=Y+23,cx=X+(dir==='left'?-1:dir==='right'?1:0);R(c,cx-8,sy,16,4,K);R(c,cx-7,sy+1,14,2,'#f1d413');R(c,cx-7,sy+1,14,1,'#faeb66');if(dir!=='up'){const tx=dir==='left'?cx-6:cx+1;R(c,tx,sy+3,5,7,K);R(c,tx+1,sy+3,3,6,'#f1d413');R(c,tx+1,sy+8,3,1,'#c0861a')}}
  if(has('bagb')){const sx=dir==='left'?X-12:X+9;R(c,sx+3,Y+26,2,14,'#1d4a94');R(c,sx-1,Y+38,11,10,K);R(c,sx,Y+39,9,8,'#2f6fd0');R(c,sx,Y+39,9,2,'#5a8fe0');R(c,sx+3,Y+42,3,2,'#f1d413')}
- if(has('shades')&&!has('vellora')&&dir!=='up'){const ey=Y+13;if(dir==='down'){R(c,X-10,ey,20,2,K);R(c,X-9,ey+1,8,5,K);R(c,X+1,ey+1,8,5,K);R(c,X-8,ey+2,6,3,'#3a3a40');R(c,X+2,ey+2,6,3,'#3a3a40');R(c,X-7,ey+2,2,1,'#8c8f92');R(c,X+3,ey+2,2,1,'#8c8f92')}
+ if(has('shades')&&!has('kucci')&&dir!=='up'){const ey=Y+13;if(dir==='down'){R(c,X-10,ey,20,2,K);R(c,X-9,ey+1,8,5,K);R(c,X+1,ey+1,8,5,K);R(c,X-8,ey+2,6,3,'#3a3a40');R(c,X+2,ey+2,6,3,'#3a3a40');R(c,X-7,ey+2,2,1,'#8c8f92');R(c,X+3,ey+2,2,1,'#8c8f92')}
   else{const sx=dir==='left'?X-11:X+3;R(c,sx,ey,9,2,K);R(c,sx+(dir==='left'?0:2),ey+1,7,5,K);R(c,sx+(dir==='left'?1:3),ey+2,5,3,'#3a3a40');R(c,dir==='left'?sx+8:sx-6,ey,7,1,K)}}
- if(has('vellora')&&dir!=='up'){const ey=Y+13,T='#8a4a2a',L='rgba(255,196,210,.38)',rim=(x,y,w,h)=>{R(c,x,y,w,1,K);R(c,x,y+h-1,w,1,K);R(c,x,y,1,h,K);R(c,x+w-1,y,1,h,K);R(c,x+1,y+1,w-2,h-2,L)};// January's prize, the Vellora glasses
-  if(dir==='down'){R(c,X-10,ey,20,2,K);R(c,X-9,ey,18,1,T);rim(X-9,ey+1,8,5);rim(X+1,ey+1,8,5);R(c,X-10,ey,1,1,'#f1c232');R(c,X+9,ey,1,1,'#f1c232')}
+ if(has('kucci')&&dir!=='up'){const ey=Y+13,T='#8a4a2a',L='rgba(255,214,224,.22)',rim=(x,y,w,h)=>{R(c,x,y,w,1,K);R(c,x,y+h-1,w,1,K);R(c,x,y,1,h,K);R(c,x+w-1,y,1,h,K);R(c,x+1,y+1,w-2,h-2,L)};// January's prize, the Kucci glasses: thin frames as wide as her face, near-clear lenses so her eyes show
+  if(dir==='down'){rim(X,ey+1,5,4);rim(X+6,ey+1,5,4);R(c,X,ey+1,5,1,T);R(c,X+6,ey+1,5,1,T);R(c,X+5,ey+2,1,1,K)}// over her face, which sits right of X in her front frames
   else{const sx=dir==='left'?X-11:X+3;R(c,sx,ey,9,2,K);R(c,sx+1,ey,7,1,T);rim(sx+(dir==='left'?0:2),ey+1,7,5);R(c,dir==='left'?sx+8:sx-6,ey,7,1,T)}}
  if(has('flower')){const fx=dir==='right'?X-9:dir==='left'?X+5:X+8,fy=Y+4;R(c,fx-1,fy,5,6,'#ff8fc7');R(c,fx-2,fy+1,7,4,'#ff8fc7');R(c,fx,fy+2,3,2,'#f1d413');R(c,fx-2,fy+1,1,1,'#d65a98')}
  if(has('beret')){const bx=X+(dir==='left'?-2:dir==='right'?2:0),by=Y-2;// a soft round beret on the top of her head, tilted a little

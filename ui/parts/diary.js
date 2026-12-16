@@ -212,7 +212,7 @@
       var tabs = h('div', 'dy-tabs', null, bk.box);
       var tDays = K().button({ label: 'Days', icon: 'book' }), tWords = K().button({ label: 'Words', icon: 'star' });
       tabs.appendChild(tDays); tabs.appendChild(tWords);
-      var close = K().button({ key: 'Esc', label: 'Close', kind: 'red' }); close.dataset.go = '1'; close.classList.add('dy-close');
+      var close = K().button({ key: 'Esc', label: 'OK', kind: 'red' }); close.dataset.go = '1'; close.classList.add('dy-close');
       bk.box.appendChild(close);
       var unkeys = null;
       function draw() {

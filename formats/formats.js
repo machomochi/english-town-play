@@ -126,6 +126,20 @@
   }
   // The pixel font is drawn 12 px tall: pick a size where one font pixel is a whole number of screen pixels,
   // near 12 interface units (laptop: 24 px at 2 units) or 16 px on a phone, the larger one on a tie.
+  // A long objective on a small phone ran past its panel (nowrap): step down to a smaller whole-pixel size,
+  // never under 12 px, and only if it still doesn't fit, let it wrap.
+  function zhFit(gz) {
+    var el = gz.parentNode, fits = function () { return el.scrollWidth <= el.clientWidth + 1; };
+    if (!el || fits()) { return; }
+    var dpr = window.devicePixelRatio || 1, cur = parseFloat(gz.style.fontSize) || 16;
+    for (var k = 8; k >= 1; k--) {
+      var px = k * 12 / dpr;
+      if (px >= cur || px < 12) { continue; }
+      gz.style.fontSize = px + 'px';
+      if (fits()) { return; }
+    }
+    gz.style.whiteSpace = 'normal'; gz.style.lineHeight = '1.2';
+  }
   function zhPx() {
     var dpr = window.devicePixelRatio || 1, u = (window.UIKit && UIKit.unit) || 2;
     var want = document.body.classList.contains('phone') ? 16 : u * 12, best = 0, off = 9;
@@ -161,6 +175,7 @@
       if (zh) {   // easy months: "OBJECTIVE: 听一听：哪里疼？" in the pixel Chinese font, English kept for the record
         var gz = h('span', 'ls-goal-t ls-goal-zh', zh, sc.goalEl);
         gz.lang = 'zh-Hans'; gz.setAttribute('data-en', plain(text)); gz.style.fontSize = zhPx() + 'px';
+        zhFit(gz);
         if (picId && !nopic(picId)) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }
         return;
       }
@@ -170,6 +185,22 @@
     };
     if (o.goal) { sc.goal(o.goal, o.goalPic); }
     sc.area = h('div', 'ls-area', null, box);
+    // On a phone a long objective wraps to two lines and the reply buttons sat on top of it: start the answers
+    // below the objective (the hint button then moves beside the first answer, formats.css), checked once drawn.
+    function fitGoal() {
+      if (!sc.area || !document.body.classList.contains('phone')) { return; }
+      sc.area.style.top = ''; box.classList.remove('ls-tallgoal');
+      if (sc.goalEl.style.display === 'none') { return; }
+      var first = sc.area.querySelector('button'), g = sc.goalEl.getBoundingClientRect();
+      if (!first || !g.height || g.bottom + 4 <= first.getBoundingClientRect().top) { return; }
+      var b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1;
+      box.classList.add('ls-tallgoal');
+      sc.area.style.top = Math.ceil((g.bottom - b.top) / k + 6) + 'px';
+    }
+    sc.fitGoal = function () { requestAnimationFrame(fitGoal); setTimeout(fitGoal, 350); };
+    var setGoal = sc.goal;
+    sc.goal = function (text, picId) { setGoal(text, picId); sc.fitGoal(); };
+    sc.fitGoal();
     // the speaker at the right, the sound bubble above the head ("hear it again" = "ask again")
     if (o.who && window.Speaker && Speaker.CAST[o.who]) {
       var stand = h('div', 'ls-stand', null, box);
@@ -237,8 +268,9 @@
       });
     };
     UI.onKey = function (k) {
-      if (k === ' ') { sc.replay(); return true; }
-      if ((k === 'e' || k === 'enter') && sc.onGo && box.querySelector('[data-go]')) { var g = sc.onGo; sc.onGo = null; g(); return true; }
+      // Space goes on like E and Enter; R hears the line again (plans/ui-spec.md, Controls 5 and 6)
+      if (k === 'r') { sc.replay(); return true; }
+      if ((k === 'e' || k === 'enter' || k === ' ') && sc.onGo && box.querySelector('[data-go]')) { var g = sc.onGo; sc.onGo = null; g(); return true; }
       if (sc.onKey) { return sc.onKey(k); }
     };
     return sc;

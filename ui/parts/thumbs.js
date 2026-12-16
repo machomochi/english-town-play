@@ -1,5 +1,6 @@
 /* EnglishTown on a phone: tap to walk, and the controls where the thumbs are (plans/phone-plan-2.md, step 7).
-   Phone mode only (window.PHONE from ui/parts/touch.js); on the laptop this file does nothing.
+   Tap to walk works on every device, a mouse click too (plans/ui-spec.md, "Controls"); the side strip and the
+   bottom edge are phone mode only (window.PHONE from ui/parts/touch.js).
    - Tap to walk (7c): a quick tap on the street or in a room walks her there. A tap on a door, a person, a spot or
      a way out walks her to it and uses it, as the action button would. She finds her way round walls and furniture
      (a shortest path over the floor, 8 map units a step), and stops if she makes no headway for a moment.
@@ -14,7 +15,7 @@
    Plain script, after touch.js. Needs View, World, Rooms, Town; Places when the place has people and spots. */
 (function () {
   'use strict';
-  if (!window.PHONE) { return; }
+  var PH = !!window.PHONE;
 
   var T = 16, STEP = 8, SPEED = 78, KEEP = 24, RAIL = 60;
   var $ = function (id) { return document.getElementById(id); };
@@ -192,10 +193,13 @@
   var stick = wrap.querySelector('.ph-stick');
   var F = null;   // the finger that may turn out to be a tap
   wrap.addEventListener('pointerdown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.ph-stick')) { stop(); }   // the joystick takes over at once
     if (onControl(e.target) || inBox(e.target)) { return; }
+    if (e.pointerType === 'mouse' && e.button !== 0) { return; }
+    if (!PH && !stage.contains(e.target)) { return; }   // laptop: only a click on the picture walks her
     var rt = mini();
     // the bottom 24 px belong to the phone's swipe-home: no joystick starts there (a tap there still walks her)
-    var low = e.clientY > (wrap.clientHeight || window.innerHeight) - KEEP;
+    var low = PH && e.clientY > (wrap.clientHeight || window.innerHeight) - KEEP;
     if (low && (walking() || (rt && rt.state === 'play' && !(rt.game && rt.game.onTap) && rt.name !== 'kitchen' && rt.name !== 'minibus'))) { e.stopPropagation(); e.preventDefault(); }
     if (!walking()) { F = null; return; }
     stop();
@@ -213,6 +217,11 @@
   }
   wrap.addEventListener('pointerup', lift, true);
   wrap.addEventListener('pointercancel', lift, true);
+  // any walking key cancels a tap walk at once (the keys then drive her as always)
+  window.addEventListener('keydown', function (e) {
+    if (!W || !e.isTrusted || !window.Input) { return; }
+    if (Input.is(e, 'up') || Input.is(e, 'down') || Input.is(e, 'left') || Input.is(e, 'right')) { stop(); }
+  }, true);
   // a word tag: its word bar opens (wordbar.js), and she walks up to it
   document.addEventListener('click', function (e) {
     var tag = e.target && e.target.closest && e.target.closest('.wb-tag'); if (!tag || !walking()) { return; }
@@ -230,6 +239,7 @@
     return a === 270 || a === -90;
   }
   function lay() {
+    if (!PH) { return; }
     var v = window.PHONE_VIEW, sw = wrap.clientWidth || window.innerWidth, sh = wrap.clientHeight || window.innerHeight;
     if (!v) { return; }
     var nr = notchRight(), key = [sw, sh, v.x, v.y, v.w, v.h, v.u, nr].join(',');
