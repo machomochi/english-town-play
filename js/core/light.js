@@ -32,7 +32,9 @@ Light.dark=dark;
    Window glass of each building picture, in the picture's own pixels [x, y, w, h]. In the evening they glow warm,
    and each throws a pool of light on the pavement in front. Buildings register where they were drawn (Light.building). */
 const WIN={'bld-home':[[31,106,35,25],[149,106,36,25]],'bld-cafe':[[20,74,50,26],[90,62,31,60]],'bld-mart':[[25,91,70,38],[120,96,28,60],[152,96,28,60]],
- 'bld-clinic':[[25,92,40,39],[169,92,40,39],[92,99,24,61],[119,99,22,61]],'bld-lumi':[[21,80,97,49]]};
+ 'bld-clinic':[[25,92,40,39],[169,92,40,39],[92,99,24,61],[119,99,22,61]],'bld-lumi':[[21,80,97,49]],
+ // Old Town (the temple's are its two lanterns)
+ 'bld-school':[[25,155,42,25],[78,155,41,25],[196,155,41,25],[248,155,41,25]],'bld-temple':[[41,62,20,22],[156,62,20,22]],'bld-bakery':[[22,70,93,38],[139,78,19,22]],'bld-noodles':[[22,70,62,28],[93,85,32,38]],'bld-laundromat':[[32,90,88,48],[124,90,26,48]],'bld-lau':[[22,40,56,26],[106,40,56,26]],'bld-kwan':[[18,37,48,28],[82,37,52,28]],'bld-tailor':[[22,80,85,40]],'bld-fish':[[16,60,150,34]],'bld-boathut':[[66,58,44,70]],'bld-stationery':[[18,62,68,40],[100,66,26,44]],'bld-bookshop':[[18,48,68,40]],'bld-farmhouse':[[98,66,22,14]],'bld-barn':[[70,37,11,11]],'bld-fong':[[22,72,24,16],[106,72,24,16]],'bld-shoes':[[101,42,38,26]],'bld-barber':[[12,62,62,28],[78,72,30,28]],'bld-ho':[[13,41,28,20]]};
 // Code-drawn buildings (or new pictures) can give their own glass rects: Light.setWindows('bld-<id>', [[x,y,w,h],...]),
 // in the pixels of what they draw, measured from its top-left; then call Light.building and Light.windows as town.js does.
 Light.setWindows=(id,rects)=>{if(Array.isArray(rects))WIN[id]=rects};
