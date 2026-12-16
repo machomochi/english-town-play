@@ -224,6 +224,9 @@ function wordFrom(x,ctx){
 function prepWords(list,game,ctx,name){
  let ws=(list&&list.length?list:DEFAULT_WORDS[name]).map(x=>wordFrom(x,ctx));
  ws=ws.filter(game.accepts);
+ /* in a lesson the pool is every word she knows: the words of the place she is in come first (shelf at the tailor = clothes) */
+ const shopSet=new Set((ctx.shopWords||[]).map(x=>String(x&&typeof x==='object'?x.id:x)));
+ if(shopSet.size){const here=ws.filter(w=>shopSet.has(String(w.id))),rest=ws.filter(w=>!shopSet.has(String(w.id)));ws=here.length>=game.minWords?here:here.concat(rest);}
  // top up from the shop's words, then from the defaults, so a round always has enough to choose between
  const mastered=w=>{try{return !!(global.Memory&&global.Memory.mastered&&global.Memory.mastered(w.id));}catch(e){return false;}};
  /* words she has mastered (js/core/memory.js) are used only when nothing else fills the round */
@@ -351,7 +354,7 @@ function drawStar(c,x,y,on){const m=["....k....","...kyk...","...kyk...","kkkkyy
 Runner.prototype.nextTurn=function(){
  if(this.ending||this.state!=='play')return null;
  const t=this.dir.next();
- if(!t){this.noMore=true;if(!this.game.concurrent)this.ending=0.9;return null;}
+ if(!t){this.noMore=true;if(!this.game.concurrent&&!this.game.outro)this.ending=0.9;return null;} /* game.outro: the game plays its own ending, then calls endRound() (Minibus pulls in at the last stop) */
  this.turn=Object.assign(t,{missed:false,start:this.t});if(!t.demo)this.openN=(this.openN|0)+1;
  if(global.UI)try{global.UI.answer=t.word.id;}catch(e){}
  if(t.demo)this.caption('Watch.',99);
@@ -478,11 +481,14 @@ function moveToward(p,gx,gy,sp,dt){const dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy)
 /* shop scenery for Stock the Shelf: a mini-mart, or a clothes shop when the words are clothes */
 function shopBack(c,t,bq){
  if(!bq){R(c,0,0,W,58,'#fff3e0');R(c,0,0,W,6,'#f28c28');for(let x=6;x<W;x+=40)R(c,x,7,24,1,'#f6d9b0');}
+ else if(bq==='tailor'){R(c,0,0,W,58,'#efe3cf');for(let y=8;y<56;y+=8)R(c,0,y,W,1,'#e2d3ba');R(c,0,0,W,5,'#6b4f8a');}
  else{R(c,0,0,W,58,'#fbe3ea');for(let x=0;x<W;x+=12)R(c,x,0,6,58,'#f7d5df');R(c,0,0,W,5,'#c2557a');}
  R(c,0,56,W,2,K);
  if(!bq){/* fridge with drinks */R(c,2,6,26,50,K);R(c,3,7,24,48,'#dfe7ee');R(c,5,9,20,44,'#bfe3f2');
   for(let r=0;r<3;r++){R(c,5,22+r*13,20,1,'#8a9aa8');for(let i=0;i<4;i++){const col=['#e84a5f','#f2b632','#4f7cc9','#2f8f73'][(i+r)%4];R(c,6+i*5,15+r*13,3,7,col);R(c,6+i*5,14+r*13,3,1,'#fff');}}
   c.globalAlpha=0.35;R(c,7,10,3,40,'#fff');c.globalAlpha=1;}
+ else if(bq==='tailor'){/* rolls of cloth on a rack */R(c,2,8,26,48,K);R(c,3,9,24,46,'#a8743f');
+  ['#d2483c','#4f7cc9','#f2b632','#2f8f73','#c2557a','#ece6da'].forEach((col,i)=>{const ry=11+i*7;R(c,4,ry,22,6,K);R(c,5,ry+1,20,4,col);R(c,5,ry+1,20,1,'rgba(255,255,255,0.35)');});}
  else{/* mirror */R(c,4,6,22,48,K);R(c,5,7,20,46,'#d9b46a');R(c,7,9,16,42,'#cfe6f0');c.globalAlpha=0.5;R(c,9,11,3,30,'#fff');c.globalAlpha=1;}
  /* her floor */
  for(let y=58;y<108;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+(y>>3))%2?(bq?'#d9b48c':'#eef1f4'):(bq?'#cfa67c':'#dfe4ea'));
@@ -494,9 +500,11 @@ function shopFront(c,t,bq){
  /* till on the counter */
  const tx=W-34;R(c,tx,95,24,14,K);R(c,tx+1,96,22,12,'#3a3f4a');R(c,tx+3,97,11,5,'#9fe0b8');R(c,tx+16,98,5,2,'#ffd43b');R(c,tx+3,103,18,3,'#5a606c');
  /* shop sign on the counter front */
- const lab=bq?'CLOTHES':'MART',sw=bq?44:34,sx=8;R(c,sx,111,sw,11,K);R(c,sx+1,112,sw-2,9,bq?'#c2557a':'#f28c28');txt(c,lab,sx+sw/2,116.5,'#fff',8);
+ const lab=bq==='tailor'?'TAILOR':bq?'CLOTHES':'MART',sw=bq?44:34,sx=8;R(c,sx,111,sw,11,K);R(c,sx+1,112,sw-2,9,bq==='tailor'?'#6b4f8a':bq?'#c2557a':'#f28c28');txt(c,lab,sx+sw/2,116.5,'#fff',8);
+ if(bq==='tailor'){/* a sewing machine on the counter, and a dress form by the door */const mx=W-70;R(c,mx,98,22,11,K);R(c,mx+1,99,20,9,'#2b2b2b');R(c,mx+14,92,6,8,K);R(c,mx+15,93,4,6,'#3a3f4a');R(c,mx+2,104,12,2,'#c9a46a');R(c,mx+16,100,1,6,'#c9ced6');
+  R(c,W-24,140,14,20,K);R(c,W-23,141,12,18,'#e8d2b0');R(c,W-22,143,10,2,'#d2483c');R(c,W-18,160,2,14,'#555');R(c,W-24,174,14,2,'#555');}
  if(!bq){/* stacked baskets */for(let i=0;i<3;i++){const by=168-i*4;R(c,W-26,by,20,8,K);R(c,W-25,by+1,18,6,'#d2483c');R(c,W-23,by+2,14,1,'#f28c78');}}
- else{/* clothes rail */R(c,W-36,138,32,2,'#555');R(c,W-36,138,2,40,'#555');R(c,W-6,138,2,40,'#555');R(c,W-38,176,36,2,'#555');
+ else if(bq!=='tailor'){/* clothes rail */R(c,W-36,138,32,2,'#555');R(c,W-36,138,2,40,'#555');R(c,W-6,138,2,40,'#555');R(c,W-38,176,36,2,'#555');
   ['#4f7cc9','#e84a5f','#f2b632','#2f8f73'].forEach((col,i)=>{const hx=W-32+i*7;R(c,hx+2,140,1,3,'#333');R(c,hx,143,6,14,K);R(c,hx+1,144,4,12,col);});}
 }
 function CounterGame(mode){
@@ -507,6 +515,7 @@ function CounterGame(mode){
  g.init=function(rt){
   this.rt=rt;const ws=rt.words,n=ws.length,L=shelf?32:14,Rt=shelf?278:272,sp=(Rt-L)/n;
   this.boutique=shelf&&ws.some(w=>CLOTHES.has(baseNoun(w))); /* clothes words: a clothes shop, not a supermarket */
+  this.tailor=shelf&&rt.ctx.place==='tailor';if(this.tailor)this.boutique='tailor'; /* Mrs Yip's tailor shop: cloth rolls, a sewing machine, a dress form */
   this.st=ws.map((w,i)=>({w,x:Math.round(L+sp*(i+0.5)),stock:0,hop:0}));
   this.p={x:140,y:92,face:1,step:0,hop:0,carry:null};
   this.cust=null;this.box=null;this.wait=0.5;this.glowId=null;this.autoT=0;this.bf=null;

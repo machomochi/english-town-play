@@ -10,6 +10,11 @@ if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,keycap,Sound,PAL,listenIcon,Px}=MiniGames.lib;
 const POOL=['cat','dog','bus','car','taxi','bike','apple','banana','cake','bread','egg','hat','bag','shoes','dress','book','phone','key','clock','cup','chair','bed','flower','tree','sun','moon','star','fish','bird','ball','umbrella','glasses'];
 const WU={k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#2f6c5a',b:'#333'};
+/* the same game as a "Help out" at the clinic (Nurse Amy) and the barber (Mr Kwok): body-part cards (ctx.place) */
+const BODY=['eye','ear','nose','mouth','hand','foot','arm','leg','tooth','finger','knee','hair','head','face','neck','shoulder','back'];
+const SKIN={square:{title:'CARD TABLE',who:WU,pool:POOL},
+ clinic:{title:'CLINIC CARDS',who:{k:K,h:'#2b2b2b',s:'#f0c8a0',p:'#ffffff',b:'#4f7cc9'},pool:BODY},
+ barber:{title:'BARBER CARDS',who:{k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#d2483c',b:'#333'},pool:BODY}};
 const CW=34,CH=44;
 
 MiniGames.titles.pairs='Card Table';
@@ -17,8 +22,10 @@ MiniGames.register('pairs',function(){
  const g={cfg:{warm:2,rush:7},minWords:8,maxWords:12,title:'CARD TABLE',hintKey:true};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,6,8,9][lv]};this.n=[0,8,10,12][lv];
+  const pl=ctx&&ctx.place;this.skin=SKIN[pl]?pl:'square';this.title=SKIN[this.skin].title;const POOL=SKIN[this.skin].pool;
   const D=window.DATA&&DATA.WORDS,mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id,thing:true};w.id=id;w.t=w.t||id;return w};
-  const want=(list||[]).map(x=>typeof x==='object'?String(x.id):String(x)).filter(id=>POOL.indexOf(id)>=0);
+  const ids0=[].concat((ctx&&ctx.shopWords)||[],list||[]).map(x=>typeof x==='object'?String(x.id):String(x));
+  const want=ids0.filter((id,i)=>POOL.indexOf(id)>=0&&ids0.indexOf(id)===i);
   const known=new Set((ctx&&ctx.known||[]).map(String));
   const ids=want.concat(shuffle(POOL.filter(f=>want.indexOf(f)<0&&known.has(f))),shuffle(POOL.filter(f=>want.indexOf(f)<0&&!known.has(f)))).filter((x,i,a)=>a.indexOf(x)===i).slice(0,this.n);
   const ws=ids.map(mk);if(known.size)ws.forEach(w=>{w.isNew=!known.has(w.id)});return ws;};
@@ -66,12 +73,21 @@ MiniGames.register('pairs',function(){
  g.draw=function(c,t){
   const rt=this.rt,lv=this.level,cl=this.call,turn=rt.turn;
   /* Banyan Square: plaza stones, the tree's shade, the stone table */
+  if(this.skin==='clinic'){/* the clinic: pale tiles, a blue stripe, the red cross, a body chart on the wall */
+   R(c,0,0,W,H,'#eef3f6');for(let y=0;y<H;y+=10)for(let x=0;x<W;x+=10)R(c,x,y,1,10,'#dde6ec');R(c,0,30,W,4,'#4f7cc9');
+   frame(c,6,64,22,22,'#fff');R(c,14,68,6,14,'#d2483c');R(c,10,72,14,6,'#d2483c');
+   frame(c,4,96,26,44,'#fdf8ec');R(c,15,100,5,5,'#e8c4a0');R(c,14,106,7,13,'#4f7cc9');R(c,11,106,2,10,'#e8c4a0');R(c,22,106,2,10,'#e8c4a0');R(c,14,119,3,15,'#3a3f4a');R(c,18,119,3,15,'#3a3f4a');}
+  else if(this.skin==='barber'){/* the barber: checked floor, a long mirror, the striped pole */
+   for(let y=0;y<H;y+=10)for(let x=0;x<W;x+=10)R(c,x,y,10,10,((x+y)/10)%2?'#f4f1ea':'#3a3f4a');R(c,0,0,W,36,'#e6dccb');R(c,0,36,W,2,K);
+   frame(c,60,4,140,26,'#cfe6f0');c.globalAlpha=0.5;R(c,70,8,4,18,'#fff');R(c,150,8,3,18,'#fff');c.globalAlpha=1;
+   R(c,10,60,12,44,K);R(c,11,61,10,42,'#fff');for(let i=0;i<7;i++){R(c,11,62+i*6,10,3,i%2?'#4f7cc9':'#d2483c');}R(c,8,58,16,3,'#c9ced6');R(c,8,103,16,3,'#c9ced6');}
+  else{
   R(c,0,0,W,H,'#d9cfbd');for(let y=0;y<H;y+=12)for(let x=(y/12)%2?0:12;x<W;x+=24){R(c,x,y,23,11,'#e3dac8');}
   c.globalAlpha=0.18;c.fillStyle='#2e5a3a';c.beginPath();c.ellipse(70,20,110,40,0,0,7);c.fill();c.globalAlpha=1;
-  R(c,0,0,W,10,'#3f8a52');for(let x=0;x<W;x+=14){c.fillStyle='#57a865';c.beginPath();c.arc(x+7,9,8,0,7);c.fill();}
+  R(c,0,0,W,10,'#3f8a52');for(let x=0;x<W;x+=14){c.fillStyle='#57a865';c.beginPath();c.arc(x+7,9,8,0,7);c.fill();}}
   const tx=Math.min(...this.cards.map(k=>k.x))-10,tw=this.cols*(CW+6)+14;frame(c,tx,48,tw,2*(CH+8)+12,'#a8a398','#5f5b54');R(c,tx+2,50,tw-4,2,'#bfbab0');
   /* Mr Wu behind the table, his tea, and her pile of won cards */
-  const wh=hopY(this.wuHop);person(c,24,46,WU,wh,false,true);
+  const wh=hopY(this.wuHop);person(c,24,46,SKIN[this.skin].who,wh,false,true);
   const px=W-84,py=14;R(c,px-16,py+20,9,8,K);R(c,px-15,py+21,7,6,'#f4efe2');R(c,px-14,py+22,5,2,'#a8743a');R(c,px-8,py+22,2,3,K);
   frame(c,px,py,22,28,'#3d6895');for(let i=0;i<Math.min(this.pile,5);i++)R(c,px+1,py-1-i*2,20,2,'#2c4f78');txt(c,String(this.pile),px+11,py+14,'#fff',9);
   /* the cards */

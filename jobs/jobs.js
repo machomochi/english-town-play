@@ -84,6 +84,7 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
  if(j.pay===false){
   const v=j.voice;const k=await ask(name,title,j.offer||'Do you want to play?',[j.yes||"Yes, let's play!",j.no||'Maybe later.'],'',v);if(k!==0){await tell(name,title,j.later||'Okay! Come back any time.','OK',v);return true}
   const r=await play(j,st.lv);if(!r||r.quit)return true;
+  if(window.Errand)Errand.worked(id);// today's errand (errand.js) is done
   const c=Math.max(0,Math.min(10,r.coins|0));s.coins+=c;st.n++;if(r.stars>=2&&!r.failed&&st.lv<3&&++st.good>=2){st.lv++;st.good=0}
   miss(s,r.missed);hud();save();
   const said=r.stars>=3?'Wow, that was great!':r.stars>=2?'Well done!':'Good try! Again next time?';await tell(name,title,said+(c?' You found '+c+' coins.':''),'Bye!',v,said);return true}
@@ -98,6 +99,7 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
  const lv=choices[k];
  const r=await play(j,lv);
  if(!r||r.quit){await tell(name,title,"That's okay. Maybe another time!",'OK',v);return true}
+ if(window.Errand)Errand.worked(id);
  /* the pay */
  const good=r.stars>=2&&!r.failed,perfect=r.stars>=3&&!r.failed,first=st.today===0,tired=st.today>=3;
  let base=good?pay(lv):Math.round(3*mult);const rows=[{k:L[lv].name+' pay',v:String(good?pay(lv):base)}];

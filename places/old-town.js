@@ -54,7 +54,7 @@ g.rect(0,20,1,4,'.').rect(0,21,1,2,'=').rect(W-1,20,1,4,'.').rect(W-1,21,1,2,'='
    Lesson buildings keep their ids (cafe, lumi, clinic, mart, home), so lessons, saves and the playthrough check work. */
 const B=[
  // Temple Lane row
- {id:'school',name:'School',kind:'school',x:3,y:4,w:10,h:6,dx:8,wall:'#f2e6c8',band:'#3d6895',roof:'#b2513a',open:1,npc:'office-man',who:'Miss Chen',say:'Hello! The children are in class. Come back after school!'},
+ {id:'school',name:'School',kind:'school',x:3,y:4,w:10,h:6,dx:8,wall:'#f2e6c8',band:'#3d6895',roof:'#b2513a',open:1,npc:'passer-lily',who:'Miss Chen',say:'Hello! The children are in class. Come back after school!'},
  {id:'stationery',name:'Pens',kind:'shop',x:20,y:5,w:5,h:5,dx:23,wall:'#fdf3e0',band:'#3f8a52',roof:'#6f8a7e',awning:['#3f8a52','#fbf0d6'],open:1,npc:'student',say:'Hi! We have pens, paper and stickers.'},
  {id:'bookshop',name:'Books',kind:'shop',x:26,y:5,w:5,h:5,dx:29,wall:'#efe3d0',band:'#7a3a5a',roof:'#5e3a24',open:1,npc:'grandma',say:'Hello, dear. Take your time and look around.'},
  {id:'laundromat',name:'Wash',kind:'shop',x:31,y:4,w:6,h:6,dx:35,wall:'#e6eef6',band:'#3d6895',roof:'#7a7a72',awning:['#85aacc','#f3f5f6'],open:1,npc:'passer-lily',say:'Hi! The machines are all busy today.'},
@@ -162,9 +162,9 @@ const spots=[
 
 /* ---------- people standing outdoors ---------- */
 const people=[
- {id:'lau',who:'grandma',x:38,y:19,dir:'down',name:'Grandpa Lau',say:["Hello! Have you read the news today?","The old tree is older than me!","Lovely day for sitting outside."]},
+ {id:'lau',who:'passer-lee',x:38,y:19,dir:'down',name:'Grandpa Lau',say:["Hello! Have you read the news today?","The old tree is older than me!","Lovely day for sitting outside."]},
  {id:'fong',who:'grandma',x:15,y:31,dir:'down',name:'Auntie Fong',say:["Good morning, neighbour!","Have you eaten yet?","Come and play cards with me later."]},
- {id:'chen',who:'office-man',x:13,y:11,dir:'down',name:'Miss Chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
+ {id:'chen',who:'passer-lily',x:13,y:11,dir:'down',name:'Miss Chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
  {id:'jo',who:'passer-bo',x:58,y:11,dir:'down',name:'Farmer Jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
  {id:'ho',who:'driver',x:54,y:20,dir:'down',name:'Mr Ho',say:["These boxes are heavy!","I bring fruit to the corner shop every morning."]},
  {id:'wu',who:'office-man',x:43,y:20,dir:'down',name:'Mr Wu',say:["Hello! Do you play cards?","I sit under this tree every afternoon."]}];

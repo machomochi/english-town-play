@@ -81,6 +81,10 @@
   var rot = h('div', 'ph-rotate', null, document.body);
   var rp = h('div', 'ph-rotate-phone', null, rot); h('div', 'ph-rotate-screen', null, rp);
   h('div', 'ph-rotate-text', 'Turn your phone', rot);
+  // Rotation lock on (very common): the page never turns. A picture of the lock button in Control Centre shows the fix.
+  var lockRow = h('div', 'ph-rotate-lock', null, rot);
+  lockRow.innerHTML = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#2b2b2b" stroke-width="2"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M17.5 3.5V7.5H13.5"/><rect x="9" y="11" width="6" height="5" rx="1" fill="#2b2b2b"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></svg>';
+  h('div', 'ph-rotate-sub', 'Still stuck? Swipe down from the top right corner and tap this to turn it off.', rot);
 
   /* ---------- tap to play ---------- */
   var gateDone;
@@ -102,6 +106,21 @@
     stayAwake();
     stage.focus();
     gateDone();
+  });
+
+  /* ---------- coming back after a call or a WeChat message (plan 2, step 5b) ----------
+     Leaving: the voice stops (the mini-game's clock already stops, because the phone stops drawing).
+     Back in a mini-game: it waits, frozen, under a "Tap to go on" card, so a round isn't lost while she finds her place;
+     the tap also wakes the sound again. */
+  var away = h('div', 'ph-away', null, document.body); h('div', 'ph-away-t', 'Tap to go on', away); var awayRt = null, awayScale = 1;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { try { if (window.Snd && Snd.stop) { Snd.stop(); } } catch (e) {} return; }
+    var rt = mini(); if (!rt || rt.state !== 'play' || awayRt) { return; }
+    awayRt = rt; awayScale = rt.timeScale || 1; rt.timeScale = 0; away.classList.add('on');
+  });
+  away.addEventListener('click', function (ev) {
+    ev.stopPropagation(); unlock();
+    if (awayRt && !awayRt.dead) { awayRt.timeScale = awayScale; awayRt.last = performance.now(); } awayRt = null; away.classList.remove('on');
   });
 
   /* ---------- helpers for the game state ---------- */

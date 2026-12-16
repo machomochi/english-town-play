@@ -48,7 +48,8 @@
   function month() { return 1; }
   function pickFrom(list, seed) { return list.length ? list[Math.abs(seed | 0) % list.length] : null; }
   function screenFor(shop, step, total, extra) {
-    var sh = D().SHOPS[shop], p = PLACE[shop] || [shop, 'shop'];
+    // Old Town's other stores (levels/january-stores.js) have their person's voice, name and icon there
+    var sh = D().SHOPS[shop] || (D().STORES || {})[shop], p = PLACE[shop] || (sh && sh.title ? [sh.title, sh.icon || 'shop'] : [shop, 'shop']);
     var voice = shop === 'home' ? 'bf' : (sh && sh.voice);
     return Object.assign({ who: voice, voice: voice, title: p[0], icon: p[1], step: step, total: total }, extra || {});
   }
@@ -194,7 +195,7 @@
     var known = o.known || [], used = {}, turns = [], last = '';
     var seed = Math.floor(Math.random() * 1000);
     ORDER.forEach(function (fmt, i) {
-      if (turns.length >= 2) { return; }
+      if (turns.length >= (o.turns || 2)) { return; }
       var t = build(fmt, shop, known, o.focus || [], seed + i, used);
       if (t && fmt !== last) { used[t.id] = 1; turns.push(t); last = fmt; }
     });

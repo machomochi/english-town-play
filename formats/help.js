@@ -1,5 +1,6 @@
 /* Help out: she does a job while people call out real lines. These are the action mini-games
-   (minigames/: barista, shelf, minibus, kitchen) or the built-in Order game. The shopkeeper gives the
+   (minigames/: barista, shelf, minibus, kitchen, boxes, eggs, flowers, hopscotch, pairs ...) or the built-in Order game.
+   The game is told the place (ctx.place), so the clinic and the barber get their own Card Table and the tailor her shelf. The shopkeeper gives the
    instruction before and reacts after; the game itself keeps its own full-screen play. */
 (function () {
   'use strict';
@@ -10,7 +11,7 @@
       return new Promise(function (res) {
         UI.open(true);
         try {
-          MiniGames.start(name, { words: pool.map(function (id) { return D.WORDS[id]; }), ctx: { known: ctx.known, shopWords: ctx.shopWords }, mount: box,
+          MiniGames.start(name, { words: pool.map(function (id) { return D.WORDS[id]; }), ctx: { known: ctx.known, shopWords: ctx.shopWords, place: ctx.shop }, mount: box,
             autoplay: !!window.TEST, timeScale: window.TEST ? 4 : 1, silent: !!window.TEST,
             onDone: function (r) { res(Object.assign({ score: 1, total: 1, missed: [] }, r)); } });
         } catch (e) { console.warn('Help out: ' + name + ' could not start', e); res(null); }

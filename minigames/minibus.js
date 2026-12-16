@@ -7,7 +7,7 @@ const {W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas
 const DIRS={go:'up',left:'left',right:'right',stop:'down'};
 function cmdOf(w){let k=(w.key||w.t||'').toLowerCase();if(k==='up'||k==='straight')k='go';return DIRS[k]?k:null;}
 MiniGames.register('minibus',function(){
- const g={cfg:{warm:3,rush:6},minWords:4,maxWords:4,title:'MINIBUS RUN',accepts:w=>!!cmdOf(w),hearHint:true};
+ const g={cfg:{warm:3,rush:6},minWords:4,maxWords:4,title:'MINIBUS RUN',accepts:w=>!!cmdOf(w),hearHint:true,outro:true};
  const JH=40,BUSY=134,LINE=BUSY-20,BX=172;
  /* time from hearing the call to the junction: shrinks by phase and as the round speeds up (rt.speed rises through the round) */
  const LIMIT={show:99,warm:5,new:4,again:4.5,rush:3,finale:3};
@@ -59,8 +59,11 @@ MiniGames.register('minibus',function(){
  };
  g.update=function(dt){
   const rt=this.rt,sp=rt.speed();if(this.pressT>0)this.pressT-=dt;
-  const scrollBy=v=>{this.scroll+=v;if(this.j)this.j.y+=v;};
-  if(this.state==='cruise'){scrollBy(70*sp*dt);this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t){this.j={y:-JH-30,word:t.word,called:false,slow:!!t.slow,tries:0};this.state='approach';if(t.special)rt.caption('♥',1.5);}}}
+  const scrollBy=v=>{this.scroll+=v;if(this.j)this.j.y+=v;if(this.arrive)this.arrive.y+=v;};
+  if(this.state==='cruise'){scrollBy(70*sp*dt);this.wait-=dt;if(this.wait<=0){const t=rt.noMore?null:rt.nextTurn();
+    /* no more calls: the last stop comes into view, the bus pulls in, Uncle Wong says "Here we are!" and the round ends */
+    if(!t&&rt.noMore&&!this.arrive){this.arrive={y:-70,t:0,said:false};this.state='arrive';}
+    if(t){this.j={y:-JH-30,word:t.word,called:false,slow:!!t.slow,tries:0};this.state='approach';if(t.special)rt.caption('♥',1.5);}}}
   else if(this.state==='approach'){const j=this.j;
    if(!j.called){scrollBy(55*sp*dt);if(j.y>-JH-10)this.call();}
    else{j.age+=dt;scrollBy((this.choice?150:j.v)*dt);
@@ -70,6 +73,12 @@ MiniGames.register('minibus',function(){
   else if(this.state==='wait'){const j=this.j;
    if(j.limit){j.left-=dt;if(j.left<=0){this.crash('timeout');return;}}
    if(rt.isAuto()&&!this.autoDone){this.autoDone=true;this.exec(cmdOf(j.word));}}
+  else if(this.state==='arrive'){const a=this.arrive;
+   if(a.y<BUSY-36){scrollBy(Math.max(18,Math.min(70*sp,(BUSY-36-a.y)*2.2))*dt);}
+   else{if(!a.stopped){a.stopped=true;Sound.brake();this.rider={x:this.bus.x+6,y:BUSY-12,off:true};}
+    a.t+=dt;const r=this.rider;if(r&&r.off)r.x+=(222-r.x)*Math.min(1,dt*3);
+    if(a.t>0.6&&!a.said){a.said=true;rt.say('Here we are!');rt.caption('Here we are!',2.5);Sound.honk();}
+    if(a.t>2.6)rt.endRound();}}
   else if(this.state==='straight'){scrollBy(90*sp*dt);if(this.j.y>H+10)this.afterLeave();}
   else if(this.state==='turn'){const j=this.j,cy=BUSY;if(j.y+JH/2<cy){scrollBy(Math.min(80*sp*dt,cy-(j.y+JH/2)));}else{this.bus.rot=this.turnDir;this.bus.x+=this.turnDir*130*sp*dt;if(this.bus.x<-30||this.bus.x>350)this.afterLeave();}}
   else if(this.state==='board'){this.actT+=dt;const r=this.rider;if(r){r.x+=(this.bus.x+12-r.x)*Math.min(1,dt*4);if(this.actT>0.7)this.rider=null;}if(this.actT>0.8){this.state='straight';Sound.honk();}}
@@ -103,6 +112,9 @@ MiniGames.register('minibus',function(){
    const sy=y+JH+12;R(c,204,sy,16,20,K);R(c,205,sy+1,14,18,'#9ad0ec');R(c,203,sy-2,18,3,'#2e8b57');R(c,218,sy+22,2,10,'#555');frame(c,214,sy+18,10,8,'#2e8b57');txt(c,'B',219,sy+22,'#fff',8);
    if(!this.rider||this.state!=='board')person(c,214,sy+40,CUST[2],0,true);}
   if(this.rider)person(c,this.rider.x,this.rider.y,CUST[2],0,true);
+  if(this.arrive){const sy=Math.round(this.arrive.y);R(c,200,sy-30,24,90,'#cfc7bb');R(c,204,sy,16,20,K);R(c,205,sy+1,14,18,'#9ad0ec');R(c,203,sy-2,18,3,'#2e8b57');R(c,218,sy+22,2,10,'#555');frame(c,214,sy+18,10,8,'#2e8b57');txt(c,'B',219,sy+22,'#fff',8);
+   const lw=Math.ceil(txtW(c,'Last stop',8,true))+8;frame(c,226,sy+2,lw,11,'#fdf8ec');wtxt(c,'Last stop',226+lw/2,sy+7.5,K,8);
+   for(let i=0;i<4;i++)R(c,124+i*18,sy+44,10,3,'#e8e8e8');}
   const o=this.obs;if(o&&o.kind!=='tail')drawObs(c,o);
   const wob=this.state==='crash'&&this.hit&&this.stars<0.4?Math.sin(this.stars*40)*0.08:0;
   drawBus(c,this.bus.x-11,BUSY-18+this.bus.y,this.bus.rot+wob);
@@ -118,7 +130,7 @@ MiniGames.register('minibus',function(){
   if(j&&j.called&&j.limit&&(this.state==='approach'||this.state==='wait')){const f=Math.max(0,j.left/j.limit),fw=Math.round(66*f),col=f>0.5?'#2f8f73':f>0.25?'#f2b632':'#d2483c';
    frame(c,4,53,72,8,'#fdf8ec');R(c,7,55,66,4,'#3a3f4a');R(c,7,55,fw,4,col);}
   // keys
-  this.drawKeys(c,190,132,t);
+  if(this.state!=='arrive')this.drawKeys(c,190,132,t);
   if(this.fade>0){c.globalAlpha=Math.min(1,this.fade<0.3?this.fade/0.3:(0.6-this.fade)/0.3);R(c,0,0,W,H,'#14161c');c.globalAlpha=1;}
  };
  return g;

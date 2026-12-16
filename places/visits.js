@@ -36,7 +36,7 @@ const GOODS={bakery:['#c68366','#e8c48a','#f3d98b','#a0522d'],noodles:['#faeb66'
 function goods(b){return GOODS[b.id]||['#c68366','#faeb66','#f3f5f6','#ea5c5b']}
 // Rooms for every open building of a place that has none yet. Stalls and huts with no npc are talked to at the counter outside.
 Visits.rooms=function(pl){if(!pl||!window.Rooms)return;people();
- pl.B.forEach(b=>{if(!b.open||b.kind==='stall'||Rooms.ROOM[b.id])return;const mk=LAYOUT[b.kind]||LAYOUT.shop,R=mk(b);if(b.npc)R.npc=b.npc;Rooms.ROOM[b.id]=R})};
+ pl.B.forEach(b=>{if(!b.open||b.kind==='stall'||Rooms.ROOM[b.id])return;const mk=LAYOUT[b.kind]||LAYOUT.shop,R=window.Rooms&&Rooms.small?Rooms.small(b):mk(b);if(b.npc)R.npc=b.npc;Rooms.ROOM[b.id]=R})};
 Visits.isLesson=id=>!!(window.DATA&&DATA.SHOPS&&DATA.SHOPS[id]);
 Visits.building=id=>{const pl=Places.current();return pl&&pl.B.find(b=>b.id===id)};
 // A building she talks to from the street (a stall) instead of going in.
@@ -47,6 +47,12 @@ const seen={};
 // At the counter of a building that has no lesson: the person there says their line, then offers work if there is a job.
 Visits.counter=async function(id){const b=Visits.building(id);if(!b)return;const who=nice(b.who||b.name);
  const lines=[].concat(b.say||'Hello! Nice to see you.');const line=lines[(seen[id]=(seen[id]||0)+1)%lines.length];
+ // today's errand is this building's job (game/jobs/errand.js): straight to the work
+ const er=window.Errand&&Errand.today&&Errand.today();if(er&&er.state==='on'&&b.job===er.job&&Visits.jobHook){await Visits.jobHook(b,who);return}
+ // the day's short store visit with its own words (game/levels/january-stores.js), once a day
+ if(Visits.storeHook&&await Visits.storeHook(b))return;
+ // food to buy (game/jobs/buy.js); "Do you need any help today?" there leads to the job
+ if(Visits.buyHook&&Visits.buyHook.has(id)){const r=await Visits.buyHook(id,who,!!(b.job&&Visits.jobHook));if(r==='job')await Visits.jobHook(b,who);return}
  if(Visits.jobHook&&b.job){const done=await Visits.jobHook(b,who);if(done)return}
  await say(who,line,b.voice)};
 Visits.person=async function(q){if(q.job&&Visits.jobHook){const done=await Visits.jobHook(q,nice(q.name));if(done)return}const n=(seen['p:'+q.id]=(seen['p:'+q.id]||0)+1)-1;await say(nice(q.name),q.say[n%q.say.length],q.voice)};

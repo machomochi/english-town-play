@@ -38,6 +38,9 @@
 .box.tmap .tm-key span::before { content: ""; width: calc(var(--u) * 8); height: calc(var(--u) * 8); box-shadow: 0 0 0 calc(var(--u) * 1) var(--et-ink); }
 .box.tmap .tm-me::before { background: #ffffff; border: calc(var(--u) * 2) solid #ce2e32; box-sizing: border-box; }
 .box.tmap .tm-go::before { background: #ffd23a; opacity: .8; }
+/* today's stops: a round gold badge with a 1 in it, like the ones on the map */
+.box.tmap .tm-today::before { content: "1"; width: calc(var(--u) * 11); height: calc(var(--u) * 11); border-radius: 50%; background: #f2b632; box-shadow: 0 0 0 calc(var(--u) * 1.5) var(--et-ink);
+  display: grid; place-items: center; font-size: calc(var(--u) * 9); line-height: 1; color: var(--et-ink); }
 
 /* phone: big enough to tap, clear of the notch */
 body.phone .box.tmap .tm-bar .et-btn { min-height: 40px; min-width: 52px; }

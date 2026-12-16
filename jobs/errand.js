@@ -1,0 +1,80 @@
+/* EnglishTown: one errand a day (plans/january-polish.md, item 4).
+   After the second stop of the day, the person there asks a favour that sends her to a job or game she hasn't tried:
+   "Farmer Jo needs help with his hens today. Can you go up to the farm?" She can say "Maybe later." and go on to the
+   third stop; the errand never blocks the day. Said yes, the day's goal and the arrow point at the job's boss until
+   she has worked one shift there (paid as usual), then they go back to the third stop.
+
+   Errand.offer(sh)     main.js, at the end of the second visit (sh = that place's D.SHOPS entry)
+   Errand.quest(stop)   main.js quest(): {text, target, say} while the errand is on, else null
+   Errand.worked(job)   jobs.js, after a shift
+   Errand.today()       {job, state:'on'|'done'|'no', boss, goal, tried:[job ids]} or null (the noticeboard, js/alive.js)
+   Saves: S.errand = {day, job, state}; anything else there is ignored. Plain script, window.Errand. */
+(function(){
+'use strict';
+const Errand={};window.Errand=Errand;
+const S=()=>window.ET&&ET.S&&ET.S();
+const D=()=>window.DATA||{};
+// The order she meets them: the paid jobs near the middle of town first, the games for fun in between.
+const ORDER=['farm','bakery','paper','cats','boxes','hopscotch','noodles','flowers','fish-stall','cards','pier','shelves','cafe'];
+// What the person at the second stop says. Anyone in town can say these.
+const ASK={
+ farm:'Farmer Jo needs help with his hens today. Can you go up to the farm?',
+ bakery:'Mrs Lee at the bakery needs a helper today. Can you go?',
+ paper:'Grandpa Lau has lots of letters today. Can you help him take them round?',
+ cats:"Auntie Fong's cats are hiding again. Can you help her find them?",
+ boxes:'Mr Ho has so many heavy boxes today. Can you give him a hand?',
+ hopscotch:'The children want to play hopscotch. Can you go and play with them?',
+ noodles:'The noodle shop is so busy at lunch. Can you help Uncle Bo?',
+ flowers:'Lily needs help at her flower stall today. Can you go?',
+ 'fish-stall':"Uncle Chan's fish stall is really busy. Can you help him?",
+ cards:'Mr Wu wants someone to play cards with. Can you go and see him?',
+ pier:'Mr Tam says the fish are biting at the pier. Do you want to try?',
+ shelves:'May has new boxes at the corner shop. Can you help her?',
+ cafe:'Ben is so busy at the café today. Can you help him make drinks?'};
+// The day's goal while the errand is on: something she can picture.
+const GOAL={farm:'Help Farmer Jo with the eggs.',bakery:'Help Mrs Lee at the bakery.',paper:'Help Grandpa Lau with the letters.',
+ cats:"Find Auntie Fong's cats.",boxes:'Help Mr Ho with the boxes.',hopscotch:'Play hopscotch with the children.',
+ noodles:'Help Uncle Bo at the noodle shop.',flowers:'Help Lily sell flowers.','fish-stall':'Help Uncle Chan at the fish stall.',
+ cards:'Play cards with Mr Wu.',pier:'Go fishing at the pier.',shelves:'Help May stack the shelves.',cafe:'Help Ben make drinks.'};
+Errand.YES='Sure, I can help!';Errand.NO='Maybe later.';Errand.THANKS='Thank you so much!';Errand.OKAY='No problem!';
+Errand.ASK=ASK;Errand.GOAL=GOAL;
+
+// Where she finds a job: a person first (the arrow goes over them), then a building, a January shop, a spot.
+function places(j){return [].concat(j.at||[]).filter(Boolean)}
+function where(j){const at=places(j),f=k=>{const a=at.find(a=>a[k]);return a&&a[k]};return f('person')||f('building')||f('shop')||f('spot')||null}
+Errand.where=id=>{const j=window.Jobs&&Jobs.list[id];return j?where(j):null};
+const tried=(s,id)=>!!(s.jobs&&s.jobs[id]&&typeof s.jobs[id]==='object'&&(s.jobs[id].n|0)>0);
+const mine=s=>{const e=s&&s.errand;return e&&typeof e==='object'&&!Array.isArray(e)&&e.day===s.day&&typeof e.job==='string'?e:null};
+
+// Today's errand: the first job in ORDER she hasn't tried yet, not at one of today's stops; after all, a different one each day.
+// A lesson place's own person never sends her to their own work (Lily's street lesson and her flower stall).
+const SAME={street:['flowers']};
+Errand.pick=function(s){if(!s||!window.Jobs)return null;const day=(D().DAYS||[])[s.day-1]||[],here=window.Town&&Town.place;
+ const own=[].concat(...day.map(id=>SAME[id]||[]));
+ const ok=id=>{const j=Jobs.list[id];if(!j||!ASK[id]||own.includes(id)||(here&&j.place!==here))return false;const at=places(j);
+  return !!where(j)&&!at.some(a=>day.includes(a.person)||day.includes(a.building)||day.includes(a.shop))};
+ const list=ORDER.filter(ok);if(!list.length)return null;const left=list.filter(id=>!tried(s,id));
+ return left.length?left[0]:list[(s.day*5)%list.length]};
+
+// The favour, asked once a day at the end of the second visit.
+Errand.offer=async function(sh){const s=S();if(!s||!sh||mine(s))return;const id=Errand.pick(s);if(!id)return;
+ const F=window.Formats,v=sh.voice||'nar';let yes=true;
+ if(F&&F.screen&&F.choose){const sc=F.screen({who:v,voice:v,title:window.UI?UI.nice(sh.name):sh.name});sc.say(ASK[id],{voice:v});
+  const r=await F.choose(sc,[{key:'y',text:Errand.YES,ok:true},{key:'n',text:Errand.NO,ok:true}],{kind:'reply',any:true});yes=!(r&&r.picked&&r.picked.key==='n')}
+ else if(window.UI)await UI.say(sh.npc,ASK[id],v);
+ s.errand={day:s.day,job:id,state:yes?'on':'no'};save();
+ if(window.UI)await UI.say(sh.npc,yes?Errand.THANKS:Errand.OKAY,v)};
+
+// The goal while the errand is on (only between the second and the third stop).
+Errand.quest=function(stop){const s=S(),e=mine(s);if(!e||e.state!=='on'||s.phase!=='tasks'||s.visit!==2)return null;
+ const t=Errand.where(e.job);if(!t||!GOAL[e.job])return null;return{text:GOAL[e.job],say:GOAL[e.job],pic:'',target:t,errand:e.job}};
+
+// One shift there (any result she didn't quit) finishes the errand; the goal goes back to the third stop.
+Errand.worked=function(id){const s=S(),e=mine(s);if(!e||e.job!==id||e.state!=='on')return;e.state='done';save();
+ try{if(window.ET&&ET.hud)ET.hud()}catch(_){}};
+
+Errand.today=function(){const s=S(),e=mine(s);if(!e)return null;const j=window.Jobs&&Jobs.list[e.job];
+ return{job:e.job,state:e.state,boss:j?j.boss:'',goal:GOAL[e.job]||'',tried:ORDER.filter(id=>tried(s,id))}};
+
+function save(){try{if(window.ET&&ET.save)ET.save()}catch(_){}}
+})();

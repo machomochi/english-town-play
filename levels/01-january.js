@@ -27,6 +27,37 @@
       { id: 'sky', label: 'Tell Lily about the weather', pic: '☀️', re: /\b(sun|rain|wind|cloud|sunny|rainy|windy|cloudy)s?(?![a-z])/i, ask: "What's the weather like today?", ok: 'Yes, you are right!', hint: 'Sun!', needs: 'sun', no: ["A sun!","The suns!"] },
       { id: 'bye', label: 'Say goodbye to Lily', pic: '👋', re: BYE, ask: 'Okay, I have to go. See you!', ok: 'Bye! See you later!', hint: 'Bye!', needs: 'bye', no: ["Hello!","Good morning!"] }]
   };
+  // Wave 1 of the new lesson places (plans/january-polish.md, item 1): food at the bakery, the noodle shop and the farm.
+  // Each is a building in places/old-town.js with its keeper; the people's voices are in levels/january-stores.js.
+  var EAT = /\b(bread|cake|cookie|sandwich|toast|egg|cheese|chocolate|butter)s?(?![a-z])/i;
+  D.SHOPS.bakery = {
+    name: 'BAKERY', title: 'Bakery', icon: 'shop', npc: 'Mrs Lee', voice: 'mrslee', go: 'Go to the bakery. Ben needs some bread.', goPic: '🍞', words: [],
+    games: ['listen', 'match', 'catch', 'spell'],
+    talk: [
+      { id: 'hi', label: 'Say hello to Mrs Lee', pic: '🙋', re: HI, ask: 'Good morning, dear! Come in, come in.', ok: 'Hello! The bread is still warm.', hint: 'Good morning!', no: ['Bye!', 'Good night!'] },
+      { id: 'want', label: 'Ask Mrs Lee for something to eat', pic: '🍞', re: EAT, ask: 'What would you like today?', ok: 'Good choice! Here you are.', hint: 'Bread, please.', needs: 'bread', no: ['A bread, please.', 'Me bread, please.', 'Bread you, please.'] },
+      { id: 'thanks', label: 'Thank Mrs Lee', pic: '😊', re: TH, ask: 'Here you are. Have a lovely day!', ok: "You're welcome, dear!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Mrs Lee', pic: '👋', re: BYE, ask: 'Come back tomorrow for fresh bread!', ok: 'Bye, dear! See you!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+  };
+  D.SHOPS.noodles = {
+    name: 'NOODLES', title: 'Noodles', icon: 'shop', npc: 'Uncle Bo', voice: 'unclebo', go: 'Go to the noodle shop. He wants to have lunch with you.', goPic: '🍜', words: [],
+    games: ['listen', 'match', 'catch', 'spell'],
+    talk: [
+      { id: 'hi', label: 'Say hello to Uncle Bo', pic: '🙋', re: HI, ask: 'Hi! Sit down, sit down!', ok: 'Hello! Nice to see you again.', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
+      { id: 'eat', label: 'Tell Uncle Bo what you want to eat', pic: '🍜', re: /\b(noodles?|rice|soup|chicken|fish|meat)(?![a-z])/i, ask: 'What would you like to eat?', ok: 'Okay! It will be ready soon.', hint: 'Noodles, please.', needs: 'noodles', no: ['A noodles, please.', 'Me noodles, please.', 'Noodles you, please.'] },
+      { id: 'spoon', label: 'Ask Uncle Bo for a spoon', pic: '🥄', re: /\bspoons?(?![a-z])/i, ask: "Here's your soup! Careful, it's hot.", ok: 'Oh, sorry! Here you go.', hint: 'A spoon, please.', needs: 'spoon', no: ['Spoon me, please.', 'A plate, please.', 'Spoon is please.'] },
+      { id: 'thanks', label: 'Thank Uncle Bo', pic: '😊', re: TH, ask: 'Was it good?', ok: "You're welcome! Come again.", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Uncle Bo', pic: '👋', re: BYE, ask: 'Okay, see you next time!', ok: 'Bye! Take care!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+  };
+  D.SHOPS.farmhouse = {
+    name: 'FARM', title: 'Farm', icon: 'house', npc: 'Farmer Jo', voice: 'jo', go: 'Go up Hill Road to the farm. May has no fruit today.', goPic: '🍎', words: [],
+    games: ['listen', 'match', 'catch', 'spell'],
+    talk: [
+      { id: 'hi', label: 'Say hello to Farmer Jo', pic: '🙋', re: HI, ask: 'Hello there! You came all the way up the hill!', ok: 'Welcome to the farm!', hint: 'Hello!', no: ['Bye!', 'Good night!'] },
+      { id: 'fruit', label: 'Ask Farmer Jo for some fruit', pic: '🍎', re: /\b(apple|banana|orange|grape|pear|peach|lemon|mango|strawberr(y|ies))s?(?![a-z])/i, ask: 'What fruit would you like?', ok: 'Picked this morning! Here you go.', hint: 'An apple, please.', needs: 'apple', no: ['A apple, please.', 'Me apple, please.', 'Apple you, please.'] },
+      { id: 'thanks', label: 'Thank Farmer Jo', pic: '😊', re: TH, ask: "Here's a bag for you.", ok: "You're welcome!", hint: 'Thank you!', needs: 'thankyou', no: ['Thanks you!', 'Thank for you!', "You're welcome!"] },
+      { id: 'bye', label: 'Say goodbye to Farmer Jo', pic: '👋', re: BYE, ask: 'Be careful going down the hill!', ok: 'Bye! Come back soon!', hint: 'Bye!', needs: 'bye', no: ['Hello!', 'Good morning!'] }]
+  };
   // Lily talks in lessons like the shop people (the speaker, ui/parts/speaker.js), and her mouth moves in the street
   // (js/core/actors.js). Both load after this file, so this waits until the page has loaded every script.
   function cast() {
@@ -34,20 +65,54 @@
     if (window.Actors) {
       if (Actors.WHO && !Actors.WHO['passer-lily']) { Actors.WHO['passer-lily'] = { walk: 1, talk: 1 }; }
       if (Actors.BY_SHOP && !Actors.BY_SHOP.street) { Actors.BY_SHOP.street = 'passer-lily'; }
+      // the keepers of the new lesson places stand behind their counters (their sprites from places/old-town.js)
+      if (Actors.BY_SHOP) { [['bakery', 'grandma'], ['noodles', 'waiter'], ['farmhouse', 'passer-bo']].forEach(function (x) { if (!Actors.BY_SHOP[x[0]]) { Actors.BY_SHOP[x[0]] = x[1]; } }); }
     }
   }
   if (typeof document === 'undefined') { /* node (tools/lines.js) */ } else if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', cast); } else { cast(); }
 
-  // Three visits a day; the third one ends with the conversation. Spread out (Daniel, 16 Dec: "I only go to the same
-  // store over and over"): no place starts two days running, each day differs from the one before, and every place is
-  // the first stop 2 to 4 times. Same number of visits per place as before. Home from day 4, Street from day 9.
-  // Lumi is last on day 25 (the red hat).
-  D.DAYS = [
-    ['cafe', 'bus', 'clinic'], ['mart', 'lumi', 'cafe'], ['clinic', 'bus', 'cafe'], ['lumi', 'mart', 'home'], ['cafe', 'bus', 'clinic'],
-    ['home', 'lumi', 'mart'], ['bus', 'clinic', 'cafe'], ['lumi', 'home', 'mart'], ['clinic', 'cafe', 'street'], ['home', 'mart', 'bus'],
-    ['street', 'lumi', 'cafe'], ['bus', 'mart', 'home'], ['cafe', 'lumi', 'clinic'], ['home', 'mart', 'street'], ['lumi', 'bus', 'cafe'],
-    ['mart', 'clinic', 'home'], ['street', 'lumi', 'cafe'], ['home', 'mart', 'bus'], ['clinic', 'cafe', 'street'], ['lumi', 'bus', 'mart'],
-    ['street', 'clinic', 'cafe'], ['bus', 'lumi', 'mart'], ['clinic', 'cafe', 'home'], ['street', 'bus', 'mart'], ['cafe', 'home', 'lumi']];
+  /* ---------- the 25 days (plans/january-polish.md, item 1) ---------- */
+  // Fifteen lesson places. Three visits a day; the third one ends with the conversation. No place comes up two days
+  // running, and the café is the first stop 4 times. A place that isn't built yet (no D.SHOPS entry) is swapped for
+  // one of the places that still teach its words, chosen so the no-repeat rule still holds; when its wave lands, the
+  // table fills itself in. Day 1 is unchanged, and Lumi is last on day 25 (the red hat).
+  var PLAN = [
+    ['cafe', 'bus', 'clinic'], ['lumi', 'bakery', 'home'], ['clinic', 'mart', 'bus'], ['home', 'cafe', 'lumi'], ['street', 'noodles', 'mart'],
+    ['bus', 'bakery', 'clinic'], ['home', 'farmhouse', 'cafe'], ['lumi', 'street', 'mart'], ['clinic', 'fong', 'home'], ['cafe', 'tailor', 'bus'],
+    ['street', 'mart', 'lumi'], ['barber', 'home', 'clinic'], ['bakery', 'lau', 'cafe'], ['lumi', 'school', 'noodles'], ['cafe', 'clinic', 'street'],
+    ['bus', 'farmhouse', 'mart'], ['fong', 'cafe', 'lumi'], ['tailor', 'home', 'clinic'], ['street', 'school', 'bus'], ['cafe', 'barber', 'mart'],
+    ['fong', 'lumi', 'home'], ['bakery', 'street', 'cafe'], ['lau', 'farmhouse', 'noodles'], ['barber', 'school', 'street'], ['fong', 'tailor', 'lumi']];
+  // where a not-yet-built place's words are taught until then (curriculum/words.csv), tried first
+  var STANDIN = { bakery: ['cafe', 'mart'], noodles: ['mart', 'cafe'], farmhouse: ['mart', 'cafe'], tailor: ['lumi', 'mart', 'bus'], barber: ['clinic', 'home', 'cafe'], lau: ['bus', 'street', 'mart'], school: ['bus', 'street', 'cafe'], fong: ['home', 'street', 'mart'] };
+  D.January = D.January || {};
+  D.January.PLAN = PLAN;
+  D.January.days = function () {
+    var ready = function (p) { return !!D.SHOPS[p]; };
+    var any = ['cafe', 'mart', 'lumi', 'bus', 'clinic', 'home', 'street'].concat(Object.keys(D.SHOPS).filter(function (p) { return PLAN.some(function (d) { return d.indexOf(p) >= 0; }); }));
+    var out = PLAN.map(function (d) { return d.map(function (p) { return ready(p) ? p : null; }); });
+    var slots = []; PLAN.forEach(function (d, i) { d.forEach(function (p, j) { if (!ready(p)) { slots.push([i, j, p]); } }); });
+    // strict: no place two days running; then: at most one place shared with the day before or after; last: only no
+    // place twice in one day (while few places are built, the strict rule can't always hold)
+    var level = 2;
+    function ok(i) {
+      var d = out[i]; if (d.indexOf(null) >= 0) { return true; }
+      if (d[0] === d[1] || d[1] === d[2] || d[0] === d[2]) { return false; }
+      return [i - 1, i + 1].every(function (k) {
+        var e = out[k]; if (!e || e.indexOf(null) >= 0) { return true; }
+        var same = d.filter(function (p) { return e.indexOf(p) >= 0; }).length;
+        return level === 2 ? same === 0 : level === 1 ? same <= 1 && d[0] !== e[0] : true;
+      });
+    }
+    function go(k) {
+      if (k === slots.length) { return true; }
+      var i = slots[k][0], j = slots[k][1], c = (STANDIN[slots[k][2]] || []).concat(any);
+      for (var n = 0; n < c.length; n++) { if (!ready(c[n])) { continue; } out[i][j] = c[n]; if (ok(i) && go(k + 1)) { return true; } }
+      out[i][j] = null; return false;
+    }
+    while (level >= 0 && !go(0)) { level--; }
+    return out;
+  };
+  D.DAYS = D.January.days();
   D.GIFT = { day: D.DAYS.length, shop: 'lumi' };
   // The level's settings. objectiveLang 'zh': the lesson objective shows in Simplified Chinese after an English
   // "OBJECTIVE:" label (Daniel, 16 Dec: Chinese objectives for the easy early months, English later). The Chinese is in

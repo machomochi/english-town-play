@@ -1,7 +1,7 @@
 /* EnglishTown: the round minimap at the bottom right.
    It shows the same picture as the full town map (ui/parts/townmap.js), drawn at 4 px per tile with pictures
-   shrunk 8 times by tools/map_icons.py, cut to a circle around her: a white arrow for her, the soft yellow way
-   and a gold dot for where to go today (on the rim when it is off the circle).
+   shrunk 8 times by tools/map_icons.py, cut to a circle around her: a white arrow for her, the soft yellow way,
+   and today's stops as numbered badges (the one she is on stays on the rim when it is off the circle).
    M or a click (tap) on the circle opens the full map. Hidden indoors, while a screen is open, and while #stage
    has the class et-panel-open.
    Plain script, registers window.Minimap (open and show call the town map). Needs townmap.js, view.js; reads window.ET. */
@@ -26,8 +26,13 @@ function draw(){const e=ET(),T=TM();if(!e||!c||!T)return;const P=e.P,tx=P.x/16,t
  const g=T.goal(),wk=g?(Math.floor(tx)+','+Math.floor((P.y-2)/16)+'>'+g.x+','+g.y):'';if(wk!==wayKey){wayKey=wk;way=g?T.way():[]}
  if(way.length>1){c.globalAlpha=.55;c.fillStyle='#ffd23a';way.forEach(([x,y])=>c.fillRect(ox+x*K,oy+y*K,K,K));c.globalAlpha=1}
  c.restore();
- // where to go: gold dot, kept on the rim when it is far away
- if(g){let dx=(g.x+.5-tx)*K,dy=(g.y+.5-ty)*K;const d=Math.hypot(dx,dy),R=SZ/2-9;if(d>R){dx=dx/d*R;dy=dy/d*R}const pul=Math.floor(t*3)%2,X=Math.round(SZ/2+dx),Y=Math.round(SZ/2+dy);
+ // today's stops: numbered badges, a tick on done ones (inside the circle only); the one she is on now stays on the rim
+ const stops=T.stops?T.stops():[],R=SZ/2-10,pul=Math.floor(t*3)%2,now=stops.find(o=>o.now);
+ const spot=T.spread?T.spread(stops,K,14):stops.map(o=>[o.x*K,o.y*K]);
+ stops.forEach((o,i)=>{if(o.now)return;const dx=spot[i][0]-tx*K,dy=spot[i][1]-ty*K;if(Math.hypot(dx,dy)>R)return;T.badge(c,SZ/2+dx,SZ/2+dy,1,o.n,o.done?'done':'next')});
+ if(now){const i=stops.indexOf(now);let dx=spot[i][0]-tx*K,dy=spot[i][1]-ty*K;const d=Math.hypot(dx,dy);if(d>R){dx=dx/d*R;dy=dy/d*R}T.badge(c,SZ/2+dx,SZ/2+dy-(pul?1:0),1,now.n,'now')}
+ // where to go when it is not one of today's stops (home at night, him): gold dot, kept on the rim when it is far away
+ else if(g){let dx=(g.x+.5-tx)*K,dy=(g.y+.5-ty)*K;const d=Math.hypot(dx,dy),R2=SZ/2-9;if(d>R2){dx=dx/d*R2;dy=dy/d*R2}const X=Math.round(SZ/2+dx),Y=Math.round(SZ/2+dy);
   c.fillStyle='#2a1a12';c.fillRect(X-4,Y-4,8,8);c.fillStyle=pul?'#ffe680':'#f2b632';c.fillRect(X-3,Y-3,6,6)}
  // her: a white arrow pointing the way she faces
  const ang={down:Math.PI,up:0,left:-Math.PI/2,right:Math.PI/2}[P.dir||'down'];c.save();c.translate(SZ/2,SZ/2);c.rotate(ang);

@@ -20,7 +20,7 @@ Props.place=function(c,o,t){const d=Props.defs[o.p];if(!d)return;const[fw,fh]=Pr
  const slot='prop-'+o.p+(o.v?'-'+o.v:''),im=!o.code&&View.art(slot),on=!o.code&&o.on&&View.art('prop-'+o.on);// o.code: always the code drawing (rooms at the old big size)
  // Standing on another thing (a lamp on a table): with that thing's picture, sit on its top edge.
  const lift=on?Math.max(0,on.naturalHeight-4)/2:(o.lift||0)/2;
- const draw=cc=>{if(o.double&&im){doubleBed(cc,im,ux+fw*T/2,uy-lift);return}if(im&&View.slot(cc,slot,ux+fw*T/2,uy-lift))return;View.at(cc,ux,uy-lift);d.draw(cc,fw*TS,fh*TS,o,t)};
+ const draw=cc=>{if(o.double&&im){doubleBed(cc,im,ux+fw*T/2,uy-lift);return}if(im&&View.slot(cc,slot,ux+fw*T/2,uy-lift)){if(o.decor&&d.decor){View.at(cc,ux+fw*T/2,uy-lift);d.decor(cc,o,im)}return}View.at(cc,ux,uy-lift);d.draw(cc,fw*TS,fh*TS,o,t)};
  // With a picture, the shadow is as wide as the picture, not the whole footprint.
  // With js/core/shadow.js, a picture's shadow is its own outline, flattened and leaning right (plus a small contact oval for trees and bushes).
  const own=im&&!o.double&&!d.flat&&window.Shadow?cc=>{if(d.oval){const w=im.naturalWidth;View.at(cc,ux+fw*T/2,uy);View.oval(cc,2,-2,Math.round(w*d.oval*.6),Math.max(3,Math.round(w*d.oval*.18)),.24)}Shadow.slot(cc,im,ux+fw*T/2,uy-lift)}:null;
@@ -141,7 +141,52 @@ def('hat-stand',{draw(c){// a tall pole with pegs and a round foot
 def('bag-hooks',{fw:2,mount:true,draw(c,w){r(c,2,-100,w-4,80,K);r(c,3,-99,w-6,78,WOOD.front);r(c,3,-99,w-6,5,WOOD.light);for(let x=12;x<w-6;x+=12)r(c,x,-92,1,70,WOOD.dark);
   const im=View.art('prop-bag-hooks');if(im)c.drawImage(im,Math.round(w/2-im.naturalWidth/2),-92);else{r(c,8,-88,w-16,8,K);r(c,9,-87,w-18,6,WOOD.light);for(let i=0;i<4;i++){const x=13+i*12;r(c,x,-82,2,8,'#e8bc42');r(c,x,-76,5,2,'#c0861a')}}
   Pix.box(c,0,-26,w,8,14,WOOD.light,WOOD.front);r(c,3,-6,4,6,K);r(c,w-7,-6,4,6,K)},shadow(c,w){c.fillStyle='rgba(28,18,40,.2)';c.fillRect(6,-8,w,9)}});
-def('shoe-rack',{fw:2,draw(c,w){Pix.box(c,2,-30,w-4,6,24,WOOD.light,WOOD.front);r(c,4,-16,w-8,2,WOOD.dark);r(c,4,-8,w-8,2,WOOD.dark)}});
+/* ---------- shop things for the new lesson rooms (code-drawn at real size: 1 px = 2.75 cm; pictures can replace them) ----------
+   Each is drawn centred in its footprint, feet on the footprint's bottom edge. */
+const cxOf=w=>Math.round(w/2);
+const loaf=(c,x,y,col)=>{r(c,x,y,7,4,K);r(c,x+1,y+1,5,2,col||'#c8843c');r(c,x+1,y+1,5,1,sh(col||'#c8843c',.25));r(c,x+2,y+1,1,1,'#f3d98b');r(c,x+4,y+1,1,1,'#f3d98b')};
+// Bakery: a deck oven, steel, two doors with the fire glowing and bread inside.
+def('oven',{draw(c,w,h,o,t){const x=cxOf(w)-22;Pix.box(c,x,-58,44,6,52,'#b3b3ba','#8c8f92');r(c,x+3,-48,38,2,'#6f7374');
+ for(const dy of[-44,-24]){r(c,x+4,dy,36,16,K);const g=.5+.5*Math.sin((t||0)*3+dy);r(c,x+5,dy+1,34,14,g>.5?'#f28c28':'#e86a20');r(c,x+5,dy+1,34,3,'#ffd27a');loaf(c,x+9,dy+9);loaf(c,x+19,dy+9,'#b8742c');loaf(c,x+29,dy+9);r(c,x+4,dy-2,36,2,'#5a5a60')}
+ r(c,x+18,-6,8,2,'#5a5a60')},light(c,w,h,o,t,dark){View.glow(c,w/2,-30,dark?70:40,'255,170,90',dark?.35:.15)}});
+// Bakery: a wooden rack of bread, four shelves of loaves and buns.
+def('bread-rack',{draw(c,w){const x=cxOf(w)-17;r(c,x,-60,34,60,K);r(c,x+1,-59,32,58,'#6a4428');r(c,x+3,-57,28,54,'#3a2418');
+ const cols=['#c8843c','#e0a858','#b8742c','#d89a4a'];for(let i=0;i<4;i++){const y=-55+i*14;r(c,x+2,y+10,30,2,WOOD.light);r(c,x+2,y+12,30,1,WOOD.dark);
+  for(let k=0;k<3;k++){if(i===1&&k===1){r(c,x+5+k*9,y+6,9,3,K);r(c,x+6+k*9,y+6,7,2,'#e0a858')}else loaf(c,x+4+k*9,y+5,cols[(i+k)%4])}}}});
+// Noodle shop: a stove with two big steaming pots.
+def('noodle-stove',{draw(c,w,h,o,t){const x=cxOf(w)-22;Pix.box(c,x,-34,44,8,26,'#8c8f92','#6f7374');r(c,x+3,-20,38,2,'#5a5a60');r(c,x+6,-14,6,6,K);r(c,x+7,-13,4,4,'#3a3a40');r(c,x+32,-14,6,6,K);r(c,x+33,-13,4,4,'#3a3a40');
+ for(const px of[x+4,x+24]){r(c,px,-46,16,14,K);r(c,px+1,-45,14,12,'#ccd1d7');r(c,px+1,-45,4,12,'#e8ecef');r(c,px+1,-36,14,3,'#b3b3ba');r(c,px-1,-44,2,3,K);r(c,px+15,-44,2,3,K);r(c,px+1,-46,14,2,'#f3efe2');
+  // steam: whole-pixel puffs rising and fading
+  for(let i=0;i<3;i++){const ph=(((t||0)*.6)+i/3+px*.01)%1,sy=-50-ph*22,sx=px+6+Math.round(Math.sin(ph*6+i)*3);c.globalAlpha=(1-ph)*.7;r(c,sx,sy,4,3,'#ffffff');r(c,sx+1,sy-1,2,1,'#ffffff');c.globalAlpha=1}}}});
+// Tailor: a sewing machine on its little table.
+def('sewing',{draw(c,w){const x=cxOf(w)-15;Pix.box(c,x,-30,30,8,18,WOOD.top,WOOD.front);r(c,x+3,-12,3,12,K);r(c,x+24,-12,3,12,K);
+ r(c,x+5,-44,20,15,K);r(c,x+6,-43,18,13,'#f3f5f6');r(c,x+6,-43,18,3,'#ffffff');r(c,x+6,-38,6,8,'#2b2b2b');r(c,x+20,-38,3,8,'#2b2b2b');r(c,x+21,-31,1,3,'#b3b3ba');
+ r(c,x+8,-41,2,2,'#ce2e32');r(c,x+2,-28,10,3,'#b0527a')}});
+// Tailor: rolls of cloth standing in a wooden box.
+def('cloth',{draw(c,w){const x=cxOf(w)-18,cols=['#b0527a','#3d6895','#faeb66','#67bb92','#ea5c5b','#f3f5f6'];
+ cols.forEach((col,i)=>{const rx=x+2+i*5,top=-44+(i%3)*4;r(c,rx,top,6,30-((i%3)*4)+14,K);r(c,rx+1,top+1,4,42-((i%3)*4),col);r(c,rx+1,top+1,1,42-((i%3)*4),sh(col,.3));Pix.ellipse(c,rx+3,top+1,2,1,sh(col,-.2))});
+ Pix.box(c,x,-16,36,4,14,WOOD.top,WOOD.front)}});
+// Tailor: a dress form on a stand, half a dress pinned on it.
+def('dress-form',{draw(c,w){const x=cxOf(w);r(c,x-1,-18,3,16,K);Pix.ellipse(c,x,-2,7,2,K);Pix.ellipse(c,x,-2,6,1,'#6f7374');
+ r(c,x-8,-50,16,32,K);r(c,x-7,-49,14,30,'#e8d8c0');r(c,x-7,-49,4,30,'#f3e8d8');r(c,x-3,-53,6,4,K);r(c,x-2,-52,4,3,'#c8b896');
+ r(c,x-7,-38,14,19,'#b0527a');r(c,x-7,-38,14,2,sh('#b0527a',.3));r(c,x-5,-34,1,1,'#faeb66');r(c,x+3,-28,1,1,'#faeb66')}});
+// Barber: a big chair, red seat, chrome foot.
+def('barber-chair',{draw(c,w){const x=cxOf(w)-12;Pix.ellipse(c,x+12,-2,9,2,K);Pix.ellipse(c,x+12,-2,8,1,'#b3b3ba');r(c,x+10,-12,4,10,K);r(c,x+11,-12,2,10,'#ccd1d7');
+ r(c,x+2,-40,20,18,K);r(c,x+3,-39,18,16,'#a3202c');r(c,x+3,-39,18,3,'#ce2e32');r(c,x,-24,24,10,K);r(c,x+1,-23,22,8,'#ce2e32');r(c,x+1,-23,22,2,'#ea5c5b');
+ r(c,x-2,-28,4,3,K);r(c,x+22,-28,4,3,K);r(c,x+7,-14,10,3,K)}});
+// Farm: sacks of rice, a basket of eggs, a crate of vegetables.
+def('sacks',{draw(c,w){const x=cxOf(w)-18;for(const[sx,sy,col]of[[0,0,'#d8c49c'],[16,0,'#c8b48a'],[8,-12,'#e0cfa8']]){r(c,x+sx+1,-22+sy,16,20,K);r(c,x+sx+2,-21+sy,14,18,col);r(c,x+sx+2,-21+sy,4,18,sh(col,.2));r(c,x+sx+6,-24+sy,6,3,K);r(c,x+sx+7,-23+sy,4,2,col);r(c,x+sx+5,-14+sy,8,1,sh(col,-.25))}}});
+def('veg-crate',{draw(c,w){const x=cxOf(w)-16;Pix.box(c,x,-20,32,6,14,WOOD.top,WOOD.front);r(c,x+2,-12,28,1,WOOD.dark);
+ const v=[['#3f8a52',3],['#e87820',3],['#ce2e32',3],['#67bb92',3],['#faeb66',3]];v.forEach(([col],i)=>{Pix.disc(c,x+5+i*5.5,-22,3,K);Pix.disc(c,x+5+i*5.5,-22,2,col)});
+ Pix.ellipse(c,x+16,-27,4,3,K);Pix.ellipse(c,x+16,-27,3,2,'#f3f5f6')}});
+// A washing machine for the laundromat (no picture yet): real size, 60 cm wide, white with a round glass door.
+def('washer',{draw(c,w){const x=Math.round(w/2-11);Pix.box(c,x,-36,22,6,30,'#f3f5f6','#dfe4e8');r(c,x+2,-29,18,3,'#ccd1d7');r(c,x+15,-29,3,2,'#67bb92');
+ Pix.disc(c,x+11,-15,7,K);Pix.disc(c,x+11,-15,6,'#b3b3ba');Pix.disc(c,x+11,-15,4,'#85aacc');r(c,x+8,-18,2,2,'#cfe7f7')}});
+// o.decor on a shoe rack (the shoe shop): pairs of shoes on its two shelves, on the picture's own shelf rows.
+const SHOES=['#ce2e32','#2b2b2b','#3d6895','#f3f5f6','#c08a4e','#e8a0b4','#5e3a24','#67bb92'];
+def('shoe-rack',{decor(c,o,im){const L=-Math.floor(im.naturalWidth/2),top=-im.naturalHeight;let k=(o.x*7|0);
+ for(const row of[9,18])for(let x=L+4;x<L+im.naturalWidth-6;x+=7){const col=SHOES[k++%SHOES.length],y=top+row;
+  for(const dx of[0,3]){r(c,x+dx,y,3,1,K);r(c,x+dx,y-2,2,2,K);r(c,x+dx,y-2,1,2,col);r(c,x+dx+1,y-1,2,1,col)}}},fw:2,draw(c,w){Pix.box(c,2,-30,w-4,6,24,WOOD.light,WOOD.front);r(c,4,-16,w-8,2,WOOD.dark);r(c,4,-8,w-8,2,WOOD.dark)}});
 def('rug',{fw:6,fh:3,solid:false,flat:true,shadow:false,draw(c,w,h){r(c,0,-h,w,h,'#7f2a2a');r(c,2,-h+2,w-4,h-4,'#c0504a');r(c,8,-h+8,w-16,h-16,'#d97a6a');r(c,14,-h+14,w-28,h-28,'#e8a090');
   for(let x=6;x<w-6;x+=10){r(c,x,-h-2,2,2,'#f3e0c8');r(c,x,0,2,2,'#f3e0c8')}for(let x=20;x<w-20;x+=16)r(c,x,-h/2-1,6,2,'#c0504a')}});
 def('mat',{fw:2,solid:false,flat:true,shadow:false,draw(c,w,h){r(c,6,-h+6,w-12,h-10,'#7f2a2a');r(c,8,-h+8,w-16,h-14,'#c0504a');for(let x=10;x<w-10;x+=4)r(c,x,-h+12,2,h-22,'#b04440')}});
@@ -175,6 +220,9 @@ def('stand',{draw(c){r(c,14,-70,4,68,K);r(c,15,-70,2,66,'#b3b3ba');Pix.ellipse(c
 /* ---------- wall things: drawn on the back wall, not sorted, never solid ---------- */
 // (x, y) for wall things = top-left corner in tiles; w, h in tiles. Drawn with origin at the top-left.
 const WALL={};Props.wall=WALL;
+// The barber's striped pole, its stripes turning.
+WALL.pole=(c,w,h,o)=>{const x=Math.round(w/2)-4,t=performance.now()/1000;r(c,x,0,8,h,K);r(c,x-1,0,10,3,'#ccd1d7');r(c,x-1,h-3,10,3,'#ccd1d7');
+ for(let y=3;y<h-3;y++){const k=Math.floor((y+t*8)/3)%3;r(c,x+1,y,6,1,k===0?'#ce2e32':k===1?'#f3f5f6':'#3d6895')}r(c,x+1,3,2,h-6,'rgba(255,255,255,.35)')};
 WALL.window=(c,w,h,o)=>{const curt=o.curtain||'#ce2e32';r(c,0,0,w,h,K);r(c,3,3,w-6,h-8,'#85aacc');r(c,3,3,w-6,(h-8)/2,'#a9d4f5');r(c,w/2-1,3,3,h-8,K);r(c,3,h/2-2,w-6,3,K);
  r(c,8,8,3,10,'#ffffff');r(c,12,6,2,6,'#ffffff');r(c,-4,h-6,w+8,6,K);r(c,-3,h-5,w+6,3,'#f3f5f6');
  for(const x of[-8,w-6]){r(c,x,-2,14,h-2,K);r(c,x+1,-1,12,h-4,curt);r(c,x+4,-1,2,h-4,sh(curt,-.2))}r(c,-10,-4,w+20,3,'#5e3a24')};
@@ -188,6 +236,10 @@ WALL.sign=(c,w,h,o)=>{r(c,0,0,w,h,K);r(c,2,2,w-4,h-4,o.bg||'#fbf0d6');View.label
 WALL.rail=(c,w,h,o)=>{r(c,0,0,w,4,K);r(c,1,1,w-2,1,'#b3b3ba');const cols=o.cols||['#ea5c5b','#faeb66','#3d6895','#3f8a52','#f3f5f6','#e8a0b4'];for(let i=0;i<Math.floor(w/14);i++){const col=cols[i%cols.length],x=4+i*14;r(c,x+4,3,1,4,K);r(c,x,7,10,h-10,K);r(c,x+1,8,8,h-12,col)}};
 // A wall picture that came blank (menu board, hanging sign) gets its words in small pixel letters, centred on it.
 Props.drawWall=function(c,o){const f=WALL[o.p];if(!f)return;const im=!o.code&&View.art('prop-'+o.p);
+ // A name too long for the small hanging board: a wooden board as wide as the word, on two strings.
+ if(im&&o.p==='sign'&&o.text&&View.pixW(o.text.toUpperCase(),1)>im.naturalWidth-6){const t=o.text.toUpperCase(),w=View.pixW(t,1)+10,cx=(o.x+o.w/2)*16,by=(o.y+o.h)*16;
+  View.at(c,cx,by);const x=-Math.round(w/2);r(c,x+3,-17,1,5,'#6b5a4a');r(c,x+w-4,-17,1,5,'#6b5a4a');r(c,x,-13,w,13,K);r(c,x+1,-12,w-2,11,'#c08a4e');r(c,x+1,-12,w-2,1,'#e0b07a');r(c,x+1,-2,w-2,1,'#8a5a32');
+  View.pixText(c,t,0,-6.5,1,o.ink||'#2a1a12');return}
  if(im&&View.slot(c,'prop-'+o.p,(o.x+o.w/2)*16,(o.y+o.h)*16)){if(o.text){View.at(c,(o.x+o.w/2)*16,(o.y+o.h)*16);View.pixText(c,o.text.toUpperCase(),0,-im.naturalHeight/2+(o.ty||0),1,o.ink||'#2a1a12')}return}View.at(c,o.x*16,o.y*16);f(c,o.w*32,o.h*32,o)};
 Props.clump=clump;Props.leaf=leaf;
 })();

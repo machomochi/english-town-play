@@ -120,13 +120,22 @@ function edges(c,OW,OH){const at=(x,y)=>tile(x,y),road=(x,y)=>at(x,y)==='=';
    kerb moves with it, so roads look a quarter narrower while the tiles (and where she can walk) stay the same.
    Works from Town.tile, so any street layout gets it. */
 function narrow(c){const N=8,isR=(x,y)=>tile(x,y)==='=',isP=(x,y)=>x>=0&&y>=0&&x<Town.OW&&y<Town.OH&&tile(x,y)==='.';
+ const isS=(x,y)=>x>=0&&y>=0&&x<Town.OW&&y<Town.OH&&'arpt'.indexOf(tile(x,y))>=0;
  const pave=(X,Y,w,h)=>{const im=texArt('tex-pavement');if(!im){r(c,X,Y,w,h,'#e8dcc4');return}for(let yy=Y;yy<Y+h;yy++)for(let xx=X;xx<X+w;xx+=TS){const ww=Math.min(TS-(xx%TS),X+w-xx);c.drawImage(im,xx%im.width,yy%im.height,ww,1,xx,yy,ww,1)}};
  const KF='#a39684',KT='#e6dcca',SHD='rgba(36,28,72,.28)';
  for(let y=0;y<Town.OH;y++)for(let x=0;x<Town.OW;x++){if(!isR(x,y))continue;const X=x*TS,Y=y*TS;
   if(isP(x,y-1)){pave(X,Y-4,TS,N+4);r(c,X,Y+N-4,TS,4,KF);r(c,X,Y+N-4,TS,1,KT);r(c,X,Y+N,TS,3,SHD)}
   if(isP(x,y+1)){pave(X,Y+TS-N,TS,N+4);r(c,X,Y+TS-N,TS,1,KT);r(c,X,Y+TS-N+1,TS,2,KF)}
   if(isP(x-1,y)){pave(X-4,Y,N+4,TS);r(c,X+N-4,Y,4,TS,KF);r(c,X+N-4,Y,1,TS,KT);r(c,X+N,Y,2,TS,SHD)}
-  if(isP(x+1,y)){pave(X+TS-N,Y,N+4,TS);r(c,X+TS-N,Y,3,TS,KF);r(c,X+TS-N,Y,1,TS,KT)}}}
+  if(isP(x+1,y)){pave(X+TS-N,Y,N+4,TS);r(c,X+TS-N,Y,3,TS,KF);r(c,X+TS-N,Y,1,TS,KT)}
+  // a road that runs into a square, cobbles, steps or the promenade ends at a kerb instead of just stopping
+  if(isS(x,y-1)){r(c,X,Y,TS,3,KF);r(c,X,Y,TS,1,KT);r(c,X,Y+3,TS,3,SHD)}
+  if(isS(x,y+1)){r(c,X,Y+TS-3,TS,1,KT);r(c,X,Y+TS-2,TS,2,KF)}
+  if(isS(x-1,y)){r(c,X,Y,3,TS,KF);r(c,X,Y,1,TS,KT);r(c,X+3,Y,2,TS,SHD)}
+  if(isS(x+1,y)){r(c,X+TS-3,Y,3,TS,KF);r(c,X+TS-3,Y,1,TS,KT)}}
+ // where pavement meets another stone, a thin joint so the two don't run into each other
+ for(let y=0;y<Town.OH;y++)for(let x=0;x<Town.OW;x++){if(!isP(x,y))continue;const X=x*TS,Y=y*TS;
+  if(isS(x+1,y))r(c,X+TS-2,Y,2,TS,KF);if(isS(x-1,y))r(c,X,Y,2,TS,KF);if(isS(x,y+1))r(c,X,Y+TS-2,TS,2,KF);if(isS(x,y-1))r(c,X,Y,TS,2,KF)}}
 // A tile cut from a repeating texture picture (tex-*), so neighbouring tiles join up.
 // Pavement in a warm cream and road in a blue-grey (no pure grey anywhere): the texture pictures are washed once.
 const WASH={'tex-pavement':'#fff7ea','tex-road':'#c8d2ec'},washed={};

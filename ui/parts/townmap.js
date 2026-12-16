@@ -177,6 +177,31 @@ TM.pin=pin;
 function flag(c,X,Y,u,up){X=Math.round(X);Y=Math.round(Y)-(up?u*2:0);const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(X+x*u,Y+y*u,w*u,h*u)};
  r(-3,up?3:1,8,2,SH+'.3)');r(-1,-22,3,23,INK);r(1,-23,14,12,INK);r(2,-22,12,10,GOLD);r(2,-22,12,2,'#ffe680');r(12,-20,2,6,'#c9861a')}
 TM.flag=flag;
+/* ---------- today's stops (plans/january-polish.md, 5b): numbered badges, a tick on the ones she has done ---------- */
+// Where a lesson stop is, in tiles: a building's front, the bus driver, Lily, a person or a spot of the place.
+TM.where=function(id){const p=TM.place(),b=p.B.find(b=>b.id===id);if(b)return{x:b.x+b.w/2,y:b.y+Math.max(1,b.h*.35),b};
+ const T=p.T||{},at=(o)=>o&&o.tx>-50?{x:o.tx+.5,y:o.ty-1.2}:null;
+ if(id==='bus')return at(T.DRIVER);if(id==='street')return at(T.LILY||(T.BF&&{tx:T.BF.tx+3,ty:T.BF.ty}));
+ const pl=window.Places&&Places.current&&Places.current(),q=pl&&(pl.people||[]).find(q=>q.id===id||q.shop===id);if(q)return{x:q.x+.5,y:q.y-1};
+ const s=p.spots.find(s=>s.id===id);return s?{x:s.x+(s.w||1)/2,y:s.y+(s.h||1)/2-1}:null};
+// Today's stops in order: {n, id, x, y, done, now}. Before the day starts none is done; after the last one all are.
+TM.stops=function(){const e=ET(),D=window.DATA;if(!e||!e.S||!D||!D.DAYS)return[];const S=e.S(),day=D.DAYS[(S.day||1)-1];if(!day)return[];
+ const all=S.phase==='nap'||S.phase==='asleep';
+ return day.map((id,i)=>{const w=TM.where(id);return w?{n:i+1,id,x:w.x,y:w.y,done:all||(S.phase==='tasks'&&i<S.visit),now:S.phase==='tasks'&&i===S.visit}:null}).filter(Boolean)};
+const DIG={1:['010','110','010','010','111'],2:['110','001','010','100','111'],3:['110','001','010','001','110'],4:['101','101','111','001','001'],5:['111','100','110','001','110'],6:['011','100','110','101','010'],7:['111','001','010','010','010'],8:['010','101','010','101','010'],9:['010','101','011','001','110']};
+const TICK=['00001','00010','10100','01000'];
+// A round badge centred on (X,Y), u screen pixels per art pixel: gold for the stop she is on, cream for later ones,
+// green with a white tick for done ones.
+function badge(c,X,Y,u,n,st){X=Math.round(X);Y=Math.round(Y);const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(X+x*u,Y+y*u,w*u,h*u)};
+ const fill=st==='done'?'#3e9b57':st==='now'?GOLD:'#fff6e0',hi=st==='done'?'#6cc47f':st==='now'?'#ffe680':'#ffffff';
+ r(-4,7,9,2,SH+'.3)');
+ r(-3,-6,7,13,INK);r(-5,-5,11,11,INK);r(-6,-3,13,7,INK);
+ r(-2,-5,5,11,fill);r(-4,-4,9,9,fill);r(-5,-2,11,5,fill);r(-2,-5,5,1,hi);r(-4,-4,2,1,hi);
+ if(st==='done'){TICK.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')r(x-2,y-2,1,1,'#ffffff')}))}
+ else{const d=DIG[n]||DIG[1];d.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')r(x-1,y-2,1,1,INK)}))}}
+TM.badge=badge;
+// Badges that would touch (the bus stop beside the clinic) stand side by side: positions in map pixels at k px a tile.
+TM.spread=function(list,k,gap){const out=[];list.forEach(o=>{let x=o.x*k,y=o.y*k;for(let t=0;t<6&&out.some(q=>Math.abs(q[0]-x)<gap&&Math.abs(q[1]-y)<gap);t++)x+=gap;out.push([x,y])});return out};
 
 /* ---------- the screen ---------- */
 let cache=null;
@@ -203,8 +228,8 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
  if(cityOn){const cb=UI.el('button','City','et-btn',bar);cb.onclick=ev=>{ev.stopPropagation();res('city')}}
  const mo=UI.el('button','My year','et-btn',bar);mo.onclick=ev=>{ev.stopPropagation();res('months')};
  const ok=UI.el('button','OK','et-btn red',bar);ok.dataset.go=1;ok.onclick=ev=>{ev.stopPropagation();res()};
- const g=TM.goal(),way=TM.way(),me=TM.me();
- const key=UI.el('div','','tm-key et-px',wrap);UI.el('span','You','tm-me',key);if(g)UI.el('span','Go here','tm-go',key);
+ const g=TM.goal(),way=TM.way(),me=TM.me(),stops=TM.stops();
+ const key=UI.el('div','','tm-key et-px',wrap);UI.el('span','You','tm-me',key);if(g)UI.el('span','Go here','tm-go',key);if(stops.length)UI.el('span','Today','tm-today',key);
  // the camera: the whole place when it fits, else 640x360 of it around her (drag to look around)
  const VW=640,VH=360;let cx=Math.max(0,Math.min(PW-VW,Math.round((me?me[0]*k:PW/2)-VW/2))),cy=Math.max(0,Math.min(PH-VH,Math.round((me?me[1]*k:PH/2)-VH/2)));
  const ox=PW<VW?Math.floor((VW-PW)/2):0,oy=PH<VH?Math.floor((VH-PH)/2):0;if(PW<=VW)cx=0;if(PH<=VH)cy=0;
@@ -228,6 +253,8 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
   // her pin and the flag must stay visible: a plate on top of them moves below
   const marks=[];if(me){const[vx,vy]=toV(me[0]*k,me[1]*k);marks.push({left:W0.left+(vx-8)*sc,right:W0.left+(vx+8)*sc,top:W0.top+(vy-18)*sc,bottom:W0.top+(vy+2)*sc})}
   if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);marks.push({left:W0.left+(vx-2)*sc,right:W0.left+(vx+15)*sc,top:W0.top+(vy-24)*sc,bottom:W0.top+(vy+2)*sc})}
+  const spot=TM.spread(stops,k,28);
+  stops.forEach((o,i)=>{const[vx,vy]=toV(spot[i][0],spot[i][1]);marks.push({left:W0.left+(vx-14)*sc,right:W0.left+(vx+14)*sc,top:W0.top+(vy-14)*sc,bottom:W0.top+(vy+18)*sc})});
   const placed=[];
   plates.filter(o=>!o.s.classList.contains('area')).concat(plates.filter(o=>o.s.classList.contains('area'))).forEach(o=>{if(o.s.style.display==='none')return;let r=o.s.getBoundingClientRect();
    // keep every plate whole on the screen
@@ -257,6 +284,7 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
     for(let i=Math.max(0,head-4);i<Math.min(L,head);i++){const[x,y]=way[i],[vx,vy]=toV(x*k,y*k);c.fillRect(vx+(k>>2),vy+(k>>2),k>>1,k>>1)}}c.globalAlpha=1}
   const up=!(View.still&&View.still())&&Math.floor(t*2.5)%2===1,u=k>=16?2:1;
   if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);flag(c,vx,vy,u,up)}
+  const spot=TM.spread(stops,k,28);stops.forEach((o,i)=>{const[vx,vy]=toV(spot[i][0],spot[i][1]);badge(c,vx,vy-(o.now&&up?2:0),2,o.n,o.done?'done':o.now?'now':'next')});
   if(me){const[vx,vy]=toV(me[0]*k,me[1]*k);pin(c,vx,vy,u)}};
  frame();
  // pointing at (or tapping) a building shows its name; dragging looks around a place bigger than the screen

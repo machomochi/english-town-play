@@ -48,6 +48,52 @@ const ROOM={
    {p:'shop-shelf',x:5.1,y:3.2,w:1.4,h:.8},{p:'shop-shelf',x:13.4,y:3.2,w:1.4,h:.8},
    {p:'fridge',x:5.1,y:6.2,w:1.3,h:.8},{p:'shop-shelf',x:13.4,y:6.2,w:1.4,h:.8},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]}};
 Rooms.ROOM=ROOM;
+/* ---------- real-sized insides for the other buildings (Old Town and later places) ----------
+   Rooms.small(b) makes a layout like the January shops: a 10-tile box zoomed 2x, the counter at tiles 8-11 with the
+   person behind it at (160, 60) and her talk spot in row 5, the doorway at 9-10. What stands inside follows the
+   building (b.id first, then b.kind); colours come from the building's own wall and band. */
+const C2=[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1}],REG={p:'register',x:10.9,y:4,w:.5,h:1,on:'counter',dy:1},MAT={p:'mat',x:9.3,y:10.2,w:1.4,h:.6};
+const shelf=(x,y)=>({p:'shop-shelf',x,y,w:1.4,h:.8}),plant=(x,y)=>({p:'plant-tall',x,y,w:.7,h:.5}),chair=(x,y)=>({p:'chair',x,y,w:.5,h:.6}),
+ table=(x,y)=>({p:'table',x,y,w:.9,h:.8}),board=(text,x)=>({p:'sign',x:x==null?9.65:x,y:.6,w:.7,h:.4,text}),win=(x,c)=>({p:'window',x,y:.85,w:1.4,h:.9,curtain:c});
+const INSIDE={
+ shop:b=>({walls:[board(b.name),win(12.2,b.band)],things:[...C2,REG,shelf(5.1,3.2),shelf(13.4,3.2),shelf(5.1,6.2),shelf(13.4,6.2),plant(7,3.2),MAT]}),
+ bakery:b=>({walls:[board(b.name),{p:'menu',x:9.4,y:1.1,w:1.2,h:.8,text:'BREAD',ink:'#f3efe2',ty:-3},win(12.4,b.band)],
+  things:[...C2,REG,{p:'oven',x:5.3,y:3.1,w:1.4,h:.6},{p:'bread-rack',x:6.9,y:3.1,w:1,h:.6},{p:'bread-rack',x:13.7,y:3.1,w:1,h:.6},
+   {p:'cakes',x:6.3,y:4,w:1.2,h:1,block:true},{p:'cakes',x:12.5,y:4,w:1.2,h:1,block:true},table(6,7.2),chair(5.35,7.4),chair(7.05,7.4),plant(14.2,6.8),MAT]}),
+ noodles:b=>({walls:[board(b.name),{p:'menu',x:12.6,y:1.2,w:1,h:.7,text:'MENU',ink:'#f3efe2',ty:-3},{p:'picture',x:5.6,y:1.2,w:.7,h:.5}],
+  things:[...C2,REG,{p:'noodle-stove',x:6.3,y:3.1,w:1.4,h:.6},table(6,6.6),chair(5.35,6.8),chair(7.05,6.8),table(12.4,6.6),chair(11.75,6.8),chair(13.45,6.8),
+   table(6,8.8),chair(5.35,9),chair(7.05,9),plant(14.2,3.2),MAT]}),
+ barber:b=>({walls:[board(b.name),{p:'pole',x:7.75,y:.9,w:.3,h:1},{p:'picture',x:12.3,y:1.2,w:.7,h:.5}],
+  things:[...C2,REG,{p:'mirror',x:5.2,y:3.3,w:.8,h:.6},{p:'mirror',x:6.5,y:3.3,w:.8,h:.6},{p:'barber-chair',x:5.2,y:4.3,w:.8,h:.6},{p:'barber-chair',x:6.5,y:4.3,w:.8,h:.6},
+   {p:'cabinet',x:13.2,y:3.4,w:1.4,h:.6},chair(13.2,7.6),chair(13.9,7.6),plant(5.1,7.4),MAT]}),
+ tailor:b=>({walls:[board(b.name),{p:'rail',x:5.8,y:1.6,w:1.2,h:.4},win(12.2,b.band)],
+  things:[...C2,REG,{p:'sewing',x:5.3,y:3.4,w:1,h:.6},{p:'dress-form',x:6.9,y:3.4,w:.6,h:.6},{p:'cloth',x:12.3,y:3.3,w:1.2,h:.6},{p:'mirror',x:14,y:3.3,w:.8,h:.6},
+   {p:'rack',x:5.2,y:6.4,w:2,h:.8},{p:'dress-form',x:13.4,y:6.6,w:.6,h:.6},MAT]}),
+ laundromat:b=>({walls:[board(b.name),{p:'clock',x:12.6,y:.9,w:.4,h:.4}],
+  things:[...C2,REG,{p:'cabinet',x:5.1,y:3.4,w:1.4,h:.6},{p:'cabinet',x:13.4,y:3.4,w:1.4,h:.6},chair(5.4,7.4),chair(6.1,7.4),{p:'stand',x:13.6,y:7,w:.8,h:.6},MAT]}),
+ school:b=>({walls:[{p:'menu',x:9.4,y:1.1,w:1.2,h:.8,text:'ABC',ink:'#f3efe2',ty:-3},{p:'clock',x:12.6,y:.9,w:.4,h:.4},win(5.6,'#85aacc'),{p:'shelf',x:7.2,y:1.6,w:.9,h:.5}],
+  things:[{p:'desk',x:9.3,y:4,w:1.4,h:1},{p:'desk',x:5.6,y:6.4,w:1.4,h:.8},chair(6.05,7),{p:'desk',x:12.9,y:6.4,w:1.4,h:.8},chair(13.35,7),
+   {p:'desk',x:5.6,y:8.4,w:1.4,h:.8},chair(6.05,9),{p:'desk',x:12.9,y:8.4,w:1.4,h:.8},chair(13.35,9),plant(14.2,3.2),MAT]}),
+ temple:b=>({floor:'tile',fc:['#c9bfa8','#b8ad94'],walls:[board('PEACE'),{p:'picture',x:6.3,y:1.2,w:.7,h:.5},{p:'picture',x:12.9,y:1.2,w:.7,h:.5}],
+  things:[...C2,plant(5.05,3.2),plant(14.2,3.2),{p:'stool',x:6.3,y:7.4,w:.5,h:.5},{p:'stool',x:13.2,y:7.4,w:.5,h:.5},{p:'rug',x:8.4,y:6.6,w:3.2,h:1.4},MAT]}),
+ hut:b=>({walls:[win(5.6,b.band),{p:'picture',x:12.6,y:1.2,w:.7,h:.5}],
+  things:[...C2,{p:'cabinet',x:5.1,y:3.4,w:1.4,h:.6},table(12.4,7.2),chair(11.75,7.4),chair(13.45,7.4),{p:'stool',x:6,y:7.6,w:.5,h:.5},{p:'rug',x:8.4,y:7,w:2.3,h:1.1},plant(14.2,3.2),MAT]})};
+// Books and pens: walls of bookshelves; shoes: racks of shoes; the laundromat: washing machines.
+const books=x=>[1,1.55,2.1].map(y=>({p:'shelf',x,y,w:.9,h:.5}));
+INSIDE.bookshop=b=>({walls:[board(b.name),...books(5.4),...books(6.5),...books(12.4),...books(13.5)],
+ things:[...C2,REG,{p:'desk',x:5.5,y:6.6,w:1.4,h:.8},chair(5.95,7.2),{p:'cabinet',x:13.3,y:6.4,w:1.4,h:.6},plant(14.2,3.2),MAT]});
+INSIDE.stationery=b=>({walls:[board(b.name),...books(5.4),...books(12.9),win(6.8,b.band)],
+ things:[...C2,REG,{p:'desk',x:5.5,y:6.6,w:1.4,h:.8},{p:'desk',x:12.9,y:6.6,w:1.4,h:.8},plant(14.2,3.2),MAT]});
+INSIDE.shoes=b=>({walls:[board(b.name),win(12.2,b.band)],
+ things:[...C2,REG,...[5.1,5.9,12.9,13.7].map(x=>({p:'shoe-rack',x,y:3.4,w:.9,h:.6,decor:1})),...[5.1,13.7].map(x=>({p:'shoe-rack',x,y:6.6,w:.9,h:.6,decor:1})),
+  {p:'mirror',x:7,y:3.3,w:.8,h:.6},{p:'stool',x:6.4,y:8.2,w:.5,h:.5},{p:'stool',x:13,y:8.2,w:.5,h:.5},MAT]});
+INSIDE.laundromat=b=>({walls:[board(b.name),{p:'clock',x:12.6,y:.9,w:.4,h:.4}],
+ things:[...C2,REG,...[5.1,5.9,6.7,12.6,13.4].map(x=>({p:'washer',x,y:3.3,w:.8,h:.6})),chair(5.4,7.4),chair(6.1,7.4),{p:'stand',x:13.6,y:7,w:.8,h:.6},MAT]});
+INSIDE.farmhouse=b=>{const R=INSIDE.hut(b);R.things=R.things.filter(t=>t.p!=='table'&&t.p!=='chair').concat([{p:'sacks',x:12.4,y:6.6,w:1.2,h:.6},{p:'veg-crate',x:13.2,y:8.4,w:1,h:.6},{p:'veg-crate',x:5.6,y:8.6,w:1,h:.6}]);return R};INSIDE.house=INSIDE.hut;INSIDE.tong=INSIDE.hut;
+Rooms.small=function(b){const mk=INSIDE[b.id]||INSIDE[b.kind]||INSIDE.shop,R=mk(b),w=b.wall||'#e8dcc0',band=b.band||'#8a5a32';
+ const plankish=['hut','farmhouse','house','tong','school','bakery','noodles'].includes(b.kind)||['bakery','noodles','bookshop'].includes(b.id);
+ return Object.assign({wall:sh(w,-.08),wall2:sh(w,-.16),trim:'#f3efe2',floor:plankish?'plank':'tile',fc:plankish?['#c8945c','#b8844e','#a87444']:[sh(w,.02),sh(w,-.08)],
+  counter:['#f2ead3',band],box:{x0:5,x1:14,y0:3,wall:80},zoom:2,slide:92},R,{npc:b.npc})};
 Rooms.has=k=>!!ROOM[k];
 
 /* ---------- what blocks her ---------- */
