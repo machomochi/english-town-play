@@ -152,14 +152,19 @@ function getLayer(){if(layer&&layer.isConnected)return layer;const st=$('stage')
 function cam(){if(window.View&&View.cam)return[View.cam[0],View.cam[1]];const G=ET().G,P=ET().P;return G.scene==='out'?[Math.max(0,Math.min(OWn()*T-W,P.x-W/2))|0,Math.max(0,Math.min(OHn()*T-H,P.y-H/2))|0]:[0,0]}
 // A floating label in world coordinates. Returns the element so it can be moved or removed.
 function tag(cls,text){const L=getLayer();if(!L)return null;const e=document.createElement('div');e.className='alive-tag '+(cls||'');if(text!=null)e.textContent=text;L.appendChild(e);return e}
-function placeTag(e,wx,wy){if(!e)return;if(window.View&&View.toScreen&&V34()){const[sx,sy]=View.toScreen(wx,wy),cv=$('cv');
+function placeTag(e,wx,wy){if(!e)return;placeTag0(e,wx,wy);keepIn(e)}
+// A word or bubble near the edge of the picture stays whole on screen (QA, 16 Dec: "Look! The stre..." was cut off at the
+// right edge of a phone). The tag is centred on its x (translate -50%), so its centre keeps half its width from each side.
+function keepIn(e){const L=e.parentNode,lw=L&&L.clientWidth,w=e.offsetWidth;if(!lw||!w)return;const x=e.offsetLeft;// offsetLeft is the unshifted left
+ const lo=w/2+4,hi=lw-w/2-4;if(hi<lo)return;const c=Math.min(hi,Math.max(lo,x));if(c!==x)e.style.left=c+'px'}
+function placeTag0(e,wx,wy){if(window.View&&View.toScreen&&V34()){const[sx,sy]=View.toScreen(wx,wy),cv=$('cv');
   // the canvas may be cropped and moved inside the stage (phone), so place by its real box
   if(cv&&cv.offsetWidth){e.style.left=(cv.offsetLeft+sx/View.W*cv.offsetWidth)+'px';e.style.top=(cv.offsetTop+sy/View.H*cv.offsetHeight)+'px'}else{e.style.left=(sx/View.W*100)+'%';e.style.top=(sy/View.H*100)+'%'}return}const[cx,cy]=cam();e.style.left=((wx-cx)/W*100)+'%';e.style.top=((wy-cy)/H*100)+'%'}
 // A short-lived word that pops up over something she poked.
 function popWord(text,wx,wy,pic,col,wid){const e=tag('alive-pop',null);if(!e)return;if(col){const q=document.createElement('span');q.className='alive-sw';q.style.background=col;e.appendChild(q)}if(wid&&window.UI&&UI.pic){const p=document.createElement('span');p.className='alive-pic alive-card';UI.pic(wid,true,p);e.appendChild(p);pic=''}if(pic){const p=document.createElement('span');p.className='alive-pic';p.textContent=pic;e.appendChild(p)}
  const s=document.createElement('span');s.textContent=text;e.appendChild(s);const born=now(),scene=ET().G.scene;
  pops.push({e,wx,wy,born,scene,life:2.4})}
-const pops=[];
+const pops=[];A.pop=(t,x,y)=>popWord(t,x,y);// for checks
 function updatePops(){const t=now(),sc=ET().G.scene;for(let i=pops.length-1;i>=0;i--){const p=pops[i],a=t-p.born;if(a>p.life||sc!==p.scene){p.e.remove();pops.splice(i,1);continue}
  placeTag(p.e,p.wx,p.wy-a*6);p.e.style.opacity=a>p.life-.4?String((p.life-a)/.4):'1'}}
 

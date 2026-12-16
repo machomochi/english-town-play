@@ -169,10 +169,10 @@
     // 1. Your pick for the new words, in curriculum order.
     var covered = [];
     shopRows(shop, 'intro').forEach(function (r) {
-      if ((r.new || []).length && r.new.every(function (w) { return has(newW, w); })) { turns.push(Object.assign({}, r)); covered = covered.concat(r.new); }
+      if ((r.new || []).length && r.new.every(function (w) { return has(newW, w); }) && !r.new.every(function (w) { return has(covered, w); })) { turns.push(Object.assign({}, r)); covered = covered.concat(r.new); }
     });
     newW.filter(function (w) { return !has(covered, w); }).forEach(function (w) {
-      turns.push({ id: 'intro-' + w, format: 'intro', line: 'And this is *' + F.wt(w) + '*.', new: [w] });
+      turns.push({ id: 'intro-' + w, format: 'intro', line: 'Oh, and one more word: *' + F.wt(w) + '*.', new: [w] });
     });
     // 2. Practice: opener rotates with the shop's visit count; Help out / Listen in come last ("on the way out").
     var plan = dayPlan(info.day || 1), n = info.n || 0;
