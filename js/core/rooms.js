@@ -9,18 +9,7 @@
 const View=window.View,Pix=window.Pix,Props=window.Props,r=Pix.r,o=Pix.o,K=Pix.K,sh=Pix.shade,T=16,TS=32;
 const Rooms={};window.Rooms=Rooms;
 // Where she stands to use a thing: spots are map-unit points; use = the id main.js acts on.
-const ROOM={
- // Her room is small and real-sized (1 px = 2.75 cm): floor tiles 5-14 by 6-10, zoomed in 2x (see Rooms.view).
- // Things with pictures take their size from the PNG; w, h here only set where each one stands.
- home:{wall:'#8a9cc8',wall2:'#7a8cb8',trim:'#f3efe2',floor:'plank',fc:['#c8945c','#b8844e','#a87444'],box:{x0:5,x1:14,y0:6,wall:80},zoom:2,
-  walls:[{p:'shelf',x:6.1,y:4.1,w:.9,h:.5},{p:'window',x:8.4,y:3.85,w:1.4,h:.9,curtain:'#ce2e32'}],
-  things:[{p:'bed',x:5.2,y:6,w:1.8,h:2,double:true},{p:'bedside-table',x:6.7,y:5.7,w:.6,h:.6},{p:'lamp',x:6.7,y:5.7,w:.6,h:.6,on:'bedside-table',dy:1},
-   {p:'makeup-desk',x:7.9,y:5.75,w:1.3,h:.7},{p:'stool',x:8.3,y:6.6,w:.5,h:.5,walk:true},{p:'wardrobe',x:10.4,y:5.75,w:1.6,h:.7},
-   {p:'hat-stand',x:12.4,y:5.8,w:.6,h:.5},{p:'bag-hooks',x:13.3,y:4.2,w:.7,h:.3,walk:true,mount:true},{p:'plant-tall',x:14.05,y:5.9,w:.7,h:.5},
-   {p:'rug',x:8.25,y:7.9,w:2.3,h:1.1},{p:'shoe-rack',x:13.75,y:8.6,w:.9,h:.6},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6},{p:'plant-small',x:5.15,y:10.3,w:.3,h:.3}],
-  uses:[{use:'bed',x:105,y:124,r:16},{use:'bed',x:95,y:136,r:14},{use:'makeup-desk',x:139,y:118,r:14},{use:'wardrobe',x:179,y:114,r:16},
-   {use:'hat-stand',x:203,y:112,r:10},{use:'bag-hooks',x:218,y:112,r:10},{use:'shoe-rack',x:206,y:146,r:16}],
-  beam:[8.5*TS,6*TS,1.3*TS,100,40],lamp:true}};
+const ROOM={};
 // The January shops are painted rooms (below). Rooms.small's insides are real-sized boxes of 10 tiles zoomed 2x: the
 // counter at tiles 8-11 in row 4, the shopkeeper behind it at (160, 60), her talk spot in row 5; doorway at tiles 9-10.
 // Small things on the counter use on:'counter' to stand on its top. Wall boards that came blank get text in pixel letters.
@@ -53,9 +42,23 @@ ROOM.lumi=shop('lumi','boutique-owner',{solid:[[0,96,50,172],[282,96,320,154],[5
 // The mart: fruit crates on the left, vegetables, a sack and a basket on the right. Mrs Lee picks fruit; a man the carrots.
 ROOM.mart=shop('mart','clerk',{solid:[[0,96,42,134],[268,96,320,124],[290,100,320,136],[296,130,320,172],[46,134,62,146],[254,122,270,134]],
  people:[{who:'grandma',x:54,y:146,dir:'left',turn:'down',seed:7},{who:'office-man',x:262,y:134,dir:'right',turn:'down',seed:3}]});
+// Her room (Daniel, 16 Dec): Francis's bedroom with his layout, floorboards and decorations, the walls made pink.
+// She starts with a plain bed and a bare floor; the starry bed and the flower rug are skins bought with coins in
+// Decorate (js/alive.js; DATA.TOWN.decor items with a skin slot). A skin is a cut of his painting drawn back over the
+// plain room at the same place, so the two always line up. She is drawn a little bigger here, to fit the bed.
+ROOM.home={pic:'assets/world/room-home.png',scale:1.75,
+ floor:[6,62,314,179],solid:[[8,38,128,131],[120,56,162,85],[166,56,212,84],[216,56,262,82],[262,56,286,84],[284,56,320,86],
+  [80,142,124,180],[192,141,232,180],[0,140,32,180],[286,136,320,180]],
+ skins:[{slot:'skin-bed',pic:'assets/world/home-bed-star.png',x:14,y:74},{slot:'skin-rug',pic:'assets/world/home-rug-flower.png',x:210,y:152}],
+ // pillows (buffer px) for the two of them asleep, and the blanket drawn back over them
+ pillows:[[54,112],[92,112]],blanket:[18,128,108,122],marks:{bed:[68,58]},
+ things:[{p:'lamp',x:4,y:2.96,w:.6,h:.6}],// the bedside lamp, for the night glow (js/core/light.js)
+ uses:[{use:'bed',x:140,y:104,r:18},{use:'bed',x:68,y:142,r:18},{use:'makeup-desk',x:189,y:92,r:16},{use:'wardrobe',x:239,y:90,r:18},
+  {use:'hat-stand',x:274,y:92,r:12},{use:'shoe-rack',x:102,y:136,r:14},{use:'bag-hooks',x:212,y:135,r:14}]};
+Rooms.mark=(kind,name,def)=>((ROOM[kind]||{}).marks||{})[name]||def;
 Rooms.paints=kind=>!!(ROOM[kind]&&ROOM[kind].pic);
 // Ask for the paintings at start, so walking in never shows a dark room while the picture is on its way (phones).
-setTimeout(()=>{for(const k in ROOM){const R=ROOM[k];if(R.pic){View.img(R.pic);if(R.host&&R.host.bust)View.img('assets/characters/soft-'+R.host.bust+'.png')}}},0);
+setTimeout(()=>{for(const k in ROOM){const R=ROOM[k];if(R.pic){View.img(R.pic);(R.skins||[]).forEach(k=>View.img(k.pic));if(R.host&&R.host.bust)View.img('assets/characters/soft-'+R.host.bust+'.png')}}},0);
 Rooms.scaleOf=kind=>(ROOM[kind]&&ROOM[kind].scale)||1;
 const inR=(r,x,y)=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3];
 // Her feet box (8 by 6 map units, like World.free) must be on the floor and touch no furniture.
@@ -188,8 +191,16 @@ Rooms.drawGround=function(c,kind,t){if(Rooms.paints(kind))return painted(c,kind)
  if(R.beam){View.screen(c);const[x,y,w,len,sl]=R.beam;View.beam(c,x,y,w,len,sl,.2)}};
 Rooms.queue=function(c,kind,t,P){const R=ROOM[kind];if(R.pic)return paintedQueue(c,kind,t,P);(R.things||[]).forEach(th=>{if(th.p==='counter'&&R.counter&&!th.top){th.top=R.counter[0];th.front=R.counter[1]}Props.place(c,R.zoom?th:Object.assign({code:true},th),t)})};
 // A painted room: the painting, then (sorted with everyone) the counter strip over the shopkeeper's big portrait.
-function painted(c,kind){const im=View.img(ROOM[kind].pic);View.screen(c);if(im)c.drawImage(im,0,0,View.W,View.H);else{c.fillStyle='#2a1c18';c.fillRect(0,0,View.W,View.H)}}
-function paintedQueue(c,kind,t,P){const R=ROOM[kind],im=View.img(R.pic);if(!im)return;const[x,y,w,h,sy]=R.front;
+const skinOn=k=>!!(window.Alive&&Alive.placed&&Alive.placed(k.slot));
+function painted(c,kind){const R=ROOM[kind],im=View.img(R.pic);View.screen(c);if(im)c.drawImage(im,0,0,View.W,View.H);else{c.fillStyle='#2a1c18';c.fillRect(0,0,View.W,View.H)}
+ for(const k of R.skins||[]){const p=skinOn(k)&&View.img(k.pic);if(p)c.drawImage(p,k.x,k.y)}}
+// Asleep: their heads on the pillows (eyes shut), then the blanket of whichever bed she has drawn back over them.
+function sleepers(c,R){const who=window.Props&&Props.sleepers;if(!who||!R.pillows)return;const S=R.scale||1;View.screen(c);
+ who.forEach((w,i)=>{const pl=R.pillows[i],im=pl&&View.img('assets/characters/char-'+w+'-talk.png');if(!im)return;
+  c.drawImage(im,48,0,48,30,Math.round(pl[0]-24*S),Math.round(pl[1]-14*S),Math.round(48*S),Math.round(30*S))});
+ const[bx,by,bw,bh]=R.blanket,k=(R.skins||[]).find(k=>k.slot==='skin-bed'),fancy=k&&skinOn(k)&&View.img(k.pic),base=View.img(R.pic);
+ if(fancy)c.drawImage(fancy,bx-k.x,by-k.y,bw,bh,bx,by,bw,bh);else if(base)c.drawImage(base,bx,by,bw,bh,bx,by,bw,bh)}
+function paintedQueue(c,kind,t,P){const R=ROOM[kind],im=View.img(R.pic);if(!im)return;if(R.pillows&&window.Props&&Props.sleepers)View.queue(R.blanket[1]/2+60,cc=>sleepers(cc,R));if(!R.front)return;const[x,y,w,h,sy]=R.front;
  View.queue(sy,cc=>{View.screen(cc);cc.drawImage(im,x,y,w,h,x,y,w,h)});
  if(R.host&&R.host.bust){const q=Rooms.npcAt(kind,t,P);View.queue(q.y,cc=>bust(cc,R,q,t))}}
 /* The shopkeeper behind the counter: one frame of the talk portrait (neutral, blink, half, open, happy, oops).

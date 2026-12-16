@@ -71,15 +71,17 @@ MiniGames.register('boxes',function(){
  g.draw=function(c,t){
   const rt=this.rt,b=this.box,turn=rt.turn,lv=this.level;
   /* storeroom: back wall with shelves of stock, the open van door at the left, the ceiling rail */
-  R(c,0,0,W,FLOOR,'#d9cfbd');for(let y=0;y<FLOOR;y+=12)R(c,0,y,W,1,'#cbbfaa');
+  /* Francis-style painting from the art thread (wall, stocked shelf, van door, rail, wooden floor); the code scene below is the fallback */
+  const painted=MiniGames.lib.paint(c,'assets/world/bg-boxes.png');
+  if(!painted){R(c,0,0,W,FLOOR,'#d9cfbd');for(let y=0;y<FLOOR;y+=12)R(c,0,y,W,1,'#cbbfaa');
   for(const [sx,sw] of [[62,70],[150,70],[238,70]]){R(c,sx,44,sw,2,K);R(c,sx,45,sw,1,'#8a5a32');R(c,sx,74,sw,2,K);R(c,sx,75,sw,1,'#8a5a32');
    for(let i=0;i<5;i++){const col=['#e8c48a','#c9a46a','#e3b77a'][(i+sx)%3];R(c,sx+3+i*13,34,11,10,K);R(c,sx+4+i*13,35,9,8,col);R(c,sx+3+i*13,64,11,10,K);R(c,sx+4+i*13,65,9,8,col);}}
   R(c,0,30,34,FLOOR-30,K);R(c,1,31,31,FLOOR-31,'#a9d8f0');R(c,1,FLOOR-34,31,34,'#8f949c');R(c,1,FLOOR-36,31,2,'#c9cdd2');
   R(c,3,62,27,FLOOR-66,K);R(c,4,63,25,FLOOR-68,'#f2f2f0');R(c,4,70,25,4,'#e03a2a');R(c,6,76,9,10,K);R(c,7,77,7,8,'#9ad0ec');R(c,18,76,9,10,K);R(c,19,77,7,8,'#9ad0ec');R(c,16,76,1,FLOOR-80,K);
   R(c,4,FLOOR-14,25,6,'#3a3f4a');R(c,6,FLOOR-8,6,6,K);R(c,21,FLOOR-8,6,6,K);R(c,32,30,2,FLOOR-30,'#8a5a32');
-  R(c,0,RAIL-3,W,4,K);R(c,0,RAIL-2,W,2,'#9aa3ad');for(let x=8;x<W;x+=40)R(c,x,0,2,RAIL-2,'#7a7f88');
+  R(c,0,RAIL-3,W,4,K);R(c,0,RAIL-2,W,2,'#9aa3ad');for(let x=8;x<W;x+=40)R(c,x,0,2,RAIL-2,'#7a7f88');}
   /* floor and pallets with their picture labels */
-  R(c,0,FLOOR,W,H-FLOOR,'#8f8a80');for(let x=0;x<W;x+=24)R(c,x,FLOOR,1,H-FLOOR,'#7d786f');R(c,0,FLOOR,W,1,K);
+  if(!painted){R(c,0,FLOOR,W,H-FLOOR,'#8f8a80');for(let x=0;x<W;x+=24)R(c,x,FLOOR,1,H-FLOOR,'#7d786f');R(c,0,FLOOR,W,1,K);}
   for(const p of this.piles){const sx=p.x+(p.shake>0?(Math.floor(p.shake*30)%2?1:-1):0);
    R(c,sx-16,FLOOR,32,5,K);R(c,sx-15,FLOOR+1,30,3,'#a8743f');
    const lw=lv===1?Math.ceil(txtW(c,p.w.t,7,true))+18:16;frame(c,sx-lw/2,FLOOR+7,lw,14,'#fdf8ec');drawIcon(c,p.w,sx-lw/2+2,FLOOR+8,1);if(lv===1)wtxt(c,p.w.t,sx-lw/2+15+(lw-17)/2,FLOOR+14,K,7);
@@ -88,7 +90,7 @@ MiniGames.register('boxes',function(){
    p.stack.forEach((x,i)=>box(c,x+(p.shake>0?(Math.floor(p.shake*30)%2?1:-1):0),FLOOR-BH*(i+1),p.w,false,true));c.globalAlpha=1;}
   for(const k of this.crash){c.globalAlpha=Math.min(1,k.t*2);box(c,k.x,k.y,k.w,false,false);R(c,k.x-14,k.y+BH-2,28,2,'#5e3a24');c.globalAlpha=1;}
   /* May at the shop door, right */
-  const mh=hopY(this.mayHop);R(c,298,40,22,FLOOR-40,K);R(c,299,41,20,FLOOR-42,'#c08a4e');person(c,306,FLOOR+2,MAY,mh,true,true);
+  const mh=hopY(this.mayHop);if(!painted){R(c,298,40,22,FLOOR-40,K);R(c,299,41,20,FLOOR-42,'#c08a4e');}person(c,306,FLOOR+2,MAY,mh,true,true);
   /* the trolley and the box on its rope */
   const h=this.hook;R(c,h.x-6,RAIL-5,12,6,K);R(c,h.x-5,RAIL-4,10,4,'#f2b632');
   if(b){const showPic=lv===1||turn&&(turn.demo||turn.hint),showText=lv<3||turn&&turn.text,y=b.state==='ride'?RAIL+6:b.y;

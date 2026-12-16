@@ -45,7 +45,8 @@ function pickRound(o){return new Promise(res=>{const w=D.WORDS[o.word],ctx=o.ctx
  else{const p=UI.el('div','','center');const b=UI.icon(UI.el('button','','ico hear',p),'speaker','🔊','Listen');b.onclick=()=>Snd.say(w.t)}
  const row=UI.el('div','','row'),fb=UI.el('div','','fb');let first=true,lock=false;
  const opts=shuffle([o.word].concat(distract(o.word,o.n||2,ctx)));
- opts.forEach((id,i)=>{const b=UI.el('button','','opt',row);b.dataset.k=i+1;b.dataset.w=id;if(o.mode==='read')UI.el('span',D.WORDS[id].t,'',b);else UI.pic(id,false,b);UI.el('span',String(i+1),'n',b);
+ const wd=o.mode==='read'||opts.some(id=>window.Speaker&&Speaker.NOPIC[id]);// talk words (hello, no...) as words, no picture
+ opts.forEach((id,i)=>{const b=UI.el('button','','opt',row);b.dataset.k=i+1;b.dataset.w=id;if(wd)UI.el('span',D.WORDS[id].t,'',b);else UI.pic(id,false,b);UI.el('span',String(i+1),'n',b);
   b.onclick=()=>{if(lock)return;if(id===o.word){lock=true;b.classList.add('right');Snd.beep('ok');fb.className='fb ok';fb.textContent=w.t;(o.mode==='read'?UI.next(UI.once(w.t)):UI.wait(650)).then(()=>res(first))}
    else{first=false;b.classList.add('wrong');b.disabled=true;Snd.beep('no');fb.className='fb no';fb.textContent=D.WORDS[id].t+'?  No.'}}});
  const hb=UI.icon(UI.el('button','','ico'),'hint','💡','Hint');hb.onclick=()=>{ctx.hints=(ctx.hints||0)+1;const bad=[...row.children].find(b=>b.dataset.w!==o.word&&!b.disabled);if(bad){bad.disabled=true}hb.disabled=true};

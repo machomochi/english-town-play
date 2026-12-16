@@ -17,7 +17,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.leng
 const $=id=>document.getElementById(id);
 // Alive's own part of the saved game. main.js saves the whole S object, so this rides along.
 function mem(){const S=ST();if(!S)return{};if(!S.alive||typeof S.alive!=='object')S.alive={};const m=S.alive;
- const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);['found','album','ms','decor','place','said','thanks'].forEach(k=>{if(!obj(m[k]))m[k]={}});return m}
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);['found','album','ms','decor','place','said','thanks','ff'].forEach(k=>{if(!obj(m[k]))m[k]={}});return m}
 function save(){try{const S=ST();if(S)localStorage.setItem('englishtown.save.v1',JSON.stringify(S))}catch(e){}}
 // January has 25 days now (levels/01-january.js); after the town's list of days runs out, its weather and posters start again from day 1.
 const dayIx=()=>{const S=ST(),n=(TOWN().days||[]).length||12;return S?Math.max(0,(S.day||1)-1)%n:0};
@@ -369,12 +369,13 @@ A.drawWorld=function(ctx,scene){c=ctx;const t=now(),dt=Math.min(.05,t-(lastT||t)
  const moved=Math.hypot(P.x-lastPX,P.y-lastPY);lastPX=P.x;lastPY=P.y;
  if(moved>.2&&moved<8&&!(window.UI&&UI.isOpen)){const st=Math.floor(P.step);if(st!==lastStep){lastStep=st;sfx('step',{wood:scene!=='out'});if(scene==='out'&&st%2===0)puff(P.x,P.y-1,2)}}
  if(scene==='out'){drawFixtures(t);drawPark(t);drawDaily(t);drawChanges(t);drawRainWorld(t);drawPokes(t);drawPassers(t,dt)}
+ if(scene==='out')drawFireflies(t);
  else{drawRoomExtras(t,scene);drawRainWorld(t)}
  drawCompanion(t,dt);drawParts(dt);
  }catch(err){if(!A._err){A._err=1;console.error('Alive',err)}}};
 // After everything, in screen space.
 A.drawTop=function(ctx){c=ctx;const t=now(),dt=Math.min(.05,t-(A._lt2||t));A._lt2=t;const e=ET();if(!e)return;
- try{drawWeatherTop(dt,t);
+ try{drawWeatherTop(dt,t);if(e.G.scene==='out')glowFireflies(t);
  if(fade>0){c.globalAlpha=Math.min(1,fade);R(0,0,W,H,'#1a1410');c.globalAlpha=1;fade-=dt*3.2}
  if(A.dimming){const a=Math.min(1,(t-A.dimming)/1.2);const S=e.S();if(S.phase==='asleep'||!A.night&&a>=1)A.dimming=0;else{c.globalAlpha=a*.55;R(0,0,W,H,'#0b0d1c');c.globalAlpha=1}}
  updatePops();updateWalkHint();bookButton();updateBubbles(t);updateToast(t);mixer();ambientEvents();
@@ -569,6 +570,43 @@ A.mouthCheck=function(sh){const st=$('stage'),pic=TOWN().mouthCheck;if(!st||!pic
   let done=false;const t0=now();const end=()=>{if(done||now()-t0<.8)return;done=true;o.classList.add('out');window.removeEventListener('keydown',key,true);A.lockBook(false);setTimeout(()=>{o.remove();res()},250)};
   const key=ev=>{ev.preventDefault();ev.stopPropagation();end()};window.addEventListener('keydown',key,true);o.addEventListener('pointerdown',ev=>{ev.stopPropagation();end()});
   sfx('door');setTimeout(()=>{const p=window.Snd&&Snd.say(pic.say,sh&&sh.voice);const go=()=>setTimeout(end,1400);if(p&&p.then)p.then(go,go);else setTimeout(end,3200)},300)})};
+
+/* ======================================================================
+   Fireflies (from Francis's idea, made to teach): six fireflies in Old Town. She catches one by answering a quick
+   question about a word she knows (hear it, pick the picture; or read it). Right: +1 coin and it's hers. Wrong: it
+   flies off and comes back in a while. All six: 5 coins more, and three fireflies circle her from then on.
+   Spots: Town.alive.fireflies (tiles) if the place sets them, else the Old Town list below. Saved in S.alive.ff.
+   ====================================================================== */
+// each spot checked to be free floor with nothing else to press E on
+const FF_OLD=[{id:'park',at:[8,16]},{id:'garden',at:[23,25]},{id:'alley',at:[35,31]},{id:'pier',at:[51,40]},{id:'wish',at:[50,9]},{id:'banyan',at:[37,22]}];
+const ffAway={};let ffSpots=null,ffPlace=null;
+function ffList(){const pk=(window.Town&&Town.place)||'';if(ffPlace===pk&&ffSpots)return ffSpots;ffPlace=pk;
+ const a=PL(),raw=a&&a.fireflies?a.fireflies.map((x,i)=>Array.isArray(x)?{id:'f'+i,at:x}:x):pk==='old-town'?FF_OLD:[];
+ const free=(x,y)=>!window.World||!World.free||World.free('out',x,y);
+ ffSpots=raw.map(f=>{let x=f.at[0]*T+8,y=f.at[1]*T+12;for(const[dx,dy]of[[0,0],[16,0],[-16,0],[0,16],[0,-16],[32,0],[-32,0]])if(free(x+dx,y+dy)){x+=dx;y+=dy;break}return{id:pk+':'+f.id,x,y}});return ffSpots}
+function ffWords(){const S=ST(),W=D().WORDS,ok=w=>W[w]&&W[w].pic!==false;const known=Object.keys(S.known||{}).filter(ok);return known}
+function ffLive(){const m=mem();return ffList().filter(f=>!m.ff[f.id]&&!(ffAway[f.id]>now()))}
+function nearFirefly(){if(ffWords().length<3)return null;const P=ET().P;let best=null,bd=22;for(const f of ffLive()){const d=Math.hypot(P.x-f.x,P.y-(f.y-10));if(d<bd){bd=d;best=f}}return best}
+function ffPos(f,t,i){return[f.x+Math.sin(t*1.3+i*2.1)*5,f.y-14+Math.sin(t*2.1+i)*4]}
+// the bug itself, in the world (sorted with people)
+function drawFireflies(t){if(ffWords().length<3)return;ffLive().forEach((f,i)=>{const[x,y]=ffPos(f,t,i);at(f.y,()=>{R(x-1,y-1,2,2,'#5a4a1a');R(x-.5,y-1.8,1,1,'#cfe6f0')})});
+ if(ffAll())for(let i=0;i<3;i++){const P=ET().P,a=t*1.6+i*2.09;at(P.y+1,()=>{const x=P.x+Math.cos(a)*14,y=P.y-22+Math.sin(a)*6+Math.sin(t*3+i)*2;R(x-1,y-1,2,2,'#5a4a1a')})}}
+// the glow, after the light layer so it shines in the evening
+function glowFireflies(t){if(ffWords().length<3||!window.View||!View.toScreen)return;const pts=[];ffLive().forEach((f,i)=>pts.push(ffPos(f,t,i).concat([i])));
+ if(ffAll()){const P=ET().P;for(let i=0;i<3;i++){const a=t*1.6+i*2.09;pts.push([P.x+Math.cos(a)*14,P.y-22+Math.sin(a)*6+Math.sin(t*3+i)*2,i+7])}}
+ const dark=A.night||ST().phase==='nap'||ST().phase==='asleep';
+ pts.forEach(([x,y,i])=>{const[sx,sy]=View.toScreen(x,y),hx=sx/2,hy=sy/2,pulse=.55+.45*Math.sin(t*3+i*1.7),r=(dark?11:8)*(.8+.3*pulse);
+  const g=c.createRadialGradient(hx,hy,0,hx,hy,r);g.addColorStop(0,'rgba(255,250,170,'+(dark?.95:.9)*pulse+')');g.addColorStop(.35,'rgba(230,255,120,'+(dark?.55:.45)*pulse+')');g.addColorStop(1,'rgba(200,255,100,0)');
+  c.fillStyle=g;c.fillRect(hx-r,hy-r,r*2,r*2);c.fillStyle='rgba(255,255,220,'+(.6+.4*pulse)+')';c.fillRect(hx-1,hy-1,2,2)})}
+function ffAll(){const l=ffList();return l.length>0&&l.every(f=>mem().ff[f.id])}
+async function catchFirefly(f){const S=ST(),m=mem(),UI=window.UI,G=window.Games;if(!G||!G.pickRound)return;
+ const ws=ffWords(),miss=(S.mistakes||[]).filter(w=>ws.includes(w)),w=miss.length&&Math.random()<.6?pick(miss):pick(ws);
+ const got=Object.keys(m.ff).filter(k=>ffList().some(x=>x.id===k)).length,tot=ffList().length;sfx('chirp');
+ const ok=await G.pickRound({title:'Firefly',count:(got+1)+' / '+tot,word:w,mode:Math.random()<.5?'hear':'read',ctx:{known:Object.keys(S.known||{})}});
+ if(window.Memory&&Memory.result)try{Memory.result(w,!!ok,{mode:'firefly'})}catch(e){}
+ if(ok){m.ff[f.id]=1;S.coins+=1;const n=got+1;let bonus=0;if(n>=tot){S.coins+=5;bonus=5}save();hudNum();
+  await UI.say('Fireflies',n>=tot?(TOWN().ffAll||'You caught all the fireflies!'):(TOWN().ffGot||'You caught a firefly!'),'nar','✨ '+n+' / '+tot+(bonus?'  +'+(bonus+1):'  +1'))}
+ else{ffAway[f.id]=now()+40;await UI.say('Fireflies',TOWN().ffAway||'Oh! It flew away. Try again later!','nar','')}}
 function petTarget(){const P=ET().P;if(!companionOn())return null;if(Math.hypot(P.x-pet.x,P.y-pet.y)<30)return{label:'🐱',act:()=>{A.onGood();sfx('meow',{f:700});popWord('Meow!',pet.x,pet.y-14)}};return null}
 
 /* ======================================================================
@@ -581,13 +619,16 @@ const SLOTS={wallL:[196,12],shelf:[94,20],floorL:[104,118],floorR:[256,110],rug:
 const SLOTS34={wallL:[121,74],shelf:[105,58],sill:[146,72],floorL:[100,160],floorR:[196,128],rug:[150,135]};
 // things that already have room art are drawn with it, so they match the furniture
 // the art thread's room decorations (assets/world/prop-decor-*.png, 15 Dec); the clock reuses the clinic clock
-const DECOR_PIC={poster:'prop-decor-poster',heart:'prop-decor-heart',fish:'prop-decor-fish',teddy:'prop-decor-teddy',flowers:'prop-decor-flowers',books:'prop-decor-books',radio:'prop-decor-radio',cactus:'prop-decor-cactus',clock:'prop-clock'};
+const DECOR_PIC={starbed:'home-bed-star',flowerrug:'home-rug-flower',poster:'prop-decor-poster',heart:'prop-decor-heart',fish:'prop-decor-fish',teddy:'prop-decor-teddy',flowers:'prop-decor-flowers',books:'prop-decor-books',radio:'prop-decor-radio',cactus:'prop-decor-cactus',clock:'prop-clock'};
 const SHELF_TOP=66;
 const ART34={plant:{p:'plant-tall',w:.7,h:.5},cactus:{p:'plant-small',w:.3,h:.3},lamp:{p:'lamp',w:.6,h:.6}};
 const SIZE={poster:[22,28],lamp:[14,26],fish:[18,22]};
 // where she stands to decorate: the right end of the rug
 const DECO34=[176,140];
-function drawDecor(t){const m=mem();if(m.place.shelf&&!V34()){R(80,38,30,3,'#7a4a24');R(82,41,2,3,'#54301c');R(106,41,2,3,'#54301c')}for(const slot in m.place){const id=m.place[slot],it=(TOWN().decor||[]).find(d=>d.id===id);if(!it)continue;
+// Her painted room (js/core/rooms.js) has Francis's own decorations; what she buys there are skins it draws itself.
+const painted=()=>!!(window.Rooms&&Rooms.paints&&Rooms.paints('home'));
+A.placed=slot=>{try{return mem().place[slot]||null}catch(e){return null}};
+function drawDecor(t){const m=mem();if(painted())return;if(m.place.shelf&&!V34()){R(80,38,30,3,'#7a4a24');R(82,41,2,3,'#54301c');R(106,41,2,3,'#54301c')}for(const slot in m.place){const id=m.place[slot],it=(TOWN().decor||[]).find(d=>d.id===id);if(!it)continue;
  if(V34()){const xy=SLOTS34[slot];if(!xy)continue;const[w,h]=it.draw==='rug'?[0,0]:SIZE[it.draw]||[16,16],x=xy[0]-w/2,y=xy[1]-h/2,wall=slot==='wallL'||slot==='sill'||slot==='shelf';
   // floor things are sorted by their bottom edge so she can walk in front of and behind them
   const pic=DECOR_PIC[it.id]&&View.img('assets/world/'+DECOR_PIC[it.id]+'.png');
@@ -629,7 +670,7 @@ function boardScreen(){const UI=window.UI,S=ST(),Dd=D();return new Promise(res=>
  const cc=UI.el('div','','center');const x=iconBtn('tick','OK',cc);x.dataset.go=1;x.onclick=()=>res();
  UI.onKey=k=>{if(k==='escape'||k==='e'){res();return true}};
  window.Snd&&Snd.say(TOWN().boardSay||"Here's your plan for today!",'nar')})}
-function roomScreen(){const UI=window.UI,S=ST(),m=mem();return new Promise(res=>{const all=TOWN().decor||[];
+function roomScreen(){const UI=window.UI,S=ST(),m=mem();return new Promise(res=>{const all=(TOWN().decor||[]).filter(d=>painted()?!!d.skin:!d.skin);
  const placedSlot=id=>Object.keys(m.place).find(s=>m.place[s]===id);
  const placeIt=it=>{const slot=(it.slots||[]).find(s=>!m.place[s])||(it.slots||[])[0];if(!slot)return;m.place[slot]=it.id;const xy=V34()?SLOTS34[slot]:SLOTS[slot];if(xy)sparkleAt(xy[0]+(V34()?0:8),xy[1]+(V34()?0:8),10);sfx('star')};
  const draw=()=>{UI.open(false);const hd=UI.el('div','','nm alive-room-h');UI.el('span','Decorate','',hd);UI.el('span','🪙 '+S.coins,'alive-n',hd);
@@ -678,8 +719,8 @@ A.diaryStickers=function(){const box=$('box');if(!box)return;const S=ST();const 
    What she can press E on (called from main.js findTarget)
    ====================================================================== */
 A.target=function(scene){try{const e=ET();if(!e)return null;
- if(scene==='out'){const pt=null;const p=nearPasser();if(p)return{label:'Talk',act:()=>talkToPasser(p)};const s=nearSecret();if(s)return{label:s.label||'Look',act:()=>{A.lastPokeX=e.P.x;pokeSecret(s)}};return pt}
- if(scene==='home'){const P=e.P;const dp=V34()?DECO34:[200,138];if(Math.hypot(P.x-dp[0],P.y-dp[1])<16)return{label:'Decorate',act:()=>e.run(roomScreen)};return null}
+ if(scene==='out'){const pt=null;const f=nearFirefly();if(f)return{label:'Firefly',act:()=>e.run(()=>catchFirefly(f))};const p=nearPasser();if(p)return{label:'Talk',act:()=>talkToPasser(p)};const s=nearSecret();if(s)return{label:s.label||'Look',act:()=>{A.lastPokeX=e.P.x;pokeSecret(s)}};return pt}
+ if(scene==='home'){const P=e.P;const dp=painted()?[158,112]:V34()?DECO34:[200,138];if(Math.hypot(P.x-dp[0],P.y-dp[1])<16)return{label:'Decorate',act:()=>e.run(roomScreen)};return null}
  return null}catch(err){return null}};
 
 /* ======================================================================

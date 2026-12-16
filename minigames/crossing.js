@@ -110,19 +110,22 @@ MiniGames.register('crossing',function(){
  g.draw=function(c,t){
   const rt=this.rt,p=this.p,l=this.letter,lv=this.level,turn=rt.turn;
   /* the far side: shop fronts with their doors and signs */
-  R(c,0,0,W,TOP-10,'#d9cfbd');
-  const bw=this.bw;for(const d of this.doors){const bx=d.x-bw/2+(d.shake>0?(Math.floor(d.shake*30)%2?1:-1):0);R(c,bx,2,bw,TOP-12,K);R(c,bx+1,3,bw-2,TOP-14,d.col[0]);R(c,bx+1,3,bw-2,3,d.col[1]);
-   R(c,bx+3,9,8,8,K);R(c,bx+4,10,6,6,'#9ad0ec');R(c,bx+bw-11,9,8,8,K);R(c,bx+bw-10,10,6,6,'#9ad0ec');
+  /* Francis-style painting (shop row, road with its lane dashes, near pavement, planters); the code scene is the fallback */
+  const painted=MiniGames.lib.paint(c,'assets/world/bg-crossing.png');
+  if(!painted)R(c,0,0,W,TOP-10,'#d9cfbd');
+  const bw=this.bw;for(const d of this.doors){const bx=d.x-bw/2+(d.shake>0?(Math.floor(d.shake*30)%2?1:-1):0);if(!painted){R(c,bx,2,bw,TOP-12,K);R(c,bx+1,3,bw-2,TOP-14,d.col[0]);R(c,bx+1,3,bw-2,3,d.col[1]);
+   R(c,bx+3,9,8,8,K);R(c,bx+4,10,6,6,'#9ad0ec');R(c,bx+bw-11,9,8,8,K);R(c,bx+bw-10,10,6,6,'#9ad0ec');}
    R(c,d.x-6,TOP-26,12,16,K);R(c,d.x-5,TOP-25,10,15,d.ok>0?'#ffd43b':'#8a5a32');R(c,d.x+2,TOP-18,2,2,'#ffd43b');
    const tw=Math.ceil(txtW(c,d.w.t,7,true)),sw=lv===1?tw+18:tw+8;frame(c,d.x-sw/2,TOP-40,sw,14,'#fdf8ec');if(lv===1){drawIcon(c,d.w,d.x-sw/2+3,TOP-39,1);wtxt(c,d.w.t,d.x-sw/2+16+(sw-17)/2,TOP-33,K,7);}else wtxt(c,d.w.t,d.x,TOP-33,K,7);
    if(l&&l.hint>0&&d.w.id===l.word.id)glow(c,d.x-sw/2,TOP-40,sw,14,t);}
-  R(c,0,TOP-10,W,10,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,TOP-10,1,10,'#d4c6a6');R(c,0,TOP-1,W,1,K);
+  if(!painted){R(c,0,TOP-10,W,10,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,TOP-10,1,10,'#d4c6a6');R(c,0,TOP-1,W,1,K);}
   /* the road, lane lines and the crossing */
-  R(c,0,TOP,W,BOT-TOP,'#5f6470');for(let i=1;i<NL;i++){const y=TOP+LANE*i;if(i===2){R(c,0,y-1,W,1,'#f2c230');R(c,0,y+1,W,1,'#f2c230');}else for(let x=0;x<W;x+=20)R(c,x,y,10,1,'#d9dce0');}
+  if(!painted){R(c,0,TOP,W,BOT-TOP,'#5f6470');for(let i=1;i<NL;i++){const y=TOP+LANE*i;if(i===2){R(c,0,y-1,W,1,'#f2c230');R(c,0,y+1,W,1,'#f2c230');}else for(let x=0;x<W;x+=20)R(c,x,y,10,1,'#d9dce0');}}
+  else R(c,CX0-2,TOP+2,CX1-CX0+4,BOT-TOP-4,'#635a57'); /* clear the painted dashes under the zebra */
   for(let y=TOP+2;y<BOT-2;y+=6)R(c,CX0,y,CX1-CX0,3,'#f3f5f6');
   for(const v of this.cars)vehicle(c,v);
   /* her side: the pavement, Grandpa Lau's newsstand and the crossing light */
-  R(c,0,BOT,W,H-BOT,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,BOT,1,H-BOT,'#d4c6a6');R(c,0,BOT,W,1,K);
+  if(!painted){R(c,0,BOT,W,H-BOT,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,BOT,1,H-BOT,'#d4c6a6');R(c,0,BOT,W,1,K);}
   const nx=NX-40;R(c,nx,BOT+4,36,24,K);R(c,nx+1,BOT+5,34,22,'#3f8a52');R(c,nx+1,BOT+5,34,4,'#f3efe2');for(let i=0;i<4;i++){R(c,nx+4+i*8,BOT+12,6,8,'#f3f5f6');R(c,nx+5+i*8,BOT+14,4,1,'#7a7f88');}
   txt(c,'NEWS',nx+18,BOT+24,'#fff',7);
   const lh=hopY(this.lauHop);person(c,nx+44,BOT+30,LAU,lh,true,false);

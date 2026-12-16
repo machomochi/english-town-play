@@ -15,6 +15,7 @@ const plural=(w,n)=>n===1?w.t:(PLURAL[w.id]||w.t+'s');
 const JO={k:K,h:'#5e3a24',s:'#e8b88a',p:'#3f8a52',b:'#3d4f6e'};
 
 MiniGames.titles.eggs='Farm Basket';
+MiniGames.lib.pic('assets/world/bg-eggs.png'); /* start loading the painting with the page, so init() knows where the nests and trees are */
 MiniGames.register('eggs',function(){
  const g={bossVoice:true,cfg:{warm:2,rush:7},minWords:3,maxWords:5,title:'FARM BASKET',card:{host:'Farmer Jo',goal:'Catch what Jo asks for. Count it.',zh:'接住要的东西，数一数。'},hintKey:true};
  const TRAY=142,GROUND=170;
@@ -30,8 +31,9 @@ MiniGames.register('eggs',function(){
   return ws;};
  g.init=function(rt){this.rt=rt;this.p={x:120,hop:0,step:0,face:1};this.items=[];this.wave=null;this.wait=0.6;this.spawnT=0;this.since=0;this.joHop=0;this.say='';this.sayT=0;this.splats=[];
   /* where each thing comes from: eggs from the hen house nests, each fruit from its own tree */
-  const trees=[104,148,192,236];this.src={};let i=0;
-  for(const w of rt.words){if(w.id==='egg')this.src.egg={xs:[22,40,58],y:40,egg:true};else{this.src[w.id]={xs:[trees[i%4]-10,trees[i%4],trees[i%4]+10],y:30,tree:trees[i%4]};i++;}}};
+  /* with Francis-style painting the nest holes and trees are where the art thread painted them (landed.md); eggs start lower, so they fall slower to keep the same time to catch */
+  this.painted=!!MiniGames.lib.pic(BG);const P=this.painted,trees=P?PTREES:[104,148,192,236];this.src={};let i=0;
+  for(const w of rt.words){if(w.id==='egg')this.src.egg=P?{xs:PNEST,y:86,egg:true,k:0.4}:{xs:[22,40,58],y:40,egg:true};else{this.src[w.id]={xs:[trees[i%4]-10,trees[i%4],trees[i%4]+10],y:P?40:30,tree:trees[i%4]};i++;}}};
  g.drawHelp=function(c,t){const ws=this.rt.words;wtxt(c,'3',110,74,K,13);drawIcon(c,ws[0],120,66,2);txt(c,'?',152,74,K,11);
   frame(c,170,84,24,10,'#c08a4e');drawIcon(c,ws[0],174,80,1);drawIcon(c,ws[0],182,80,1);keycap(c,200,82,'E',false,false,t);
   keycap(c,96,98,'A',false,false,t);keycap(c,114,98,'D',false,false,t);};
@@ -70,7 +72,7 @@ MiniGames.register('eggs',function(){
     const others=rt.words.filter(w=>w.id!==wv.word.id);const tFalling=this.items.filter(it=>it.state==='fall'&&it.w.id===wv.word.id).length;
     const isT=(tFalling<2&&(this.since>=2||Math.random()<0.5))||!others.length;const w=isT?wv.word:pick(others);this.since=isT?0:this.since+1;
     const s=this.src[w.id];if(s){let x=pick(s.xs)+rnd(-3,3);if(isT&&!rt.isAuto()&&Math.abs(x-p.x)<14)x=pick(s.xs);
-     this.items.push({w,x:x-12,y:s.y,vy:s.egg?rnd(26,32):rnd(30,38),state:s.egg?'roll':'fall',rollT:s.egg?0.35:0,egg:!!s.egg});}}}
+     this.items.push({w,x:x-12,y:s.y,vy:(s.egg?rnd(26,32):rnd(30,38))*(s.k||1),state:s.egg?'roll':'fall',rollT:s.egg?0.35:0,egg:!!s.egg});}}}
   for(const it of this.items){
    if(it.state==='roll'){it.rollT-=dt;it.x+=10*dt;if(it.rollT<=0)it.state='fall';continue;}
    if(it.state==='fall'){it.y+=it.vy*sp*dt;
@@ -91,12 +93,21 @@ MiniGames.register('eggs',function(){
   else dx=(rt.held('right')?1:0)-(rt.held('left')?1:0);
   p.x=Math.max(14,Math.min(262,p.x+dx*(rt.turn&&rt.turn.demo?80:125)*dt));if(dx){p.face=dx;p.step+=dt*8;}
  };
+ const BG='assets/world/bg-eggs.png',PTREES=[96,174,248,30],PNEST=[19,32,45];
+ /* fruit hanging on a painted tree (canopy centre about y 45) */
+ function fruitOn(c,x,fruit){if(fruit)for(const [fx,fy] of [[-20,46],[12,28],[20,54],[-4,62],[-22,26]])drawIcon(c,fruit,x+fx-4,fy-4,0.67);}
  function tree(c,x,t,fruit){R(c,x-3,30,6,40,K);R(c,x-2,30,4,40,'#8a5a32');R(c,x-1,30,1,40,'#a8743f');
   c.fillStyle=K;c.beginPath();c.arc(x,24,21,0,7);c.fill();c.fillStyle='#3f8a52';c.beginPath();c.arc(x,24,20,0,7);c.fill();
   c.fillStyle='#57a865';c.beginPath();c.arc(x-6,18,11,0,7);c.fill();c.fillStyle='#6fbd72';c.beginPath();c.arc(x-8,15,5,0,7);c.fill();
   if(fruit)for(const [fx,fy] of [[-12,26],[8,14],[12,30],[-4,34],[-14,12]])drawIcon(c,fruit,x+fx-4,fy-4,0.67);}
  g.draw=function(c,t){
   const rt=this.rt,p=this.p,wv=this.wave,turn=rt.turn;
+  /* Francis-style painting (sky, hen house, four trees, fence, grass); the code scene is the fallback */
+  if(this.painted&&MiniGames.lib.paint(c,BG)){
+   for(const nx of PNEST){const bob=Math.round(Math.sin(t*3+nx)*0.6);R(c,nx-3,93+bob,7,5,K);R(c,nx-2,94+bob,5,4,'#f7f7f5');R(c,nx+1,92+bob,2,2,'#d8343a');R(c,nx+3,95+bob,2,1,'#f2a91a');}
+   const tr={};for(const id in this.src)if(this.src[id].tree)tr[this.src[id].tree]=rt.words.find(w=>w.id===id);
+   for(const x of PTREES)fruitOn(c,x,tr[x]);
+  }else{
   /* morning sky, the hill and the stream behind the farm */
   R(c,0,0,W,62,'#a9d8f0');R(c,0,44,W,18,'#c4e4f2');
   c.fillStyle='#8cc27a';c.beginPath();c.ellipse(250,70,120,26,0,0,7);c.fill();
@@ -113,6 +124,7 @@ MiniGames.register('eggs',function(){
   for(const x of [104,148,192,236])tree(c,x,t,tr[x]);
   /* fence and the crate by Farmer Jo */
   for(let x=0;x<W;x+=16){R(c,x+2,64,3,12,K);R(c,x+3,65,1,10,'#e8dcc0');}R(c,0,67,W,2,K);R(c,0,72,W,2,K);
+  }
   /* Farmer Jo with his straw hat, and his patience */
   const jh=hopY(this.joHop);person(c,292,GROUND+4,JO,jh,true,true);
   R(c,280,GROUND-23-jh,24,3,K);R(c,281,GROUND-22-jh,22,1,'#f2d26a');R(c,286,GROUND-29-jh,12,7,K);R(c,287,GROUND-28-jh,10,6,'#f2d26a');R(c,287,GROUND-24-jh,10,1,'#c8443a');

@@ -85,13 +85,13 @@ async function beginDay(){G.scene='home';P.x=112;P.y=140;hud();
   S.testDone=S.day;save();await UI.say('Morning test',ok+' / '+ws.length,'',ok===ws.length?'🌟':'👍')}}
  if(S.textDone<S.day&&known().length){await phoneText();S.textDone=S.day}
  S.phase='tasks';S.visit=0;S.todayWords=[];S.todayStars=0;save();UI.close();tellQuest()}
-// His daily voice text. She hears it (the words stay hidden until she answers) and picks a reply by its picture.
+// His daily voice text. She hears it (the words stay hidden until she answers) and picks a reply. Replies are words only, no pictures (Daniel, 16 Dec).
 function phoneText(){if(window.Lessons&&Lessons.hasText&&Lessons.hasText(S.day))return Lessons.text(S.day).then(r=>{if(r&&r.ok)S.coins+=1;hud();save()});
  return new Promise(res=>{const t=D.TEXTS[S.day-1],used=(t[0]+' '+t[1]).toLowerCase(),cap=w=>w[0].toUpperCase()+w.slice(1)+'.';Snd.voice=null;UI.open(true);UI.head('📱 '+(UI.nice?UI.nice(CONFIG.boyfriendName):CONFIG.boyfriendName));const ph=UI.el('div','','phone');
  const bub=UI.el('div','','bubble',ph),play=UI.el('button','🔊','ico',bub);play.title='Listen';const txt=UI.el('span',Snd.muted?' '+t[0]:' • • •','',bub);play.onclick=()=>Snd.say(t[0],'bf');
  const row=UI.el('div','','row',ph),fb=UI.el('div','','fb',ph);UI.answer=t[1];Snd.say(t[0],'bf');
  const wrong=Games.shuffle(known().filter(id=>id!==t[2]&&!used.includes(D.WORDS[id].t))).slice(0,2).map(id=>[cap(D.WORDS[id].t),id]);
- Games.shuffle([[t[1],t[2]]].concat(wrong)).forEach((o,i)=>{const b=UI.el('button','','opt',row);b.dataset.k=i+1;b.dataset.w=o[0];UI.pic(o[1],false,b);UI.el('span',o[0],'',b);
+ Games.shuffle([[t[1],t[2]]].concat(wrong)).forEach((o,i)=>{const b=UI.el('button','','opt',row);b.dataset.k=i+1;b.dataset.w=o[0];UI.el('span',o[0],'',b);
   b.onclick=()=>{if(o[0]===t[1]){if(b.classList.contains('right'))return;b.classList.add('right');txt.textContent=' '+t[0];Snd.beep('ok');S.coins+=1;fb.textContent='❤️';Snd.say(t[1]).then(()=>UI.wait(900)).then(res)}
    else{b.classList.add('wrong');b.disabled=true;Snd.beep('no');Snd.say(D.WORDS[o[1]].t)}}})})}
 
@@ -357,7 +357,7 @@ function draw(){const q=quest(),out=G.scene==='out',people=[],inBed=G.inBed&&G.s
    if(!night()&&q.target==='bus')arrow(DRIVER.tx*T+8,DRIVER.ty*T-20);if(q.target==='street'&&S.phase==='tasks'){const l=lilyAt();arrow(l.x,l.y-36)}
    const pq=!night()&&personFor(q.target);if(pq)arrow(pq.x*T+8,pq.y*T-22);
    B.forEach(b=>{if(q.target===b.id&&!pq)arrow(b.dx*T+8,b.dy*T-20)})/* on the door itself, below the shop sign (it covered "CAFE" and the clinic's cross) */}
-  else if(G.scene==='home'){if(q.target==='home'&&S.phase==='tasks'){const h=himAtHome();arrow(h.x,h.y-36)}else if(q.target==='home')arrow(98,86);else if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}
+  else if(G.scene==='home'){if(q.target==='home'&&S.phase==='tasks'){const h=himAtHome();arrow(h.x,h.y-36)}else if(q.target==='home'){const b=Rooms.mark('home','bed',[98,86]);arrow(b[0],b[1])}else if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}
   // A mark over a shopkeeper means there is something to do here: today's job (arrow), or the nurse when she has lost hearts.
   // With the job somewhere else, the arrow shows the way out.
   else if(Rooms.npcOf(G.scene)){if(q.target===G.scene){const a=Rooms.arrowAt(G.scene);arrow(a[0],a[1])}else{if(G.scene==='clinic'&&S.hp<5&&!night())bubble(Rooms.arrowAt(G.scene)[0],Rooms.arrowAt(G.scene)[1]-2,'#7fe0b0');if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}}

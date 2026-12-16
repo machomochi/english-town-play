@@ -233,3 +233,11 @@ function drawBus(c,x,y,rot){
 }
 
 })();
+
+/* Minibus Run just for fun at the bus stop (Daniel, 16 Dec: replay through games-for-fun). jobs/jobs.js loads after this
+   file, so the job is added once every script has run. She walks into the bus stop and Uncle Wong asks; the coins are hers.
+   Talking to Uncle Wong himself still opens his lesson and practice as before. */
+if(typeof window!=='undefined')window.addEventListener('DOMContentLoaded',()=>{try{
+ if(window.Jobs&&Jobs.add&&!Jobs.list['bus-fun'])Jobs.add({id:'bus-fun',place:'old-town',at:{spot:'bus-stop'},pay:false,title:'Minibus Run',boss:'Uncle Wong',voice:'wong',game:'minibus',
+  words:['left','right','go','stop'],
+  offer:"Do you want to drive the minibus? I'll tell you where to go!",yes:"Yes, let's go!",no:'Not today, sorry.'});}catch(e){}});

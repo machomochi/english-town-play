@@ -23,8 +23,9 @@ MiniGames.register('flowers',function(){
   const known=new Set((ctx&&ctx.known||[]).map(String));
   const pickIds=want.concat(shuffle(ids.filter(f=>want.indexOf(f)<0&&known.has(f))),shuffle(ids.filter(f=>want.indexOf(f)<0&&!known.has(f)))).slice(0,[0,4,5,6][lv]);
   const ws=pickIds.map(mk);if(known.size)ws.forEach(w=>{w.isNew=!known.has(w.id)});return ws;};
- g.init=function(rt){this.rt=rt;const n=rt.words.length,gap=Math.min(44,Math.floor(220/n));
-  this.buckets=rt.words.map((w,i)=>({w,x:Math.round(48+gap*i+gap/2),hop:0}));
+ g.init=function(rt){this.rt=rt;const n=rt.words.length,gap=Math.min(40,Math.floor(176/n));
+  /* the buckets stay left of the painted wrapping table (x 220 to 295) */
+  this.buckets=rt.words.map((w,i)=>({w,x:Math.round(44+gap*i+gap/2),hop:0}));
   this.p={x:150,y:FY,hop:0,step:0,face:1};this.hand=[];this.cust=null;this.wait=0.6;this.say='';this.sayT=0;this.auto={};};
  g.drawHelp=function(c,t){const w=this.rt.words[0];wtxt(c,'2',104,72,K,13);rose(c,118,66,w.col);rose(c,126,64,w.col);txt(c,'?',146,72,K,11);
   bucket(c,170,92,w.col);keycap(c,186,70,'E',false,false,t);txt(c,'→',210,72,K,11);R(c,222,62,14,18,'#f3e6c8');rose(c,226,62,w.col);rose(c,232,64,w.col);};
@@ -75,21 +76,25 @@ MiniGames.register('flowers',function(){
  g.draw=function(c,t){
   const rt=this.rt,p=this.p,cu=this.cust,lv=this.level,turn=rt.turn;
   /* the stall: striped canopy, a green back board, the street behind the customer */
+  /* Francis-style painting (canopy, green board, stall floor, wrapping table, counter, paving); the code scene is the fallback */
+  const painted=MiniGames.lib.paint(c,'assets/world/bg-flowers.png');
+  if(!painted){
   R(c,0,0,W,FY+4,'#3f8a52');for(let x=0;x<W;x+=8)R(c,x,0,1,FY+4,'#357a47');
   for(let x=0;x<W;x+=24){R(c,x,0,12,14,'#f3c9d6');R(c,x+12,0,12,14,'#fdf3f6');}for(let x=0;x<W;x+=12){c.fillStyle='#f3c9d6';c.beginPath();c.arc(x+6,14,6,0,Math.PI);c.fill();}R(c,0,14,W,1,'rgba(0,0,0,0.15)');
+  }
   frame(c,110,20,100,14,'#fdf8ec');wtxt(c,'Flowers',160,27,'#3f8a52',10);
   for(const b of this.buckets){bucket(c,b.x,FY-2-hopY(b.hop),b.w.col);if(lv===1||turn&&(turn.hint||(cu&&cu.show>0)))wtxt(c,b.w.t,b.x,FY-48,'#fff',8);}
   /* bin and wrapping table */
   R(c,BIN-8,FY-14,16,14,K);R(c,BIN-7,FY-13,14,12,'#5e3a24');R(c,BIN-8,FY-16,16,3,K);
-  R(c,WRAP-14,FY-18,30,18,K);R(c,WRAP-13,FY-17,28,16,'#c08a4e');R(c,WRAP-11,FY-16,22,3,'#f3e6c8');
+  if(!painted){R(c,WRAP-14,FY-18,30,18,K);R(c,WRAP-13,FY-17,28,16,'#c08a4e');R(c,WRAP-11,FY-16,22,3,'#f3e6c8');}
   /* her, carrying the bunch */
   const hy=hopY(p.hop);person(c,p.x,p.y+2,PAL.me,hy+(Math.floor(p.step)%2),p.face<0,true);
   this.hand.slice(0,8).forEach((w,i)=>rose(c,p.x-10+(i%4)*5,p.y-36-Math.floor(i/4)*5-hy,w.col));
   if(this.hand.length)txt(c,String(this.hand.length),p.x+14,p.y-36-hy,'#fff',9);
   /* counter in front of her */
-  R(c,0,FY+4,W,20,K);R(c,0,FY+5,W,4,'#c08a4e');R(c,0,FY+9,W,14,'#8a5a32');for(let x=10;x<W;x+=40)R(c,x,FY+12,20,1,'#7a4e2a');
+  if(!painted){R(c,0,FY+4,W,20,K);R(c,0,FY+5,W,4,'#c08a4e');R(c,0,FY+9,W,14,'#8a5a32');for(let x=10;x<W;x+=40)R(c,x,FY+12,20,1,'#7a4e2a');}
   /* the street and the customer */
-  R(c,0,FY+24,W,H-FY-24,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,FY+24,1,H-FY-24,'#d4c6a6');
+  if(!painted){R(c,0,FY+24,W,H-FY-24,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,FY+24,1,H-FY-24,'#d4c6a6');}
   if(cu){person(c,cu.x,176,cu.pal,hopY(cu.hop)+(cu.state!=='wait'?Math.floor(cu.x/6)%2:0),cu.state!=='out',true);
    if(cu.state==='wait'){const showPic=lv===1||turn.demo||turn.hint||cu.show>0,showText=lv<3||turn.text||turn.demo||cu.show>0,lab=this.text(cu);
     const n=cu.parts.reduce((a,q)=>a+q.n,0),pw=showPic?n*6+8:0,bw=(showText?Math.ceil(txtW(c,lab,9,true))+12:40)+pw,bx=Math.max(110,276-bw),by=FY+30;

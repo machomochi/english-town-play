@@ -92,6 +92,7 @@
   function rows(filter) { var L = window.LINES; return L ? L.lines.filter(filter) : []; }
 
   /* ---------- a word's picture: the pixel card (same files as UI.pic) or a colour swatch ---------- */
+  function nopic(id) { var N = (window.Speaker && Speaker.NOPIC) || { hello: 1, please: 1, thankyou: 1, yes: 1, no: 1, bye: 1, sorry: 1 }; return !!(id && N[id]); }
   function picInto(id, el) {
     var w = D().WORDS[id];
     if (!w) { return el; }
@@ -160,12 +161,12 @@
       if (zh) {   // easy months: "OBJECTIVE: 听一听：哪里疼？" in the pixel Chinese font, English kept for the record
         var gz = h('span', 'ls-goal-t ls-goal-zh', zh, sc.goalEl);
         gz.lang = 'zh-Hans'; gz.setAttribute('data-en', plain(text)); gz.style.fontSize = zhPx() + 'px';
-        if (picId) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }
+        if (picId && !nopic(picId)) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }
         return;
       }
       var gt = h('span', 'ls-goal-t', null, sc.goalEl);
       if (window.UIKit) { UIKit.rich(gt, text); } else { gt.textContent = plain(text); }
-      if (picId) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }
+      if (picId && !nopic(picId)) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }
     };
     if (o.goal) { sc.goal(o.goal, o.goalPic); }
     sc.area = h('div', 'ls-area', null, box);
@@ -250,6 +251,8 @@
   function choose(sc, opts, o) {
     o = o || {};
     var ctx = o.ctx || {};
+    // Daniel, 16 Dec: plain talk words (hello, yes, no, thank you...) get no picture; their cards become words.
+    if (o.kind !== 'reply' && opts.some(function (x) { return nopic(x.word); })) { o = Object.assign({}, o, { kind: 'reply', pic: false }); }
     var wrap = h('div', 'ls-opts ' + (o.kind === 'reply' ? 'k-reply' : 'k-card') + (opts.length > 3 ? ' many' : ''), null, sc.area);
     var right = opts.filter(function (x) { return x.ok; })[0] || opts[0];
     UI.answer = right.key;
@@ -262,7 +265,7 @@
           b = h('button', 'ls-reply', null, wrap);
           UI.cap(b, String(i + 1));
           var bub = h('span', 'et-bub', null, b);
-          var pw = o.pic ? op.word : '';   // her replies are words; a picture only when a turn asks for one
+          var pw = o.pic && !nopic(op.word) ? op.word : '';   // her replies are words; a picture only when a turn asks for one
           if (pw) { picInto(pw, h('span', 'ls-rpic', null, bub)); }
           var tx = h('span', null, null, bub);
           if (window.UIKit) { UIKit.rich(tx, op.text); } else { tx.textContent = plain(op.text); }
@@ -332,7 +335,7 @@
 
   window.Formats = {
     register: register, run: run, has: function (n) { return !!REG[n]; }, names: function () { return Object.keys(REG); },
-    screen: screen, choose: choose, picInto: picInto, similar: similar, art: art, hasArt: hasArt,
+    screen: screen, choose: choose, picInto: picInto, nopic: nopic, similar: similar, art: art, hasArt: hasArt,
     fill: fill, plain: plain, cap: cap, wt: wt, wordsIn: wordsIn, picWord: picWord, rows: rows, shuffle: shuffle, wait: wait, h: h, icon: icon
   };
 })();

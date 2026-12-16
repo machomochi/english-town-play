@@ -99,13 +99,16 @@ MiniGames.register('cats',function(){
  g.draw=function(c,t){
   const rt=this.rt,p=this.p,o=this.order,lv=this.level,turn=rt.turn;
   /* the lane outside the gate, and Auntie Fong */
-  R(c,0,0,W,H,'#5e5a54');R(c,0,OY,OX,GH*CS,'#8f8a80');
+  /* Francis-style painting (the lane, the gate, the walls and roofs around the yard) with his wall and path tiles for the maze; the code scene is the fallback */
+  const L=MiniGames.lib,painted=L.paint(c,'assets/world/bg-cats.png'),tw=painted&&L.pic('assets/world/tile-cats-wall.png'),tp=painted&&L.pic('assets/world/tile-cats-path.png');
+  if(!painted){R(c,0,0,W,H,'#5e5a54');R(c,0,OY,OX,GH*CS,'#8f8a80');}
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const px=OX+x*CS,py=OY+y*CS;
+   if(tw&&tp){c.drawImage(this.m[y][x]?tw:tp,px,py,CS,CS);if(this.m[y][x]&&(x*7+y*3)%11===0&&y>0&&!this.m[y-1][x]){R(c,px+4,py-4,8,6,K);R(c,px+5,py-3,6,4,'#c08a4e');R(c,px+6,py-7,4,4,'#3f8a52');}continue;}
    if(this.m[y][x]){R(c,px,py,CS,CS,'#8a4a32');for(let r=0;r<4;r++){R(c,px,py+r*4,CS,1,'#6e3a26');R(c,px+((r%2)?4:12),py+r*4,1,4,'#6e3a26');}
     if(y+1<GH&&!this.m[y+1][x])R(c,px,py+CS-3,CS,3,'#5e2f1e');if(y===0||!this.m[y-1][x])R(c,px,py,CS,2,'#b46a4a');
     if((x*7+y*3)%11===0&&y>0&&!this.m[y-1][x]){R(c,px+4,py-4,8,6,K);R(c,px+5,py-3,6,4,'#c08a4e');R(c,px+6,py-7,4,4,'#3f8a52');}}
    else{R(c,px,py,CS,CS,(x+y)%2?'#9a958b':'#a39e94');R(c,px,py,CS,1,'#8a857b');}}
-  R(c,OX-2,OY+4*CS-3,3,3,K);R(c,OX-2,OY+5*CS,3,3,K);
+  if(!painted){R(c,OX-2,OY+4*CS-3,3,3,K);R(c,OX-2,OY+5*CS,3,3,K);}
   const fh=hopY(this.fongHop);person(c,16,OY+4*CS+14,FONG,fh,false,false);
   for(const h of this.home)catPx(c,26,OY+5*CS+12,h.c.w.col,h.c.big,1,false);
   /* cats */

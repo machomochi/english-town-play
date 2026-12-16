@@ -135,6 +135,8 @@ window.DATA.TOWN={
   {id:'board',x:22,y:9,r:18},
   {id:'cat',r:18,pic:'🐱'}],
  // people waiting at the clinic (shown once they have sprites in the new style); at = feet in map units, beside the chairs
+ // fireflies in Old Town (js/alive.js)
+ ffGot:'You caught a firefly!',ffAll:'You caught all the fireflies! Now they follow you.',ffAway:'Oh! It flew away. Try again later!',
  boardSay:"Here's your plan for today!",
  // the check-up picture at the clinic (js/alive.js A.mouthCheck, said by the nurse)
  mouthCheck:{img:'assets/world/scene-mouth-check.png',say:'Open your mouth and say "Ahh"!'},
@@ -169,5 +171,8 @@ window.DATA.TOWN={
   {id:'clock',pic:'⏰',price:25,slots:['shelf','wallL']},
   {id:'heart',pic:'❤️',draw:'poster',col:'#ffe0e8',price:30,slots:['wallL']},
   {id:'cactus',pic:'🌵',price:20,slots:['shelf','sill','floorL','floorR']},
-  {id:'radio',pic:'📻',price:40,slots:['shelf','floorL','floorR']}]
+  {id:'radio',pic:'📻',price:40,slots:['shelf','floorL','floorR']},
+  // her painted room's skins (js/core/rooms.js ROOM.home.skins): bought once, tap again to put the plain one back
+  {id:'starbed',pic:'🛏️',skin:'bed',price:40,slots:['skin-bed']},
+  {id:'flowerrug',pic:'🌸',skin:'rug',price:30,slots:['skin-rug']}]
 };

@@ -212,6 +212,20 @@ img.in-pic { padding: 0; image-rendering: pixelated; }
 .ph-rotate-sub { font-family: var(--et-f-read, sans-serif); font-size: 16px; max-width: 18em; text-align: center; line-height: 1.3; opacity: .9; padding: 0 16px; }
 .ph-rotate { gap: 18px; }
 /* the fixed joystick (touch.js): always in the same place, low on the left; a solid ring so it reads as a control */
-.ph-stick.fixed { width: 104px; height: 104px; margin: -52px 0 0 -52px; background: #1c191766; box-shadow: 0 0 0 3px #efe6d6aa, inset 0 0 0 2px #0004; touch-action: none; }
+/* the fixed joystick, in the style of Francis's pad (Daniel, 16 Dec): a dark plum disc with a warm gold rim,
+   four arrows, and a round peach knob that sits up off the pad */
+.ph-stick.fixed { width: clamp(96px, 30dvh, 140px); height: clamp(96px, 30dvh, 140px); margin: 0; transform: translate(-50%, -50%);
+  background: #211831c7; border: 3px solid #efb779; box-sizing: border-box;
+  box-shadow: 0 4px 0 #271535, inset 0 0 0 4px #4c3147; touch-action: none; transition: border-color .12s, background-color .12s; }
 .ph-stick.fixed.tw-wait { visibility: visible; }
-.ph-stick.fixed .ph-knob { width: 48px; height: 48px; background: #ffd43b; }
+.ph-stick.fixed.held { border-color: #ffd98f; background-color: #2d2042d9; }
+.ph-stick .ph-arw { position: absolute; width: 0; height: 0; border: 7px solid transparent; pointer-events: none; opacity: .85; }
+.ph-stick .ph-arw.u { left: 50%; top: 6%; margin-left: -7px; border-bottom: 9px solid #ffdb96; border-top: 0; }
+.ph-stick .ph-arw.d { left: 50%; bottom: 6%; margin-left: -7px; border-top: 9px solid #ffdb96; border-bottom: 0; }
+.ph-stick .ph-arw.l { top: 50%; left: 6%; margin-top: -7px; border-right: 9px solid #ffdb96; border-left: 0; }
+.ph-stick .ph-arw.r { top: 50%; right: 6%; margin-top: -7px; border-left: 9px solid #ffdb96; border-right: 0; }
+.ph-stick .ph-arw.lit { opacity: 1; filter: brightness(1.3) drop-shadow(0 0 3px #ffdb96); }
+.ph-stick.fixed .ph-knob { width: 39%; height: 39%; box-sizing: border-box; border-radius: 50%;
+  background: radial-gradient(circle at 40% 26%, #ffe6ac, #d68657 70%); border: 2px solid #48253e;
+  box-shadow: 0 4px 0 #8d4856, inset 0 2px 0 #fff7cf; }
+.ph-stick.fixed.held .ph-knob { box-shadow: 0 2px 0 #8d4856, inset 0 2px 0 #fff7cf; }

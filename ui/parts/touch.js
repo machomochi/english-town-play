@@ -158,10 +158,14 @@
       });
     }
     S.dirs = d;
+    ['u', 'd', 'l', 'r'].forEach(function (k) { if (arw && arw[k]) { arw[k].classList.toggle('lit', !!d[k]); } });
   }
   // Fixed joystick (Daniel, 16 Dec, from Francis's version): it always sits in the same place, low on the left of the
   // picture, and only a finger on it drives her. A tap anywhere else walks her there (thumbs.js).
   stick.classList.add('fixed'); stick.style.pointerEvents = 'auto';
+  var arw = {};   // four arrows round the rim (Francis's pad); the ones she is pushing light up
+  ['u', 'r', 'd', 'l'].forEach(function (k) { arw[k] = h('span', 'ph-arw ' + k, null, stick); });
+  stick.insertBefore(knob, null);
   function stickHome() {
     var v = window.PHONE_VIEW, R2 = (stick.offsetWidth || 112) / 2; if (!v) { return [80, 200]; }
     var keep = 24, x = v.x + R2 + 14, y = Math.min(v.y + v.h - R2 - 12, (wrap.clientHeight || window.innerHeight) - keep - R2 - 4);
@@ -179,18 +183,19 @@
     var r = wrap.getBoundingClientRect(), hm = stickHome();
     S.x = r.left + hm[0]; S.y = r.top + hm[1];
     knob.style.transform = 'translate(-50%,-50%)';
-    stick.classList.add('on');
+    stick.classList.add('on', 'held');
     try { wrap.setPointerCapture(e.pointerId); } catch (x) {}
   }
   function stickMove(e) {
-    var dx = e.clientX - S.x, dy = e.clientY - S.y, m = Math.hypot(dx, dy);
-    if (m > R) { dx = dx / m * R; dy = dy / m * R; }
+    var dx = e.clientX - S.x, dy = e.clientY - S.y, m = Math.hypot(dx, dy), RR = Math.max(R, (stick.offsetWidth || 104) * 0.3);
+    if (m > RR) { dx = dx / m * RR; dy = dy / m * RR; }
     knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
     setDirs(dirsOf(e.clientX - S.x, e.clientY - S.y));
   }
   function stickEnd() {
     setDirs({});
     S.id = null; S.mode = '';
+    stick.classList.remove('held');
     knob.style.transform = 'translate(-50%,-50%)';
   }
 

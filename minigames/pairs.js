@@ -86,13 +86,16 @@ MiniGames.register('pairs',function(){
    for(let y=0;y<H;y+=10)for(let x=0;x<W;x+=10)R(c,x,y,10,10,((x+y)/10)%2?'#f4f1ea':'#3a3f4a');R(c,0,0,W,36,'#e6dccb');R(c,0,36,W,2,K);
    frame(c,60,4,140,26,'#cfe6f0');c.globalAlpha=0.5;R(c,70,8,4,18,'#fff');R(c,150,8,3,18,'#fff');c.globalAlpha=1;
    R(c,10,60,12,44,K);R(c,11,61,10,42,'#fff');for(let i=0;i<7;i++){R(c,11,62+i*6,10,3,i%2?'#4f7cc9':'#d2483c');}R(c,8,58,16,3,'#c9ced6');R(c,8,103,16,3,'#c9ced6');}
+  else if(MiniGames.lib.paint(c,'assets/world/bg-pairs.png')){/* Francis-style Banyan Square from the art thread */}
   else{
   R(c,0,0,W,H,'#d9cfbd');for(let y=0;y<H;y+=12)for(let x=(y/12)%2?0:12;x<W;x+=24){R(c,x,y,23,11,'#e3dac8');}
   c.globalAlpha=0.18;c.fillStyle='#2e5a3a';c.beginPath();c.ellipse(70,20,110,40,0,0,7);c.fill();c.globalAlpha=1;
   R(c,0,0,W,10,'#3f8a52');for(let x=0;x<W;x+=14){c.fillStyle='#57a865';c.beginPath();c.arc(x+7,9,8,0,7);c.fill();}}
   const tx=Math.min(...this.cards.map(k=>k.x))-10,tw=this.cols*(CW+6)+14;{const cl=this.skin==='clinic';frame(c,tx,48,tw,2*(CH+8)+12,cl?'#cfe0d6':'#a8a398',cl?'#5d7f73':'#5f5b54');R(c,tx+2,50,tw-4,2,cl?'#e6f0ea':'#bfbab0');}
   /* Mr Wu behind the table, his tea, and her pile of won cards */
-  const wh=hopY(this.wuHop);person(c,24,46,SKIN[this.skin].who,wh,false,true);
+  const wh=hopY(this.wuHop);const onPaint=this.skin==='square'&&MiniGames.lib.pic('assets/world/bg-pairs.png');
+  /* on the painting he stands in front of the banyan's stone ring, not inside the trunk */
+  person(c,onPaint?30:24,onPaint?107:46,SKIN[this.skin].who,wh,false,true);
   const px=W-84,py=14;R(c,px-16,py+20,9,8,K);R(c,px-15,py+21,7,6,'#f4efe2');R(c,px-14,py+22,5,2,'#a8743a');R(c,px-8,py+22,2,3,K);
   frame(c,px,py,22,28,'#3d6895');for(let i=0;i<Math.min(this.pile,5);i++)R(c,px+1,py-1-i*2,20,2,'#2c4f78');txt(c,String(this.pile),px+11,py+14,'#fff',9);
   /* the cards */

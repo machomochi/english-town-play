@@ -90,10 +90,13 @@ MiniGames.register('hopscotch',function(){
  g.draw=function(c,t){
   const rt=this.rt,p=this.p,lv=this.level,cl=this.call,turn=rt.turn,top=10;
   /* the park: grass and the school fence at the back, a swing and a tree, then the paved play area */
+  /* Francis-style painting (tree, fence, swing, bench, paving); the code scene is the fallback */
+  if(!MiniGames.lib.paint(c,'assets/world/bg-hopscotch.png')){
   R(c,0,0,W,H,'#7ec850');for(let y=4;y<80;y+=9)for(let x=(y*7)%13;x<W;x+=17)R(c,x,y,1,2,'#6db842');
   R(c,0,20,W,2,'#5f5b54');for(let x=4;x<W;x+=10){R(c,x,10,2,28,'#7a756c');}R(c,0,14,W,1,'#7a756c');
   tree(c,26,74);swing(c,232);bench(c,120,70);R(c,150,58,6,4,'#d8343a');R(c,151,57,4,1,'#ffe9a8');
   R(c,0,80,W,H-80,'#c9c4b8');for(let y=80;y<H;y+=16)R(c,0,y,W,1,'#bab4a6');for(let y=80;y<H;y+=16)for(let x=((y/16)%2)*16;x<W;x+=32)R(c,x,y,1,16,'#bab4a6');
+  }
   /* a pot of chalk and somebody's sun drawing */
   R(c,8,150,10,9,K);R(c,9,151,8,7,'#5aa0d8');R(c,10,148,2,4,'#ffe9a8');R(c,13,147,2,5,'#ef8fb4');
   c.strokeStyle='#ffe9a8';c.lineWidth=1;c.beginPath();c.arc(290,160,6,0,7);c.stroke();for(let a=0;a<8;a++){R(c,Math.round(290+Math.cos(a*0.785)*10),Math.round(160+Math.sin(a*0.785)*10),1,1,'#ffe9a8');}

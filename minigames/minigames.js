@@ -206,10 +206,13 @@ function Runner(name,opts){
  this.mark=document.createElement('span');this.mark.hidden=true;this.mark.className='mg-progress';(mount||document.body).appendChild(this.mark);
  this.c=this.cv.getContext('2d');this.c.imageSmoothingEnabled=false;
  // a click on the picture (laptop mouse); phones call tap() from ui/parts/touch.js
- this.cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!document.body.classList.contains('phone')&&this.tap(e.clientX,e.clientY))e.preventDefault();});
+ this.cv.addEventListener('pointerdown',e=>{if(this.pauseTap(e.clientX,e.clientY)||this.resultTap(e.clientX,e.clientY)){e.preventDefault();e.stopPropagation();return;} /* a word on the result card: say it, and keep the tap from closing the card */
+  if(e.pointerType==='mouse'&&!document.body.classList.contains('phone')&&this.tap(e.clientX,e.clientY))e.preventDefault();});
  // keys
  this.kd=e=>this.onKey(e,true);this.ku=e=>this.onKey(e,false);this.bl=()=>{this.keys={};};
  global.addEventListener('keydown',this.kd,true);global.addEventListener('keyup',this.ku,true);global.addEventListener('blur',this.bl);
+ /* pause by itself when she switches app or tab */
+ this.vis=()=>{if(document.hidden)this.pause(true);};document.addEventListener('visibilitychange',this.vis);
  if(global.UI){this.prevOnKey=global.UI.onKey;global.UI.onKey=()=>true;}
  Sound.init();
  this.game.init(this);
@@ -239,13 +242,15 @@ function prepWords(list,game,ctx,name){
 const DEFAULT_WORDS={barista:['coffee','tea','milk','water','juice','cake'],shelf:['apple','banana','orange','rice','noodles'],kitchen:['apple','banana','orange','egg','bread'],minibus:['left','right','go','stop']};
 Runner.prototype.onKey=function(e,down){
  if(this.dead)return;const k=(e.key||'').toLowerCase();
- const handled=KEYMAP[k]||k==='e'||k==='enter'||k===' '||k==='q'||k==='h'||k==='escape'||k==='tab';
+ const handled=KEYMAP[k]||k==='p'||k==='e'||k==='enter'||k===' '||k==='q'||k==='h'||k==='escape'||k==='tab';
  if(!handled)return;
  e.preventDefault();e.stopImmediatePropagation();
  if(!down){if(KEYMAP[k])this.keys[KEYMAP[k]]=false;return;}
  Sound.init();
  if(e.repeat&&!KEYMAP[k])return;
  if(k==='escape'){this.finish(true);return;}
+ if(this.paused){if(k==='p'||k==='e'||k==='enter'||k===' ')this.pause(false);return;}
+ if(k==='p'){this.pause(true);return;}
  if(this.state==='title'){if(k==='e'||k==='enter'||k===' ')this.begin();return;}
  if(this.state==='result'){
   if(k==='e'||k==='enter'||k===' ')this.close();
@@ -265,6 +270,7 @@ Runner.prototype.onKey=function(e,down){
 /* a tap or click on the picture: a game with onTap(x,y) picks the thing under the finger (Card Table, Hopscotch).
    Returns true when the game used it. x,y are game pixels (W x H), the canvas is drawn with object-fit: contain. */
 Runner.prototype.tap=function(cx,cy){if(this.state==='title'&&this.game.card&&!this.auto){this.begin();return true;}
+ if(this.state==='result'&&!this.auto&&this.stateT>0.8){this.close();return true;}
  if(this.state!=='play'||this.isAuto()||this.lockT>0||!this.game.onTap)return false;
  const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return false;const s=Math.min(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2;
  return !!this.game.onTap((cx-r.left-ox)/s,(cy-r.top-oy)/s);};
@@ -275,10 +281,27 @@ Runner.prototype.hint=function(turn){turn=turn||this.turn;if(!turn||turn.done||t
 Runner.prototype.isAuto=function(){return this.auto||!!(this.turn&&this.turn.demo);};
 Runner.prototype.held=function(d){return !this.isAuto()&&!!this.keys[d];};
 Runner.prototype.begin=function(){if(this.state!=='title')return;this.state='play';this.stateT=0;this.game.begin&&this.game.begin();};
+/* pause (from Francis's version): P, the button at the right edge, or by itself when the app is hidden. Nothing moves until she taps or presses P or E. */
+const PB={x:302,y:46,w:15,h:15};
+Runner.prototype.pause=function(on){if(on&&(this.state!=='play'||this.auto||this.dead))return;this.paused=!!on;this.keys={};if(on)Sound.pop&&Sound.pop();};
+Runner.prototype.pauseTap=function(cx,cy){if(this.paused){this.pause(false);return true;}
+ if(this.state!=='play'||this.auto)return false;
+ const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return false;const s=Math.min(r.width/W,r.height/H),x=(cx-r.left-(r.width-W*s)/2)/s,y=(cy-r.top-(r.height-H*s)/2)/s;
+ if(x>=PB.x-5&&x<=PB.x+PB.w+3&&y>=PB.y-5&&y<=PB.y+PB.h+5){this.pause(true);return true;}return false;};
+Runner.prototype.drawPause=function(c){
+ if(!this.paused){if(this.state==='play'&&!this.auto){frame(c,PB.x,PB.y,PB.w,PB.h,'#fdf8ec');R(c,PB.x+4,PB.y+4,2,7,K);R(c,PB.x+9,PB.y+4,2,7,K);}return;}
+ c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
+ frame(c,100,56,120,64,'#fdf8ec');R(c,101,57,118,18,'#8e1c22');txt(c,'Paused',160,66,'#fff',13.5);
+ const ph=!!global.PHONE,bx=112,by=88,bw=96,bh=20,on=Math.sin(this.t*4+Date.now()/250)>0.6;frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
+ if(ph)wtxt(c,'Tap to go on',bx+bw/2,by+bh/2,'#fff',9);else{txt(c,'Go on',bx+bw/2-12,by+bh/2,'#fff',12);keycap(c,bx+bw/2+18,by+3,'E',true,false,this.t);}};
+/* the progress line along the bottom: how far through the round she is */
+Runner.prototype.drawLine=function(c){if(this.state!=='play')return;const pl=this.plan();if(!(pl.n>0))return;
+ const f=Math.min(1,pl.done/pl.n);R(c,0,H-2,W,2,'rgba(20,22,28,0.45)');R(c,0,H-2,Math.round(W*f),2,'#ffd43b');};
 Runner.prototype.loop=function(t){
  if(this.dead)return;
  let left=Math.min(0.05,(t-this.last)/1000||0)*this.timeScale;this.last=t;
  /* small steps, so a fast check run (timeScale up to 12) never skips a catch */
+ if(this.paused)left=0;
  while(left>0&&!this.dead){const dt=Math.min(0.05,left);left-=dt;this.t+=dt;this.stateT+=dt;this.update(dt);}
  if(this.dead)return;this.draw();
  this.raf=global.requestAnimationFrame(x=>this.loop(x));
@@ -304,6 +327,7 @@ Runner.prototype.draw=function(){
  if(this.cap){const w=txtW(c,this.cap.s,13.5)+16,cx=this.game.capX||160;frame(c,cx-w/2,4,w,16,'#14161c','#ffd43b');txt(c,this.cap.s,cx,12,'#ffd43b',13.5);} // capX: a game whose own top-centre bubble would sit under the caption moves it
  if(this.state==='title')this.drawTitle(c);
  if(this.state==='result')this.drawResult(c);
+ this.drawLine(c);this.drawPause(c);
 };
 Runner.prototype.drawJar=function(c){
  const x=294,y=4,b=this.jarBump>0?1:0;
@@ -325,6 +349,12 @@ Runner.prototype.drawHear=function(c){
  if(this.lifeT>0)this.lifeT-=1/60;
  for(let i=0;i<3;i++){const hx=x+70+i*10,hy=y+4-(this.lifeT>0?1:0);if(i<this.lives)heart(c,hx,hy);else{c.globalAlpha=0.3;heart(c,hx,hy);c.globalAlpha=1;}}
 };
+/* a picture under assets/ by path, loaded once; null until it has loaded (or when it is missing, so the code-drawn look stays).
+   The outdoor games' painted backgrounds are assets/world/bg-<game>.png, from the art thread in Francis's style. */
+const pics={};
+function pic(src){let im=pics[src];if(!im){im=pics[src]=new Image();im.onerror=()=>{im.bad=1;};im.src=src;}return im.complete&&im.naturalWidth&&!im.bad?im:null;}
+/* a painted background drawn over the whole screen; false until it has loaded, so each game keeps its code-drawn scene as the fallback */
+function paint(c,src){const im=pic(src);if(!im)return false;c.imageSmoothingEnabled=false;c.drawImage(im,0,0,W,H);return true;}
 /* the host's face for a title card: the talking strip assets/characters/bust-<art>.png (6 frames of 144x144), drawn at half size (native pixels) */
 const busts={};
 function faceImg(src){let im=busts['@'+src];if(!im){im=busts['@'+src]=new Image();im.onerror=()=>{im.bad=1;};im.src=src;}return im.complete&&im.naturalWidth&&!im.bad?im:null;}
@@ -363,20 +393,31 @@ Runner.prototype.drawTitle=function(c){
  this.game.drawHelp(c,this.t);
  keycap(c,152,118,'E',true,false,this.t);
 };
+/* the result card (Francis-style, 16 Dec): a cheer, the stars, the score and best run, the words she met (a red border on
+   the ones she missed; tap or click one to hear it again), the coins, and Tap / E to go on */
+const CHEER=['Good try!','Nice work!','Well done!','Brilliant!'];
+Runner.prototype.resultSpots=function(){const met=this.dir.met,per=Math.min(met.length,6),cw=36,x0=160-per*cw/2;
+ return met.map((w,i)=>({w,i,x:x0+(i%6)*cw+cw/2,y:64+Math.floor(i/6)*36}));};
+Runner.prototype.resultTap=function(cx,cy){if(this.state!=='result'||this.auto)return false;
+ const r=this.cv.getBoundingClientRect();if(!r.width||!r.height)return false;const s=Math.min(r.width/W,r.height/H),x=(cx-r.left-(r.width-W*s)/2)/s,y=(cy-r.top-(r.height-H*s)/2)/s;
+ const hit=this.resultSpots().find(p=>x>=p.x-17&&x<=p.x+17&&y>=p.y-2&&y<=p.y+40);if(!hit)return false;
+ this.resultSel=hit.i;this.say(hit.w);return true;};
 Runner.prototype.drawResult=function(c){
  c.globalAlpha=0.8;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
- frame(c,40,14,240,152,'#fdf8ec');R(c,41,15,238,18,'#8e1c22');txt(c,this.game.title,160,24,'#fff',13.5);
- const s=this.res.stars,shown=Math.min(3,Math.floor(this.stateT/0.35));
- for(let i=0;i<3;i++){const on=i<s&&i<shown;drawStar(c,118+i*28,42,on);}
- const met=this.dir.met,n=met.length,per=Math.min(n,6),cw=36,x0=160-per*cw/2;
- met.forEach((w,i)=>{const row=Math.floor(i/6),col=i%6,x=x0+col*cw+cw/2,y=74+row*34;
-  const missed=this.res.missedIds.indexOf(w.id)>=0;
-  frame(c,x-15,y,30,30,i===this.resultSel?'#ffe9a8':'#fff',missed?'#d8343a':K);
-  drawIcon(c,w,x-12,y+2,2);
-  wtxt(c,w.t,x,y+37,K,w.t.length>6?7:8);});
- const cy=148;for(let i=0;i<5;i++)coinPx(c,112+i*3,cy-2+(i%2));
- txt(c,'+'+this.res.coins,134,cy,'#8a5a32',13.5,'left');
- keycap(c,240,140,'E',true,false,this.t);
+ const s=this.res.stars,shown=Math.min(3,Math.floor(this.stateT/0.35)),ph=!!global.PHONE;
+ frame(c,40,6,240,168,'#fdf8ec');R(c,41,7,238,18,'#8e1c22');txt(c,CHEER[this.res.failed?0:s],160,16,'#fff',13.5);
+ for(let i=0;i<3;i++){const on=i<s&&i<shown;drawStar(c,132+i*28,29,on);}
+ wtxt(c,this.res.score+' of '+this.res.total+' right   ·   best run '+(this.res.bestStreak|0),160,57,'#5d5850',8);
+ const missN=this.dir.met.filter(w=>this.res.missedIds.indexOf(w.id)>=0).length;
+ for(const p of this.resultSpots()){const missed=this.res.missedIds.indexOf(p.w.id)>=0;
+  frame(c,p.x-15,p.y,30,30,p.i===this.resultSel?'#ffe9a8':'#fff',missed?'#d8343a':K);
+  drawIcon(c,p.w,p.x-12,p.y+2,2);
+  wtxt(c,p.w.t,p.x,p.y+36,missed?'#b0282e':K,p.w.t.length>6?7:8);}
+ if(missN)wtxt(c,(ph?'Tap':'Click')+' a red one to hear it again.',160,143,'#8a5a32',8);
+ const cy=162;for(let i=0;i<5;i++)coinPx(c,58+i*3,cy-2+(i%2));
+ txt(c,'+'+this.res.coins,80,cy,'#8a5a32',13.5,'left');
+ const bx=184,by=152,bw=86,bh=18,on=Math.sin(this.t*4)>0.6;frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
+ if(ph)wtxt(c,'Tap to go on',bx+bw/2,by+bh/2,'#fff',9);else{txt(c,'Next',bx+bw/2-12,by+bh/2,'#fff',12);keycap(c,bx+bw/2+12,by+2,'E',true,false,this.t);}
 };
 function coinPx(c,x,y){R(c,x-2,y-2,5,5,K);R(c,x-1,y-1,3,3,'#ffd43b');R(c,x-1,y-1,1,1,'#fff6c0');}
 function drawStar(c,x,y,on){const m=["....k....","...kyk...","...kyk...","kkkkyykkk","kyyyyyyyk",".kyyyyyk.","..kyyyk..",".kyykyyk.","kyk...kyk","kk.....kk"];
@@ -452,7 +493,7 @@ Runner.prototype.showResult=function(){
 Runner.prototype.close=function(){
  if(this.dead)return;this.dead=true;
  global.cancelAnimationFrame(this.raf);
- global.removeEventListener('keydown',this.kd,true);global.removeEventListener('keyup',this.ku,true);global.removeEventListener('blur',this.bl);
+ global.removeEventListener('keydown',this.kd,true);global.removeEventListener('keyup',this.ku,true);global.removeEventListener('blur',this.bl);document.removeEventListener('visibilitychange',this.vis);
  if(global.UI&&global.UI.onKey&&this.prevOnKey!==undefined)global.UI.onKey=this.prevOnKey;
  if(this.cv.parentNode)this.cv.parentNode.removeChild(this.cv);if(this.mark&&this.mark.parentNode)this.mark.parentNode.removeChild(this.mark);
  // give the box back its own padding and overflow: left at 0 / hidden, every later dialogue box lost its padding
@@ -698,7 +739,7 @@ const MiniGames={
  /* for checks/playthrough.js: turns on autoplay for the running round (one call is enough; it then plays itself) */
  autoplay(box,o){const a=active;if(!a||a.dead)return false;if(!a.auto){a.auto=true;a.err=o&&o.sloppy?0.3:0;a.timeScale=Math.max(a.timeScale,10);}a.tick();return true;},
  /* shared parts for the game files */
- lib:{isFood,isSolid,isThing,bubbleW,listenIcon,W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px,CounterGame}
+ lib:{pic,paint,isFood,isSolid,isThing,bubbleW,listenIcon,W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px,CounterGame}
 };
 global.MiniGames=Object.assign(global.MiniGames||{},MiniGames);
 })(window);
