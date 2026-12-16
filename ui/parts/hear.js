@@ -7,10 +7,14 @@
    - after she stops talking (1.2 s with nothing new) it ends by itself, and never listens longer than 8 s;
    - the game's own voice is stopped first, so it doesn't talk over her;
    - names and small filler words don't count against her, and "goodnight" is the same as "good night".
-   Hear.listen(opts) -> { stop() }
+   Hear.listen(opts) -> { stop() }      (the built-in recognizer when it is ready, else the browser's: see listenBuiltIn)
+     opts.choices                -> optional: the phrases she could say on this screen; the built-in one scores them
+     opts.thinking()             -> optional: she has finished and the model is working (built-in only)
      opts.fits(guesses, final) -> true when what she said is good enough (guesses: every transcript so far, best first)
      opts.heard(text)          -> each time there is something new to show ("good night")
-     opts.done(r)              -> once: r = { ok, text, guesses, error } (error: 'not-allowed', 'network', 'none', ...)
+     opts.done(r)              -> once: r = { ok, text, guesses, error, choice, via } (error: 'not-allowed', 'network',
+                                  'none', ...; choice: index into opts.choices she said, or -1; via: 'built-in' or 'browser')
+   Hear.can() -> true when some recognizer can listen now (Hear.ok is the same).
    Hear.sim(said, target) -> 0..1, a forgiving likeness of two short phrases. Hear.norm(text). Plain script, no network
    of its own; works wherever the browser has speech recognition. */
 (function () {
@@ -49,7 +53,7 @@
     return Math.max(f1 * 0.92, chars(as, bs), win * 0.92 * extra);
   }
 
-  function listen(o) {
+  function listenBrowser(o) {
     o = o || {};
     if (cur) { cur.stop(true); }
     var done = false, guesses = [], last = '', timer = 0, cap = 0, rec;
@@ -57,7 +61,7 @@
       if (done) { return; } done = true; clearTimeout(timer); clearTimeout(cap); if (cur === api) { cur = null; }
       try { rec.onresult = rec.onerror = rec.onend = null; rec.abort(); } catch (e) {}
       session('playback');   // the speaker back to full after listening
-      r.text = r.text || guesses[0] || ''; r.guesses = guesses.slice();
+      r.text = r.text || guesses[0] || ''; r.guesses = guesses.slice(); r.choice = which(guesses, o.choices); r.via = 'browser';
       if (o.done) { try { o.done(r); } catch (e) {} }
     }
     var api = { stop: function (quiet) { if (quiet) { done = true; try { rec.abort(); } catch (e) {} clearTimeout(timer); clearTimeout(cap); return; } finish({ ok: !!(o.fits && guesses.length && o.fits(guesses, true)), error: guesses.length ? '' : 'none' }); } };
@@ -92,6 +96,65 @@
     try { rec.start(); } catch (e) { setTimeout(function () { finish({ ok: false, error: 'broken' }); }, 0); }
     return api;
   }
+  // which choice the guesses read like (-1: none clearly): the best likeness, at least 0.6 and ahead of the next one
+  function which(guesses, choices) {
+    if (!choices || !choices.length || !guesses.length) { return -1; }
+    var sc = choices.map(function (c, i) { var m = 0; guesses.forEach(function (g) { m = Math.max(m, sim(g, c)); }); return { i: i, s: m }; })
+      .sort(function (a, b) { return b.s - a.s; });
+    return sc[0].s >= 0.6 && sc[0].s - (sc[1] ? sc[1].s : 0) >= 0.05 ? sc[0].i : -1;
+  }
+
+  /* The built-in recognizer (game/speech/, plans/speech-plan.md): no internet, no Apple servers. Daniel (16 Dec): the
+     phone's recognizer kept missing her ("I like coffee, please" did not register); it needs the network, lags up to
+     8 s, and knows nothing about the answers on screen. This one records her (speech/mic.js), and the model scores
+     each choice the screen offers, so "Hello, May!" only has to beat the other answers. Used whenever it is ready. */
+  function listenBuiltIn(o) {
+    if (cur) { cur.stop(true); }
+    var done = false, quiet = false;
+    function finish(r) {
+      if (done) { return; } done = true; if (cur === api) { cur = null; }
+      session('playback');
+      r.guesses = r.guesses || (r.text ? [r.text] : []); r.text = r.text || ''; r.via = 'built-in';
+      if (r.choice === undefined) { r.choice = -1; }
+      if (!quiet && o.done) { try { o.done(r); } catch (e) {} }
+    }
+    var api = { stop: function (q) { if (q) { quiet = true; finish({ ok: false }); } SpeechMic.stop(); } };
+    cur = api;
+    try { if (window.Snd && Snd.stop) { Snd.stop(); } } catch (e) {}
+    session('play-and-record');
+    var choices = (o.choices || []).map(function (c) { return String(c || '').trim(); }).filter(Boolean);
+    SpeechMic.record({ level: o.level }).then(function (rec) {
+      if (done) { return; }
+      if (!rec.heard) { finish({ ok: false, error: 'none' }); return; }
+      session('playback');
+      if (o.thinking) { try { o.thinking(); } catch (e) {} }
+      return Speech.hear(rec.samples, choices).then(function (h) {
+        if (done) { return; }
+        var at = h.choice, text = at >= 0 ? choices[at] : h.text;
+        // the accepted choice first, then its own free guess: callers' fits() then read it the way they always have
+        var guesses = (at >= 0 ? [choices[at]] : []).concat(h.text && h.text !== text ? [h.text] : []);
+        if (!guesses.length && h.text) { guesses = [h.text]; }
+        if (o.heard && text) { try { o.heard(text); } catch (e) {} }
+        var ok = o.fits ? !!(guesses.length && o.fits(guesses, true)) : !!text;
+        finish({ ok: ok, text: text, guesses: guesses, choice: at, heardAs: h.text, error: text ? '' : 'none' });
+      });
+    }).catch(function (e) {
+      if (done) { return; }
+      // the microphone refused: say so (the phone's recognizer would be refused too). A model failure: the old way.
+      var n = e && (e.name || e.message) || '';
+      if (/NotAllowed|Security|Permission/i.test(n)) { finish({ ok: false, error: 'not-allowed' }); return; }
+      if (/NotFound|no-mic/i.test(n)) { finish({ ok: false, error: 'audio-capture' }); return; }
+      done = true; if (cur === api) { cur = null; }
+      cur = null; var b = listenBrowser(o); api.stop = b.stop;
+    });
+    return api;
+  }
+
+  // one front door: the built-in recognizer when it is ready, else the browser's, else "tap it"
+  function builtIn() { return !!(window.Speech && Speech.ready && Speech.ready() && window.SpeechMic); }
+  function listen(o) { o = o || {}; return builtIn() ? listenBuiltIn(o) : listenBrowser(o); }
+  function can() { return builtIn() || !!SR; }
+
   // what to tell her when it went wrong (English only, short)
   function why(err, tapWord) {
     var t = tapWord || 'Pick your answer.';   // words fit a finger and a key alike (ui-spec, Controls)
@@ -102,5 +165,7 @@
       : "I didn't hear you. Again!";
   }
 
-  window.Hear = { ok: !!SR, busy: function () { return !!cur; }, listen: listen, sim: sim, norm: norm, why: why };
+  // Hear.ok stays for old callers (true when any recognizer can run now); Hear.can() is the same, asked at the moment
+  var H = window.Hear = { busy: function () { return !!cur; }, listen: listen, can: can, which: which, builtIn: builtIn, sim: sim, norm: norm, why: why };
+  try { Object.defineProperty(H, 'ok', { get: can, enumerable: true }); } catch (e) { H.ok = !!SR; }
 })();

@@ -102,7 +102,8 @@
     var pref = cands.filter(function (c) { return c.f; });
     var c = pickFrom(pref.length ? pref : cands, seed);
     var t = Object.assign({}, c.r, { w: c.w });
-    if (format === 'oops') {
+    // Oops! brings the wrong thing; a Listen in chat with {give} names a second thing (the VOA-style wrong picture)
+    if (format === 'oops' || (format === 'listen' && /\{a?(give|Give)\}/.test(c.r.line || ''))) {
       var gives = c.r.slot.filter(function (x) { return x !== c.w; });
       var kg = gives.filter(function (x) { return has(known, x); });
       t.give = pickFrom(kg.length ? kg : gives, seed + 1);

@@ -84,6 +84,8 @@ function reviewWords(n){if(window.Memory){const m=S.mistakes.filter(id=>S.known[
 async function beginDay(){G.scene='home';P.x=112;P.y=140;hud();
  await UI.say('Day '+S.day,S.name?'Good morning, '+S.name+'!':'Good morning!','nar','🌞');
  if(S.day===1&&!known().length)Alive.walkHint();
+ // back after three or more days: a friend at the door and no morning quiz today (life/welcome.js)
+ if(window.Welcome&&Welcome.due()){await Welcome.play();S.testDone=S.day;save();hud()}
  if(S.day>1&&S.testDone<S.day){const mo=window.Memory?Memory.morning(5):null,ws=mo?mo.checks.concat(mo.words):reviewWords(5);let ok=0;
   if(window.Lessons){const r=await Lessons.morning(ws,{known:known()});S.coins+=r.score;r.missed.forEach(w=>{miss([w]);addLost(w)});S.testDone=S.day;save();hud();await UI.say(CONFIG.boyfriendName,r.score===r.total?'Very good!':'Good!','bf',r.score===r.total?'🌟':'👍')}
   else{for(let i=0;i<ws.length;i++){const r=await Games.pickRound({title:'Morning test',count:(i+1)+'/'+ws.length,word:ws[i],mode:i%2?'read':'hear',ctx:{known:known()}});if(r){ok++;S.coins+=1}else{miss([ws[i]]);addLost(ws[i])}}
@@ -113,11 +115,11 @@ function startGame0(name,pool,ctx){if(Games[name])return Games[name](pool,ctx);
  return Games.listen(pool,ctx)}
 async function playGame(name,pool,ctx,st){const r=await startGame(name,pool,ctx);miss(r.missed);const rate=r.score/r.total;
  if(r.noHeart)S.coins+=Math.max(0,Math.min(10,r.coins|0));else if(rate>=1&&r.perfect!==false)S.coins+=3;else if(rate>=.7)S.coins+=2;else{S.coins+=1;S.hp--;st.lost=true}
- hud();if(S.hp<=0){await UI.say('','Oh no!','nar','😵');S.hp=2;S.coins=Math.floor(S.coins/2);hud()}return rate>=.7}
+ hud();if(S.hp<=0){await UI.say('','Oh no!','nar','😵');S.hp=2;hud()}return rate>=.7}// fainting never takes coins (plans/economy.md)
 // Rewards for a lesson scene, like playGame: Help out coins, then 3/2/1 coins by first-try answers; under 70% costs a heart.
 async function lessonReward(r,st){miss(r.missed);S.coins+=r.coins||0;const rate=r.total?r.score/r.total:1;
  if(rate>=1)S.coins+=3;else if(rate>=.7)S.coins+=2;else{S.coins+=1;if(!st.lost)S.hp--;st.lost=true}
- hud();if(S.hp<=0){await UI.say('','Oh no!','nar','😵');S.hp=2;S.coins=Math.floor(S.coins/2);hud()}return rate}
+ hud();if(S.hp<=0){await UI.say('','Oh no!','nar','😵');S.hp=2;hud()}return rate}
 async function visit(id){const sh=D.SHOPS[id],n=S.vis[id]||0,ctx={known:known(),shopWords:sh.words,hints:0},st={lost:false};Snd.voice=sh.voice;
  await Alive.greetSay(sh,id);
  // 3, 3 and 2 new words a day, only words with a picture card (levels/01-january.js); the memory meets them now.
@@ -136,7 +138,7 @@ async function visit(id){const sh=D.SHOPS[id],n=S.vis[id]||0,ctx={known:known(),
  const L=sh.games.length;for(const g of[sh.games[n%L],sh.games[(n+1)%L]]){const ok=await playGame(g,pool,ctx,st);await UI.say(sh.npc,ok?'Very good!':'Good!',sh.voice,ok?'🌟':'👍')}}
  const last=S.visit===2;if(last)await talk(sh,ctx,newW,D.GIFT?S.day===D.GIFT.day&&id===D.GIFT.shop:S.day===12&&id==='lumi');
  newW.forEach(w=>{S.known[w]=1;S.todayWords.push(w)});S.vis[id]=n+1;const stars=1+(st.lost?0:1)+(ctx.hints?0:1);S.stars+=stars;S.todayStars+=stars;
- S.visit++;if(S.visit>=3)S.phase='nap';save();Snd.beep('star');await UI.say(({cafe:'Café'})[id]||sh.name,stars3(stars),'','⭐');if(window.Errand&&S.visit===2)await Errand.offer(sh);await UI.say(sh.npc,'Bye! See you!',sh.voice,'👋');
+ S.visit++;if(S.visit>=3)S.phase='nap';save();Snd.beep('star');await UI.say(({cafe:'Café'})[id]||sh.name,stars3(stars),'','⭐');if(window.Errand&&S.visit===2)await Errand.offer(sh);if(window.Surprise)await Surprise.after(sh,id);await UI.say(sh.npc,'Bye! See you!',sh.voice,'👋');
  if(S.textDone<S.day){await phoneText();S.textDone=S.day;save()}UI.close();placeBF();tellQuest()}
 // A tap on someone who is not today's job asks first, so a tap by mistake never locks her into questions (QA 15 Dec).
 async function askFirst(sh,line){if(!window.Formats)return true;const F=Formats,sc=F.screen({who:sh.voice,voice:sh.voice,title:UI.nice(sh.name)});sc.say(line,{voice:sh.voice});
@@ -194,8 +196,11 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
   busy=false;focus();offer()};
  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')send(inp.value.trim())};
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Pick your answer.';return}er.textContent='Listening...';// ui/parts/hear.js: stops by itself when she stops talking
-  Hear.listen({heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.text)send(r.text.trim());else er.textContent=Hear.why(r.error)}})}}
+ // the mic shows whenever any recognizer can run (Hear.can: the built-in one works offline; it used to need SR and the internet)
+ if(window.Hear?Hear.can():SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Pick your answer.';return}er.textContent='Listening...';// ui/parts/hear.js: stops by itself when she stops talking
+  // the replies on offer are the choices: a spoken reply counts exactly like tapping it (a wrong one stays wrong)
+  const ch=reps?[...reps.children].map(b=>b.dataset.w):[],n0=next();
+  Hear.listen({choices:ch,thinking:()=>{er.textContent='...'},heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.choice>=0&&ch[r.choice]&&n0&&n0===next())send(ch[r.choice],n0);else if(r.text)send(r.text.trim());else er.textContent=Hear.why(r.error)}})}}
  if(!PH){const sb=UI.el('button','Say it','',UI.el('div','','more',right));UI.cap(sb,'Enter');sb.onclick=()=>send(inp.value.trim())}// a button with an Enter cap (ui-spec, Controls 19)
 draw();offer();npc(next().ask);setTimeout(focus,30)})}
 
@@ -394,8 +399,9 @@ Actors.voiceOwner=v=>{if(!v||v==='nar')return null;if(v==='bf')return'him';for(c
 function boot(){load();if(window.Places){const id=(S.at&&S.at.p&&Places.get(S.at.p))?S.at.p:'old-town';Places.load(id);if(window.Visits)Visits.rooms(Places.get(id))}hud();requestAnimationFrame(frame);// first launch: her name, then the language and the voice pack (ui/parts/firstrun.js); each is skipped once answered
  const first=[];if(!S.name&&!window.TEST)first.push(askName);if(window.FirstRun&&!window.TEST){first.push(()=>FirstRun.lang(S));first.push(()=>FirstRun.pack())}else if(window.FirstRun)FirstRun.apply(S.lang)
  if(first.length){G.busy=true;first.reduce((p,f)=>p.then(()=>f()).then(()=>UI.close()),Promise.resolve()).then(()=>{G.busy=false;boot2()},()=>{G.busy=false;boot2()});return}boot2()}
-function boot2(){if(S.phase==='asleep'&&!S.finished&&today()!==S.napDate){S.day++;S.phase='new';S.carry=false}hud();
- if(S.phase==='new')run(beginDay);else if(S.phase==='asleep'){G.inBed=true;P.x=112;P.y=140;run(dayDone)}else{restorePlace();placeBF();tellQuest()}
+function boot2(){if(window.Welcome)Welcome.check();// after days away, Auntie Fong at the door (life/welcome.js)
+ if(S.phase==='asleep'&&!S.finished&&today()!==S.napDate){S.day++;S.phase='new';S.carry=false}hud();
+ if(S.phase==='new')run(beginDay);else if(S.phase==='asleep'){G.inBed=true;P.x=112;P.y=140;run(dayDone)}else{restorePlace();placeBF();if(S.phase==='tasks'&&window.Welcome&&Welcome.due())run(async()=>{await Welcome.play();tellQuest()});else tellQuest()}
  setInterval(savePlace,2000);addEventListener('pagehide',savePlace);document.addEventListener('visibilitychange',savePlace)}
 window.ET={S:()=>S,hud,save,G,P,SPOTS,keys,target:()=>target,quest,run,World,pickUp,dayDone,placeBF,enter,leave,counter,bed,B,T,DRIVER,talk,summary,dress,showMap,settings,phoneText};
 const fontReady=(document.fonts&&document.fonts.load)?document.fonts.load('8px "Press Start 2P"'):Promise.resolve();

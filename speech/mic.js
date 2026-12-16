@@ -2,6 +2,7 @@
    One stream, opened on the first tap (so the phone asks once) and kept until close(). Raw samples come through an
    AudioWorklet (speech/mic-worklet.js), or a ScriptProcessor on older browsers; no MediaRecorder.
    SpeechMic.open()                       -> Promise (call from a tap: iPhones only start audio inside one)
+   The microphone is let go after each recording (o.keep: true to hold it, as the test page does).
    SpeechMic.record(o)                    -> Promise<{ samples (Float32Array, 16 kHz), heard, endAt, ms }>
        o.maxMs (6000)   longest she can talk;   o.waitMs (5000) how long to wait for her to start;
        o.quietMs (700)  how long a pause means she has finished;   o.level(v 0..1) for a meter.
@@ -18,7 +19,8 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { return Promise.reject(new Error('no-mic')); }
     session('play-and-record');
     var AC = window.AudioContext || window.webkitAudioContext;
-    try { ctx = new AC({ sampleRate: 16000 }); } catch (e) { ctx = new AC(); }
+    // the phone's own rate (asking Safari for 16 kHz with a live microphone can give silence); mic.js resamples itself
+    ctx = new AC();
     var resumed = ctx.resume ? ctx.resume() : Promise.resolve();
     return Promise.all([resumed, navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })]).then(function (r) {
       stream = r[1]; src = ctx.createMediaStreamSource(stream);
@@ -68,6 +70,10 @@
           if (peak > 0 && peak < 0.5) { var g = Math.min(8, 0.5 / peak); for (i = 0; i < clip.length; i++) { clip[i] *= g; } }
           resolve({ samples: clip, heard: true, endAt: endAt || performance.now(), ms: Math.round(clip.length / 16), why: why });
         };
+        var done0 = finish;
+        // let go of the microphone after every answer unless asked to keep it: on iPhones an open microphone sends the
+        // game's voices to the quiet earpiece
+        finish = function (why) { var was = cur; done0(why); if (was && !o.keep) { setTimeout(close, 0); } };
         cur = { stop: function () { finish('stopped'); } };
         onBlock = function (b) {
           blocks.push(b); total += b.length;

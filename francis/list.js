@@ -4,9 +4,10 @@
    File paths are relative to this folder (game/francis/). If a file is missing or the wrong size, the game keeps
    its own version and the playground tells you why. */
 window.FRANCIS_LIST = [
+  {game: 'koi', file: 'games/koi.js', title: 'Koi Camera', where: 'sea-view', host: 'Mr Tam',
+   words: ['red', 'blue', 'yellow', 'orange', 'big', 'small', 'one', 'two', 'three'],
+   offer: "Want to take some photos of the koi?"},
   // Examples (remove the // to use a line):
-  // {game: 'koi', file: 'games/koi.js', title: 'Koi Camera', where: 'sea-view', host: 'Mr Tam',
-  //  words: ['red', 'blue', 'yellow', 'green', 'orange', 'big', 'small'], offer: "The koi are out today! Do you want to take some photos?"},
   // {room: 'cafe', file: 'rooms/cafe/room.js'},
   // {person: 'nurse', portrait: 'people/nurse/portrait.png'},
   // {background: 'fishing', file: 'backgrounds/fishing.png'},

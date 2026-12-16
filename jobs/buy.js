@@ -24,7 +24,7 @@ Buy.has=id=>!!Buy.SHOPS[id];
 Buy.open=async function(id,who,hasJob){const shop=Buy.SHOPS[id],s=S();if(!shop||!s)return false;
  if(!F()){await UI.say(who,'Hi! What would you like?',shop.voice);return true}
  try{
-  const sc=F().screen({name:who,title:cap(nm(shop.menu[0].id)==='bread'?'Bakery':'Noodles')});
+  const sc=F().screen({name:who,title:shop.title||cap(nm(shop.menu[0].id)==='bread'?'Bakery':'Noodles')});
   let first=true;
   for(let n=0;n<6;n++){
    const pre=shop.menu.map(m=>cap(nm(m.id))+' '+m.price).join('   ')+' coins     You have '+s.coins;
@@ -38,9 +38,15 @@ Buy.open=async function(id,who,hasJob){const shop=Buy.SHOPS[id],s=S();if(!shop||
    if(k==='no'){if(!first){await sc.say('Thank you! Come again!',{voice:shop.voice});await sc.cont('Bye!')}return true}
    first=false;const m=shop.menu[+k.slice(1)];
    if(s.coins<m.price){await sc.say("Sorry, that's "+NUM[m.price]+' coins. You only have '+(NUM[s.coins]||s.coins)+'.',{voice:shop.voice});await sc.cont('OK');return true}
+   // for here (she eats it: a heart back) or to go (into her bag, a present for a neighbour: game/life/presents.js); keep: always to go
+   const P=window.Presents;let go=!!m.keep;
+   if(go&&!(P&&P.room())){await sc.say(P?P.LINES.full:'Your bag is full.',{voice:'nar',fig:null});await sc.cont('OK');return true}
+   if(!go&&P&&P.room()){sc.say(P.LINES.forHere,{voice:shop.voice});const r2=await F().choose(sc,[{key:'here',text:P.LINES.here,ok:true},{key:'go',text:P.LINES.toGo,ok:true}],{kind:'reply',any:true});
+    sc.area.querySelectorAll('.ls-opts').forEach(x=>x.remove());go=r2.picked.key==='go';sc.her(go?P.LINES.toGo:P.LINES.here)}
    s.coins-=m.price;hud();if(window.Snd&&Snd.beep)Snd.beep('coin');
    await sc.say("Here you are! That's "+NUM[m.price]+' coins, please.',{voice:shop.voice});sc.pic(m.id);await wait(500);
-   if(s.hp<5){s.hp=Math.min(5,(s.hp|0)+1);hud();if(window.Snd&&Snd.beep)Snd.beep('star');await sc.say('Yum! You feel much better.',{voice:'nar',fig:null})}
+   if(go){P.put(m.id);await sc.say(P.LINES.bagged,{voice:'nar',fig:null})}
+   else if(s.hp<5){s.hp=Math.min(5,(s.hp|0)+1);hud();if(window.Snd&&Snd.beep)Snd.beep('star');await sc.say('Yum! You feel much better.',{voice:'nar',fig:null})}
    else await sc.say('Enjoy!',{voice:shop.voice});
    save();sc.pic('');await wait(300)}
   return true

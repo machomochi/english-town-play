@@ -21,13 +21,15 @@
       return frag;
     }
     // Wrong words that fit the same sentence (Daniel, 16 Dec: never "fix your apple"): the row's other slot words,
-    // then word ids in its options, then words of the same kind. Two tiles are fine when nothing else fits.
+    // then word ids in its options (words that also fit: "Please wash your mouth."), known ones first. Always three
+    // tiles, as in the sources (curriculum/sources/question-types.md: three or four choices, never two); a row whose
+    // slot and options give fewer than two is topped up with a word of the same kind.
     var W = window.DATA && window.DATA.WORDS || {}, known = ctx.known || [];
-    var slot = (t.slot || []).filter(function (x) { return x !== w && W[x]; });
-    var others = F.shuffle(slot.filter(function (x) { return known.indexOf(x) >= 0; }))
-      .concat(F.shuffle(slot.filter(function (x) { return known.indexOf(x) < 0; })))
-      .concat(F.shuffle((t.options || []).filter(function (x) { return x !== w && W[x] && slot.indexOf(x) < 0; })));
-    if (others.length < 1) { others = F.similar(w, known, 2); }
+    var fits = (t.slot || []).concat((t.options || []).filter(function (x) { return (t.slot || []).indexOf(x) < 0; }))
+      .filter(function (x) { return x !== w && W[x]; });
+    var others = F.shuffle(fits.filter(function (x) { return known.indexOf(x) >= 0; }))
+      .concat(F.shuffle(fits.filter(function (x) { return known.indexOf(x) < 0; })));
+    if (others.length < 2) { F.similar(w, known, 3).forEach(function (x) { if (x !== w && others.indexOf(x) < 0) { others.push(x); } }); }
     var opts = F.shuffle([w].concat(others.slice(0, 2))).map(function (id) { return { key: id, word: id, text: F.wt(id), ok: id === w }; });
     sc.say(full, { shown: gapLine() });
     return F.choose(sc, opts, {

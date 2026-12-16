@@ -334,7 +334,7 @@
      She can say the answer instead of tapping it. The phone's own speech recognition (Safari's webkitSpeechRecognition)
      hears her; what she said is matched loosely to the answers on screen, and the closest one is chosen, right or wrong.
      Tapping still works. If the phone has no speech recognition or she says no to the microphone, the button stays hidden. */
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micOff = !SR, rec = null;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micOff = false, rec = null;   // Hear.can(): the built-in recognizer works without SR
   var mic = h('button', 'ph-mic ph-ctl', null, stage); mic.type = 'button'; mic.id = 'ph-mic'; mic.setAttribute('aria-label', 'Say it');
   icon(h('span', 'ph-mic-ico', null, mic), 'mic', 4);
   var micFb = h('div', 'ph-mic-fb', null, stage);
@@ -359,7 +359,7 @@
   }
   function answers() {
     // lesson screens only: there the top right corner is free, so the microphone never covers an answer
-    if (micOff || !UI.isOpen || mini() || box.style.display === 'none' || box.querySelector('.cols') || !box.classList.contains('lesson')) { return []; }
+    if (micOff || !(window.Hear ? Hear.can() : SR) || !UI.isOpen || mini() || box.style.display === 'none' || box.querySelector('.cols') || !box.classList.contains('lesson')) { return []; }
     return [].filter.call(box.querySelectorAll('button[data-w]'), function (b) { return !b.disabled && b.offsetParent !== null && !b.classList.contains('right'); });
   }
   function tell(t, ok, ms) { micFb.textContent = t; micFb.className = 'ph-mic-fb on' + (ok ? ' ok' : ''); clearTimeout(tell.t); tell.t = setTimeout(function () { micFb.className = 'ph-mic-fb'; }, ms || 1800); }
@@ -382,7 +382,10 @@
     if (!window.Hear) { tell('The mic is not working. Tap your answer.', false, 3500); return; }
     var chosen = null;
     mic.classList.add('rec'); tell('Listening...', true, 9000);
+    var labels = [];   // every label of every answer: the built-in recognizer scores them (Hear.listen choices)
+    list.forEach(function (b) { labelsOf(b).forEach(function (l) { labels.push(l); }); });
     rec = Hear.listen({
+      choices: labels,
       fits: function (g, final) { chosen = pick(g, final); return !!chosen; },
       heard: function (t) { tell('"' + t + '"', true, 9000); },
       done: function (r) {

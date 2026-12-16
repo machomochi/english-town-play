@@ -98,7 +98,7 @@ Any of the three can be left out. Each replaces the game's own picture of that p
 | `walk` | 192 x 256 | Frames of 48 x 64, four in a row (the steps), four rows: facing down, left, right, up. Feet on the bottom line |
 | `talk` | 192 x 64 | Four frames of 48 x 64 facing the front: still, blink, talking, talking wide |
 
-People who have pictures today: portraits for `barista` (Ben), `nurse` (Amy), `clerk` (May), `boutique-owner` (Coco), `driver` (Uncle Wong), `grandma` (Mrs Lee), `him`, `companion` (the cat); walking and talking sheets for those and `waiter`, `office-man`, `student`, `passer-bo`, `passer-lee`, `passer-lily`. **`her` is the player and keeps her own look**: the frame refuses it. For someone who has no picture yet, ask in your note and Claude's side adds the place for it.
+People who have pictures today: portraits for `barista` (Ben), `nurse` (Amy), `clerk` (May), `boutique-owner` (Coco), `driver` (Uncle Wong), `grandma` (Mrs Lee), `him`, `companion` (the cat); walking and talking sheets for those and `waiter`, `office-man`, `student`, `passer-bo`, `passer-lee`, `passer-lily`. **`her` is the player**: redraw her from her photo (`private/her-photo.png`, Daniel, 16 Dec) and put her sheets in `people/her/` in the same sizes. The frame still refuses `her` in `list.js` until Daniel has seen your version; then Claude's side switches it on. Never copy the photo itself. For someone who has no picture yet, ask in your note and Claude's side adds the place for it.
 
 ## Backgrounds
 
@@ -128,7 +128,7 @@ Replaces `assets/world/bg-<name>.png`: `boxes`, `cats`, `crossing`, `eggs`, `fis
 | View | 3/4 from above: you see the top and the front of everything. Light from the upper left, the same in every room |
 | Clean | True pixels, no blur. No seams, cut lines or halos; pieces have clean transparent edges |
 | Phone first | She plays on a phone held sideways (about 844 x 390). Keep what matters in the middle: the outer tenth on the left holds a joystick and on the right a button. Text must be readable at that size |
-| No | Emoji, text or logos inside pictures (the game draws signs), another game's characters or art, Chinese text, the player's look, a new town map |
+| No | Emoji, text or logos inside pictures (the game draws signs), another game's characters or art, Chinese text, a copy of her photo, a new town map |
 | Files | PNG pictures under 2 MB. No sound files (list new spoken lines in your note; Claude's side records them) |
 | Teaching | A game never gives the answer away (no written word beside a listening question), makes real-world sense (you can't deliver "hello"), and lasts longer than a minute: hearts, film or restarts, rising speed. Talk is short, natural everyday English |
 
