@@ -33,6 +33,9 @@ Light.dark=dark;
    and each throws a pool of light on the pavement in front. Buildings register where they were drawn (Light.building). */
 const WIN={'bld-home':[[31,106,35,25],[149,106,36,25]],'bld-cafe':[[20,74,50,26],[90,62,31,60]],'bld-mart':[[25,91,70,38],[120,96,28,60],[152,96,28,60]],
  'bld-clinic':[[25,92,40,39],[169,92,40,39],[92,99,24,61],[119,99,22,61]],'bld-lumi':[[21,80,97,49]]};
+// Code-drawn buildings (or new pictures) can give their own glass rects: Light.setWindows('bld-<id>', [[x,y,w,h],...]),
+// in the pixels of what they draw, measured from its top-left; then call Light.building and Light.windows as town.js does.
+Light.setWindows=(id,rects)=>{if(Array.isArray(rects))WIN[id]=rects};
 const lit={},placed={};// id → {x, y (map units of the picture's top left), w, h (its pixels)}
 // Called by town.js when it draws a building picture, with its top-left corner in map units.
 // js/core/life.js reads Light.where for the chimney smoke and the café steam.

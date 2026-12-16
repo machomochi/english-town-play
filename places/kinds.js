@@ -57,7 +57,8 @@ G.x=(c,x,y,X,Y)=>{r(c,X,Y,TS,TS,'#a59c88');for(let j=0;j<4;j++)r(c,X,Y+j*8+7,TS,
 const D=Town.drawers=Town.drawers||{};
 const isOpen=b=>Town.isOpen?Town.isOpen(b):b.open;
 function sign(c,b,cx,y,size){size=size||27;const tw=View.text(b.name,size,'#ffffff').width,sw=tw+22,sx=Math.round(cx-sw/2);o(c,sx,y,sw,size+1,b.band);r(c,sx+1,y+1,sw-2,2,sh(b.band,.25));View.label(c,b.name,cx,y+Math.round(size/2)+1,size,'#ffffff',sh(b.band,-.5))}
-function win(c,x,y,w,h,inside){o(c,x,y,w,h,'#85aacc');r(c,x+1,y+1,w-2,(h-2)/2|0,'#a9d4f5');r(c,x+3,y+3,3,h/2|0,'#e8f4fb');if(inside)inside(x,y,w,h);r(c,x-2,y+h,w+4,3,K);r(c,x-1,y+h,w+2,1,'#f3f5f6')}
+let REC=null;// window glass drawn by the drawer running now, for the evening light (see the end of this part)
+function win(c,x,y,w,h,inside){if(REC)REC.push([x,y,w,h]);o(c,x,y,w,h,'#85aacc');r(c,x+1,y+1,w-2,(h-2)/2|0,'#a9d4f5');r(c,x+3,y+3,3,h/2|0,'#e8f4fb');if(inside)inside(x,y,w,h);r(c,x-2,y+h,w+4,3,K);r(c,x-1,y+h,w+2,1,'#f3f5f6')}
 function door(c,b,x,glow,col,hgt){const dh=hgt||60;r(c,x-3,-dh-4,38,dh+4,glow?'#f1d413':K);r(c,x-1,-dh-2,34,dh+2,sh(b.wall,-.25));
  if(isOpen(b)||b.kind==='house'||b.kind==='farmhouse'){r(c,x+1,-dh,30,dh-2,col||'#7a4a24');r(c,x+1,-dh,30,3,sh(col||'#7a4a24',.2));r(c,x+4,-dh+6,10,22,sh(col||'#7a4a24',.1));r(c,x+18,-dh+6,10,22,sh(col||'#7a4a24',.1));r(c,x+6,-dh+8,6,12,'#bfe4fa');r(c,x+20,-dh+8,6,12,'#bfe4fa');r(c,x+24,-30,3,3,'#f1d413')}
  else{r(c,x+1,-dh,30,dh-2,'#6f7374');for(let j=0;j<12;j++)r(c,x+1,-dh+3+j*5,30,1,'#565a5c')}
@@ -125,6 +126,13 @@ D.shop=function(c,b,glow,t){Town.drawBuilding(c,b,glow,t);const W=b.w*TS,H=b.h*T
  const show=(x,w)=>{if(w<24)return;win(c,x,wy,w,26,(x,y,w,h)=>{if(b.id==='laundromat'){for(let i=0;i+18<=w;i+=20){o(c,x+3+i,y+4,16,18,'#f3f5f6');Pix.disc(c,x+11+i,y+13,5,'#85aacc');Pix.disc(c,x+11+i,y+13,2,'#a9d4f5')}return}
   r(c,x+2,y+h-8,w-4,1,'#8a6a4a');for(let i=4;i<w-6;i+=7){const col=gs[Math.floor(h3(i,b.x,6)*gs.length)];r(c,x+i,y+h-15,5,7,col);r(c,x+i,y+h-15,5,1,sh(col,.3))}})};
  show(10,dx-22);show(dx+44,W-dx-54)};
+
+/* Evening light (js/core/light.js): every window a drawer draws glows warm in the evening and lights the pavement,
+   like the building pictures. The glass rects are collected while the drawer runs, then handed to Light. */
+Object.keys(D).forEach(k=>{const f=D[k];D[k]=function(c,b,glow,t){if(REC||!window.Light||!Light.setWindows)return f(c,b,glow,t);
+ REC=[];let rs;try{f(c,b,glow,t)}finally{rs=REC;REC=null}
+ if(!rs.length)return;const top=Math.min(...rs.map(q=>q[1])),h=-top+2,W=b.w*TS,id='bld-'+b.id;
+ Light.setWindows(id,rs.map(([x,y,w,hh])=>[x,y+h,w,hh]));Light.building(id,{naturalWidth:W,naturalHeight:h},b.x*T,(b.y+b.h)*T-h/2);Light.windows(c,id,0,-h)}});
 
 /* ---------- props ---------- */
 const def=Props.def;

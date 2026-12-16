@@ -102,3 +102,32 @@
 .ls-goal-t { font-weight: 700; }
 .ls-goal-pic { display: inline-block; width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
 .ls-goal-pic > * { width: 100%; height: 100%; }
+
+/* Say it or write it (formats/say.js): the sentence with its gap, letter slots, letter tiles, delete, hint, Say it */
+.ls-say { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 8); }
+.ls-say-pic { width: calc(var(--u) * 64); height: calc(var(--u) * 64); width: round(nearest, calc(var(--u) * 64), 48px); height: round(nearest, calc(var(--u) * 64), 48px); display: grid; place-items: center; background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); }
+.ls-say-pic img { width: 100%; height: 100%; image-rendering: pixelated; }
+.ls-say-line { font-size: calc(var(--u) * 15); font-weight: 700; color: var(--et-ink); background: var(--et-white); padding: calc(var(--u) * 4) calc(var(--u) * 10); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); }
+.ls-say-slots { display: flex; gap: calc(var(--u) * 4); }
+.ls-say-c { width: calc(var(--u) * 22); height: calc(var(--u) * 28); display: grid; place-items: center; font: 700 calc(var(--u) * 18) / 1 var(--et-f-read, inherit); color: var(--et-ink); background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 1.5) var(--et-ink), inset 0 calc(var(--u) * -3) 0 var(--et-paper-2); text-transform: lowercase; }
+.ls-say-c.cur { box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-gold), inset 0 calc(var(--u) * -3) 0 var(--et-gold); }
+.ls-say-c.given { color: var(--et-teal, #2a8a7a); }
+.ls-say-slots.ok .ls-say-c { background: var(--et-teal-l); }
+.ls-say-slots.no { animation: ls-say-shake .36s steps(6, end) 1; }
+.ls-say-slots.no .ls-say-c { background: #f6d4cf; }
+@keyframes ls-say-shake { 0%, 100% { transform: none; } 25% { transform: translateX(calc(var(--u) * -4)); } 75% { transform: translateX(calc(var(--u) * 4)); } }
+@media (prefers-reduced-motion: reduce) { .ls-say-slots.no { animation: none; } }
+.ls-say-help { font-size: calc(var(--u) * 10); color: var(--et-ink); opacity: .85; background: var(--et-paper); padding: calc(var(--u) * 2) calc(var(--u) * 6); }
+.ls-say-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 5); max-width: calc(var(--u) * 300); }
+.box.lesson button.ls-tile { margin: 0; min-height: 0; width: calc(var(--u) * 26); height: calc(var(--u) * 26); padding: 0; font: 700 calc(var(--u) * 16) / 1 var(--et-f-read, inherit); color: var(--et-ink); background: var(--et-paper); text-transform: lowercase; cursor: pointer; transform: none;
+  box-shadow: 0 0 0 calc(var(--u) * 1.5) var(--et-ink), 0 calc(var(--u) * 3) 0 0 #0006; }
+.box.lesson button.ls-tile:disabled { opacity: .3; cursor: default; box-shadow: 0 0 0 calc(var(--u) * 1.5) var(--et-ink); }
+.ls-say-tools { display: flex; gap: calc(var(--u) * 8); align-items: center; }
+.box.lesson .ls-say-tools .et-btn { margin: 0; min-height: calc(var(--u) * 26); }
+.box.lesson .ls-say-mic { display: inline-flex; align-items: center; gap: calc(var(--u) * 4); padding: 0 calc(var(--u) * 8); }
+.box.lesson .ls-say-mic.rec { outline: calc(var(--u) * 2) solid #d33; }
+.ls-say-fb { min-height: calc(var(--u) * 12); font-size: calc(var(--u) * 10); color: var(--et-ink); }
+.ls-say-fb:empty { display: none; }
+.box.lesson button.ls-tile { flex: none; }
+.ls-say-tiles { max-width: calc(var(--u) * 380); }
+body.phone .box.lesson button.ls-tile { width: 40px; height: 40px; min-width: 40px; font-size: 20px; }

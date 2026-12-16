@@ -15,7 +15,7 @@ World.free=function(scene,x,y){const s=(px,py)=>World.blocked(scene,Math.floor(p
 // The street is shown zoomed in 2x like her room: the 320x180 pixels around her (whole pixels, no smoothing).
 // World.camera stays in map units for the 1x picture; this crop follows her inside it and stops at the map's edges.
 World.ZOOM=2;
-World.streetView=function(P){if(!P||!World.ZOOM||World.ZOOM<2)return null;const z=World.ZOOM,w=View.W/z,h=View.H/z,c=View.cam;
+World.streetView=function(P){if(!P||!World.ZOOM||World.ZOOM<=1)return null;const z=World.ZOOM,w=View.W/z,h=View.H/z,c=View.cam;
  const x=Math.round(Math.max(0,Math.min(View.W-w,(P.x-c[0])*2-w/2))),y=Math.round(Math.max(0,Math.min(View.H-h,(P.y-16-c[1])*2-h/2)));return[x,y,z]};
 World.camera=function(scene,P){if(scene!=='out')return[0,0];/* small rooms zoom instead: Rooms.view */return[Math.max(0,Math.min(((Town.OW||40)*T)-View.UW,Math.round(P.x-View.UW/2))),Math.max(0,Math.min(((Town.OH||22)*T)-View.UH,Math.round(P.y-View.UH/2)))]};
 

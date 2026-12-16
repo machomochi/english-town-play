@@ -11,10 +11,16 @@ const Actors={};window.Actors=Actors;
 const DIRS={down:0,left:1,right:2,up:3};
 // who → sheets. A person without a walk sheet stands still behind a counter or at a stop.
 const WHO={her:{walk:1,talk:1},him:{walk:1,talk:1},companion:{walk:1,talk:1,small:1},barista:{talk:1},clerk:{talk:1},driver:{talk:1},nurse:{talk:1},waiter:{talk:1},'boutique-owner':{talk:1}};
+// Townspeople with walk and talk sheets (alive.js and places/visits.js also register them; listed here so they load at start).
+['grandma','office-man','student','passer-bo','passer-lee','passer-lily'].forEach(id=>{WHO[id]={walk:1,talk:1}});
 Actors.WHO=WHO;
 // Which shop voice belongs to which person on screen (D.SHOPS[id].voice → person).
 Actors.BY_SHOP={cafe:'barista',clinic:'nurse',mart:'clerk',lumi:'boutique-owner',bus:'driver'};
-const sheet=(who,kind)=>WHO[who]&&WHO[who][kind]?View.img('assets/characters/char-'+who+'-'+kind+'.png'):null;
+const path=(who,kind)=>'assets/characters/char-'+who+'-'+kind+'.png';
+const sheet=(who,kind)=>WHO[who]&&WHO[who][kind]?View.img(path(who,kind)):null;
+// Ask for every sheet at start, so nobody shows as a stand-in while the picture is still on its way (phone over the network).
+Actors.preload=()=>{for(const w in WHO)for(const k of['walk','talk'])if(WHO[w][k])View.img(path(w,k))};
+setTimeout(Actors.preload,0);
 
 /* ---------- who is speaking ---------- */
 const talking={};// who → until (seconds)
@@ -38,13 +44,18 @@ Actors.frame=function(who,o){o=o||{};const t=now(),dir=o.dir||'down',w=WHO[who]|
  // Idle: blink for a moment every few seconds (each person on their own beat).
  if(w.talk&&(dir==='down'||!w.walk)){const ph=(t+(o.seed||0)*1.7)%4.2;return{kind:'talk',i:ph<.14?1:0}}
  return{kind:'walk',i:DIRS[dir]*4}};
-Actors.draw=function(c,who,ux,uy,o){o=o||{};View.at(c,ux,uy);
+Actors.draw=function(c,who,ux,uy,o){o=o||{};View.at(c,ux,uy);const t=now();
  if(!o.noShadow){const s=WHO[who]&&WHO[who].small;View.oval(c,0,-1,s?11:14,s?3:4,.38)}
  const f=Actors.frame(who,o),im=sheet(who,f.kind);
  if(im){const cols=im.naturalWidth/48|0,sx=(f.i%cols)*48,sy=Math.floor(f.i/cols)*64;let flip=false;
-  c.drawImage(im,sx,sy,48,64,-24,-63,48,64);}
- else fallback(c,who,o);
+  // Standing still, people breathe: the body above the waist sinks 1 px and comes back on a slow beat, each on their own.
+  const br=!o.moving&&!o.still&&!View.still()&&((t+(o.seed||0)*1.3)%3.4)<1.5?1:0;
+  if(br){c.drawImage(im,sx,sy+WAIST,48,64-WAIST,-24,-63+WAIST,48,64-WAIST);c.drawImage(im,sx,sy,48,WAIST,-24,-62,48,WAIST);c.translate(0,1)}
+  else c.drawImage(im,sx,sy,48,64,-24,-63,48,64);}
+ // The stand-in figure only when the sheet is missing or failed; while it is still loading, draw nothing for a moment.
+ else if(!(WHO[who]&&WHO[who][f.kind])||View.imgBad(path(who,f.kind)))fallback(c,who,o);else{View.world(c);return f}
  if(o.after)o.after(c,f);View.world(c);return f};
+const WAIST=40;// sprite row where the legs start
 // Simple stand-in figure if a sheet is missing: a body, a head, the right height.
 function fallback(c,who,o){const small=WHO[who]&&WHO[who].small;if(small){Pix.ellipse(c,0,-10,10,8,'#f3f5f6');Pix.disc(c,6,-20,6,'#f3f5f6');return}
  Pix.r(c,-8,-60,16,16,'#3b2418');Pix.r(c,-6,-54,12,12,'#f5d2b8');Pix.r(c,-9,-42,18,22,o.col||'#ce2e32');Pix.r(c,-8,-20,7,19,'#3d6895');Pix.r(c,1,-20,7,19,'#3d6895')}

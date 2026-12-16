@@ -35,29 +35,36 @@
     if (NOART[id] || !(w.thing || id === 'egg')) { return w.t; }
     return (/^[aeiou]/.test(w.t) ? 'an ' : 'a ') + w.t;
   }
-  // {w} {W} {give} {Give} -> words; {aw} {aW} {agive} {aGive} -> with "a"/"an" where English needs it.
-  // Keeps *new word* marks.
+  function hasArt(id) { return art(id) !== wt(id); }
+  // The wrong little word, for grammar choices: "a apple", "an banana" (only for words that take a/an).
+  function xart(id) { var a = art(id), t = wt(id); return a === t ? t : (a.indexOf('an ') === 0 ? 'a ' : 'an ') + t; }
+  // {w} {W} {give} {Give} -> words; {aw} {aW} {agive} {aGive} -> with "a"/"an" where English needs it;
+  // {xaw} {xaW} -> with the wrong one ("A apple, please.", a grammar choice). Keeps *new word* marks.
   function fill(text, v) {
     v = v || {};
-    return String(text || '').replace(/\{(a?)(w|W|give|Give)\}/g, function (m, a, k) {
+    return String(text || '').replace(/\{(a|xa)?(w|W|give|Give)\}/g, function (m, a, k) {
       var id = (k === 'w' || k === 'W') ? v.w : v.give;
       if (!id) { return m; }
-      var t = a ? art(id) : wt(id);
+      var t = a === 'xa' ? xart(id) : a ? art(id) : wt(id);
       return (k === 'W' || k === 'Give') ? cap(t) : t;
     });
   }
   // Wrong choices that are hard to tell apart: same shop and same kind (things, colours, the rest), known first.
   function similar(w, known, n, pool) {
     // The word memory picks tricky wrong choices: same group, look-alike and sound-alike words she has met (js/core/memory.js).
-    if (window.Memory && Memory.wrong) { var mw = Memory.wrong(w, n, { known: known, pool: pool }); if (mw.length >= n) { return mw; } }
+    // Only words of the same kind (thing, colour, other), because the choices sit in the same sentence: "Look, a cat!"
+    // must not get "Look, a eat!" as a wrong choice just because eat looks like cat.
     var W = D().WORDS, me = W[w] || {};
-    var kind = function (id) { var x = W[id] || {}; return x.col ? 'col' : x.thing ? 'thing' : 'other'; };
+    var NOUN = { drink: 1, food: 1, clothes: 1, body: 1, transport: 1, place: 1, home: 1, fruit: 1, tableware: 1, vegetable: 1, outdoors: 1, people: 1 };
+    var kind = function (id) { var x = W[id] || {}; return x.col ? 'col' : (x.thing || NOUN[x.group]) ? 'thing' : (x.group || 'other'); };
+    var mw = [];
+    if (window.Memory && Memory.wrong) { mw = Memory.wrong(w, n * 4, { known: known, pool: pool }).filter(function (id) { return kind(id) === kind(w); }).slice(0, n); if (mw.length >= n) { return mw; } }
     var shopOf = function (id) { var S = D().SHOPS; for (var k in S) { if (S[k].words.indexOf(id) >= 0) { return k; } } return ''; };
     var base = (pool && pool.length ? pool : Object.keys(W)).filter(function (id) { return id !== w && W[id]; });
     var same = base.filter(function (id) { return kind(id) === kind(w) && shopOf(id) === shopOf(w); });
     var sameKind = base.filter(function (id) { return kind(id) === kind(w); });
     var k = known || [], order = function (l) { return shuffle(l.filter(function (x) { return k.indexOf(x) >= 0; })).concat(shuffle(l.filter(function (x) { return k.indexOf(x) < 0; }))); };
-    var out = [];
+    var out = mw.slice();
     order(same).concat(order(sameKind), order(base)).forEach(function (id) { if (out.length < n && out.indexOf(id) < 0) { out.push(id); } });
     return out;
   }
@@ -288,7 +295,7 @@
 
   window.Formats = {
     register: register, run: run, has: function (n) { return !!REG[n]; }, names: function () { return Object.keys(REG); },
-    screen: screen, choose: choose, picInto: picInto, similar: similar, art: art,
+    screen: screen, choose: choose, picInto: picInto, similar: similar, art: art, hasArt: hasArt,
     fill: fill, plain: plain, cap: cap, wt: wt, wordsIn: wordsIn, picWord: picWord, rows: rows, shuffle: shuffle, wait: wait, h: h, icon: icon
   };
 })();

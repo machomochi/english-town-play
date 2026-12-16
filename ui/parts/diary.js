@@ -129,6 +129,7 @@
       if (w.col) { var sw = h('span', 'et-swatch', null, pic); sw.style.background = w.col; }
       else { var im = h('img', null, null, pic); im.alt = ''; im.draggable = false; im.onerror = function () { im.remove(); pic.textContent = w.p || ''; }; im.src = 'assets/cards/card-' + id + '.png'; }
       h('span', 'dy-word', w.t, b);
+      if (window.Memory && Memory.mastered(id)) { b.classList.add('gold'); var g = h('span', 'dy-gold', null, b); if (window.Icons && Icons.el) { g.appendChild(Icons.el('star', 1)); } }
       b.addEventListener('click', function () { say(w.t); });
     });
     return grid;
@@ -250,7 +251,8 @@
       }
       function drawWords() {
         var known = Object.keys(s.known || {}).filter(function (id) { return D().WORDS[id]; });
-        h('div', 'dy-sub', 'My words · ' + known.length, bk.left);
+        var all = Object.keys(D().WORDS).length, gold = window.Memory ? known.filter(function (id) { return Memory.mastered(id); }).length : 0;
+        h('div', 'dy-sub', 'My words · ' + known.length + (gold ? '  ·  Mastered ' + gold + ' of ' + all : ''), bk.left);
         var half = Math.ceil(known.length / 2);
         stickers(bk.left, known.slice(0, half));
         h('div', 'dy-sub', ' ', bk.right);

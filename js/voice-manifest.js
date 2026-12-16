@@ -1,5 +1,6 @@
 /* Made by tools/make_voices.py. Maps voice|text to a file in audio/voice. */
 window.VOICE_MANIFEST={
+"amy|Open your mouth and say \"Ahh\"!": "amy/open-your-mouth-and-say-ahh-887f.mp3",
 "nar|hello": "nar/hello-5d41.mp3",
 "nar|coffee": "nar/coffee-24eb.mp3",
 "nar|tea": "nar/tea-7239.mp3",

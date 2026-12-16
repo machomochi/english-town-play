@@ -27,6 +27,8 @@ try{if(document.head&&!document.getElementById('et-jobs-css')){const l=document.
 
 Jobs.mult=month=>month>=10?3:month>=7?2:month>=4?1.5:1;
 Jobs.add=function(j){Jobs.list[j.id]=j;attach(j)};
+// A job at one of January's lesson shops (at:{shop:'cafe'}): main.js asks before the shop's practice.
+Jobs.forShop=function(id){const here=window.Town&&Town.place;const j=Object.values(Jobs.list).find(j=>(!here||j.place===here)&&[].concat(j.at||[]).some(a=>a&&a.shop===id));return j?j.id:null};
 // Mark the building, person or spot in its place's data, so talking to it offers the work.
 function attach(j){const pl=window.Places&&Places.get(j.place);if(!pl)return;[].concat(j.at||[]).forEach(a=>{
  if(a.building){const b=pl.B.find(x=>x.id===a.building);if(b)b.job=j.id}
@@ -75,8 +77,8 @@ function play(j,level){return new Promise(res=>{const e=ET(),s=S();if(!window.Mi
 function plural(j,n){const u=j.unit||['order','orders'];return n+' '+(n===1?u[0]:u[1])}
 
 // Talk to the boss, maybe work a shift; the screen is closed again at the end.
-Jobs.offer=async function(id,who){try{return await offer(id,who)}finally{try{if(window.UI&&UI.isOpen)UI.close()}catch(e){}}};
-async function offer(id,who){const j=Jobs.list[id];if(!j)return false;const s=S();if(!s)return false;
+Jobs.offer=async function(id,who,o){try{return await offer(id,who,o)}finally{try{if(window.UI&&UI.isOpen)UI.close()}catch(e){}}};
+async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;const s=S();if(!s)return false;
  const st=Jobs.state(id),name=who||j.boss||'',title=j.title||'';
  /* play just for fun: one question, then the game; the jar is hers */
  if(j.pay===false){
@@ -88,9 +90,10 @@ async function offer(id,who){const j=Jobs.list[id];if(!j)return false;const s=S(
  /* paid work: the boss offers, she picks how busy (once she has earned it) */
  const L=Jobs.LEVELS,mult=Jobs.mult((window.Places&&Places.get(j.place)&&Places.get(j.place).month)||1),pay=lv=>Math.round(L[lv].pay*mult);
  const choices=[];for(let lv=st.lv;lv>=1;lv--)choices.push(lv);
- const replies=choices.length>1?choices.map(lv=>L[lv].ask).concat(['Not today, sorry.']):['Yes, I can help!','Not today, sorry.'];
+ const replies=(choices.length>1?choices.map(lv=>L[lv].ask):['Yes, I can help!']).concat(o.extra?[o.extra]:[],['Not today, sorry.']);
  const pre=choices.map(lv=>L[lv].name+' '+pay(lv)).join('   ')+' coins';
  const v=j.voice,k=await ask(name,title,j.offer||'We are busy today. Can you help me?',replies,pre,v);
+ if(o.extra&&k===choices.length)return 'extra';// e.g. "I just want to practice.": the shop's own lesson goes on
  if(k>=choices.length){await tell(name,title,j.later||'No problem. Come back any time!','OK',v);return true}
  const lv=choices[k];
  const r=await play(j,lv);

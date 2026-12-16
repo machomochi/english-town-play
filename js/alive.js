@@ -156,7 +156,7 @@ function placeTag(e,wx,wy){if(!e)return;if(window.View&&View.toScreen&&V34()){co
   // the canvas may be cropped and moved inside the stage (phone), so place by its real box
   if(cv&&cv.offsetWidth){e.style.left=(cv.offsetLeft+sx/View.W*cv.offsetWidth)+'px';e.style.top=(cv.offsetTop+sy/View.H*cv.offsetHeight)+'px'}else{e.style.left=(sx/View.W*100)+'%';e.style.top=(sy/View.H*100)+'%'}return}const[cx,cy]=cam();e.style.left=((wx-cx)/W*100)+'%';e.style.top=((wy-cy)/H*100)+'%'}
 // A short-lived word that pops up over something she poked.
-function popWord(text,wx,wy,pic,col){const e=tag('alive-pop',null);if(!e)return;if(col){const q=document.createElement('span');q.className='alive-sw';q.style.background=col;e.appendChild(q)}if(pic){const p=document.createElement('span');p.className='alive-pic';p.textContent=pic;e.appendChild(p)}
+function popWord(text,wx,wy,pic,col,wid){const e=tag('alive-pop',null);if(!e)return;if(col){const q=document.createElement('span');q.className='alive-sw';q.style.background=col;e.appendChild(q)}if(wid&&window.UI&&UI.pic){const p=document.createElement('span');p.className='alive-pic alive-card';UI.pic(wid,true,p);e.appendChild(p);pic=''}if(pic){const p=document.createElement('span');p.className='alive-pic';p.textContent=pic;e.appendChild(p)}
  const s=document.createElement('span');s.textContent=text;e.appendChild(s);const born=now(),scene=ET().G.scene;
  pops.push({e,wx,wy,born,scene,life:2.4})}
 const pops=[];
@@ -294,7 +294,7 @@ function secrets(){return pl('secrets',TOWN().secrets||[])}
 function pokeSecret(s){const m=mem(),first=!m.found[s.id];const x=s.x*T+8,y=s.y*T+4;A.poke={id:s.id,t:now()};
  if(s.sound)sfx(s.sound);if(s.id==='cat'){A.catPoke=now();sfx('meow');heart(x,y-6)}
  const wid=s.id==='board'?today().poster:s.word,w=wid&&D().WORDS[wid];const line=s.say||(w?w.t:'');
- if(line){setTimeout(()=>window.Snd&&Snd.say(line),s.sound?250:0);popWord(line,x,y-6,s.pic||(w&&!w.col?w.p:''),w&&w.col)}
+ if(line){setTimeout(()=>window.Snd&&Snd.say(line),s.sound?250:0);popWord(line,x,y-6,s.pic||'',w&&w.col,!s.pic&&w&&!w.col?wid:null)}
  if(s.id==='bench')sfx('sit');
  if(first){m.found[s.id]=1;const S=ST();S.coins+=1;hudNum();save();setTimeout(()=>{sfx('secret');sparkleAt(x,y,10);const n=Object.keys(m.found).length,tot=secrets().length;popWord('✨ '+n+' / '+tot,x,y-20)},500)}}
 function nearSecret(){const P=ET().P,d=today();let best=null,bd=1e9;
@@ -311,7 +311,9 @@ function drawPokes(t){const p=A.poke;if(!p)return;const a=t-p.t;if(a>1.5){A.poke
  if(s.anim==='bird'&&a<1.4){const x=s.x*T+8+a*40,y=s.y*T-a*30;R(x,y,3,1,K);R(x+1,y+(Math.floor(a*10)%2?-1:1),1,1,K)}}
 // flowers and bench in the park (part of the street from the start)
 function drawPark(t){const ms=mem().ms;if(V34()&&window.Props){for(const b of pl('benches',[BENCH]))Props.place(c,{p:'bench',x:b[0],y:b[1]},t);View.world(c)}
- for(const[fx,fy,col]of pl('flowers',FLOWERS)){const X=fx*T,Y=fy*T,sw=Math.sin(t*2+fx)*.6;for(let i=0;i<3;i++){R(X+3+i*4+sw,Y+6+(i%2)*3,1,4,'#2f7d32');R(X+2+i*4+sw,Y+4+(i%2)*3,3,3,col);R(X+3+i*4+sw,Y+5+(i%2)*3,1,1,'#fff7b0')}}
+ // 3/4 view: the flower beds are the flowers prop picture, like the rest of the street
+ if(V34()&&window.Props&&Props.defs.flowers){for(const[fx,fy]of pl('flowers',FLOWERS))Props.place(c,{p:'flowers',x:fx,y:fy},t);View.world(c)}
+ else for(const[fx,fy,col]of pl('flowers',FLOWERS)){const X=fx*T,Y=fy*T,sw=Math.sin(t*2+fx)*.6;for(let i=0;i<3;i++){R(X+3+i*4+sw,Y+6+(i%2)*3,1,4,'#2f7d32');R(X+2+i*4+sw,Y+4+(i%2)*3,3,3,col);R(X+3+i*4+sw,Y+5+(i%2)*3,1,1,'#fff7b0')}}
  const b=BENCH;if(!V34()&&!PL()){R(b[0]*T,b[1]*T+6,28,3,'#a0522d');R(b[0]*T,b[1]*T+2,28,2,'#7a4a24');R(b[0]*T+2,b[1]*T+9,2,4,K);R(b[0]*T+24,b[1]*T+9,2,4,K)}}
 const FLOWERS=[[23,20,'#ffd43b'],[33,16,'#e03a2a'],[27,20,'#ffd43b']],BENCH=[25,16];
 
@@ -557,6 +559,14 @@ function tinted(im,col){const k=im.src+col;if(tints[k])return tints[k];const cv=
 function townCat(ux,uy,sleep,t){const im=View.img('assets/characters/char-companion-talk.png');View.at(c,ux,uy);View.oval(c,0,-1,11,3,.38);
  if(im){const ph=(t*.7)%4.6;c.drawImage(tinted(im,'#f2a65a'),(sleep||ph<.15?1:0)*48,0,48,64,-24,-63,48,64)}View.world(c)}
 function popZ(ux,uy,t){View.at(c,ux,uy);const k=t%1;c.globalAlpha=.85*(1-k);c.fillStyle='#fff';c.font='bold 10px sans-serif';c.fillText('z',8,-34-k*8);View.world(c);c.globalAlpha=1}
+/* The clinic check-up moment: a picture of the nurse looking in her mouth, the nurse's line, tap or a key to go on
+   (or it goes on by itself after a few seconds). Called from heal() in main.js before the nurse's questions. */
+A.mouthCheck=function(sh){const st=$('stage'),pic=TOWN().mouthCheck;if(!st||!pic)return Promise.resolve();A.lockBook(true);
+ return new Promise(res=>{const o=document.createElement('div');o.className='alive-moment';const card=document.createElement('div');card.className='alive-moment-card';
+  const img=document.createElement('img');img.src=pic.img;img.alt='';const cap=document.createElement('div');cap.className='alive-moment-say';cap.textContent=pic.say;card.append(img,cap);o.appendChild(card);st.appendChild(o);
+  let done=false;const t0=now();const end=()=>{if(done||now()-t0<.8)return;done=true;o.classList.add('out');window.removeEventListener('keydown',key,true);A.lockBook(false);setTimeout(()=>{o.remove();res()},250)};
+  const key=ev=>{ev.preventDefault();ev.stopPropagation();end()};window.addEventListener('keydown',key,true);o.addEventListener('pointerdown',ev=>{ev.stopPropagation();end()});
+  sfx('door');setTimeout(()=>{const p=window.Snd&&Snd.say(pic.say,sh&&sh.voice);const go=()=>setTimeout(end,1400);if(p&&p.then)p.then(go,go);else setTimeout(end,3200)},300)})};
 function petTarget(){const P=ET().P;if(!companionOn())return null;if(Math.hypot(P.x-pet.x,P.y-pet.y)<30)return{label:'🐱',act:()=>{A.onGood();sfx('meow',{f:700});popWord('Meow!',pet.x,pet.y-14)}};return null}
 
 /* ======================================================================
@@ -608,13 +618,14 @@ function roomScreen(){const UI=window.UI,S=ST(),m=mem();return new Promise(res=>
    4. The word album: every word she learns becomes a sticker.
    ====================================================================== */
 function albumScreen(){const UI=window.UI,S=ST(),m=mem(),Dd=D();return new Promise(res=>{UI.open(true);const known=Object.keys(S.known||{}),all=Object.keys(Dd.WORDS);
- UI.head('My words  ·  '+known.length+' / '+all.length);const wrap=UI.el('div','','alive-album');let cards=[],sel=0;
+ const gold=w=>!!(window.Memory&&Memory.mastered(w)),nGold=known.filter(gold).length;
+ UI.head('My words  ·  '+known.length+' / '+all.length+(nGold?'  ·  Mastered '+nGold:''));const wrap=UI.el('div','','alive-album');let cards=[],sel=0;
  const inShop=new Set();Object.values(Dd.SHOPS).forEach(sh=>sh.words.forEach(w=>inShop.add(w)));const extra=known.filter(w=>Dd.WORDS[w]&&!inShop.has(w));
  const secs=Object.keys(Dd.SHOPS).map(id=>({id,sh:Dd.SHOPS[id]}));if(extra.length)secs.push({id:'more',sh:{name:'More words',goPic:'📒',words:extra}});
- secs.forEach(({id,sh})=>{const sec=UI.el('div','','alive-sec',wrap);const hd=UI.el('div','','alive-sec-h',sec);UI.el('span',sh.goPic,'ico',hd);UI.el('span',({cafe:'Café'})[id]||(UI.nice?UI.nice(sh.name):sh.name),'',hd);
+ secs.forEach(({id,sh})=>{const sec=UI.el('div','','alive-sec',wrap);const hd=UI.el('div','','alive-sec-h',sec);{const ic=UI.el('span','','ico',hd),nm=({cafe:'shop',lumi:'bag',clinic:'heart',bus:'map',mart:'shop',home:'house',street:'map',more:'book'})[id]||'book';if(window.Icons&&Icons.el)ic.appendChild(Icons.el(nm,2));else ic.textContent=sh.goPic}UI.el('span',({cafe:'Café'})[id]||(UI.nice?UI.nice(sh.name):sh.name),'',hd);
   const n=sh.words.filter(w=>S.known[w]).length;if(id==='more')sh.words=sh.words.filter(w=>S.known[w]);UI.el('span',n+' / '+sh.words.length,'alive-n',hd);const grid=UI.el('div','','alive-grid',sec);
   sh.words.forEach((w,i)=>{const have=!!S.known[w],fresh=have&&!m.album[w]&&(S.todayWords||[]).includes(w),wd=Dd.WORDS[w];const b=UI.el('button','','alive-st'+(have?'':' empty')+(fresh?' fresh':''),grid);
-   if(have){b.style.setProperty('--tilt',(((i*37)%7)-3)+'deg');const p=UI.el('span','','alive-pic',b);if(wd.col){const s=UI.el('span','','alive-sw',p);s.style.background=wd.col}else p.textContent=wd.p;UI.el('span',wd.t,'alive-w',b);
+   if(have){b.style.setProperty('--tilt',(((i*37)%7)-3)+'deg');const p=UI.el('span','','alive-pic alive-card',b);UI.pic(w,false,p);UI.el('span',wd.t,'alive-w',b);if(gold(w)){b.classList.add('gold');const g=UI.el('span','','alive-gold',b);if(window.Icons&&Icons.el)g.appendChild(Icons.el('star',1))}
     b.onclick=()=>{sfx('pop');window.Snd&&Snd.say(wd.t);m.album[w]=1;b.classList.remove('fresh')}}
    else{UI.el('span','?','alive-q',b);b.disabled=true}cards.push(b)})});
  known.forEach(w=>{});setTimeout(()=>{known.forEach(w=>m.album[w]=m.album[w]||0);},0);

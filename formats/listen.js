@@ -7,7 +7,9 @@
     var voices = String(t.who || '').split('+'), va = voices[0], vb = voices[1] || 'lily';
     var sc = F.screen(Object.assign({}, ctx.screen, { who: va, voice: va }));
     var w = t.w;
-    var other = F.shuffle((t.slot || []).filter(function (x) { return x !== w; }))[0] || F.shuffle((ctx.known || []).filter(function (x) { return x !== w && window.DATA.WORDS[x].thing; }))[0];
+    // the other picture is something that fits the same chat (a slot or option word), else a word of the same kind
+    var W = window.DATA.WORDS;
+    var other = F.shuffle((t.slot || []).concat(t.options || []).filter(function (x) { return x !== w && W[x]; }))[0] || F.similar(w, ctx.known, 1)[0];
     var lines = String(t.line).split('|').map(function (s) { var m = /^\s*([AB]):\s*(.*)$/.exec(s); return { who: m ? m[1] : 'A', text: (m ? m[2] : s).trim() }; });
     var chat = F.h('div', 'ls-chat ls-listen et-chat', null, sc.area);
     var masks = [];

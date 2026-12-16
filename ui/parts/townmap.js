@@ -161,6 +161,13 @@ function wayPic(way,k,W,H){const cv=document.createElement('canvas');cv.width=W*
  // fill the joins between neighbouring tiles so the band is one smooth ribbon
  for(let i=1;i<way.length;i++){const[a,b]=way[i-1],[x,y]=way[i];c.fillRect(Math.min(a,x)*k+e,Math.min(b,y)*k+e,(Math.abs(x-a)+1)*k-2*e,(Math.abs(y-b)+1)*k-2*e)}return cv}
 
+// Where a street name goes: on the area's road, in the middle of its longest stretch (like names printed along a road on a map).
+function areaSpot(p,a){const W=a.w||1,H=a.h||1;let best=null;
+ for(let y=a.y;y<a.y+H;y++){let run=0,start=0;for(let x=a.x;x<=a.x+W;x++){const on=x<a.x+W&&isPath(p.tile(x,y))&&!p.B.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
+  if(on){if(!run)start=x;run++}else if(run){const cx=start+run/2,road='=ad'.includes(p.tile(Math.floor(cx),y)),score=run*(road?1.3:1)-Math.abs(cx-(a.x+W/2))*.3;if(!best||score>best.s)best={s:score,x:cx,y:y+.5,alt:[start+run*.25,start+run*.75,start+run*.12,start+run*.88]};run=0}}}
+ // a vertical road (taller than wide): the middle of the area
+ if(!best||(H>W*2))return[a.x+W/2,a.y+H/2,[]];return[best.x,best.y,best.alt]}
+
 /* ---------- pins ---------- */
 // Her red pin, point at (X,Y), in whole pixels of size u.
 function pin(c,X,Y,u){X=Math.round(X);Y=Math.round(Y);const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(X+x*u,Y+y*u,w*u,h*u)};
@@ -209,7 +216,7 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
  const nm=b=>UI.nice?UI.nice(b.word||b.name):(b.word||b.name);
  p.B.forEach(b=>{if(known(b))plate(nm(b),(b.x+b.w/2)*k,(b.y+b.h)*k+Math.round(k*.9),'',b.id)});
  p.spots.forEach(s=>{if(s.name&&(TM.hasSeen('spot:'+s.id)||(g&&g.id===s.id)||s.always))plate(UI.nice(s.name),(s.x+(s.w||1)/2)*k,(s.y+(s.h||1))*k+Math.round(k*.6),'spot',s.id)});
- p.areas.forEach(a=>{if(a.name&&TM.hasSeen('area:'+a.id))plate(a.name,(a.x+(a.w||1)/2)*k,(a.y+(a.h||1)/2)*k,'area',a.id)});
+ p.areas.forEach(a=>{if(a.name&&TM.hasSeen('area:'+a.id)&&!plates.some(o=>o.s.textContent===a.name)){const at=areaSpot(p,a);plate(a.name,at[0]*k,at[1]*k,'area',a.id);plates[plates.length-1].alt=at[2].map(x=>x*k)}});
  if(e.S&&e.S().vis&&e.S().vis.bus&&p.T.DRIVER&&p.T.DRIVER.tx>=0&&!p.spots.some(s=>/bus/.test(s.id)))plate('Bus',(p.T.DRIVER.tx+.5)*k,(p.T.DRIVER.ty+1)*k+Math.round(k*.6),'spot','bus');
  p.exits.forEach(x=>{if(!TM.exitOpen(x)||!x.name)return;const w=x.w||1,h=x.h||1,X=(x.x+w/2)*k,Y=(x.y+h/2)*k;
   const s=plate(x.name,X,Y,'exit '+(x.side||''),'exit:'+x.id);s.dataset.side=x.side||''});
@@ -223,10 +230,17 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
   if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);marks.push({left:W0.left+(vx-2)*sc,right:W0.left+(vx+15)*sc,top:W0.top+(vy-24)*sc,bottom:W0.top+(vy+2)*sc})}
   const placed=[];
   plates.filter(o=>!o.s.classList.contains('area')).concat(plates.filter(o=>o.s.classList.contains('area'))).forEach(o=>{if(o.s.style.display==='none')return;let r=o.s.getBoundingClientRect();
+   // keep every plate whole on the screen
+   const m=3*sc,sx=Math.max(0,W0.left+m-r.left)-Math.max(0,r.right-(W0.right-m)),sy=Math.max(0,W0.top+m-r.top)-Math.max(0,r.bottom-(W0.bottom-m));
+   if(sx||sy){o.s.style.left='calc('+o.s.style.left+' + '+sx+'px)';o.s.style.top='calc('+o.s.style.top+' + '+sy+'px)';r=o.s.getBoundingClientRect()}
    if(busy.some(q=>hit(r,q))){const[,vy]=toV(o.px,o.py-Math.round(k*1.6));o.s.style.top=(vy/VH*100)+'%';r=o.s.getBoundingClientRect()}
    if(marks.some(q=>hit(r,q))){const dy=Math.max(...marks.filter(q=>hit(r,q)).map(q=>q.bottom))-r.top+2*sc;o.s.style.top='calc('+o.s.style.top+' + '+dy+'px)';r=o.s.getBoundingClientRect()}
    // street names give way to everything else
-   if(o.s.classList.contains('area')&&(placed.some(q=>hit(r,q))||marks.some(q=>hit(r,q)))){o.s.style.display='none';return}placed.push(r)})}
+   const pad=3*sc;
+   if(o.s.classList.contains('area')){const bad=rr=>{const q2={left:rr.left-pad,right:rr.right+pad,top:rr.top-pad,bottom:rr.bottom+pad};return placed.some(q=>hit(q2,q))||marks.some(q=>hit(q2,q))||busy.some(q=>hit(q2,q))||rr.left<W0.left||rr.right>W0.right};
+    // a street name tries a few spots along its road before it gives way
+    if(bad(r)){let ok=false;for(const ax of(o.alt||[])){const[vx]=toV(ax,0);o.s.style.left=(vx/VW*100)+'%';r=o.s.getBoundingClientRect();if(!bad(r)){ok=true;break}}if(!ok){o.s.style.display='none';return}}}
+   placed.push(r)})}
  requestAnimationFrame(placePlates);
  // whole-number enlargement of the 640x360 picture, with hard pixels (the same rule as the world view)
  function fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,dev=(r.width||VW)*dpr,n=Math.max(1,Math.ceil(dev/VW-0.02));

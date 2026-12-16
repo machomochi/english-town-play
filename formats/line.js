@@ -20,9 +20,14 @@
       });
       return frag;
     }
-    var others = F.shuffle((t.slot || []).filter(function (x) { return x !== w && (ctx.known || []).indexOf(x) >= 0; }))
-      .concat(F.shuffle((t.slot || []).filter(function (x) { return x !== w && (ctx.known || []).indexOf(x) < 0; })))
-      .concat(F.shuffle((ctx.known || []).filter(function (x) { return x !== w && (t.slot || []).indexOf(x) < 0; })));
+    // Wrong words that fit the same sentence (Daniel, 16 Dec: never "fix your apple"): the row's other slot words,
+    // then word ids in its options, then words of the same kind. Two tiles are fine when nothing else fits.
+    var W = window.DATA && window.DATA.WORDS || {}, known = ctx.known || [];
+    var slot = (t.slot || []).filter(function (x) { return x !== w && W[x]; });
+    var others = F.shuffle(slot.filter(function (x) { return known.indexOf(x) >= 0; }))
+      .concat(F.shuffle(slot.filter(function (x) { return known.indexOf(x) < 0; })))
+      .concat(F.shuffle((t.options || []).filter(function (x) { return x !== w && W[x] && slot.indexOf(x) < 0; })));
+    if (others.length < 1) { others = F.similar(w, known, 2); }
     var opts = F.shuffle([w].concat(others.slice(0, 2))).map(function (id) { return { key: id, word: id, text: F.wt(id), ok: id === w }; });
     sc.say(full, { shown: gapLine() });
     return F.choose(sc, opts, {

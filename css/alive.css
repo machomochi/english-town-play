@@ -67,3 +67,22 @@
 .box button.alive-thing.on .alive-tag2{color:var(--et-teal-d,#1f6350)}
 .box button.alive-thing.shop .alive-pic{opacity:.55}
 .box button.alive-thing.locked .alive-pic{filter:grayscale(1);opacity:.35}
+
+/* the clinic check-up picture */
+.alive-moment{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(28,20,28,.55);animation:alive-in .25s ease-out;cursor:pointer}
+.alive-moment.out{opacity:0;transition:opacity .25s}
+.alive-moment-card{position:relative;background:var(--et-paper,#fbf0d6);border:calc(var(--u,2px)*2) solid #2a1a12;border-radius:calc(var(--u,2px)*3);padding:calc(var(--u,2px)*4);box-shadow:0 calc(var(--u,2px)*3) 0 #2a1a12;max-height:86%;max-width:80%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u,2px)*4)}
+.alive-moment-card img{display:block;height:calc(var(--u,2px)*200);max-height:60vh;width:auto;image-rendering:pixelated;border-radius:calc(var(--u,2px)*2)}
+.alive-moment-say{font-family:var(--et-f-read,Andika,sans-serif);font-size:calc(var(--u,2px)*14);color:#2a1a12;text-align:center;line-height:1.25}
+
+/* word album: the pixel word cards, not emoji (lessons-plan "One look everywhere") */
+.box button.alive-st .alive-pic.alive-card{font-size:inherit;line-height:0;display:grid;place-items:center;min-height:calc(var(--u,2px) * 36)}
+.box button.alive-st .alive-pic.alive-card .e.pix>img{width:calc(var(--u,2px) * 32);height:calc(var(--u,2px) * 32);width:round(nearest,calc(var(--u,2px) * 32),48px);height:round(nearest,calc(var(--u,2px) * 32),48px)}
+.alive-sec-h .ico svg,.alive-sec-h .ico canvas,.alive-sec-h .ico img{vertical-align:middle}
+.alive-pop .alive-pic.alive-card{display:inline-grid;place-items:center;line-height:0}
+.alive-pop .alive-pic.alive-card .e.pix>img{width:calc(var(--u,2px) * 16);height:calc(var(--u,2px) * 16);image-rendering:auto}/* shrunk below the 48 px art: smooth, not uneven pixels */
+
+/* word album: a mastered word (js/core/memory.js) gets a gold star in its corner and a gold edge */
+.box button.alive-st{position:relative}
+.box button.alive-st.gold{outline:2px solid #f2b632;outline-offset:1px}
+.box button.alive-st .alive-gold{position:absolute;top:3px;right:3px;line-height:0;image-rendering:pixelated}

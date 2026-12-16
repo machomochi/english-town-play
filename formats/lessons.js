@@ -69,6 +69,24 @@
 
   /* ---------- building one practice turn of a format ---------- */
   // known: words she can be asked about. focus: words to prefer (new today, mistakes). seed: varies the choice.
+  // A word she knows well (Memory.mode = 'type') is made, not picked: the turn becomes 'say' (formats/say.js), where
+  // she writes it, taps its letters or says it. Order and line turns with a slot word, and the morning picture rows.
+  function sayTurn(t) {
+    if (!t || !t.w || window.TEST || !F.has('say') || !F.typeable || !F.typeable(t.w)) { return t; }
+    if (!(window.Memory && Memory.mode && Memory.mode(t.w) === 'type')) { return t; }
+    var ok = t.format === 'order' ? /\{a?[wW]\}/.test(t.answer || '') : t.format === 'line' ? /\{[wW]\}/.test(t.line || '') : (t.format === 'teach' && !!t.slot);
+    return ok ? Object.assign({}, t, { base: t.format, format: 'say' }) : t;
+  }
+
+  // A word she knows well (Memory.mode = 'type') is made, not picked: the turn becomes 'say' (formats/say.js), where
+  // she writes it, taps its letters or says it. Order and line turns with a slot word, and the morning picture rows.
+  function sayTurn(t) {
+    if (!t || !t.w || window.TEST || !F.has('say') || !F.typeable || !F.typeable(t.w)) { return t; }
+    if (!(window.Memory && Memory.mode && Memory.mode(t.w) === 'type')) { return t; }
+    var ok = t.format === 'order' ? /\{a?[wW]\}/.test(t.answer || '') : t.format === 'line' ? /\{[wW]\}/.test(t.line || '') : (t.format === 'teach' && !!t.slot);
+    return ok ? Object.assign({}, t, { base: t.format, format: 'say' }) : t;
+  }
+
   function build(format, shop, known, focus, seed, used) {
     var rows = shopRows(shop, format).filter(function (r) { return !used[r.id]; });
     if (!rows.length) { rows = shopRows(shop, format); }
@@ -94,7 +112,7 @@
       var kg = gives.filter(function (x) { return has(known, x); });
       t.give = pickFrom(kg.length ? kg : gives, seed + 1);
     }
-    return t;
+    return sayTurn(t);
   }
 
   // The day's plan: which of the three visits gets Help out and which gets Listen in.
@@ -192,7 +210,7 @@
       var phrase = shopRows('home', 'teach').filter(function (r) { return !r.slot && has(r.new, w) && !used[r.id]; })[0];
       var pic = shopRows('home', 'teach').filter(function (r) { return r.slot && has(r.slot, w); })[0];
       var t = phrase ? Object.assign({}, phrase) : pic ? Object.assign({}, pic, { w: w, id: pic.id + '-' + w }) : null;
-      if (t && W[w]) { used[t.id] = 1; t.review = w; turns.push(t); }
+      if (t && W[w]) { used[t.id] = 1; t.review = w; turns.push(t.slot ? sayTurn(t) : t); }
     });
     return runTurns(turns, { known: known, focus: words, pool: known }, 'home', { cat: true });
   }
@@ -212,7 +230,9 @@
     var out = [], p = Promise.resolve();
     (words || []).forEach(function (w, i) {
       p = p.then(function () {
-        return F.run({ format: 'quiz', w: w, mode: 'hear' }, { known: o.known || [], screen: screenFor('clinic', i, words.length) })
+        // the answer gets harder as the word gets stronger: picture, then read the word, then hear it and pick the word
+        var m = window.Memory && Memory.mode ? Memory.mode(w) : 'hear', mode = m === 'read' ? 'read' : m === 'type' ? 'word' : 'hear';
+        return F.run({ format: 'quiz', w: w, mode: mode }, { known: o.known || [], screen: screenFor('clinic', i, words.length) })
           .then(function (r) { out.push({ w: w, ok: !!r.ok }); if (o.each) { o.each(w, !!r.ok); } });
       });
     });

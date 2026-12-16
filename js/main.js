@@ -96,7 +96,12 @@ function phoneText(){if(window.Lessons&&Lessons.hasText&&Lessons.hasText(S.day))
 /* ---------- a shop visit ---------- */
 const stars3=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 // A game is one of Games.* or, if the name is not there, one from the optional add-on file minigames/minigames.js.
-function startGame(name,pool,ctx){if(Games[name])return Games[name](pool,ctx);
+// Every game's answers go to the word memory (js/core/memory.js): right[] (or the words she met and never missed) move up,
+// missed ones move down. A mastered word that a game still shows doesn't count either way.
+function gameMemory(r){if(!window.Memory||!r)return;const ms=Array.isArray(r.missed)?r.missed:[],ok=Array.isArray(r.right)?r.right:Array.isArray(r.words)?r.words.filter(w=>!ms.includes(w)):[];
+ ok.forEach(w=>{if(D.WORDS[w]&&!ms.includes(w))Memory.result(w,true,{mode:'game'})});ms.forEach(w=>{if(D.WORDS[w])Memory.result(w,false,{mode:'game'})})}
+function startGame(name,pool,ctx){return Promise.resolve(startGame0(name,pool,ctx)).then(r=>{try{gameMemory(r)}catch(e){}return r})}
+function startGame0(name,pool,ctx){if(Games[name])return Games[name](pool,ctx);
  if(window.MiniGames&&MiniGames.start)return new Promise(res0=>{const res=r=>{G.mini=false;res0(r)};G.mini=true;UI.open(true);MiniGames.start(name,{words:pool.map(id=>D.WORDS[id]),ctx,mount:$('box'),autoplay:!!window.TEST,timeScale:window.TEST?4:1,silent:!!window.TEST,onDone:r=>res(Object.assign({score:1,total:1,missed:[]},r))})});
  return Games.listen(pool,ctx)}
 async function playGame(name,pool,ctx,st){const r=await startGame(name,pool,ctx);miss(r.missed);const rate=r.score/r.total;
@@ -135,7 +140,7 @@ async function practice(id,asked){const sh=D.SHOPS[id],have=sh.words.filter(w=>S
  const ctx={known:known(),shopWords:sh.words,hints:0},g=sh.games[Math.floor(Math.random()*sh.games.length)];const r=window.Lessons?await Lessons.practice(id,{known:window.Memory?Memory.askable(known()):known(),focus:S.mistakes}):await startGame(g,Games.shuffle(have).slice(0,6),ctx);miss(r.missed);
  if(r.score/r.total>=.7)S.coins+=1;await UI.say(sh.npc,'Good!',sh.voice,'👍')}
 async function heal(){const sh=D.SHOPS.clinic,ws=reviewWords(3);Snd.voice=sh.voice;if(!ws.length){await UI.say(sh.npc,'Hi! You look fine today!',sh.voice,'🙋');return}
- if(!await askFirst(sh,"Oh, you don't look well. Can I ask you a few questions?"))return;let ok=0;
+ if(!await askFirst(sh,"Oh, you don't look well. Can I ask you a few questions?"))return;let ok=0;if(window.Alive&&Alive.mouthCheck)await Alive.mouthCheck(sh);if(window.Alive&&Alive.mouthCheck)await Alive.mouthCheck(sh);
  const healOne=w=>{ok++;S.hp=Math.min(5,S.hp+1);S.mistakes=S.mistakes.filter(x=>x!==w);hud()};
  if(window.Lessons)await Lessons.review(ws,{known:known(),each:(w,r)=>{if(r)healOne(w)}});
  else for(let i=0;i<ws.length;i++){const r=await Games.pickRound({title:'Clinic',count:(i+1)+'/'+ws.length,word:ws[i],mode:'read',ctx:{known:known()}});if(r)healOne(ws[i])}
@@ -215,7 +220,13 @@ function menu(title,opts){return new Promise(res=>{UI.open(false);$('box').class
 function askName(){return new Promise(res=>{UI.open(false);const qn=UI.el('div','What is your name?','big');qn.style.cssText='font-size:24px;font-weight:700;text-align:center;margin:4px 0 10px';const row=UI.el('div','','center');
  const inp=UI.el('input','','',row);inp.id='name-input';inp.maxLength=20;inp.autocomplete='off';inp.spellcheck=false;inp.style.fontSize='20px';inp.style.padding='6px 10px';inp.style.width='12em';
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
- if(SR){mic=UI.icon(UI.el('button','','ico',row),'mic','🎤','Speak');mic.onclick=()=>{try{const r=new SR();r.lang='en-US';r.onresult=e=>{const t=(e.results[0][0].transcript||'').replace(/^(my name is|i am|i'm|it's)\s+/i,'').replace(/[.!?]/g,'').trim();if(t)inp.value=t.split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')};r.onerror=()=>{inp.placeholder='Type it here'};r.start()}catch(e){inp.placeholder='Type it here'}}}
+ if(SR){mic=UI.icon(UI.el('button','','ico',row),'mic','🎤','Speak');mic.style.cssText='min-width:52px;min-height:52px';const fb=UI.el('div','','fb',UI.el('div','','center'));
+  // Her name is free text: whatever she says is taken as it is (no word list), and she can fix it in the box.
+  mic.onclick=()=>{try{Snd.stop()}catch(e){}try{const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=1;let got=false;fb.textContent='Listening...';
+   r.onresult=e=>{got=true;const t=(e.results[0][0].transcript||'').replace(/^(hi|hello)[,!.]?\s+/i,'').replace(/^(my name is|my name's|i am|i'm|it's|it is|call me)\s+/i,'').replace(/[.!?,]/g,'').trim().slice(0,20);
+    if(t){inp.value=t.split(/\s+/).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');fb.textContent='Is that right? Tap OK, or fix it.'}else fb.textContent="I didn't hear you. Again!"};
+   r.onerror=ev=>{fb.textContent=ev&&(ev.error==='not-allowed'||ev.error==='service-not-allowed')?'The mic is not allowed. Type your name.':ev&&ev.error==='network'?'The mic needs the internet. Type your name.':"I didn't hear you. Again!"};
+   r.onend=()=>{if(!got&&fb.textContent==='Listening...')fb.textContent="I didn't hear you. Again!"};r.start()}catch(e){fb.textContent='The mic is not working. Type your name.'}}}
  const ok=UI.el('button','OK','',UI.el('div','','center'));ok.dataset.go=1;ok.style.cssText='min-width:96px;min-height:44px;font-size:20px;margin-top:10px';
  const done=()=>{const v=inp.value.replace(/[<>]/g,'').trim().slice(0,20);if(!v){inp.focus();return}S.name=v;try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.name=v;localStorage.setItem(SAVE,JSON.stringify(j))}else save()}catch(e){}Snd.say('Hi, '+v+'!','bf').then(()=>res())};
  ok.onclick=done;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done()};UI.onKey=()=>true;
@@ -248,6 +259,7 @@ function leave(){const b=B.find(b=>b.id===G.scene);G.scene='out';P.x=b.dx*T+8;P.
 async function counter(id){if(S.phase==='tasks'&&quest().target===id)return visit(id);
  if(window.Visits&&!D.SHOPS[id])return Visits.counter(id);
  if(id==='clinic')return heal();
+ if(window.Jobs&&Jobs.forShop&&!night()){const jid=Jobs.forShop(id);if(jid){const r=await Jobs.offer(jid,null,{extra:'I just want to practice.'});if(r!=='extra')return}}
  if(id==='lumi'){const pick=await menu('Lumi',[['👗','dress'],['🎮','play']]);if(pick==='dress')return dress(true);if(pick==='play')return practice(id,true);return}
  return practice(id)}
 async function lostItem(l){const r=window.Lessons?(await Lessons.find(l.w,{known:known()})).ok:await Games.pickRound({title:'Look!',word:l.w,mode:'read',ctx:{known:known()}});if(r){S.lost=S.lost.filter(x=>x!==l);S.mistakes=S.mistakes.filter(w=>w!==l.w);S.coins+=2;Snd.beep('star')}}

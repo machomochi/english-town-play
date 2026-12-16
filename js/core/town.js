@@ -27,6 +27,7 @@ Town.B=B;
    its own width, and the rest of the footprint is ground again. The hotel keeps its code drawing for now. */
 const BART={home:{door:107},cafe:{door:104,board:[85,38,39,13],text:'CAFE'},clinic:{door:116},mart:{door:148,board:[33,34,162,21],text:'SHOP'},lumi:{door:153,board:[136,53,36,14],text:'LUMI'}};
 Town.art=b=>BART[b.id]&&View.art('bld-'+b.id);
+const PRIVATE={house:1,farmhouse:1,tong:1,barn:1};// people's homes: a shut door, never a padlock
 // The picture's left edge in screen px, and the tiles it covers [first, last].
 function span(b){const im=Town.art(b);if(!im)return null;const left=Math.round((b.dx+.5)*TS-BART[b.id].door),right=left+im.naturalWidth;
  let a=b.x+b.w,z=b.x-1;for(let x=b.x-1;x<=b.x+b.w;x++){const c=(x+.5)*TS;if(c>=left&&c<=right){a=Math.min(a,x);z=Math.max(z,x)}}return{left,right,im,a,z}}
@@ -190,7 +191,8 @@ Town.drawBuilding=drawBuilding;
    at any size the board has. Only capitals; É gets its accent above. */
 const GLYPH={A:['010','101','111','101','101'],B:['110','101','110','101','110'],C:['011','100','100','100','011'],E:['111','100','110','100','111'],F:['111','100','110','100','100'],
  H:['101','101','111','101','101'],I:['111','010','010','010','111'],L:['100','100','100','100','111'],M:['10001','11011','10101','10001','10001'],N:['1001','1101','1011','1001','1001'],
- O:['010','101','101','101','010'],P:['110','101','110','100','100'],S:['011','100','010','001','110'],T:['111','010','010','010','010'],U:['101','101','101','101','111'],'É':['111','100','110','100','111']};
+ O:['010','101','101','101','010'],P:['110','101','110','100','100'],S:['011','100','010','001','110'],T:['111','010','010','010','010'],U:['101','101','101','101','111'],
+ D:['110','101','101','101','110'],G:['011','100','101','101','011'],K:['101','101','110','101','101'],R:['110','101','110','101','101'],W:['10001','10001','10101','11011','10001'],Y:['101','101','010','010','010'],' ':['00'],'É':['111','100','110','100','111']};
 function letter(c,b,L,top){const A=BART[b.id];if(!A||!A.board)return;const[bx,by,bw,bh]=A.board,txt=A.text;let sc=bh>=18?3:2;
  const width=s=>[...s].reduce((n,ch)=>n+((GLYPH[ch]||GLYPH.I)[0].length+1)*sc,-sc);while(sc>1&&width(txt)>bw-4)sc--;
  let x=Math.round(L+bx+(bw-width(txt))/2);const y=Math.round(top+by+(bh-5*sc)/2);
@@ -212,7 +214,7 @@ Town.queue=function(c,t,glowId){B.forEach(b=>{if(TILE&&!near(b.x+b.w/2,b.y+b.h,b
     // js/core/light.js: where the picture is (lit windows, chimney smoke, café steam), and its windows glowing in the evening
     if(window.Light){Light.building('bld-'+b.id,s.im,b.x*T+L/2,(b.y+b.h)*T-h/2);Light.windows(cc,'bld-'+b.id,L,-h)}
     const open=Town.isOpen?Town.isOpen(b):b.open,dxp=(b.dx-b.x)*TS+16;
-    if(!open){o(cc,dxp-8,-34,16,12,'#f1d413');r(cc,dxp-4,-40,8,7,K);r(cc,dxp-2,-38,4,5,'#6f7374')}// a padlock on a shut door
+    if(!open&&!PRIVATE[b.kind]){o(cc,dxp-8,-34,16,12,'#f1d413');r(cc,dxp-4,-40,8,7,K);r(cc,dxp-2,-38,4,5,'#6f7374')}// a padlock on a shut door
     if(glowId===b.id){r(cc,dxp-20,-78,40,3,'#f1d413')}return}
    View.at(cc,b.x*T,(b.y+b.h)*T);const dr=b.kind&&Town.drawers&&Town.drawers[b.kind];if(dr)dr(cc,b,glowId===b.id,t);else drawBuilding(cc,b,glowId===b.id,t)};
   const shadow=s&&window.Shadow?cc=>{View.at(cc,b.x*T,(b.y+b.h)*T);Shadow.cast(cc,s.im,0,0,s.im.naturalWidth,s.im.naturalHeight,s.left-b.x*TS,0,.22)}:s?cc=>{View.at(cc,b.x*T,(b.y+b.h)*T);cc.fillStyle='rgba(28,18,40,.2)';cc.fillRect(s.right-b.x*TS,-s.im.naturalHeight+30,10,s.im.naturalHeight-30);cc.fillRect(s.left-b.x*TS+6,0,s.right-s.left,4)}

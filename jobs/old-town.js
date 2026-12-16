@@ -27,6 +27,13 @@ Jobs.add({id:'flowers',place:P,at:{building:'flowers'},title:'Flower seller',bos
 Jobs.add({id:'noodles',place:P,at:{building:'noodles'},title:'Noodle cook',boss:'Uncle Bo',voice:'ben',game:'kitchen',unit:['bowl','bowls'],
  words:['noodles','rice','egg','bread'],
  offer:"Lunch time is crazy here! Can you help in the kitchen? Catch what the cook calls out.",later:'No problem. Come and eat with us sometime!'});
+/* at January's lesson shops: the shopkeeper offers a shift before the practice (main.js counter) */
+Jobs.add({id:'cafe',place:P,at:{shop:'cafe'},title:'Café helper',boss:'Ben',voice:'ben',game:'barista',unit:['drink','drinks'],
+ words:['coffee','tea','milk','water','juice'],
+ offer:"It's so busy today! Can you help me make the drinks? I'll pay you.",later:'No worries. Come back any time!'});
+Jobs.add({id:'shelves',place:P,at:{shop:'mart'},title:'Shelf stacker',boss:'May',voice:'may',game:'shelf',unit:['box','boxes'],
+ words:['apple','banana','orange','rice','noodles','bread','egg','milk','juice','water'],
+ offer:"The new stock just came in. Can you put it on the shelves for me?",later:'Okay! See you tomorrow.'});
 /* play, just for fun: she keeps the coins she finds */
 Jobs.add({id:'pier',place:P,at:[{spot:'pier'},{building:'boathut'}],pay:false,title:'Pier fishing',boss:'Mr Tam',voice:'lee',game:'fishing',
  words:['red','blue','green','yellow','pink','purple','black','white','grey','brown','big','small'],

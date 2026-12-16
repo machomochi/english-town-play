@@ -55,6 +55,12 @@
   window.addEventListener('resize', function () { setTimeout(layout, 50); });
   window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
 
+  /* ---------- see more of the world ----------
+     The laptop zooms the street and small rooms in 2x. On a phone screen that leaves too little to see (Daniel, 16 Dec),
+     so phones show the street and rooms at 1.5x (3 buffer pixels per art pixel, still crisp). */
+  if (window.World) { World.ZOOM = 1.5; }
+  if (window.Rooms) { Rooms.zoomCap = 1.5; }
+
   /* ---------- sound: phones only play sound after a tap ---------- */
   function unlock() {
     try { if (window.Snd && Snd.unlock) { Snd.unlock(); } } catch (e) {}
@@ -319,6 +325,16 @@
     try { rec.start(); } catch (e) { rec = null; mic.classList.remove('rec'); tell('The mic is not working. Tap your answer.', false, 3500); }
   }
   mic.addEventListener('click', function (ev) { ev.stopPropagation(); listen(); });
+  // Daniel (16 Dec): the mic sits on the dialogue box's left end, at the bottom where her thumb already is,
+  // half over the box's top edge so it never covers the line she reads or an answer. Its words show just right of it.
+  function placeMic() {
+    // (when thumbs.js has moved it into the side strip, the strip places it, low by the box's end)
+    var p = box.querySelector('.ls-panel'); if (mic.parentNode !== stage || !p || p.offsetParent === null) { mic.style.left = mic.style.top = micFb.style.left = micFb.style.top = ''; return; }
+    var sr = stage.getBoundingClientRect(), r = p.getBoundingClientRect(), size = mic.offsetWidth || 56;
+    var x = Math.round(r.left - sr.left + 12), y = Math.round(r.top - sr.top - size * 0.6);
+    mic.style.left = x + 'px'; mic.style.top = y + 'px'; mic.style.right = 'auto';
+    micFb.style.left = (x + size + 10) + 'px'; micFb.style.top = (y + Math.round(size / 2) - 18) + 'px'; micFb.style.right = 'auto';
+  }
 
   /* ---------- every frame: show what fits the moment ---------- */
   function frame() {
@@ -332,6 +348,7 @@
     stage.classList.toggle('ph-open', !!(window.UI && UI.isOpen));
     lookHere();
     mic.classList.toggle('on', answers().length >= 2 || !!rec);
+    if (mic.classList.contains('on')) { placeMic(); }
     // mini-games
     var playing = !!rt && rt.state === 'play';
     mg.classList.toggle('on', !!rt);

@@ -81,9 +81,9 @@ Rooms.thing=(kind,p)=>(ROOM[kind].things||[]).find(t=>t.p===p);
 const BIG={x0:0,x1:19,y0:3,wall:96};
 Rooms.box=kind=>(ROOM[kind]&&ROOM[kind].box)||BIG;
 // For a small room: the part of the 1x picture to show, [x, y, zoom], following her up and down. null = no zoom.
-Rooms.view=function(kind,P){const R=ROOM[kind];if(!R||!R.zoom)return null;const b=Rooms.box(kind),z=R.zoom,w=View.W/z,h=View.H/z;
+Rooms.view=function(kind,P){const R=ROOM[kind];if(!R||!R.zoom)return null;const b=Rooms.box(kind),z=Math.min(R.zoom,Rooms.zoomCap||R.zoom),w=View.W/z,h=View.H/z;// phones cap the zoom (ui/parts/touch.js)
  const left=b.x0*TS,right=(b.x1+1)*TS,top=b.y0*TS-b.wall-8,bottom=View.H;
- const x=Math.round(Math.max(left-8,Math.min(right+8-w,(left+right)/2-w/2)));
+ const x=Math.round(w>=right-left+16?(left+right)/2-w/2:Math.max(left-8,Math.min(right+8-w,(left+right)/2-w/2)));// wider than the room (phones): the room sits in the middle
  // Up and down: at the back wall the whole wall shows; at the door the doorway shows; in between it slides evenly.
  const s0=R.slide||b.y0*T+4,k=Math.max(0,Math.min(1,(P.y-s0)/(10.7*T-s0)));// shops: the whole wall stays in view while she is at the counter
  const y=Math.round(top+(Math.max(top,bottom-h)-top)*k);return[x,y,z]};

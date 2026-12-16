@@ -72,6 +72,7 @@ View.slot=function(c,id,ux,uy){const im=View.art(id);if(!im)return false;View.at
  if(!(window.Life&&Life.slot&&Life.slot(c,id,im,ux,uy)))c.drawImage(im,-Math.floor(im.naturalWidth/2),-im.naturalHeight);
  if(window.Light&&Light.slot)Light.slot(c,id,im,ux,uy);return true};
 // Any picture by path (character sheets, icons). Same rule: only call it for files that exist.
+View.imgBad=src=>{const im=imgs['@'+src];return!!(im&&im.bad)};// failed to load (not merely still loading)
 View.img=function(src){let im=imgs['@'+src];if(!im){im=imgs['@'+src]=new Image();im.onerror=()=>{im.bad=1};im.src=src}return(im.complete&&im.naturalWidth&&!im.bad)?im:null};
 
 /* ---------- shadows and light ----------
