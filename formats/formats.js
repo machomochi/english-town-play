@@ -142,7 +142,7 @@
   }
   function zhPx() {
     var dpr = window.devicePixelRatio || 1, u = (window.UIKit && UIKit.unit) || 2;
-    var want = document.body.classList.contains('phone') ? 20 : u * 15, best = 0, off = 9;   // a bit bigger at the top centre (Daniel, 16 Dec)
+    var want = document.body.classList.contains('phone') ? 22 : u * 16, best = 0, off = 9;   // a bit bigger at the top centre (Daniel, 16 Dec)
     for (var k = 1; k <= 8; k++) { var px = k * 12 / dpr, o = Math.abs(px - want) / want; if (o <= off + 1e-6) { off = o; best = px; } }
     return off <= 0.4 ? best : want;
   }
@@ -213,13 +213,16 @@
     }
     var panel = h('div', 'ls-panel et-panel', null, box);
     sc.panel = panel;
-    if (o.who && window.Speaker) { var nm = Speaker.name(o.who); if (Speaker.colour) { panel.style.setProperty('--sp-c', Speaker.colour(o.who)); } if (nm) { h('span', 'sp-tab', nm, panel); } }
+    if (o.who && window.Speaker) { var nm = Speaker.name(o.who); if (Speaker.colour) { panel.style.setProperty('--sp-c', Speaker.colour(o.who)); } if (nm) { sc.tab = h('span', 'sp-tab', nm, panel); } }
     else if (o.name) { h('span', 'sp-tab left', o.name, panel); }
     // Under the speaker's name tag, where the right thumb rests (Daniel, 16 Dec): the big mic (formats/mic.js), with the
     // small hear-again and slow buttons beside it. With no speaker the group sits at the panel's right end.
     if (!sc.fig) { panel.classList.add('no-who'); }
     var under = h('div', 'ls-under', null, panel);
-    if (window.UIKit) { var snd = UIKit.soundButtons(function () { sc.replay(); }, function () { sc.replay(true); }); snd.classList.add('ls-snd'); under.appendChild(snd); }
+    // the hear-again and slow buttons sit side by side just above the panel, left of the name tab (Daniel, 16 Dec)
+    if (window.UIKit) { var snd = UIKit.soundButtons(function () { sc.replay(); }, function () { sc.replay(true); }); snd.classList.add('ls-snd'); panel.appendChild(snd); }
+    var tabW = function () { if (sc.tab && sc.tab.offsetWidth) { panel.style.setProperty('--tabw', sc.tab.offsetWidth + 'px'); } };
+    requestAnimationFrame(tabW); setTimeout(tabW, 400);
     sc.mic = window.Formats && Formats.mic ? Formats.mic.make(sc, under) : null;
     sc.picbox = h('span', 'sp-picbox ls-pb', null, panel);
     sc.picbox.style.display = 'none';
@@ -280,6 +283,27 @@
     return sc;
   }
 
+  /* ---------- her lines' list: centred between the place bar and the dialogue panel (Daniel, 16 Dec) ---------- */
+  function placeList(wrap) {
+    function fit() {
+      if (!wrap.isConnected) { window.removeEventListener('resize', fit); return; }
+      var top = box.querySelector('.ls-top'), p = box.querySelector('.ls-panel');
+      if (!top || !p || !p.offsetHeight) { return; }
+      var b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1;
+      var t = top.getBoundingClientRect(), q = p.getBoundingClientRect(), tb = q.top - 14 * k;   // the name tab sticks out of the panel
+      var room = (tb - t.bottom) / k, hgt = wrap.offsetHeight, y = (t.bottom - b.top) / k + Math.max(4, (room - hgt) / 2);
+      wrap.style.top = Math.round(y) + 'px'; wrap.style.bottom = 'auto';
+      // on a small phone the centred objective would run over the list: it then starts just right of the list instead
+      var g = box.querySelector('.ls-goal');
+      if (g && g.style.display !== 'none') {
+        g.style.left = ''; g.style.transform = '';
+        var gr = g.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+        if (gr.left < wr.right + 8 * k && gr.bottom > wr.top) { g.style.left = Math.round((wr.right - b.left) / k + 10) + 'px'; g.style.transform = 'none'; }
+      }
+    }
+    requestAnimationFrame(fit); setTimeout(fit, 350); window.addEventListener('resize', fit);
+  }
+
   /* ---------- answers: cards or her reply bubbles ---------- */
   // opts: [{key (data-w), word (picture id), text (label), ok}]. o: {kind:'card'|'reply', any, show, hint, onWrong(opt, n)}
   // Resolves {first, picked}. A wrong pick gets a small cross and is greyed; after the second wrong pick
@@ -296,8 +320,8 @@
     var list = o.kind === 'reply';
     var wrap = h('div', 'ls-opts ' + (list ? 'k-reply ls-list' : 'k-card') + (opts.length > 3 ? ' many' : ''), null, list ? box : sc.area);
     var head = list ? h('div', 'ls-list-h', null, wrap) : null;
-    if (head && say) { var hk = h('span', 'ls-list-k', null, head); hk.appendChild(icon('mic', 2)); h('span', null, 'Say it:', hk); }
-    if (list) { box.classList.add('ls-has-list'); }
+    if (head && say) { var hk = h('span', 'ls-list-k', null, head); var hm = h('span', 'ls-list-mic', null, hk); hm.appendChild(icon('mic', 2)); h('span', null, 'Say it:', hk); }
+    if (list) { box.classList.add('ls-has-list'); placeList(wrap); }
     var right = opts.filter(function (x) { return x.ok; })[0] || opts[0];
     UI.answer = right.key;
     var btns = [], mt = null;

@@ -54,13 +54,21 @@ Errand.pick=function(s){if(!s||!window.Jobs)return null;const day=(D().DAYS||[])
  const own=[].concat(...day.map(id=>SAME[id]||[]));
  const ok=id=>{const j=Jobs.list[id];if(!j||!ASK[id]||own.includes(id)||(here&&j.place!==here))return false;const at=places(j);
   return !!where(j)&&!at.some(a=>day.includes(a.person)||day.includes(a.building)||day.includes(a.shop))};
- const list=ORDER.filter(ok);if(!list.length)return null;const left=list.filter(id=>!tried(s,id));
- return left.length?left[0]:list[(s.day*5)%list.length]};
+ // Yesterday's favour never comes back the next day, and the ask turns over the first three she hasn't tried (16 Dec
+ // audit: "I just saw Farmer Jo. Eggs everywhere..." came word for word 16 times in January when she didn't go).
+ const e=s.errand,last=e&&typeof e==='object'&&e.day===s.day-1?e.job:'';
+ const list=ORDER.filter(ok);if(!list.length)return null;let left=list.filter(id=>!tried(s,id));
+ if(left.length>1)left=left.filter(id=>id!==last);
+ if(left.length)return left[s.day%Math.min(3,left.length)];
+ const any=list.length>1?list.filter(id=>id!==last):list;return any[(s.day*5)%any.length]};
+// No favour from him on a day the story gives him a moment at home (the fight on day 12, the cold tea on day 18).
+const storyHome=s=>!!(window.LINES&&LINES.lines||[]).some(r=>r.shop==='home'&&r.day===s.day&&r.format!=='text');
 
 // The favour, asked once a day at the end of the second visit.
-Errand.offer=async function(sh){const s=S();if(!s||!sh||mine(s))return;const id=Errand.pick(s);if(!id)return;
+Errand.offer=async function(sh){const s=S();if(!s||!sh||mine(s))return;if(sh===(D().SHOPS||{}).home&&storyHome(s))return;const id=Errand.pick(s);if(!id)return;
  const F=window.Formats,v=sh.voice||'nar';let yes=true;
- if(F&&F.screen&&F.choose){const sc=F.screen({who:v,voice:v,title:window.UI?UI.nice(sh.name):sh.name});sc.say(ASK[id],{voice:v});
+ // the objective strip says what the favour is (in Chinese in easy months: curriculum/goals-zh.csv has a row per GOAL)
+ if(F&&F.screen&&F.choose){const sc=F.screen({who:v,voice:v,title:window.UI?UI.nice(sh.name):sh.name,goal:GOAL[id]});sc.say(ASK[id],{voice:v});
   const game=window.Jobs&&Jobs.list[id]&&Jobs.list[id].pay===false;
   const r=await F.choose(sc,[{key:'y',text:game?Errand.GO:Errand.YES,ok:true},{key:'n',text:Errand.NO,ok:true}],{kind:'reply',any:true});yes=!(r&&r.picked&&r.picked.key==='n')}
  else if(window.UI)await UI.say(sh.npc,ASK[id],v);

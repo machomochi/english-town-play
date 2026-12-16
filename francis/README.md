@@ -40,7 +40,7 @@ Paths in `list.js` are relative to this folder. Names are small letters, numbers
 | `words` | Word ids from the word list (`curriculum/words.csv`, column `id`). At least 4. Words not in the list are left out, and the playground says which. Never type new words into the game |
 | `offer` | What the host says when she walks up: one short, natural sentence. A new spoken line: list it under "Lines to record" in your note |
 
-**Your file** is a plain script (no `import`, no modules) that registers on the shared runner in `game/minigames/minigames.js`. The runner gives you the 640x360 canvas, the title card, hearts, coins, pause, the result card and the "4 of 12" progress line. Read these as models, shortest first: `game/minigames/hopscotch.js`, `minibus.js`, `fishing.js`. The factory returns an object with:
+**Your file** is a plain script (no `import`, no modules) that registers on the shared runner in `game/minigames/minigames.js`. The runner gives you the 640x360 canvas, the title card, hearts, coins, pause, the result card and the "4 of 12" progress line. Read these as models, shortest first: `game/minigames/hopscotch.js` (tap), `cats.js` (walk), `kitchen.js` (slide). The factory returns an object with:
 
 | Needed | What |
 | --- | --- |
@@ -52,6 +52,19 @@ Paths in `list.js` are relative to this folder. Names are small letters, numbers
 | Self-play | When `rt.isAuto()` is true, your game must play itself (the automatic check plays every game). See `g.autopilot` in `hopscotch.js` |
 
 If your game throws an error while she plays, the frame stops it and she is back in town, instead of the game freezing. The playground shows the error.
+
+**The rulebook, short form** (all of it: `plans/minigame-rulebook.md`; every game but Barista Rush follows it, and `checks/minigames.js` checks any game that sets `rulebook: true`):
+
+1. Set `rulebook: true` and `controls`: `'walk'`, `'slide'`, `'tap'` or `'four'`. A tap game gives `targets()` (things she can tap: `{id, x, y, w, h}`, each 25 px or more) and `pick(id)`; the runner does the tap, the click, the arrows and E. Add no key, touch or mouse listeners of your own, and no `localStorage`.
+2. One clock per question: `clock: [0, level1, level2, level3]` in seconds. The runner divides it by the speed, starts it when the spoken line ends and draws it. Time up counts as a miss; your `onTimeUp(turn)` shows the answer and ends the question (`rt.endTurn(turn)`).
+3. Hearts: 3. A heart goes once per question, and only for an English mistake: `rt.markMiss()`. A slip of the hand (a dropped box, a bump) is `rt.slip()`: time and the coin, never a heart. A hint costs the coin. Never a heart in the warm-up.
+4. Speed: use `rt.speed()` for anything that should get quicker through the round; don't make your own speed table.
+5. Levels: 1 the call is written and spoken, 2 written in the first half of the round only (`rt.written(turn)` tells you), 3 voice only with a second thing to listen for. 3 to 4 choices at level 1, 4 to 5 at 2, 5 to 6 at 3. The runner keeps the level in the save.
+6. Never match like with like: a written call means picture choices, a picture call means written choices.
+7. Words come from the curriculum: `MiniGames.lib.takeWords(list, ctx, {takes: ['colour'], n, only})`. Lines are whole sentences in the asker's voice (`voice: 'fong'`). Record every word you test: `rt.test(id, ok)`.
+8. The frame: hearts and the R and H keys top left (x 4 to 64, y 4 to 28), the clock at x 110 to 210, y 4 to 11, captions at y 14 to 30, the jar at x 294 and right, "4 of 12" at x 268 to 316, y 33 to 45, pause at x 299, y 46. Keep your bubbles clear of them. No text under 9 px.
+9. Coins: the runner gives 1 per first-try answer (`rt.fxRight(x, y)`), 10 at most. No bonuses of your own.
+10. A perfect round lasts 75 to 150 seconds. Watch plays only the first three times.
 
 ## Rooms
 

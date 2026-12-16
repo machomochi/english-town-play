@@ -104,13 +104,16 @@
 @media (prefers-reduced-motion: reduce) { .box.lesson button.ls-tile.shake { animation: none; } }
 
 /* objective strip: top centre, a bit bigger (Daniel, 16 Dec): what she is trying to do this turn (ui-spec, "Objective") */
-.ls-goal { left: 50%; top: calc(var(--u) * 4); transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--u) * 7); padding: calc(var(--u) * 5) calc(var(--u) * 12); max-width: calc(100% - var(--u) * 330); width: max-content; font-size: calc(var(--u) * 14); }
-.ls-goal-k { font-weight: 700; color: var(--et-gold); text-transform: uppercase; letter-spacing: .04em; font-size: calc(var(--u) * 11); white-space: nowrap; }
+.ls-goal { left: 50%; top: calc(var(--u) * 4); transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--u) * 8); padding: calc(var(--u) * 6) calc(var(--u) * 14); max-width: calc(100% - var(--u) * 320); width: max-content; font-size: calc(var(--u) * 16); }
+/* a soft gloss (Daniel, 16 Dec: "some glossy, but not distractive"): lighter top half, a thin shine line, no animation */
+.box.lesson > .ls-goal { background: linear-gradient(180deg, #fffdf5 0%, #fdf5e2 48%, #f6e6c2 52%, #f2dfb6 100%); }
+.box.lesson > .ls-goal::before { content: ""; position: absolute; left: calc(var(--u) * 6); right: calc(var(--u) * 6); top: calc(var(--u) * 3); height: calc(var(--u) * 2); background: #ffffffb3; pointer-events: none; }
+.ls-goal-k { font-weight: 700; color: var(--et-gold); text-transform: uppercase; letter-spacing: .04em; font-size: calc(var(--u) * 12); white-space: nowrap; text-shadow: 0 var(--u) 0 #c9861a55; }
 .ls-goal-t { font-weight: 700; }
-.ls-goal-pic { width: calc(var(--u) * 28); height: calc(var(--u) * 28); flex: none; }
-body.phone .box.lesson > .ls-goal { top: 6px; font-size: 19px; padding: 6px 14px; gap: 8px; max-width: calc(100% - 320px); }
-body.phone .box.lesson > .ls-goal .ls-goal-k { font-size: 16px; }
-body.phone .box.lesson > .ls-goal .ls-goal-pic { width: 32px; height: 32px; }
+.ls-goal-pic { width: calc(var(--u) * 30); height: calc(var(--u) * 30); flex: none; }
+body.phone .box.lesson > .ls-goal { top: 6px; font-size: 21px; padding: 7px 16px; gap: 9px; max-width: calc(100% - 310px); }
+body.phone .box.lesson > .ls-goal .ls-goal-k { font-size: 17px; }
+body.phone .box.lesson > .ls-goal .ls-goal-pic { width: 34px; height: 34px; }
 /* the Chinese objective (easy months): pixel font, size set in px by formats.js so each font pixel is whole screen pixels */
 .ls-goal-t.ls-goal-zh { font-family: "ET Pixel SC", monospace; font-weight: 400; line-height: 1; letter-spacing: 0; white-space: nowrap; color: var(--et-ink); -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
 .ls-goal-pic { display: inline-block; }
@@ -160,14 +163,20 @@ body.phone .box.lesson .ls-tiles button.ls-tile { min-height: 44px; font-size: 1
    panel, so the middle of the scene stays clear. Touch sizes in px (44 px and up for the mic), the rest in units. */
 .box.lesson { --mic: max(64px, calc(var(--u) * 48)); --snd: calc(var(--u) * 24); }
 body.phone .box.lesson { --snd: 40px; }
-.box.lesson > .ls-panel { padding-right: calc(var(--u) * 10 + var(--sp-bust) / 2 + var(--mic) / 2 + var(--u) * 10 + var(--snd) + var(--u) * 12); }
-.box.lesson > .ls-panel.no-who { padding-right: calc(var(--u) * 14 + var(--mic) + var(--u) * 10 + var(--snd) + var(--u) * 12); }
+.box.lesson > .ls-panel { padding-right: calc(var(--u) * 10 + var(--sp-bust) / 2 + var(--mic) / 2 + var(--u) * 14); }
+.box.lesson > .ls-panel.no-who { padding-right: calc(var(--u) * 14 + var(--mic) + var(--u) * 14); }
 .ls-under { position: absolute; top: calc(var(--u) * 6); bottom: 0; right: calc(var(--u) * 10 + var(--sp-bust) / 2); transform: translateX(50%); display: flex; align-items: center; z-index: 2; }
 .ls-panel.no-who > .ls-under { right: calc(var(--u) * 14); transform: none; }
-.ls-under > .ls-snd { position: absolute; right: calc(100% + var(--u) * 10); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: calc(var(--u) * 4); }
-.box.lesson .ls-under > .ls-snd > .et-btn { margin: 0; width: var(--snd); min-height: var(--snd); height: var(--snd); padding: 0; }
-.box.lesson .ls-under > .ls-snd .et-ic { width: calc(var(--snd) * .58) !important; height: auto !important; }
-body.phone .box.lesson .ls-under > .ls-snd > .et-btn { width: 40px; min-width: 40px; height: 40px; min-height: 40px !important; }
+/* hear-again and slow: small, side by side, above the speaker's head (Daniel, 16 Dec), clear of the mic and the panel */
+.box.lesson { --snd: calc(var(--u) * 20); }
+body.phone .box.lesson { --snd: 36px; }
+.ls-panel > .ls-snd { position: absolute; z-index: 2; bottom: calc(100% - var(--u) * 2 + var(--sp-bust) + var(--u) * 2); right: calc(var(--u) * 10 + var(--sp-bust) / 2); transform: translateX(50%); display: flex; flex-direction: row; gap: calc(var(--u) * 4); }
+/* the buttons sit over the head, so the emote pops at the side of the head instead */
+.ls-stand .sp-emote { left: calc(var(--u) * 6); top: calc(var(--u) * 40); transform: translate(-50%, -50%); }
+.ls-panel.no-who > .ls-snd { right: calc(var(--u) * 14); }
+.box.lesson .ls-panel > .ls-snd > .et-btn { margin: 0; width: var(--snd); min-height: var(--snd); height: var(--snd); padding: 0; }
+.box.lesson .ls-panel > .ls-snd .et-ic { width: calc(var(--snd) * .58) !important; height: auto !important; }
+body.phone .box.lesson .ls-panel > .ls-snd > .et-btn { width: 36px; min-width: 36px; height: 36px; min-height: 36px !important; }
 .box.lesson button.ls-mic { position: relative; width: var(--mic); height: var(--mic); min-width: var(--mic); min-height: var(--mic); margin: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; visibility: hidden; cursor: pointer;
   background: var(--et-red); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 calc(var(--u) * 4) 0 0 #0007, inset 0 calc(var(--u) * -5) 0 0 #7f2220; }
 .box.lesson button.ls-mic.on { visibility: visible; animation: ls-mic 1.4s ease-in-out infinite; }
@@ -186,23 +195,25 @@ body.phone .box.lesson .ls-under > .ls-snd > .et-btn { width: 40px; min-width: 4
 .ls-panel > .ls-heard.ok { background: var(--et-me); }
 body.phone .ls-panel > .ls-heard { font-size: 16px; padding: 6px 12px; max-width: 360px; }
 /* her lines: a list at the bottom left, above the panel */
-.box.lesson > .ls-opts.ls-list { left: calc(var(--u) * 12); bottom: calc(var(--u) * 96); top: auto; right: auto; max-width: calc(100% - var(--u) * 24 - var(--sp-bust)); justify-content: flex-start; align-items: flex-start; gap: calc(var(--u) * 7);
-  padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 10); background: #fbf0d6e6; box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 calc(var(--u) * 5) 0 0 #0006; }
-.ls-list-h { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 10); align-self: stretch; min-height: calc(var(--u) * 16); }
-.ls-list-k { display: inline-flex; align-items: center; gap: calc(var(--u) * 5); font-weight: 700; font-size: calc(var(--u) * 12); color: var(--et-wood, #6b4a2f); }
-.ls-list-k > .et-ic { filter: none; }
-.box.lesson .ls-list-h > button.ls-hint { width: calc(var(--u) * 26); min-height: calc(var(--u) * 24); height: calc(var(--u) * 24); margin-left: auto; }
+.box.lesson > .ls-opts.ls-list { left: calc(var(--u) * 12); bottom: calc(var(--u) * 96); top: auto; right: auto; max-width: calc(100% - var(--u) * 24 - var(--sp-bust)); min-width: calc(var(--u) * 190); justify-content: flex-start; align-items: flex-start; gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 10) calc(var(--u) * 16) calc(var(--u) * 14) calc(var(--u) * 14); background: #fbf0d6eb; box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 calc(var(--u) * 5) 0 0 #0006; }
+.ls-list-h { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 12); align-self: stretch; margin-bottom: calc(var(--u) * 2); }
+/* "Say it:" in its own small box, like the hint button beside it, so it reads as a label and not loose text */
+.ls-list-k { display: inline-flex; align-items: center; gap: calc(var(--u) * 6); font-weight: 700; font-size: calc(var(--u) * 13); color: var(--et-ink);
+  padding: calc(var(--u) * 4) calc(var(--u) * 10) calc(var(--u) * 4) calc(var(--u) * 8); background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), inset 0 calc(var(--u) * -3) 0 0 var(--et-paper-2); }
+/* the small mic in "Say it:" is a red round badge like the big mic, so the two read as one thing (Daniel, 16 Dec) */
+.ls-list-mic { width: calc(var(--u) * 20); height: calc(var(--u) * 20); flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--et-red); box-shadow: 0 0 0 calc(var(--u) * 1.5) var(--et-ink), inset 0 calc(var(--u) * -2) 0 0 #7f2220; }
+.ls-list-mic > .et-ic { filter: brightness(0) invert(1); width: auto !important; height: 62% !important; }
+body.phone .box.lesson .ls-list-mic { width: 28px; height: 28px; }
+body.phone .box.lesson > .ls-opts.ls-list { padding: 8px 14px 10px 12px; }
+.box.lesson .ls-list-h > button.ls-hint { width: calc(var(--u) * 34); min-height: calc(var(--u) * 30); height: calc(var(--u) * 30); margin-left: auto; padding: 0 0 calc(var(--u) * 4); }
 .box.lesson .ls-list .ls-reply > .et-bub { font-size: calc(var(--u) * 15); }
 /* say-only: a tap opens the mic, so the lines don't light up like answer buttons */
 .box.lesson .ls-list.say-only button.ls-reply:hover:not(:disabled) > .et-bub { outline: none; }
 .box.lesson button.ls-reply.ls-voice > .et-bub, .box.lesson button.ls-card.ls-voice { outline: calc(var(--u) * 3) solid var(--et-teal) !important; outline-offset: var(--u); }
 /* a picture to answer about (quiz "What's this?", teach) stands right of the list */
 .box.lesson.ls-has-list > .ls-area { left: calc(var(--u) * 250); }
-body.phone .box.lesson .ls-list-k { font-size: 15px; }
+body.phone .box.lesson .ls-list-k { font-size: 16px; padding: 5px 12px 5px 10px; }
 body.phone .box.lesson > .ls-opts.k-reply.ls-list { gap: max(10px, calc(var(--u) * 7)); }
-body.phone .box.lesson .ls-list-h > button.ls-hint { width: 40px; height: 40px; min-height: 40px; }
-/* phone: the panel is short, so the hear-again and slow buttons stand side by side left of the mic */
-body.phone .box.lesson > .ls-panel { padding-right: calc(var(--u) * 10 + var(--sp-bust) / 2 + var(--mic) / 2 + 10px + 84px + 12px); }
-body.phone .box.lesson > .ls-panel.no-who { padding-right: calc(var(--u) * 14 + var(--mic) + 10px + 84px + 12px); }
-body.phone .ls-under > .ls-snd { flex-direction: row; right: calc(100% + 10px); }
-body.phone .box.lesson .ls-list-k > .et-ic { height: 20px !important; width: auto !important; }
+body.phone .box.lesson .ls-list-h > button.ls-hint { width: 48px; height: 42px; min-height: 42px; }
+

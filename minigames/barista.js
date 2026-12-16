@@ -1,10 +1,16 @@
 /* EnglishTown mini-game: Barista Rush (cafe). She runs a small cafe shift.
    A customer at the door says which table they want ("Table two, please."): she walks them there.
-   At the table they order a drink ("A latte, please."): she makes it from ingredients at the back counter
+   At the table they order a drink ("A milk tea, please."): she makes it from ingredients at the back counter
    (cup, coffee, milk, water, tea, ice, sugar, chocolate), serves it, then brings the bill from the till.
-   The menu grows with her level: 3 drinks at level 1, 10 at level 4 (saved on the device; a 3-star round
-   moves her up). On levels 1 and 2 the recipe shows at the bottom; from level 3 only as a hint (H) or after a mistake.
-   Patience bars drain while customers wait; a customer whose bar runs out leaves and costs a heart.
+   The rulebook's one written exception (plans/minigame-rulebook.md, Daniel 16 Dec: "a little bit complicated, like the
+   pizza game"): several customers at once, a patience bar each (the runner's clockBar), its own menu levels and tips.
+   The menu grows with her menu level: 3 drinks at level 1, 10 at level 4. The menu level lives in the main save,
+   S.games.barista.menu (the old et.barista.level key on the device is read once, then dropped); a 3-star round moves
+   her up. The shift level the runner gives (1 to 3, from the job or the save) makes customers less patient.
+   Drinks are made of curriculum words only (latte, americano and mocha went on 16 Dec).
+   On menu levels 1 and 2 the recipe shows at the bottom; from level 3 only as a hint (H) or after a mistake.
+   Hearts go for English mistakes only: the wrong drink served, or a customer whose bar runs out. A cup spoiled with
+   an ingredient nobody ordered is a slip (time, not a heart). Table numbers and ingredients are recorded (rt.test).
    Plan: Claude Doc "Barista Rush: make the drinks (plan)". Needs minigames.js loaded first. */
 (function(){
 'use strict';
@@ -51,11 +57,11 @@ const DRINKS=[
  {id:'milk',t:'milk',lvl:1,rec:['cup','milk'],liq:'#fbfaf6',steam:false},
  {id:'iced coffee',t:'iced coffee',lvl:2,rec:['cup','coffee','ice'],liq:'#4a2c18',glass:true},
  {id:'hot chocolate',t:'hot chocolate',lvl:2,rec:['cup','milk','chocolate'],liq:'#6b3f22',top:'cream',steam:true},
- {id:'latte',t:'latte',lvl:3,rec:['cup','coffee','milk'],liq:'#c79a68',top:'foam',steam:true},
  {id:'milk tea',t:'milk tea',lvl:3,rec:['cup','tea','milk','sugar'],liq:'#d2a679',steam:true},
- {id:'americano',t:'americano',lvl:4,rec:['cup','coffee','water'],liq:'#2e1a0e',steam:true},
- {id:'mocha',t:'mocha',lvl:4,rec:['cup','coffee','chocolate','milk'],liq:'#5a3420',top:'cream',steam:true},
- {id:'iced latte',t:'iced latte',lvl:4,rec:['cup','coffee','milk','ice'],liq:'#c79a68',top:'foam',glass:true}
+ {id:'sweet tea',t:'sweet tea',lvl:3,rec:['cup','water','tea','sugar'],liq:'#c06a3a',steam:true},
+ {id:'iced tea',t:'iced tea',lvl:4,rec:['cup','water','tea','ice'],liq:'#b5562e',glass:true},
+ {id:'iced milk tea',t:'iced milk tea',lvl:4,rec:['cup','tea','milk','sugar','ice'],liq:'#d2a679',glass:true},
+ {id:'iced chocolate',t:'iced chocolate',lvl:4,rec:['cup','milk','chocolate','ice'],liq:'#6b3f22',top:'cream',glass:true}
 ];
 const DRINK={};DRINKS.forEach(d=>{DRINK[d.id]=d;d.draw=(c,x,y,s)=>(d.glass?glass:mug)(c,x,y,s,d.liq,d.top,d.steam);});
 const ING_ORDER=['cup','coffee','milk','water','tea','ice','sugar','chocolate'];
@@ -68,8 +74,13 @@ const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.indexOf(x)>=0);
 const fits=(cup,rec)=>cup.every(x=>rec.indexOf(x)>=0);
 const say1=d=>(d.id==='milk'||d.id==='water'?'':'A ')+(d.id==='milk'||d.id==='water'?d.t.charAt(0).toUpperCase()+d.t.slice(1):d.t)+', please.';
 function ingWord(id){const D=window.DATA&&window.DATA.WORDS;if(PIC[id])return {id:'ing-'+id,t:id,draw:PIC[id]};return Object.assign({},D&&D[id]?D[id]:{id,t:id});}
-function readLevel(){try{const v=parseInt(window.localStorage.getItem(LVKEY),10);return v>=1&&v<=MAXLVL?v:1;}catch(e){return 1;}}
-function saveLevel(v){try{window.localStorage.setItem(LVKEY,String(v));}catch(e){}}
+/* the menu level, in the main save: S.games.barista.menu (the runner makes S.games.barista before makeWords runs).
+   The old device key et.barista.level is read once, moved into the save and dropped. Without a save (a test page) it is 1. */
+function menuSave(){try{const E=window.ET,S=E&&E.S&&E.S(),g=S&&S.games&&S.games.barista;return g&&typeof g==='object'?g:null;}catch(e){return null;}}
+function readLevel(){const g=menuSave();if(!g)return 1;
+ if(!(g.menu>=1)){let old=0;try{old=parseInt(window.localStorage.getItem(LVKEY),10)||0;window.localStorage.removeItem(LVKEY);}catch(e){}g.menu=old>=1&&old<=MAXLVL?old:1;}
+ return Math.max(1,Math.min(MAXLVL,g.menu|0));}
+function saveLevel(v){const g=menuSave();if(!g)return;g.menu=v;try{const E=window.ET;if(E&&E.save)E.save();}catch(e){}}
 
 /* layout (logical 320 x 180) */
 let roomPic=null;
@@ -88,7 +99,7 @@ MiniGames.register('barista',function(){
  g.init=function(rt){
   this.rt=rt;this.level=g.level||1;
   const need=new Set(['cup']);rt.words.forEach(w=>w.drink.rec.forEach(i=>need.add(i)));
-  const ids=ING_ORDER.filter(i=>need.has(i)),n=ids.length,x0=10,x1=272,sw=(x1-x0)/n;
+  const ids=ING_ORDER.filter(i=>need.has(i)),n=ids.length,x0=66,x1=268,sw=(x1-x0)/n; /* from x 66: clear of the R and H keys (rulebook frame), to 268: clear of the counter */
   this.st=ids.map((id,i)=>({id,w:ingWord(id),x:Math.round(x0+sw*(i+0.5)),hop:0}));this.sw=sw;
   this.tables=TABLE_POS.slice(0,TABLES_AT[this.level-1]).map((p,i)=>({n:i+1,x:p.x,y:p.y,cu:null}));
   this.tables.forEach(tb=>{tb.dirty=false;});
@@ -101,15 +112,15 @@ MiniGames.register('barista',function(){
  g.drawHelp=function(c,t){
   /* customer -> table -> cup + coffee -> serve, then the menu of this level */
   person(c,86,92,CUST[0],0,true);txt(c,'→',98,84,K,13.5);
-  R(c,106,82,20,8,K);R(c,107,83,18,6,'#a8743f');frame(c,111,74,10,9,'#fff');txt(c,'2',116,78.5,K,8);
-  txt(c,'→',134,84,K,13.5);drawIcon(c,{draw:PIC.cup},142,77,1);txt(c,'+',158,83,K,8);drawIcon(c,{id:'coffee',t:'coffee'},162,77,1);txt(c,'→',184,84,K,13.5);DRINK.coffee.draw(c,192,77,1);
+  R(c,106,82,20,8,K);R(c,107,83,18,6,'#a8743f');frame(c,110,73,12,11,'#fff');txt(c,'2',116,78.5,K,9);
+  txt(c,'→',134,84,K,13.5);drawIcon(c,{draw:PIC.cup},142,77,1);txt(c,'+',158,83,K,9);drawIcon(c,{id:'coffee',t:'coffee'},162,77,1);txt(c,'→',184,84,K,13.5);DRINK.coffee.draw(c,192,77,1);
   txt(c,'→',212,84,K,13.5);drawIcon(c,{draw:PIC.bill},220,77,1);
   const ws=this.rt.words;wtxt(c,'Level '+this.level,160,100,'#8a5a32',9);
   ws.forEach((w,i)=>w.draw(c,160-ws.length*7+i*14,104,1));
   ['W','A','S','D'].forEach((k,i)=>keycap(c,88+i*16,118,k,false,false,t));
   /* from level 2: used cups go to the sink; the newest upgrade */
   if(this.dirtyOn){PIC.dirty(c,176,113,1);txt(c,'→',194,119,K,13.5);PIC.sink(c,202,113,1);}
-  const up=UPS.find(u=>u.lvl===this.level);if(up){PIC[up.id](c,230,111,1.25);wtxt(c,up.id,238,131,'#8a5a32',8);}
+  const up=UPS.find(u=>u.lvl===this.level);if(up){PIC[up.id](c,230,111,1.25);wtxt(c,up.id,238,131,'#8a5a32',9);}
  };
 
  /* ---------------- helpers ---------------- */
@@ -126,7 +137,8 @@ MiniGames.register('barista',function(){
  g.showRecipe=function(o){if(!o)return false;const t=o.turn;return this.level<=2||t.hint||t.demo||this.rt.dir.slow||t.special&&this.level<=3;};
  g.chainStep=function(kind,x,y){const ch=this.chain;if(ch.kind===kind)ch.n++;else{ch.kind=kind;ch.n=1;}
   if(ch.n===3){ch.n=0;this.rt.addCoins(x,y,1);this.rt.caption('Chain! +1',1.2);}};
- g.patBase=function(t){return t.demo?999:({warm:42,new:34,again:34,rush:26,finale:30}[t.phase]||32)*(this.level>=3?1.1:1);};
+ /* patience: the shift level (the runner's 1 to 3: a busier shift from the job, or her saved level) makes customers less patient */
+ g.patBase=function(t){return t.demo?999:({warm:42,new:34,again:34,rush:26,finale:30}[t.phase]||32)*(this.level>=3?1.1:1)*[1,1,0.9,0.8][this.rt.level|0||1];};
  g.spawn=function(){
   const rt=this.rt,t=rt.nextTurn();if(!t)return;
   const kind=t.special?'bf':pick(['student','office','grandma']);
@@ -175,7 +187,7 @@ MiniGames.register('barista',function(){
    /* an ingredient no waiting order has: the cup is spoiled */
    const f=this.focus();rt.fxWrong(p.x,p.y-22);p.hold=null;rt.poof(p.x,p.y-24);
    for(let i=0;i<8;i++)rt.parts.push(new Px(p.x,p.y-20,rnd(-50,50),rnd(-60,0),0.4,'#8a5a32'));
-   if(f){rt.markMiss(f.turn);f.turn.hint=true;}
+   if(f){rt.slip(f.turn);f.turn.hint=true;} /* a slip of the hand: time, not a heart (the recipe shows again) */
    return;}
   /* the till: take a bill when someone asks for it */
   if(this.near(TILL.x,TILL.y,22)){if(!p.hold&&!p.lead&&this.cs.some(cu=>cu.state==='bill')){p.hold={bill:true};p.hop=0.3;Sound.pick();}else Sound.boing();return;}
@@ -189,6 +201,7 @@ MiniGames.register('barista',function(){
    this.chainStep('seat',q.x,q.y-20);return;}
   const tb=this.tableNear();if(!tb)return;
   if(p.lead){const cu=p.lead;
+   if(!cu.tested){cu.tested=true;rt.test(NUM[cu.req],tb.n===cu.req);}
    if(tb.n===cu.req&&!tb.cu){tb.cu=cu;cu.table=tb;cu.state='sit';cu.t=0;p.lead=null;cu.x=tb.x+18;cu.y=tb.y+6;cu.face=-1;Sound.place();this.refill(cu,0.3);this.chainStep('seat',tb.x,tb.y-14);}
    else{cu.shake=0.3;cu.reqHint=true;Sound.wrong();rt.lockT=0.5;cu.pat=Math.max(0.05,cu.pat-0.15);}
    return;}
@@ -200,6 +213,7 @@ MiniGames.register('barista',function(){
   if(cu.state==='ready'){cu.state='wait';cu.since=rt.t;cu.hop=0.3;this.refill(cu);rt.say(say1(cu.turn.word.drink),cu.turn.slow||rt.dir.slow);this.chainStep('order',tb.x,tb.y-14);return;}
   if(cu.state==='wait'&&p.hold&&p.hold.cup){
    const t=cu.turn,want=t.word.drink.rec;
+   want.forEach(i=>{if(i!=='cup')rt.test(i,p.hold.cup.indexOf(i)>=0);});
    if(sameSet(p.hold.cup,want)){p.hold=null;rt.fxRight(cu.x,cu.y-20,0);if(t.special)rt.fxHearts(cu.x,cu.y-24);rt.endTurn(t);cu.served=true;cu.state='drink';cu.t=0;cu.hop=0.3;this.refill(cu,0.5);this.chainStep('serve',cu.x,cu.y-20);}
    else{rt.fxWrong(cu.x,cu.y-20);rt.markMiss(t);t.hint=true;p.hold=null;rt.poof(p.x,p.y-24);cu.shake=0.3;}
    return;}
@@ -313,17 +327,19 @@ MiniGames.register('barista',function(){
   const f=this.focus(),showRec=this.showRecipe(f),cup=p.hold&&p.hold.cup;
   /* on level 1, in the demo, when she struggles or asked for a hint: the next station glows */
   const guide=f&&showRec&&(this.level===1||f.turn.demo||rt.dir.slow||f.turn.hint),nextId=!guide?null:!cup?(p.hold?null:'cup'):f.turn.word.drink.rec.find(i=>cup.indexOf(i)<0);
-  for(const s of this.st){const hy=hopY(s.hop),x=s.x-13;
-   frame(c,x,22-hy,26,26,'#f4ecd8');drawIcon(c,s.w,x+1,23-hy,2);
-   const fs=txtW(c,s.id,8,true)+6>this.sw-2?6.5:8,lw=Math.min(this.sw-2,Math.max(24,txtW(c,s.id,fs,true)+6));frame(c,s.x-lw/2,COUNTER_Y-10,lw,10,'#fdf8ec');wtxt(c,s.id,s.x,COUNTER_Y-5,K,fs);
+  const tw=Math.min(26,Math.floor(this.sw)-1),isc=(tw-2)/12; /* eight stations: tiles of 24 */
+  for(const s of this.st){const hy=hopY(s.hop),x=Math.round(s.x-tw/2);
+   frame(c,x,48-tw-hy,tw,tw,'#f4ecd8');drawIcon(c,s.w,x+1,49-tw-hy,isc);
+   /* the names at 9 px (rulebook: nothing under 9); every other one sits a row lower so long words don't touch */
+   const si=this.st.indexOf(s),ly=COUNTER_Y-10+(si%2?10:0),lw=Math.max(24,Math.ceil(txtW(c,s.id,9,true))+6);frame(c,s.x-lw/2,ly,lw,11,'#fdf8ec');wtxt(c,s.id,s.x,ly+5.5,K,9);
    const lit=(this.flash&&this.flash.id===s.id)||nextId===s.id;
-   if(lit)glow(c,x-1,21-hy,28,36,t);}
+   if(lit)glow(c,x-1,47-tw-hy,tw+2,tw+12,t);}
   /* bin and till */
   /* the sink: a cabinet with a steel basin and a tap; used cups pile up in it */
   {const x=BIN.x,y=BIN.y;R(c,x-12,y-14,24,18,K);R(c,x-11,y-13,22,16,'#8a5a32');R(c,x-11,y-13,22,4,'#c9ced6');R(c,x-9,y-12,18,2,'#8fb8cf');R(c,x-1,y-6,2,6,'#6b3f22');
    R(c,x-2,y-22,3,9,K);R(c,x-2,y-22,9,3,K);R(c,x+5,y-20,2,3,K);R(c,x-1,y-21,1,7,'#c9ced6');
    for(let i=0;i<this.sinkN;i++)PIC.dirty(c,x-10+i*6,y-20+(i%2),0.5);
-   const lw=24;frame(c,x-lw/2,y+5,lw,10,'#fdf8ec');wtxt(c,'sink',x,y+10,K,8);
+   const lw=26;frame(c,x-lw/2,y+5,lw,11,'#fdf8ec');wtxt(c,'sink',x,y+10.5,K,9);
    const hd=p.hold&&p.hold.dirty,fl=this.flash&&this.flash.id==='bin';if(hd||fl)glow(c,x-14,y-24,28,40,t);}
   R(c,TILL.x-14,TILL.y-6,28,18,K);R(c,TILL.x-13,TILL.y-5,26,16,'#6b3a1e');R(c,TILL.x-13,TILL.y-5,26,2,'#b0783f');for(let i=0;i<3;i++)R(c,TILL.x-11+i*9,TILL.y-1,7,10,'#5a301a');
   R(c,TILL.x-10,TILL.y-16,20,11,K);R(c,TILL.x-9,TILL.y-15,18,9,'#c8963e');R(c,TILL.x-9,TILL.y-15,18,1,'#f0c870');R(c,TILL.x-7,TILL.y-14,10,4,'#2f3a2c');R(c,TILL.x-6,TILL.y-13,6,2,'#9fe0b8');R(c,TILL.x+5,TILL.y-13,3,2,'#fff2c5');
@@ -342,7 +358,7 @@ MiniGames.register('barista',function(){
   if(f&&showRec)this.drawRecipe(c,f,t);
   /* where her taps will take her, numbered in order */
   this.goals.forEach((k,i)=>{const pos=this.tapPos(k);if(!pos)return;const y=pos.my-Math.round(Math.sin(t*6+i)*1);
-   R(c,pos.mx-5,y-5,10,10,K);R(c,pos.mx-4,y-4,8,8,'#ffd43b');txt(c,String(i+1),pos.mx,y,K,8);});
+   R(c,pos.mx-5,y-5,10,10,K);R(c,pos.mx-4,y-4,8,8,'#ffd43b');txt(c,String(i+1),pos.mx,y,K,9);});
   /* the upgrades she has */
   this.ups.forEach((id,i)=>{frame(c,252+i*16,163,15,15,'#fdf8ec');PIC[id](c,253.5+i*16,164.5,1);});
  };
@@ -373,7 +389,7 @@ MiniGames.register('barista',function(){
  };
  g.drawCustUI=function(c,cu,t){
   const rt=this.rt,tt=cu.turn,top=cu.y-16;
-  const bar=(bx,by,bw)=>{if(tt.demo)return;const f=Math.round((bw-2)*cu.pat),col=cu.pat>0.5?'#2f8f73':cu.pat>0.25?'#f2b632':'#d2483c';frame(c,bx,by,bw,5,'#e6dcc4');if(f>0)R(c,bx+1,by+1,f,3,col);};
+  const bar=(bx,by,bw)=>{if(tt.demo)return;L.clockBar(c,bx,by-2,bw,Math.max(0,cu.pat));}; /* the runner's clock bar: same colours, same sums */
   if(cu.state==='queue'){bar(cu.x-9,top-6,18);}
   if(cu.state==='follow'){/* the table they asked for: written number early on, the digit as a hint, the speaker in the rush */
    const lis=!cu.reqHint&&!tt.text,bw=cu.reqHint?18:tt.text?Math.ceil(txtW(c,'table '+NUM[cu.req],9,true))+10:40,bh=lis?26:18,bx=Math.max(2,cu.x-bw/2),by=top-bh-6;
@@ -382,29 +398,29 @@ MiniGames.register('barista',function(){
   if(cu.state==='ready'){frame(c,cu.x-5,top-16,10,13,'#fff');txt(c,'!',cu.x,top-9.5,'#d2483c',13.5);bar(cu.x-9,top-1,18);}
   if(cu.state==='wait'){const bw=bubbleW(c,tt),left=cu.x+8+bw>W-4,bx=left?cu.x-8-bw:cu.x+8,by=top-26;bubble(c,rt,bx,by,tt,!left);bar(bx,by-6,bw);}
   if(cu.state==='bill'){frame(c,cu.x+6,top-20,16,16,'#fff');PIC.bill(c,cu.x+8,top-18,1);bar(cu.x+6,top-26,16);}
-  if(cu.thanks>0){const w=50,bx=Math.max(2,Math.min(W-w-2,cu.x-w/2));frame(c,bx,top-22,w,12,'#fdf8ec');wtxt(c,'Thank you!',bx+w/2,top-16,K,8);}
+  if(cu.thanks>0){const w=56,bx=Math.max(2,Math.min(W-w-2,cu.x-w/2));frame(c,bx,top-22,w,12,'#fdf8ec');wtxt(c,'Thank you!',bx+w/2,top-16,K,9);}
  };
  g.drawRecipe=function(c,f,t){
   const d=f.turn.word.drink,rec=d.rec,cup=this.p.hold&&this.p.hold.cup||[],n=rec.length,w=26+n*16+(n-1)*6,x=Math.round(160-w/2+20),y=161;
-  frame(c,x,y,w,18,'#fdf8ec');d.draw(c,x+3,y+3,1);txt(c,'=',x+19,y+9,K,8);
-  rec.forEach((id,i)=>{const s=this.st.find(q=>q.id===id),ix=x+24+i*22;if(i)txt(c,'+',ix-4,y+9,K,8);drawIcon(c,s.w,ix,y+3,1);
+  frame(c,x,y,w,18,'#fdf8ec');d.draw(c,x+3,y+3,1);txt(c,'=',x+19,y+9,K,9);
+  rec.forEach((id,i)=>{const s=this.st.find(q=>q.id===id),ix=x+24+i*22;if(i)txt(c,'+',ix-4,y+9,K,9);drawIcon(c,s.w,ix,y+3,1);
    if(cup.indexOf(id)>=0){R(c,ix+7,y+9,7,6,K);R(c,ix+8,y+10,5,4,'#2e9b57');}});
  };
  g.drawRoom=function(c,t){
   /* Francis's painted café (Daniel 16 Dec), baked to the game's size: assets/world/barista-cafe.png */
   const bg=room();if(bg){c.imageSmoothingEnabled=false;c.drawImage(bg,0,0,W,H);
    R(c,0,DOOR_Y-28,8,34,K);R(c,1,DOOR_Y-27,6,32,'#5a3a22');R(c,4,DOOR_Y-12,2,2,'#ffd43b');R(c,8,DOOR_Y+2,14,5,'#2f8f73');
-   frame(c,10,DOOR_Y-30,26,10,'#fdf8ec');wtxt(c,'OPEN',23,DOOR_Y-25,'#2f8f73',8);return;}
+   frame(c,9,DOOR_Y-31,30,11,'#fdf8ec');wtxt(c,'OPEN',24,DOOR_Y-25.5,'#2f8f73',9);return;}
   /* warm brick wall, lamps, a window with the street, the back counter */
   R(c,0,0,W,COUNTER_Y,'#8a5432');for(let y=4;y<COUNTER_Y-14;y+=6){R(c,0,y,W,1,'#7a4a2a');for(let x=((y/6)%2)*6;x<W;x+=12)R(c,x,y+1,1,5,'#7a4a2a');}
   R(c,0,0,W,3,'#4a2c18');
   R(c,0,COUNTER_Y-14,W,14,'#6b3f22');R(c,0,COUNTER_Y-14,W,2,'#c08a4e');R(c,0,COUNTER_Y,W,2,K);
   for(const lx of [60,160,260]){R(c,lx,0,1,5,K);R(c,lx-4,5,9,3,K);R(c,lx-3,6,7,1,'#f2b632');}
-  R(c,3,4,46,11,K);R(c,4,5,44,9,'#1e1e1e');txt(c,'CAFE',26,10,'#ffd43b',8);
+  R(c,3,4,46,11,K);R(c,4,5,44,9,'#1e1e1e');txt(c,'CAFE',26,10,'#ffd43b',9);
   /* floor: warm boards; the door on the left with a mat */
   for(let y=COUNTER_Y+2;y<H;y+=6){R(c,0,y,W,6,(y/6|0)%2?'#c79a68':'#bd905e');R(c,0,y+5,W,1,'#a87a4c');for(let x=((y*7)%40);x<W;x+=40)R(c,x,y,1,5,'#a87a4c');}
   R(c,0,DOOR_Y-28,8,34,K);R(c,1,DOOR_Y-27,6,32,'#5a3a22');R(c,4,DOOR_Y-12,2,2,'#ffd43b');R(c,8,DOOR_Y+2,14,5,'#2f8f73');
-  frame(c,10,DOOR_Y-30,26,10,'#fdf8ec');wtxt(c,'OPEN',23,DOOR_Y-25,'#2f8f73',8);
+  frame(c,9,DOOR_Y-31,30,11,'#fdf8ec');wtxt(c,'OPEN',24,DOOR_Y-25.5,'#2f8f73',9);
   /* light from the lamps */
   for(const lx of [60,160,260]){c.globalAlpha=0.07;c.fillStyle='#ffd98a';c.beginPath();c.moveTo(lx-3,8);c.lineTo(lx+4,8);c.lineTo(lx+40,H);c.lineTo(lx-39,H);c.closePath();c.fill();c.globalAlpha=1;}
   /* a plant by the till */
