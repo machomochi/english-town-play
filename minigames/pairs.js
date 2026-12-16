@@ -12,17 +12,21 @@ const POOL=['cat','dog','bus','car','taxi','bike','apple','banana','cake','bread
 const WU={k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#2f6c5a',b:'#333'};
 /* the same game as a "Help out" at the clinic (Nurse Amy) and the barber (Mr Kwok): body-part cards (ctx.place) */
 const BODY=['eye','ear','nose','mouth','hand','foot','arm','leg','tooth','finger','knee','hair','head','face','neck','shoulder','back'];
-const SKIN={square:{title:'CARD TABLE',who:WU,pool:POOL},
- clinic:{title:'CLINIC CARDS',who:{k:K,h:'#2b2b2b',s:'#f0c8a0',p:'#ffffff',b:'#4f7cc9'},pool:BODY},
- barber:{title:'BARBER CARDS',who:{k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#d2483c',b:'#333'},pool:BODY}};
+const SKIN={square:{title:'CARD TABLE',who:WU,pool:POOL,card:{host:'Mr Wu'}},
+ clinic:{title:'CLINIC CARDS',who:{k:K,h:'#2b2b2b',s:'#f0c8a0',p:'#ffffff',b:'#4f7cc9'},pool:BODY,card:{art:'nurse',face:'assets/characters/spring-nurse.png',host:'Nurse Amy'}},
+ barber:{title:'BARBER CARDS',who:{k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#d2483c',b:'#333'},pool:BODY,card:{host:'Mr Kwok'}}};
+/* Francis's painted clinic (his shops-v1.png, PR ab7fa5b), baked to the game's size */
+let clinicImg=null;
+function clinicPic(){if(!clinicImg){clinicImg=new Image();clinicImg.onerror=()=>{clinicImg.bad=1;};clinicImg.src='assets/world/clinic-room.png';}return clinicImg.complete&&clinicImg.naturalWidth&&!clinicImg.bad?clinicImg:null;}
 const CW=34,CH=44;
 
 MiniGames.titles.pairs='Card Table';
 MiniGames.register('pairs',function(){
- const g={bossVoice:true,cfg:{warm:2,rush:7},minWords:8,maxWords:12,title:'CARD TABLE',hintKey:true};
+ const g={cfg:{warm:2,rush:7},minWords:8,maxWords:12,title:'CARD TABLE',hintKey:true};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,6,8,9][lv]};this.n=[0,8,10,12][lv];
-  const pl=ctx&&ctx.place;this.skin=SKIN[pl]?pl:'square';this.title=SKIN[this.skin].title;const POOL=SKIN[this.skin].pool;
+  const pl=ctx&&ctx.place;this.skin=SKIN[pl]?pl:'square';this.title=SKIN[this.skin].title;
+  this.card=Object.assign({goal:'Find the card you hear.',zh:'找出你听到的卡片。'},SKIN[this.skin].card);if(this.skin==='clinic')clinicPic();const POOL=SKIN[this.skin].pool;
   const D=window.DATA&&DATA.WORDS,mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id,thing:true};w.id=id;w.t=w.t||id;return w};
   const ids0=[].concat((ctx&&ctx.shopWords)||[],list||[]).map(x=>typeof x==='object'?String(x.id):String(x));
   const want=ids0.filter((id,i)=>POOL.indexOf(id)>=0&&ids0.indexOf(id)===i);
@@ -36,7 +40,7 @@ MiniGames.register('pairs',function(){
   keycap(c,166,70,'E',false,false,t);txt(c,'?',190,78,K,11);};
  g.begin=function(){/* a look at every card first, then they are turned over */this.peek=[0,4.5,4,3.5][this.level];this.cards.forEach(k=>{k.up=1;k.flip=0.15;});this.wait=0;this.talk('Look carefully!',this.peek);
   this.cards.forEach((k,i)=>{if(Math.random()<0.75)this.auto.seen[k.w.id]=i;});};
- g.line=function(w){return pick(['Where is the '+w.t+'?','Can you find the '+w.t+'?','Now, where\'s the '+w.t+'?']);};
+ g.line=function(w){return pick(['Where is the '+w.t+'?','Can you find the '+w.t+'?','Find me the '+w.t+'.']);};
  g.onHear=function(){if(this.call)this.rt.say(this.call.said,this.rt.dir.slow);};
  g.talk=function(s,t){this.say=s;this.sayT=t||1.4;};
  g.onHint=function(){const cl=this.call;if(!cl)return;this.rt.hint();const k=this.cards.find(k=>k.w.id===cl.word.id);if(k)k.shake=1.2;};
@@ -73,7 +77,8 @@ MiniGames.register('pairs',function(){
  g.draw=function(c,t){
   const rt=this.rt,lv=this.level,cl=this.call,turn=rt.turn;
   /* Banyan Square: plaza stones, the tree's shade, the stone table */
-  if(this.skin==='clinic'){/* the clinic: pale tiles, a blue stripe, the red cross, a body chart on the wall */
+  if(this.skin==='clinic'&&clinicPic()){c.imageSmoothingEnabled=false;c.drawImage(clinicPic(),0,0,W,H);}
+  else if(this.skin==='clinic'){/* the clinic: pale tiles, a blue stripe, the red cross, a body chart on the wall */
    R(c,0,0,W,H,'#eef3f6');for(let y=0;y<H;y+=10)for(let x=0;x<W;x+=10)R(c,x,y,1,10,'#dde6ec');R(c,0,30,W,4,'#4f7cc9');
    frame(c,6,64,22,22,'#fff');R(c,14,68,6,14,'#d2483c');R(c,10,72,14,6,'#d2483c');
    frame(c,4,96,26,44,'#fdf8ec');R(c,15,100,5,5,'#e8c4a0');R(c,14,106,7,13,'#4f7cc9');R(c,11,106,2,10,'#e8c4a0');R(c,22,106,2,10,'#e8c4a0');R(c,14,119,3,15,'#3a3f4a');R(c,18,119,3,15,'#3a3f4a');}
@@ -85,7 +90,7 @@ MiniGames.register('pairs',function(){
   R(c,0,0,W,H,'#d9cfbd');for(let y=0;y<H;y+=12)for(let x=(y/12)%2?0:12;x<W;x+=24){R(c,x,y,23,11,'#e3dac8');}
   c.globalAlpha=0.18;c.fillStyle='#2e5a3a';c.beginPath();c.ellipse(70,20,110,40,0,0,7);c.fill();c.globalAlpha=1;
   R(c,0,0,W,10,'#3f8a52');for(let x=0;x<W;x+=14){c.fillStyle='#57a865';c.beginPath();c.arc(x+7,9,8,0,7);c.fill();}}
-  const tx=Math.min(...this.cards.map(k=>k.x))-10,tw=this.cols*(CW+6)+14;frame(c,tx,48,tw,2*(CH+8)+12,'#a8a398','#5f5b54');R(c,tx+2,50,tw-4,2,'#bfbab0');
+  const tx=Math.min(...this.cards.map(k=>k.x))-10,tw=this.cols*(CW+6)+14;{const cl=this.skin==='clinic';frame(c,tx,48,tw,2*(CH+8)+12,cl?'#cfe0d6':'#a8a398',cl?'#5d7f73':'#5f5b54');R(c,tx+2,50,tw-4,2,cl?'#e6f0ea':'#bfbab0');}
   /* Mr Wu behind the table, his tea, and her pile of won cards */
   const wh=hopY(this.wuHop);person(c,24,46,SKIN[this.skin].who,wh,false,true);
   const px=W-84,py=14;R(c,px-16,py+20,9,8,K);R(c,px-15,py+21,7,6,'#f4efe2');R(c,px-14,py+22,5,2,'#a8743a');R(c,px-8,py+22,2,3,K);

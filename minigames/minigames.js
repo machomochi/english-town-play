@@ -327,6 +327,7 @@ Runner.prototype.drawHear=function(c){
 };
 /* the host's face for a title card: the talking strip assets/characters/bust-<art>.png (6 frames of 144x144), drawn at half size (native pixels) */
 const busts={};
+function faceImg(src){let im=busts['@'+src];if(!im){im=busts['@'+src]=new Image();im.onerror=()=>{im.bad=1;};im.src=src;}return im.complete&&im.naturalWidth&&!im.bad?im:null;}
 function bustImg(art){let im=busts[art];if(!im){im=busts[art]=new Image();im.onerror=()=>{im.bad=1;};im.src='assets/characters/bust-'+art+'.png';}return im.complete&&im.naturalWidth&&!im.bad?im:null;}
 /* Title card for a game with card:{art,host,goal,zh} (Daniel 16 Dec: his friend's card style, minimal text).
    The host's face and name on the left, one short goal line with a small Chinese line under it, and Play. No key list. */
@@ -335,13 +336,19 @@ Runner.prototype.drawCard=function(c){
  c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
  frame(c,26,22,268,136,'#e9b949');frame(c,29,25,262,130,'#fdf8ec');
  R(c,30,26,260,22,'#3b2a4d');txt(c,g.title,160,37,'#ffd43b',13.5);
+ /* no picture of this host yet: the name, the goal and Play, in the middle */
+ if(!cd.face&&!cd.art){const nw=Math.ceil(txtW(c,cd.host,8,true))+14;frame(c,160-nw/2,56,nw,14,'#1f7a6c');wtxt(c,cd.host,160,63,'#fff',8);
+  {let fs=11;while(fs>7&&txtW(c,cd.goal,fs,true)>240)fs-=0.5;wtxt(c,cd.goal,160,84,K,fs);}if(cd.zh)wtxt(c,cd.zh,160,99,'#7b6a8c',8);
+  const ph=!!global.PHONE,bx=102,by=114,bw=116,bh=20,on=Math.sin(t*4)>0.6;frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
+  if(ph)wtxt(c,'Tap to play',bx+bw/2,by+bh/2,'#fff',10);else{txt(c,'Play',bx+bw/2-12,by+bh/2,'#fff',13.5);keycap(c,bx+bw/2+12,by+3,'E',true,false,t);}return;}
  /* face, blinking now and then */
- frame(c,38,56,76,76,'#f4ecd8');const im=bustImg(cd.art);
- if(im){const f=(t%3.4)>3.25?1:0;c.imageSmoothingEnabled=false;c.drawImage(im,f*144,0,144,144,40,58,72,72);}
+ frame(c,38,56,76,76,'#f4ecd8');const pf=cd.face&&faceImg(cd.face),im=!pf&&bustImg(cd.art);
+ if(pf){c.save();c.beginPath();c.rect(39,57,74,74);c.clip();c.imageSmoothingEnabled=true;const w=74,h=w*pf.naturalHeight/pf.naturalWidth;c.drawImage(pf,39,57+74-h,w,h);c.imageSmoothingEnabled=false;c.restore();}
+ else if(im){const f=(t%3.4)>3.25?1:0;c.imageSmoothingEnabled=false;c.drawImage(im,f*144,0,144,144,40,58,72,72);}
  else{c.save();c.translate(60,66);c.scale(3,3);spr(c,NS,0,0,PAL.driver);c.restore();}
  const nw=Math.ceil(txtW(c,cd.host,8,true))+14;frame(c,76-nw/2,126,nw,14,'#1f7a6c');wtxt(c,cd.host,76,133,'#fff',8);
  /* goal */
- wtxt(c,cd.goal,206,72,K,11);
+ {let fs=11;while(fs>7&&txtW(c,cd.goal,fs,true)>160)fs-=0.5;wtxt(c,cd.goal,206,72,K,fs);} /* shrink a long goal line to fit */
  if(cd.zh)wtxt(c,cd.zh,206,88,'#7b6a8c',8);
  const ph=!!global.PHONE,bx=148,by=106,bw=116,bh=20,on=Math.sin(t*4)>0.6;
  frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
@@ -504,6 +511,9 @@ function moveToward(p,gx,gy,sp,dt){const dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy)
 
 /* ================= Barista Rush and Stock the Shelf ================= */
 /* shop scenery for Stock the Shelf: a mini-mart, or a clothes shop when the words are clothes */
+/* the mini-mart painted by Francis (his PR ab7fa5b, arcade-v1.png), baked to the game's size with our shelf, floor and counter rows */
+let shopImg=null;
+function shopPic(){if(!shopImg){shopImg=new Image();shopImg.onerror=()=>{shopImg.bad=1;};shopImg.src='assets/world/shelf-shop.png';}return shopImg.complete&&shopImg.naturalWidth&&!shopImg.bad?shopImg:null;}
 function shopBack(c,t,bq){
  if(!bq){R(c,0,0,W,58,'#fff3e0');R(c,0,0,W,6,'#f28c28');for(let x=6;x<W;x+=40)R(c,x,7,24,1,'#f6d9b0');}
  else if(bq==='tailor'){R(c,0,0,W,58,'#efe3cf');for(let y=8;y<56;y+=8)R(c,0,y,W,1,'#e2d3ba');R(c,0,0,W,5,'#6b4f8a');}
@@ -541,6 +551,8 @@ function CounterGame(mode){
   this.rt=rt;const ws=rt.words,n=ws.length,L=shelf?32:14,Rt=shelf?278:272,sp=(Rt-L)/n;
   this.boutique=shelf&&ws.some(w=>CLOTHES.has(baseNoun(w))); /* clothes words: a clothes shop, not a supermarket */
   this.tailor=shelf&&rt.ctx.place==='tailor';if(this.tailor)this.boutique='tailor'; /* Mrs Yip's tailor shop: cloth rolls, a sewing machine, a dress form */
+  if(shelf)shopPic();
+  if(shelf)this.card=this.boutique?null:{art:'clerk',face:'assets/characters/spring-clerk.png',host:'May',goal:'Listen. Put it on the right shelf.',zh:'听一听，放到对的货架上。'};
   this.st=ws.map((w,i)=>({w,x:Math.round(L+sp*(i+0.5)),stock:0,hop:0}));
   this.p={x:140,y:92,face:1,step:0,hop:0,carry:null};
   this.cust=null;this.box=null;this.wait=0.5;this.glowId=null;this.autoT=0;this.bf=null;
@@ -634,6 +646,7 @@ function CounterGame(mode){
   if(!shelf){R(c,0,0,W,58,'#7a4a24');for(let x=0;x<W;x+=16)R(c,x,0,1,58,'#6b3f1f');R(c,0,56,W,2,K);
    for(let y=58;y<108;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+(y>>3))%2?'#e8d9b8':'#dcc9a0');
    R(c,8,4,40,10,K);R(c,9,5,38,8,'#1e1e1e');txt(c,'CAFE',28,9,'#ffd43b',8);}
+  else if(!this.boutique&&shopPic())c.drawImage(shopPic(),0,0,W,H); /* Francis's painted shop (Daniel 16 Dec) */
   else shopBack(c,t,this.boutique);
   // stations or shelf slots
   for(const s of this.st){const sx=s.x+(s.shake>0?(Math.floor(s.shake*40)%2?1:-1):0),hy=hopY(s.hop);
@@ -643,9 +656,10 @@ function CounterGame(mode){
     for(let i=0;i<Math.min(s.stock,3);i++)drawIcon(c,s.w,sx-14+i*9,40,1);}
    if(this.glowId===s.w.id)glow(c,sx-16,10,32,46,t);}
   // counter
-  R(c,0,108,W,16,K);R(c,0,109,W,4,shelf?'#f6c08a':'#c08a4e');R(c,0,113,W,10,shelf?'#e0a060':'#8a5a32');
+  const painted=shelf&&!this.boutique&&shopPic();
+  if(!painted){R(c,0,108,W,16,K);R(c,0,109,W,4,shelf?'#f6c08a':'#c08a4e');R(c,0,113,W,10,shelf?'#e0a060':'#8a5a32');}
   // customer side floor
-  if(shelf)shopFront(c,t,this.boutique);else for(let y=124;y<H;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+(y>>3))%2?'#e8d9b8':'#dcc9a0');
+  if(painted){}else if(shelf)shopFront(c,t,this.boutique);else for(let y=124;y<H;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+(y>>3))%2?'#e8d9b8':'#dcc9a0');
   // player (behind counter)
   person(c,p.x,p.y,PAL.me,hopY(p.hop)+(Math.floor(p.step)%2),p.face<0,true);
   if(p.carry){const cy=p.y-46-hopY(p.hop);

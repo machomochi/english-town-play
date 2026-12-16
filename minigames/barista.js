@@ -72,12 +72,14 @@ function readLevel(){try{const v=parseInt(window.localStorage.getItem(LVKEY),10)
 function saveLevel(v){try{window.localStorage.setItem(LVKEY,String(v));}catch(e){}}
 
 /* layout (logical 320 x 180) */
+let roomPic=null;
+function room(){if(!roomPic){roomPic=new Image();roomPic.onerror=()=>{roomPic.bad=1;};roomPic.src='assets/world/barista-cafe.png';}return roomPic.complete&&roomPic.naturalWidth&&!roomPic.bad?roomPic:null;}
 const COUNTER_Y=56,TOP_Y=64,BOT_Y=174,TILL={x:292,y:118},BIN={x:300,y:76},DOOR_Y=86; // BIN is the sink: used cups and spoiled drinks go there
 const TABLE_POS=[{x:118,y:104},{x:206,y:104},{x:118,y:150},{x:206,y:150}];
 const QUEUE=[{x:30,y:92},{x:30,y:118},{x:30,y:144}];
 
 MiniGames.register('barista',function(){
- const g={cfg:{warm:2,rush:5},minWords:3,maxWords:10,title:'BARISTA RUSH',accepts:w=>!!DRINK[w.id],concurrent:true};
+ const g={cfg:{warm:2,rush:5},minWords:3,maxWords:10,title:'BARISTA RUSH',card:{art:'barista',face:'assets/characters/spring-barista.png',host:'Ben',goal:'Pick a drink. Serve the customers.',zh:'选饮品，服务客人。'},accepts:w=>!!DRINK[w.id],concurrent:true};
  /* the drinks on her menu become the round's words; the newest level's drinks count as new */
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(MAXLVL,(ctx&&ctx.baristaLevel)|0||readLevel()));g.level=lv;
@@ -123,7 +125,7 @@ MiniGames.register('barista',function(){
  g.cupDrink=function(cup){return DRINKS.find(d=>sameSet(d.rec,cup))||null;};
  g.showRecipe=function(o){if(!o)return false;const t=o.turn;return this.level<=2||t.hint||t.demo||this.rt.dir.slow||t.special&&this.level<=3;};
  g.chainStep=function(kind,x,y){const ch=this.chain;if(ch.kind===kind)ch.n++;else{ch.kind=kind;ch.n=1;}
-  if(ch.n===3){ch.n=0;this.rt.addCoins(x,y,1);this.rt.caption('Three in a row! +1',1.2);}};
+  if(ch.n===3){ch.n=0;this.rt.addCoins(x,y,1);this.rt.caption('Chain! +1',1.2);}};
  g.patBase=function(t){return t.demo?999:({warm:42,new:34,again:34,rush:26,finale:30}[t.phase]||32)*(this.level>=3?1.1:1);};
  g.spawn=function(){
   const rt=this.rt,t=rt.nextTurn();if(!t)return;
@@ -323,7 +325,8 @@ MiniGames.register('barista',function(){
    for(let i=0;i<this.sinkN;i++)PIC.dirty(c,x-10+i*6,y-20+(i%2),0.5);
    const lw=24;frame(c,x-lw/2,y+5,lw,10,'#fdf8ec');wtxt(c,'sink',x,y+10,K,8);
    const hd=p.hold&&p.hold.dirty,fl=this.flash&&this.flash.id==='bin';if(hd||fl)glow(c,x-14,y-24,28,40,t);}
-  R(c,TILL.x-14,TILL.y-6,28,18,K);R(c,TILL.x-13,TILL.y-5,26,16,'#8a5a32');R(c,TILL.x-10,TILL.y-16,20,11,K);R(c,TILL.x-9,TILL.y-15,18,9,'#3a3f4a');R(c,TILL.x-7,TILL.y-14,10,4,'#9fe0b8');R(c,TILL.x+5,TILL.y-13,3,2,'#ffd43b');
+  R(c,TILL.x-14,TILL.y-6,28,18,K);R(c,TILL.x-13,TILL.y-5,26,16,'#6b3a1e');R(c,TILL.x-13,TILL.y-5,26,2,'#b0783f');for(let i=0;i<3;i++)R(c,TILL.x-11+i*9,TILL.y-1,7,10,'#5a301a');
+  R(c,TILL.x-10,TILL.y-16,20,11,K);R(c,TILL.x-9,TILL.y-15,18,9,'#c8963e');R(c,TILL.x-9,TILL.y-15,18,1,'#f0c870');R(c,TILL.x-7,TILL.y-14,10,4,'#2f3a2c');R(c,TILL.x-6,TILL.y-13,6,2,'#9fe0b8');R(c,TILL.x+5,TILL.y-13,3,2,'#fff2c5');
   if(this.cs.some(cu=>cu.state==='bill')&&!(p.hold&&p.hold.bill))glow(c,TILL.x-15,TILL.y-17,30,30,t);
   /* tables (drawn with the people, back to front) */
   const items=[];
@@ -352,8 +355,15 @@ MiniGames.register('barista',function(){
   const ins=h.cup.filter(i=>i!=='cup');if(ins.length&&!d){const w=ins.length*9+2;frame(c,p.x-w/2,y-10,w,10,'#fdf8ec');ins.forEach((id,i)=>{const s=this.st.find(x=>x.id===id);c.save();c.translate(p.x-w/2+1+i*9,y-9);c.scale(0.667,0.667);drawIcon(c,s.w,0,0,1);c.restore();});}
  };
  g.drawTable=function(c,tb,t){const x=tb.x,y=tb.y;
-  R(c,x-17,y+2,6,8,K);R(c,x-16,y+3,4,6,'#c08a4e');R(c,x+13,y+2,6,8,K);R(c,x+14,y+3,4,6,'#c08a4e');
-  R(c,x-13,y-6,26,10,K);R(c,x-12,y-5,24,8,'#a8743f');R(c,x-12,y-5,24,2,'#c08a4e');R(c,x-2,y+4,4,6,K);
+  if(room()){/* a round walnut café table with a lace mat and two red stools, to sit on the painted floor */
+   c.globalAlpha=0.22;c.fillStyle='#4a2410';c.beginPath();c.ellipse(x,y+10,21,4,0,0,7);c.fill();c.globalAlpha=1;
+   for(const sx of[x-18,x+18]){R(c,sx-1,y+4,1,6,'#4a2c18');R(c,sx+1,y+4,1,6,'#4a2c18');R(c,sx-4,y+1,9,4,K);R(c,sx-3,y+1,7,3,'#b8423a');R(c,sx-3,y+1,7,1,'#e07060');}
+   R(c,x-1,y+3,3,7,'#3b2212');R(c,x-5,y+9,11,2,'#3b2212');
+   R(c,x-11,y-7,22,1,K);R(c,x-13,y-6,26,8,K);R(c,x-11,y+2,22,1,K);
+   R(c,x-12,y-6,24,7,'#7a4626');R(c,x-11,y-7+1,22,1,'#b0783f');R(c,x-12,y,24,1,'#5a301a');
+   R(c,x-5,y-5,10,4,'#f3e4c4');R(c,x-4,y-5,8,1,'#fff6dc');}
+  else{R(c,x-17,y+2,6,8,K);R(c,x-16,y+3,4,6,'#c08a4e');R(c,x+13,y+2,6,8,K);R(c,x+14,y+3,4,6,'#c08a4e');
+  R(c,x-13,y-6,26,10,K);R(c,x-12,y-5,24,8,'#a8743f');R(c,x-12,y-5,24,2,'#c08a4e');R(c,x-2,y+4,4,6,K);}
   frame(c,x-6,y-16,12,11,'#fff');txt(c,String(tb.n),x,y-10.5,K,13.5);
   const lead=this.p.lead;if(lead&&(lead.reqHint)&&lead.req===tb.n)glow(c,x-14,y-17,28,28,t);
   if(tb.cu&&tb.cu.state==='drink'){const d=tb.cu.turn.word.drink;d.draw(c,x+2,y-8,0.75);}
@@ -381,12 +391,16 @@ MiniGames.register('barista',function(){
    if(cup.indexOf(id)>=0){R(c,ix+7,y+9,7,6,K);R(c,ix+8,y+10,5,4,'#2e9b57');}});
  };
  g.drawRoom=function(c,t){
+  /* Francis's painted café (Daniel 16 Dec), baked to the game's size: assets/world/barista-cafe.png */
+  const bg=room();if(bg){c.imageSmoothingEnabled=false;c.drawImage(bg,0,0,W,H);
+   R(c,0,DOOR_Y-28,8,34,K);R(c,1,DOOR_Y-27,6,32,'#5a3a22');R(c,4,DOOR_Y-12,2,2,'#ffd43b');R(c,8,DOOR_Y+2,14,5,'#2f8f73');
+   frame(c,10,DOOR_Y-30,26,10,'#fdf8ec');wtxt(c,'OPEN',23,DOOR_Y-25,'#2f8f73',8);return;}
   /* warm brick wall, lamps, a window with the street, the back counter */
   R(c,0,0,W,COUNTER_Y,'#8a5432');for(let y=4;y<COUNTER_Y-14;y+=6){R(c,0,y,W,1,'#7a4a2a');for(let x=((y/6)%2)*6;x<W;x+=12)R(c,x,y+1,1,5,'#7a4a2a');}
   R(c,0,0,W,3,'#4a2c18');
   R(c,0,COUNTER_Y-14,W,14,'#6b3f22');R(c,0,COUNTER_Y-14,W,2,'#c08a4e');R(c,0,COUNTER_Y,W,2,K);
   for(const lx of [60,160,260]){R(c,lx,0,1,5,K);R(c,lx-4,5,9,3,K);R(c,lx-3,6,7,1,'#f2b632');}
-  R(c,3,4,46,11,K);R(c,4,5,44,9,'#1e1e1e');txt(c,'CAFÉ',26,10,'#ffd43b',8);
+  R(c,3,4,46,11,K);R(c,4,5,44,9,'#1e1e1e');txt(c,'CAFE',26,10,'#ffd43b',8);
   /* floor: warm boards; the door on the left with a mat */
   for(let y=COUNTER_Y+2;y<H;y+=6){R(c,0,y,W,6,(y/6|0)%2?'#c79a68':'#bd905e');R(c,0,y+5,W,1,'#a87a4c');for(let x=((y*7)%40);x<W;x+=40)R(c,x,y,1,5,'#a87a4c');}
   R(c,0,DOOR_Y-28,8,34,K);R(c,1,DOOR_Y-27,6,32,'#5a3a22');R(c,4,DOOR_Y-12,2,2,'#ffd43b');R(c,8,DOOR_Y+2,14,5,'#2f8f73');

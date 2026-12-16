@@ -16,7 +16,7 @@ const JO={k:K,h:'#5e3a24',s:'#e8b88a',p:'#3f8a52',b:'#3d4f6e'};
 
 MiniGames.titles.eggs='Farm Basket';
 MiniGames.register('eggs',function(){
- const g={bossVoice:true,cfg:{warm:2,rush:7},minWords:3,maxWords:5,title:'FARM BASKET',hintKey:true};
+ const g={bossVoice:true,cfg:{warm:2,rush:7},minWords:3,maxWords:5,title:'FARM BASKET',card:{host:'Farmer Jo',goal:'Catch what Jo asks for. Count it.',zh:'接住要的东西，数一数。'},hintKey:true};
  const TRAY=142,GROUND=170;
  /* egg always; fruit she has met first, then any farm fruit */
  g.makeWords=function(list,ctx,opts){

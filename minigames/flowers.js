@@ -15,7 +15,7 @@ const FY=104,WRAP=272,BIN=16;
 
 MiniGames.titles.flowers='Flower Stall';
 MiniGames.register('flowers',function(){
- const g={cfg:{warm:2,rush:6},minWords:3,maxWords:6,title:'FLOWER STALL'};
+ const g={cfg:{warm:2,rush:6},minWords:3,maxWords:6,title:'FLOWER STALL',card:{host:'Lily',goal:'Make the bunch they ask for.',zh:'做出客人要的花束。'}};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,5,6,7][lv]};
   const D=window.DATA&&DATA.WORDS,ids=Object.keys(COLS),mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id};w.id=id;w.t=w.t||id;w.col=COLS[id];w.draw=(c,x,y,s)=>{c.save();c.translate(x,y);c.scale(s,s);rose(c,3,0,COLS[id]);rose(c,7,1,COLS[id]);c.restore();};return w};

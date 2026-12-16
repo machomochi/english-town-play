@@ -391,7 +391,7 @@ function drawPatients(t){regPassers();const list=TOWN().patients||[],P=ET().P,W=
  list.forEach((pt,i)=>{const who='passer-'+pt.id;if(!W||!W[who])return;const x=pt.at[0],y=pt.at[1];
   at(y,cc=>Actors.draw(cc,who,x,y,{dir:'down',seed:i+7}));
   if(!patients.said[pt.id]&&!patients.el&&Math.hypot(P.x-x,P.y-y)<36&&!(window.UI&&UI.isOpen)){const ok=(pt.lines||[]).filter(canSay);if(!ok.length)return;const line=pick(ok);
-   patients.said[pt.id]=1;patients.el=tag('alive-bub',line);patients.pos=[x,y-34];patients.until=now()+3;window.Snd&&Snd.say(line,(TOWN().passers.find(p=>p.id===pt.id)||{}).voice)}});
+   patients.said[pt.id]=1;patients.el=tag('alive-bub',line);patients.pos=[x,y-34*(window.Rooms&&Rooms.scaleOf?Rooms.scaleOf('clinic'):1)];patients.until=now()+3;window.Snd&&Snd.say(line,(TOWN().passers.find(p=>p.id===pt.id)||{}).voice)}});
  if(patients.el){placeTag(patients.el,patients.pos[0],patients.pos[1]);if(now()>patients.until){patients.el.remove();patients.el=null}}}
 
 /* ======================================================================

@@ -4,10 +4,15 @@
 if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px}=MiniGames.lib;
 /* ================= Kitchen Catch ================= */
+let kitImg=null;
+function kitchenPic(){if(!kitImg){kitImg=new Image();kitImg.onerror=()=>{kitImg.bad=1;};kitImg.src='assets/world/kitchen-room.png';}return kitImg.complete&&kitImg.naturalWidth&&!kitImg.bad?kitImg:null;}
 MiniGames.register('kitchen',function(){
  const g={cfg:{warm:2,rush:8},minWords:3,maxWords:6,title:'KITCHEN CATCH',accepts:MiniGames.lib.isSolid};
  const TRAY=142,IS=2;
- g.init=function(rt){this.rt=rt;this.p={x:160,hop:0,step:0,face:1};this.items=[];this.wave=null;this.wait=0.5;this.spawnT=0;this.sinceTarget=0;this.chefHop=0;this.stack=[];};
+ /* the host and the title card: Ben at the café, Mrs Lee at the bakery, Uncle Bo at the noodle shop */
+ const HOSTS={ben:{art:'barista',face:'assets/characters/spring-barista.png',host:'Ben'},mrslee:{host:'Mrs Lee'},unclebo:{host:'Uncle Bo'}};
+ g.init=function(rt){this.rt=rt;kitchenPic();
+  this.card=Object.assign({goal:'Catch only the food you hear.',zh:'只接住你听到的食物。'},HOSTS[rt.ctx&&rt.ctx.voice]||HOSTS.ben);this.p={x:160,hop:0,step:0,face:1};this.items=[];this.wave=null;this.wait=0.5;this.spawnT=0;this.sinceTarget=0;this.chefHop=0;this.stack=[];};
  g.drawHelp=function(c,t){const ws=this.rt.words;drawIcon(c,ws[0],110,64,2);drawIcon(c,ws[1]||ws[0],150,70,1);txt(c,'↓',122,92,K);
   frame(c,104,98,26,4,'#c0c4cc');keycap(c,170,84,'A',false,false,t);keycap(c,188,84,'D',false,false,t);};
  g.begin=function(){this.wait=0.3;};
@@ -50,6 +55,12 @@ MiniGames.register('kitchen',function(){
  };
  g.draw=function(c,t){
   const rt=this.rt,p=this.p,wv=this.wave,turn=rt.turn;
+  const pic=kitchenPic();
+  if(pic){/* Francis's painted kitchen (Daniel 16 Dec): window, shelves, copper pans, green tiles, the worktop */
+   c.imageSmoothingEnabled=false;c.drawImage(pic,0,0,W,H);
+   const ch=hopY(this.chefHop);person(c,160,58,PAL.chef,ch,false,true);R(c,153,20-ch,14,9,'#f7f7f5');R(c,152,28-ch,16,2,K);
+   if(turn&&turn.special)person(c,190,58,PAL.bf,0,false,true);}
+  else{
   /* kitchen wall: white tiles, a stove with pots, pans on hooks, heat lamps over the pass */
   R(c,0,0,W,48,'#e9eef0');for(let y=7;y<48;y+=6)R(c,0,y,W,1,'#c9d2d6');for(let y=7;y<48;y+=6)for(let x=((y/6)%2)*6;x<W;x+=12)R(c,x,y,1,6,'#c9d2d6');
   for(let x=0;x<W;x+=20)R(c,x,0,10,6,'#e03a2a');R(c,0,6,W,1,K);
@@ -62,7 +73,7 @@ MiniGames.register('kitchen',function(){
   frame(c,100,4,96,42,'#1e1e1e');R(c,101,5,94,40,'#3a3f4a');
   const ch=hopY(this.chefHop);person(c,130,46,PAL.chef,ch,false,true);R(c,123,8-ch,14,9,'#f7f7f5');R(c,122,16-ch,16,2,K);
   if(turn&&turn.special)person(c,166,46,PAL.bf,0,false,true);
-  R(c,0,46,W,8,K);R(c,0,47,W,6,'#c0c4cc');
+  R(c,0,46,W,8,K);R(c,0,47,W,6,'#c0c4cc');}
   if(wv&&turn)bubble(c,rt,202,10,Object.assign({},turn,{pic:turn.pic||wv.picT>0}),true);
   for(const it of this.items)drawIcon(c,it.w,it.x,it.y,IS);
   // her with the tray

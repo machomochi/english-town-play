@@ -25,6 +25,7 @@
     'whisper-short': 'The same Whisper files, but only your clip plus half a second: much faster, may be less accurate. Its own free guess can repeat itself; the choice scoring is what counts.',
   };
   var GAP = 4;   // refuse when its own free guess is this much likelier than the best choice (natural log units)
+  var ALIKE = 0.65;   // ...and its free guess doesn't read like that choice (Hear.sim): names and commas don't count
   var KEY = 'englishtown.speechtest';
   var eng = 'moonshine', loaded = '', loading = false, worker = null, busy = false, nextId = 1, waiting = {};
   var log = []; try { log = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { log = []; }
@@ -156,10 +157,10 @@
         var after = Math.round(performance.now() - rec.endAt);
         if (d.type === 'error') { show(res, false, 'Problem: ' + d.message); note('error: ' + d.message); return; }
         var at = -1, best = -Infinity; d.scores.forEach(function (s, i) { if (s > best) { best = s; at = i; } });
-        var margin = d.textLP - best, refused = margin > GAP;
+        var margin = d.textLP - best, alike = window.Hear ? Hear.sim(d.text, ch[at]) : 0, refused = margin > GAP && alike < ALIKE;
         var picked = refused ? 'nothing (it heard something else)' : '"' + ch[at] + '"';
         var pass = wrong ? (refused || at !== 0) : (!refused && at === 0);
-        var sim = window.Hear ? Math.round(Hear.sim(d.text, ch[0]) * 100) : -1;
+        var sim = Math.round(alike * 100);
         show(res, pass, NAMES[eng] + (wrong ? ' (you said the wrong one)' : '') + ': heard "' + d.text + '", picked ' + picked + ' -> ' + (pass ? 'RIGHT' : 'WRONG') +
           '. ' + after + ' ms after your voice ended (model ' + d.ms.total + ' ms, clip ' + (rec.samples.length / 16000).toFixed(1) + ' s).');
         add({ e: eng, wrong: wrong, phrase: ch[0], said: said, heard: d.text, picked: refused ? '' : ch[at], pass: pass, after: after, model: d.ms.total, clip: +(rec.samples.length / 16000).toFixed(2),

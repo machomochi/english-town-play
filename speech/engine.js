@@ -41,10 +41,14 @@ function argMax(logits, off, V, banned) {
   return at;
 }
 // a choice written the way the models write: as given, and with plain end punctuation
+// (Daniel's test, 16 Dec: "No, sorry. My hand." is written "No, sorry, my hand." by the models, so also try
+// sentence breaks as commas)
 function variants(text) {
   const t = String(text).trim().replace(/\s+/g, ' ');
-  const plain = t.replace(/[!?.]+$/, '').replace(/,/g, '') + (/\?$/.test(t) ? '?' : '.');
-  return plain === t ? [t] : [t, plain];
+  const end = /\?$/.test(t) ? '?' : '.';
+  const joined = t.replace(/[.!?]\s+(\w)/g, (m, c) => ', ' + (c === 'I' ? c : c.toLowerCase())).replace(/[!?.]+$/, '') + end;
+  const plain = t.replace(/[!?.]+$/, '').replace(/,/g, '') + end;
+  return [t, joined, plain].filter((v, i, a) => a.indexOf(v) === i);
 }
 
 /* ---------------- Moonshine tiny ---------------- */
@@ -85,7 +89,8 @@ export class Moonshine {
       const r = await this.run(ids, hidden, past, i > 0);
       const lg = r.logits.data, V = r.logits.dims[2], off = (r.logits.dims[1] - 1) * V;
       this.V = V;
-      const nx = argMax(lg, off, V);
+      // never "nothing" as the first word: on Daniel's test (16 Dec) Moonshine sometimes ended at once on clear speech
+      const nx = argMax(lg, off, V, i === 0 ? (id => id === this.EOS) : null);
       lp += logProb(lg, off, V, nx);
       if (nx === this.EOS) { break; }
       toks.push(nx); ids = [nx];
@@ -269,9 +274,12 @@ export class Whisper {
 }
 
 // which choice it heard: the likeliest one, unless the free guess is far likelier than every choice
-export function pick(r, gap) {
+// sim(a, b) -> 0..1, how alike its free guess and a choice read (the page passes Hear.sim); when they read alike,
+// a large margin is only punctuation or a name ("Hello, man." for "Hello, May!"), not a different answer
+export function pick(r, choices, sim, gap) {
   let at = -1, best = -Infinity;
   r.scores.forEach((s, i) => { if (s > best) { best = s; at = i; } });
   const margin = r.textLP - best;   // > 0: its own guess beats every choice by this much (natural log units)
-  return { at, margin, refused: at < 0 || margin > (gap == null ? 4 : gap) };
+  const alike = at >= 0 && sim ? sim(r.text, choices[at]) : 0;
+  return { at, margin, alike, refused: at < 0 || (margin > (gap == null ? 4 : gap) && alike < 0.65) };
 }

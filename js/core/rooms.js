@@ -20,34 +20,50 @@ const ROOM={
    {p:'rug',x:8.25,y:7.9,w:2.3,h:1.1},{p:'shoe-rack',x:13.75,y:8.6,w:.9,h:.6},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6},{p:'plant-small',x:5.15,y:10.3,w:.3,h:.3}],
   uses:[{use:'bed',x:105,y:124,r:16},{use:'bed',x:95,y:136,r:14},{use:'makeup-desk',x:139,y:118,r:14},{use:'wardrobe',x:179,y:114,r:16},
    {use:'hat-stand',x:203,y:112,r:10},{use:'bag-hooks',x:218,y:112,r:10},{use:'shoe-rack',x:206,y:146,r:16}],
-  beam:[8.5*TS,6*TS,1.3*TS,100,40],lamp:true},
- // Shops are real-sized too (1 px = 2.75 cm), boxes of 10 tiles zoomed 2x like her room. The counter is always at tiles 8-11
- // in row 4 with the shopkeeper behind it at (160, 60) and her talk spot in row 5 (main.js); the doorway stays at tiles 9-10.
- // Small things on the counter use on:'counter' to stand on its top. Wall boards that came blank get text in pixel letters.
- cafe:{wall:'#7a4a24',wall2:'#6a3e1e',trim:'#e5d3b7',floor:'check',fc:['#e8d9b8','#d8c49c'],counter:['#c08a4e','#8a5a32'],npc:'barista',box:{x0:5,x1:14,y0:3,wall:80},zoom:2,slide:92,
-  walls:[{p:'menu',x:6.2,y:1.4,w:1,h:.7,text:'MENU',ink:'#f3efe2',ty:-3},{p:'picture',x:12.3,y:1.2,w:.7,h:.5},{p:'window',x:7.6,y:.85,w:1.4,h:.9,curtain:'#e8bc42'}],
-  things:[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'coffee',x:8.3,y:4,w:.6,h:1,on:'counter',dy:1},{p:'register',x:10.9,y:4,w:.5,h:1,on:'counter',dy:1},
-   {p:'cakes',x:6.3,y:4,w:1.2,h:1,block:true},
-   {p:'table',x:6,y:7.2,w:.9,h:.8},{p:'chair',x:5.35,y:7.4,w:.5,h:.6},{p:'chair',x:7.05,y:7.4,w:.5,h:.6},
-   {p:'table',x:12.4,y:7.2,w:.9,h:.8},{p:'chair',x:11.75,y:7.4,w:.5,h:.6},{p:'chair',x:13.45,y:7.4,w:.5,h:.6},
-   {p:'plant-tall',x:5.05,y:3.2,w:.7,h:.5},{p:'plant-tall',x:14.2,y:3.2,w:.7,h:.5},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]},
- // The clinic box sits a little left, so the waiting chairs are where the patients in data.js stand (x 56 and 104).
- clinic:{wall:'#bfded3',wall2:'#a9cfc2',trim:'#ffffff',floor:'tile',fc:['#e6f1ee','#d3e6e0'],counter:['#ffffff','#9fd8b8'],npc:'nurse',box:{x0:3,x1:12,y0:3,wall:80},zoom:2,slide:92,
-  walls:[{p:'window',x:3.7,y:.85,w:1.4,h:.9,curtain:'#9fd8b8'},{p:'cross',x:6.6,y:1.3,w:.5,h:.5},{p:'clock',x:9.8,y:.6,w:.4,h:.4}],
-  things:[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'cabinet',x:3.2,y:3.4,w:1.4,h:.6},
-   {p:'chair',x:4.3,y:7.8,w:.5,h:.6},{p:'chair',x:5.5,y:7.8,w:.5,h:.6},{p:'cot',x:11.8,y:6.2,w:.9,h:1.8},
-   {p:'plant-tall',x:6.4,y:3.2,w:.7,h:.5},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]},
- lumi:{wall:'#e8b4c8',wall2:'#dca4ba',trim:'#fff5f8',floor:'plank',fc:['#f0e0e6','#e4d0d8','#d8c4cc'],counter:['#ffffff','#e8a0b4'],npc:'boutique-owner',box:{x0:5,x1:14,y0:3,wall:80},zoom:2,slide:92,
-  walls:[{p:'rail',x:5.8,y:1.6,w:1.2,h:.4},{p:'sign',x:9.65,y:.6,w:.7,h:.4,text:'LUMI',ink:'#b0527a'},{p:'window',x:12.2,y:.85,w:1.4,h:.9,curtain:'#e8a0b4'}],
-  things:[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'register',x:10.9,y:4,w:.5,h:1,on:'counter',dy:1},
-   {p:'stand',x:5.4,y:3.4,w:.8,h:.6},{p:'mirror',x:14,y:3.3,w:.8,h:.6},
-   {p:'rack',x:5.2,y:6.4,w:2,h:.8},{p:'rack',x:12.8,y:6.4,w:2,h:.8},{p:'plant-tall',x:7,y:3.2,w:.7,h:.5},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]},
- mart:{wall:'#f2c08a',wall2:'#e8b07a',trim:'#fbf0d6',floor:'tile',fc:['#eef0dc','#e0e4c6'],counter:['#f2ead3','#c9a227'],npc:'clerk',box:{x0:5,x1:14,y0:3,wall:80},zoom:2,slide:92,
-  walls:[{p:'sign',x:9.65,y:.6,w:.7,h:.4,text:'SHOP',ink:'#c0561a'},{p:'clock',x:12.6,y:.9,w:.4,h:.4}],
-  things:[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'register',x:10.9,y:4,w:.5,h:1,on:'counter',dy:1},
-   {p:'shop-shelf',x:5.1,y:3.2,w:1.4,h:.8},{p:'shop-shelf',x:13.4,y:3.2,w:1.4,h:.8},
-   {p:'fridge',x:5.1,y:6.2,w:1.3,h:.8},{p:'shop-shelf',x:13.4,y:6.2,w:1.4,h:.8},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}]}};
+  beam:[8.5*TS,6*TS,1.3*TS,100,40],lamp:true}};
+// The January shops are painted rooms (below). Rooms.small's insides are real-sized boxes of 10 tiles zoomed 2x: the
+// counter at tiles 8-11 in row 4, the shopkeeper behind it at (160, 60), her talk spot in row 5; doorway at tiles 9-10.
+// Small things on the counter use on:'counter' to stand on its top. Wall boards that came blank get text in pixel letters.
 Rooms.ROOM=ROOM;
+/* ---------- painted rooms (Daniel, 16 Dec: Francis's café wins outright) ----------
+   A room with pic is one painting that fills the whole 640x360 view at its own ratio: no zoom and no crop, so the
+   laptop and the phone show the same room with no dark strips. People stand at the painting's size (scale: sprites
+   drawn bigger). What blocks her is rectangles in map units, not tiles: floor [x0,y0,x1,y1] is where her feet may go,
+   solid lists furniture. front [x,y,w,h,sortY] is a strip of the painting (the counter) drawn again over whoever stands
+   behind it. host is the shopkeeper, drawn as the big talk portrait (soft-<id>.png) behind the counter, feet at y;
+   talk is where she stands to talk to them; arrow is the map point for the quest arrow over their head. */
+// All four January shops share Francis's layout: the counter across the middle (its front at y 111), the shopkeeper
+// behind it, the doormat at the bottom; only the furniture at the sides and the customers differ.
+const shop=(kind,npc,o)=>Object.assign({pic:'assets/world/room-'+kind+'.png',scale:1.6,npc,host:{x:160,y:100,bust:npc,size:56,base:146},roam:[150,200],
+ floor:[8,112,312,179],talk:[116,112,204,140],arrow:[160,36],front:[104,146,432,82,111]},o);
+ROOM.cafe=shop('cafe','barista',{
+ solid:[[0,96,50,169],[270,96,320,169],[248,136,266,146],[66,114,90,128],[50,142,66,156],[232,114,250,128]],talk:[116,112,204,140],arrow:[160,36],
+ front:[104,146,432,82,111],
+ // Customers, all standing: Mrs Lee by the left table, Lily by the right one, a student choosing a cake at the case,
+ // a man waiting at the far end of the counter.
+ people:[{who:'passer-lily',x:256,y:150,dir:'right',turn:'down',seed:5},{who:'student',x:78,y:124,dir:'up',turn:'right',seed:2},
+  {who:'grandma',x:58,y:154,dir:'left',turn:'down',seed:7},{who:'office-man',x:241,y:126,dir:'up',turn:'left',seed:3}]});
+// The clinic: medicine cabinets, a bed behind a curtain, ferns. Mrs Lee's son and Lily wait at (56,134) and (104,134)
+// (TOWN.patients in data.js, drawn by js/alive.js); a boy waits by the right fern.
+ROOM.clinic=shop('clinic','nurse',{solid:[[0,96,40,152],[262,96,320,118],[280,110,320,166],[48,124,64,138],[96,124,112,138],[244,140,258,152]],
+ people:[{who:'passer-bo',x:251,y:152,dir:'left',turn:'down',seed:4}]});
+// Lumi: dress racks, a mirror and gift boxes; the rose rug in the middle is floor. Two shoppers at the racks.
+ROOM.lumi=shop('lumi','boutique-owner',{solid:[[0,96,50,172],[282,96,320,154],[58,132,72,144],[258,138,274,150]],
+ people:[{who:'student',x:65,y:144,dir:'left',turn:'down',seed:2},{who:'passer-lee',x:266,y:150,dir:'right',turn:'down',seed:6}]});
+// The mart: fruit crates on the left, vegetables, a sack and a basket on the right. Mrs Lee picks fruit; a man the carrots.
+ROOM.mart=shop('mart','clerk',{solid:[[0,96,42,134],[268,96,320,124],[290,100,320,136],[296,130,320,172],[46,134,62,146],[254,122,270,134]],
+ people:[{who:'grandma',x:54,y:146,dir:'left',turn:'down',seed:7},{who:'office-man',x:262,y:134,dir:'right',turn:'down',seed:3}]});
+Rooms.paints=kind=>!!(ROOM[kind]&&ROOM[kind].pic);
+// Ask for the paintings at start, so walking in never shows a dark room while the picture is on its way (phones).
+setTimeout(()=>{for(const k in ROOM){const R=ROOM[k];if(R.pic){View.img(R.pic);if(R.host&&R.host.bust)View.img('assets/characters/soft-'+R.host.bust+'.png')}}},0);
+Rooms.scaleOf=kind=>(ROOM[kind]&&ROOM[kind].scale)||1;
+const inR=(r,x,y)=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3];
+// Her feet box (8 by 6 map units, like World.free) must be on the floor and touch no furniture.
+Rooms.free=function(kind,x,y){const R=ROOM[kind],f=R.floor;if(x-4<f[0]||x+4>f[2]||y-6<f[1]||y>f[3])return false;
+ for(const s of R.solid||[])if(x+4>s[0]&&x-4<s[2]&&y>s[1]&&y-6<s[3])return false;return true};
+// She is at the counter: in the room's talk box, or (tile rooms) on row 5 at tiles 8-11.
+Rooms.atCounter=function(kind,x,y){const R=ROOM[kind];if(R&&R.talk)return inR(R.talk,x,y);const tx=Math.floor(x/T),ty=Math.floor((y-2)/T);return ty===5&&tx>=8&&tx<=11};
+Rooms.arrowAt=kind=>(ROOM[kind]&&ROOM[kind].arrow)||[160,22];
 /* ---------- real-sized insides for the other buildings (Old Town and later places) ----------
    Rooms.small(b) makes a layout like the January shops: a 10-tile box zoomed 2x, the counter at tiles 8-11 with the
    person behind it at (160, 60) and her talk spot in row 5, the doorway at 9-10. What stands inside follows the
@@ -110,12 +126,23 @@ function solids(kind){const R=ROOM[kind],arts=(R.things||[]).map(t=>artOf(R,t)?1
  if(R.counter)for(let x=4;x<16;x++)s.add(x+',3');// behind the counter is staff only
  solid[kind]=s;return s}
 // Tiles: rows 3-10 are floor. Row 11 is the doorway, only at tiles 9 and 10.
-Rooms.blocked=function(kind,tx,ty){const b=Rooms.box(kind);if(ty===11&&(tx===9||tx===10))return false;if(tx<b.x0||tx>b.x1||ty>10||ty<b.y0)return true;return solids(kind).has(tx+','+ty)};
+Rooms.blocked=function(kind,tx,ty){if(Rooms.paints(kind))return ty===11&&(tx===9||tx===10)?false:!Rooms.free(kind,tx*T+8,ty*T+12);const b=Rooms.box(kind);if(ty===11&&(tx===9||tx===10))return false;if(tx<b.x0||tx>b.x1||ty>10||ty<b.y0)return true;return solids(kind).has(tx+','+ty)};
 // She is through the door when her feet pass the front wall.
 Rooms.EXIT_Y=11*T-4;
 Rooms.atExit=(x,y)=>y>=Rooms.EXIT_Y&&x>=9*T&&x<11*T;
 // The person behind the counter: feet point in map units.
 Rooms.NPC={x:160,y:60};
+/* Where the shopkeeper is now. In a room with roam [x1, x2] they walk along behind the counter to the machine and back,
+   on their own slow beat, and come back to the middle when she is at the counter or anyone is talking. */
+const roam={x:160,t:0};
+Rooms.npcAt=function(kind,t,P){const R=ROOM[kind]||{},H=R.host||Rooms.NPC,near=!!P&&(R.talk?Rooms.atCounter(kind,P.x,P.y):P.y<104&&Math.abs(P.x-160)<40),home={x:H.x,y:H.y,dir:'down',near};if(!R.roam||View.still())return home;
+ const dt=Math.min(.1,Math.max(0,t-roam.t));roam.t=t;const busy=(window.UI&&UI.isOpen)||(window.Actors&&Actors.isTalking(R.npc));
+ const ph=t%16,away=!near&&!busy&&ph>6&&ph<11,target=away?R.roam[0]:R.roam[1],d=target-roam.x;
+ if(Math.abs(d)>.5){roam.x+=Math.sign(d)*Math.min(Math.abs(d),34*dt);return{x:Math.round(roam.x),y:home.y,dir:d<0?'left':'right',moving:true,step:t*7}}
+ roam.x=target;return{x:target,y:home.y,dir:away?'up':'down',near}};
+// People who are just there (a customer at a table): they turn now and then, and breathe.
+Rooms.people=function(kind,t){const R=ROOM[kind];if(!R||!R.people)return[];
+ return R.people.filter(p=>window.Actors&&Actors.WHO[p.who]).map(p=>Object.assign({},p,{dir:!View.still()&&p.turn&&((t+p.seed*2)%9)<2.5?p.turn:p.dir}))};
 Rooms.npcOf=kind=>(ROOM[kind]||{}).npc;
 // The furniture she is standing at, or null.
 Rooms.use=function(kind,x,y){const R=ROOM[kind];if(!R||!R.uses)return null;let best=null,bd=1e9;for(const u of R.uses){const d=Math.hypot(x-u.x,y-u.y);if(d<u.r&&d<bd){bd=d;best=u}}return best&&best.use};
@@ -139,9 +166,13 @@ function paint(kind){const R=ROOM[kind],cv=document.createElement('canvas');cv.w
  for(let y=WB;y<360;y+=16){const row=(y-WB)/16|0;
   if(R.floor==='plank'){let x=-((row*37)%64);while(x<640){const len=48+((row*13+x)&31),col=R.fc[(((row+(x>>5))%R.fc.length)+R.fc.length)%R.fc.length];r(c,x,y,len,16,col);r(c,x,y+15,len,1,sh(col,-.18));r(c,x,y,1,15,sh(col,-.12));r(c,x+1,y,len-1,1,sh(col,.12));
     if(Pix.hash(x,y,3)>.6)r(c,x+8+(Pix.hash(x,y,4)*30|0),y+6,4,1,sh(col,-.08));x+=len}}}
- if(R.floor!=='plank')for(let y=WB;y<360;y+=TS)for(let x=0;x<640;x+=TS){const col=R.fc[((x+y)/TS)%2];r(c,x,y,TS,TS,col);r(c,x,y,TS,1,sh(col,.1));r(c,x,y+TS-1,TS,1,sh(col,-.1));r(c,x+TS-1,y,1,TS,sh(col,-.08))}
+ if(R.floor==='terracotta'){for(let y=WB;y<360;y+=10){const row=(y-WB)/10|0;for(let x=0;x<640;x+=14){const k=Pix.hash(x,y,6),col=R.fc[k<.4?0:k<.75?1:2];
+   r(c,x,y,14,10,sh(col,-.32));r(c,x+1,y,12,9,col);r(c,x+1,y,12,1,sh(col,.16));r(c,x+1,y+8,12,1,sh(col,-.1));if(Pix.hash(x,y,8)>.85)r(c,x+3+(Pix.hash(x,y,9)*7|0),y+4,2,1,sh(col,-.12))}}}
+ else if(R.floor!=='plank')for(let y=WB;y<360;y+=TS)for(let x=0;x<640;x+=TS){const col=R.fc[((x+y)/TS)%2];r(c,x,y,TS,TS,col);r(c,x,y,TS,1,sh(col,.1));r(c,x,y+TS-1,TS,1,sh(col,-.1));r(c,x+TS-1,y,1,TS,sh(col,-.08))}
  // back wall: wallpaper stripes, a rail, wainscot below, skirting and its shadow on the floor
  r(c,0,0,640,WB,'#1c141c');r(c,0,WT,640,WB-WT,R.wall);for(let x=0;x<640;x+=24)r(c,x,WT,12,WB-WT,R.wall2);
+ if(R.wallStyle==='brick'){for(let y=WT;y<WB-30;y+=6){const row=(y-WT)/6|0;for(let x=-(row%2)*7;x<640;x+=14){const k=Pix.hash(x,y,4);const col=k>.7?R.wall2:k<.15?sh(R.wall,.12):R.wall;
+   r(c,x,y,14,6,sh(R.wall,-.35));r(c,x+1,y+1,12,4,col);r(c,x+1,y+1,12,1,sh(col,.15))}}}
  r(c,0,WB-30,640,28,sh(R.trim,-.05));r(c,0,WB-30,640,2,R.trim);r(c,0,WB-31,640,1,sh(R.wall,-.3));for(let x=8;x<640;x+=40)r(c,x,WB-26,1,22,sh(R.trim,-.15));
  r(c,0,WB-6,640,6,sh(R.trim,-.3));r(c,0,WB-6,640,1,R.trim);r(c,0,WB,640,8,'rgba(28,18,40,.22)');r(c,0,WB+8,640,6,'rgba(28,18,40,.08)');
  r(c,0,WT,640,3,K);
@@ -151,9 +182,25 @@ function paint(kind){const R=ROOM[kind],cv=document.createElement('canvas');cv.w
  r(c,L,344,288-L,16,'#3a2a2e');r(c,352,344,RT-352,16,'#3a2a2e');r(c,L,342,288-L,2,'#5a4248');r(c,352,342,RT-352,2,'#5a4248');
  r(c,288,344,64,16,'#fff4d8');r(c,288,344,64,4,'#e8d8b0');r(c,286,336,2,24,'#5a4248');r(c,352,336,2,24,'#5a4248');
  return cv}
-Rooms.drawGround=function(c,kind,t){if(!cache[kind])cache[kind]=paint(kind);View.screen(c);c.drawImage(cache[kind],0,0);
+Rooms.drawGround=function(c,kind,t){if(Rooms.paints(kind))return painted(c,kind);if(!cache[kind])cache[kind]=paint(kind);View.screen(c);c.drawImage(cache[kind],0,0);
  const R=ROOM[kind];(R.walls||[]).forEach(w=>Props.drawWall(c,R.zoom?w:Object.assign({code:true},w)));
+ const ph=window.Light&&Light.phase?Light.phase():'day';sun(c,R,ph==='night'||ph==='evening');
  if(R.beam){View.screen(c);const[x,y,w,len,sl]=R.beam;View.beam(c,x,y,w,len,sl,.2)}};
-Rooms.queue=function(c,kind,t){const R=ROOM[kind];(R.things||[]).forEach(th=>{if(th.p==='counter'&&R.counter&&!th.top){th.top=R.counter[0];th.front=R.counter[1]}Props.place(c,R.zoom?th:Object.assign({code:true},th),t)})};
-Rooms.lights=function(c,kind,t,dark,noVignette){const R=ROOM[kind];(R.things||[]).forEach(th=>Props.light(c,th,t,dark));if(!noVignette)View.vignette(c,dark?.5:.26)};
+Rooms.queue=function(c,kind,t,P){const R=ROOM[kind];if(R.pic)return paintedQueue(c,kind,t,P);(R.things||[]).forEach(th=>{if(th.p==='counter'&&R.counter&&!th.top){th.top=R.counter[0];th.front=R.counter[1]}Props.place(c,R.zoom?th:Object.assign({code:true},th),t)})};
+// A painted room: the painting, then (sorted with everyone) the counter strip over the shopkeeper's big portrait.
+function painted(c,kind){const im=View.img(ROOM[kind].pic);View.screen(c);if(im)c.drawImage(im,0,0,View.W,View.H);else{c.fillStyle='#2a1c18';c.fillRect(0,0,View.W,View.H)}}
+function paintedQueue(c,kind,t,P){const R=ROOM[kind],im=View.img(R.pic);if(!im)return;const[x,y,w,h,sy]=R.front;
+ View.queue(sy,cc=>{View.screen(cc);cc.drawImage(im,x,y,w,h,x,y,w,h)});
+ if(R.host&&R.host.bust){const q=Rooms.npcAt(kind,t,P);View.queue(q.y,cc=>bust(cc,R,q,t))}}
+/* The shopkeeper behind the counter: one frame of the talk portrait (neutral, blink, half, open, happy, oops).
+   Mouth moves while their line plays, a smile while she is at the counter, a blink now and then, a slow breath,
+   a little bob while walking to the machine and back. */
+function bust(c,R,q,t){const H=R.host,im=View.img('assets/characters/soft-'+H.bust+'.png');if(!im)return;const still=View.still();
+ const talk=window.Actors&&Actors.isTalking(R.npc);let f=0;if(talk)f=[2,3,2,0][Math.floor(t*7)%4];else if(q.near)f=4;else if(!still&&(t%4.2)<.14)f=1;
+ const s=H.size,bob=still?0:q.moving?Math.round(Math.abs(Math.sin(t*8))*2):((t%3.4)<1.5?1:0),x=Math.round(q.x*2-s/2),y=H.base-s+bob;
+ View.screen(c);c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,f*256,0,256,256,x,y,s,s);c.restore()}
+// Sun through the windows: flat, warm, four-pane patches leaning right, only by day. Hanging lamps glow, more at night.
+function sun(c,R,dark){if(dark||!R.sun)return;View.at(c,0,0);c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,214,140,.15)';
+ for(const[x,y,w,h,lean]of R.sun)for(let j=0;j<h;j++){if(j===Math.floor(h/2))continue;const off=Math.round(lean*j/h),half=Math.floor(w/2);c.fillRect(x+off,y+j,half-1,1);c.fillRect(x+off+half+1,y+j,w-half-1,1)}c.restore()}
+Rooms.lights=function(c,kind,t,dark,noVignette){const R=ROOM[kind];(R.walls||[]).forEach(w=>{if(w.p==='lamp-hang'){View.at(c,(w.x+w.w/2)*T,(w.y+w.h)*T);View.glow(c,0,-6,dark?80:46,'255,214,140',dark?.4:.16)}});(R.things||[]).forEach(th=>Props.light(c,th,t,dark));if(!noVignette)View.vignette(c,dark?.5:.26)};
 })();

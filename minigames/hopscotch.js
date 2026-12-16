@@ -21,7 +21,7 @@ const START=36;
 
 MiniGames.titles.hopscotch='Hopscotch';
 MiniGames.register('hopscotch',function(){
- const g={cfg:{warm:2,rush:6},minWords:4,maxWords:10,title:'HOPSCOTCH'};
+ const g={cfg:{warm:2,rush:6},minWords:4,maxWords:10,title:'HOPSCOTCH',card:{host:'Miss Chen',goal:'Throw your stone on the number.',zh:'把石头扔到那个数字上。'}};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,5,7,8][lv]};
   const pool=lv===1?NUMS.slice(0,6):NUMS;

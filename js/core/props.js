@@ -179,6 +179,26 @@ def('sacks',{draw(c,w){const x=cxOf(w)-18;for(const[sx,sy,col]of[[0,0,'#d8c49c']
 def('veg-crate',{draw(c,w){const x=cxOf(w)-16;Pix.box(c,x,-20,32,6,14,WOOD.top,WOOD.front);r(c,x+2,-12,28,1,WOOD.dark);
  const v=[['#3f8a52',3],['#e87820',3],['#ce2e32',3],['#67bb92',3],['#faeb66',3]];v.forEach(([col],i)=>{Pix.disc(c,x+5+i*5.5,-22,3,K);Pix.disc(c,x+5+i*5.5,-22,2,col)});
  Pix.ellipse(c,x+16,-27,4,3,K);Pix.ellipse(c,x+16,-27,3,2,'#f3f5f6')}});
+/* ---------- the café, dressed up (brick, lamps, flowers, round tables): all code-drawn at real size ---------- */
+const ROSE=(c,x,y)=>{r(c,x,y,3,3,K);r(c,x,y,2,2,'#e8384a');r(c,x+1,y,1,1,'#f37a86')};
+// A round café table with a cloth and a vase of red roses.
+def('cafe-table',{draw(c,w){const x=cxOf(w);Pix.ellipse(c,x,-1,8,2,K);Pix.ellipse(c,x,-1,7,1,WOOD.dark);r(c,x-2,-16,4,15,K);r(c,x-1,-16,2,15,WOOD.front);
+ Pix.ellipse(c,x,-26,14,6,K);Pix.ellipse(c,x,-26,13,5,'#f6e6ea');r(c,x-14,-26,28,9,K);r(c,x-13,-26,26,8,'#f0d4dc');r(c,x-13,-26,26,2,'#f6e6ea');
+ for(let i=-13;i<13;i+=4){r(c,x+i,-18,3,1,'#f0d4dc');r(c,x+i+1,-17,2,1,K)}Pix.ellipse(c,x,-26,10,4,'#fbf2f4');
+ r(c,x-3,-36,6,9,K);r(c,x-2,-35,4,8,'#cfe7f7');r(c,x-2,-35,1,8,'#ffffff');r(c,x-1,-41,1,6,'#3f8a52');r(c,x+1,-40,1,5,'#3f8a52');ROSE(c,x-4,-44);ROSE(c,x,-46);ROSE(c,x+2,-42);ROSE(c,x-2,-41)}});
+// A tall stool with a red cushion.
+def('bar-stool',{draw(c,w){const x=cxOf(w);for(const lx of[-5,4])r(c,x+lx,-16,2,16,K);r(c,x-4,-16,1,15,WOOD.front);r(c,x+5,-16,1,15,WOOD.front);r(c,x-5,-7,11,1,WOOD.dark);
+ Pix.ellipse(c,x,-19,8,4,K);r(c,x-8,-19,17,4,K);r(c,x-7,-19,15,3,'#a3202c');Pix.ellipse(c,x,-20,7,3,'#ce2e32');r(c,x-4,-22,4,1,'#ea5c5b')}});
+// Roses in a glass vase, small enough to stand on the counter.
+def('vase',{solid:false,shadow:false,draw(c,w){const x=cxOf(w);r(c,x-3,-9,7,9,K);r(c,x-2,-8,5,8,'#cfe7f7');r(c,x-2,-8,1,8,'#ffffff');for(const dx of[-2,0,2])r(c,x+dx,-14,1,6,'#3f8a52');
+ r(c,x-6,-13,2,2,'#3f8a52');r(c,x+4,-12,2,2,'#3f8a52');ROSE(c,x-5,-17);ROSE(c,x-1,-19);ROSE(c,x+2,-16);ROSE(c,x-2,-15)}});
+// A red runner laid over the counter and hanging down its front, with a gold hem.
+def('runner',{solid:false,shadow:false,draw(c,w){const x=cxOf(w)-8;r(c,x,-34,16,30,K);r(c,x+1,-33,14,28,'#ce2e32');r(c,x+1,-33,14,3,'#ea5c5b');r(c,x+1,-8,14,2,'#f1c232');
+ for(let i=0;i<4;i++)r(c,x+2+i*4,-6,2,2,'#f1c232');r(c,x+5,-22,6,1,'#a3202c')}});
+// The welcome rug at the café door: red, a gold border, a cup in the middle.
+def('cafe-rug',{solid:false,flat:true,shadow:false,draw(c,w,h){r(c,0,-h,w,h,K);r(c,1,-h+1,w-2,h-2,'#b8323a');r(c,3,-h+3,w-6,h-6,'#f1c232');r(c,4,-h+4,w-8,h-8,'#b8323a');
+ const cx=Math.round(w/2),cy=Math.round(-h/2);r(c,cx-6,cy-3,10,7,'#fbf0d6');r(c,cx-5,cy-2,8,5,'#f3efe2');r(c,cx+4,cy-2,3,3,'#fbf0d6');r(c,cx+5,cy-1,1,1,'#b8323a');r(c,cx-7,cy+4,14,1,'#fbf0d6');
+ r(c,cx-3,cy-6,1,2,'#fbf0d6');r(c,cx,cy-7,1,3,'#fbf0d6')}});
 // A washing machine for the laundromat (no picture yet): real size, 60 cm wide, white with a round glass door.
 def('washer',{draw(c,w){const x=Math.round(w/2-11);Pix.box(c,x,-36,22,6,30,'#f3f5f6','#dfe4e8');r(c,x+2,-29,18,3,'#ccd1d7');r(c,x+15,-29,3,2,'#67bb92');
  Pix.disc(c,x+11,-15,7,K);Pix.disc(c,x+11,-15,6,'#b3b3ba');Pix.disc(c,x+11,-15,4,'#85aacc');r(c,x+8,-18,2,2,'#cfe7f7')}});
@@ -220,6 +240,20 @@ def('stand',{draw(c){r(c,14,-70,4,68,K);r(c,15,-70,2,66,'#b3b3ba');Pix.ellipse(c
 /* ---------- wall things: drawn on the back wall, not sorted, never solid ---------- */
 // (x, y) for wall things = top-left corner in tiles; w, h in tiles. Drawn with origin at the top-left.
 const WALL={};Props.wall=WALL;
+// Café walls: an arched window with leaves outside, a shelf of cups and jars, hanging brass lamps, ivy along the top.
+WALL['arch-window']=(c,w,h)=>{w=Math.round(w);h=Math.round(h);const a=Math.round(w/2);r(c,0,a,w,h-a,K);Pix.disc(c,a,a,a,K);
+ r(c,2,a,w-4,h-a-5,'#a8d8a0');Pix.disc(c,a,a,a-2,'#bfe6b2');r(c,2,a,w-4,(h-a)/3,'#cfe7f7');Pix.disc(c,a,a,a-4,'#d8f0f8');
+ for(let i=0;i<7;i++){const lx=(i*11)%(w-8)+4,ly=a+((i*7)%(h-a-10));r(c,lx,ly,4,3,'#5e9a46');r(c,lx+1,ly,2,1,'#86c96a')}
+ r(c,a-1,2,2,h-6,K);r(c,2,a+Math.round((h-a)/2),w-4,2,K);r(c,-2,h-5,w+4,5,K);r(c,-1,h-4,w+2,3,'#c08a4e');
+ r(c,4,h-11,6,6,K);r(c,5,h-10,4,5,'#c8643c');r(c,4,h-15,3,4,'#3f8a52');r(c,7,h-16,3,5,'#5e9a46')};
+WALL['cup-shelf']=(c,w,h)=>{w=Math.round(w);const jar=(x,y,fill)=>{r(c,x,y,7,9,K);r(c,x+1,y+2,5,6,fill);r(c,x+1,y+1,5,1,'#cfe7f7');r(c,x+1,y-1,5,2,'#8a5a36')};
+ for(const y of[12,26]){r(c,0,y,w,3,K);r(c,1,y,w-2,1,WOOD.light);r(c,1,y+1,w-2,1,WOOD.front)}
+ for(let x=2;x+7<w;x+=9){jar(x,2,['#6a3e1e','#c8843c','#e0b07a'][(x/9|0)%3])}
+ for(let x=2;x+6<w;x+=7){r(c,x,19,6,7,K);r(c,x+1,20,4,5,'#f3f5f6');r(c,x+1,20,4,1,'#ffffff');r(c,x+5,21,2,3,K)}};
+WALL['lamp-hang']=(c,w,h)=>{const x=Math.round(w/2);r(c,x,-8,1,h-6,K);r(c,x-7,h-14,15,9,K);r(c,x-6,h-13,13,7,'#c8963c');r(c,x-6,h-13,5,7,'#e8bc62');r(c,x-6,h-7,13,1,'#8a5a1e');
+ r(c,x-3,h-6,7,3,K);r(c,x-2,h-6,5,2,'#ffe9a8')};
+WALL.ivy=(c,w,h)=>{w=Math.round(w);for(let x=0;x<w;x+=3){const n=Math.floor(Pix.hash(x,7,3)*Math.min(18,h)),gap=Pix.hash(x,9,5)>.55;if(gap)continue;
+ r(c,x+1,0,1,n,'#3a704f');for(let y=0;y<n;y+=3){const col=['#3f8a52','#5e9a46','#86c96a'][(x+y)%3];r(c,x+(y%2?-1:1),y,3,2,col)}}};
 // The barber's striped pole, its stripes turning.
 WALL.pole=(c,w,h,o)=>{const x=Math.round(w/2)-4,t=performance.now()/1000;r(c,x,0,8,h,K);r(c,x-1,0,10,3,'#ccd1d7');r(c,x-1,h-3,10,3,'#ccd1d7');
  for(let y=3;y<h-3;y++){const k=Math.floor((y+t*8)/3)%3;r(c,x+1,y,6,1,k===0?'#ce2e32':k===1?'#f3f5f6':'#3d6895')}r(c,x+1,3,2,h-6,'rgba(255,255,255,.35)')};

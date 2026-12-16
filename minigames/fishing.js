@@ -11,12 +11,15 @@ if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,keycap,Sound,PAL,listenIcon,Px}=MiniGames.lib;
 const COLS={red:'#e03a2a',blue:'#2f6fd0',green:'#2e9b57',yellow:'#ffd43b',pink:'#ef8fb4',purple:'#8e5ac8',black:'#2b2b2b',white:'#f3f5f6',grey:'#9aa3ad',brown:'#8a5a32'};
 const SURF=62,SAND=168,TIPX=72,TIPY=22;
+/* a painted harbour in Francis's style (from the art thread) when assets/world/bg-fishing.png is there; the code-drawn one otherwise */
+let seaImg=null;
+function seaPic(){if(!seaImg){seaImg=new Image();seaImg.onerror=()=>{seaImg.bad=1;};seaImg.src='assets/world/bg-fishing.png';}return seaImg.complete&&seaImg.naturalWidth&&!seaImg.bad?seaImg:null;}
 const CHAN={k:K,h:'#1e1e1e',s:'#e8b88a',p:'#2f6cb8',b:'#333'};
 const dark=hex=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.round(v*0.6));return '#'+[(n>>16)&255,(n>>8)&255,n&255].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')};
 
 MiniGames.titles.fishing='Pier Fishing';
 MiniGames.register('fishing',function(){
- const g={bossVoice:true,cfg:{warm:2,rush:6},minWords:3,maxWords:5,title:'PIER FISHING'};
+ const g={bossVoice:true,cfg:{warm:2,rush:6},minWords:3,maxWords:5,title:'PIER FISHING',card:{host:'Uncle Chan',goal:'Catch the fish he asks for.',zh:'钓到他要的鱼。'}};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,5,6,8][lv]};
   const D=window.DATA&&DATA.WORDS,ids=Object.keys(COLS),mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id};w.id=id;w.t=w.t||id;w.col=COLS[id];w.draw=(c,x,y,s)=>fishPx(c,x+6*s,y+6*s,COLS[id],s>1,1,0);return w};
@@ -26,7 +29,7 @@ MiniGames.register('fishing',function(){
   const ws=pickIds.map(mk);if(known.size)ws.forEach(w=>{w.isNew=!known.has(w.id)});return ws;};
  // "Watch me first!" / "Now you try!" go right of Uncle Chan's order bubble (it starts at x 80), not over the word he asks for
  g.capX=250;
- g.init=function(rt){this.rt=rt;this.hook={x:150,y:110,state:'free',fish:null};this.fish=[];this.junk=[];this.order=null;this.wait=0.6;this.chanHop=0;this.say='';this.sayT=0;this.reel=null;this.bubbles=[];this.auto={};
+ g.init=function(rt){this.rt=rt;if(rt.ctx&&rt.ctx.voice==='tam')this.card=Object.assign({},this.card,{host:'Mr Tam'});this.hook={x:150,y:110,state:'free',fish:null};this.fish=[];this.junk=[];this.order=null;this.wait=0.6;this.chanHop=0;this.say='';this.sayT=0;this.reel=null;this.bubbles=[];this.auto={};
   for(let i=0;i<6;i++)this.fish.push(this.newFish(null,Math.random()*W));
   this.junk.push({kind:'shoes',x:rnd(110,280),y:SAND-8,vx:rnd(-4,4)});this.junk.push({kind:'bottle',x:rnd(110,280),y:rnd(90,150),vx:rnd(-6,6)});};
  g.newFish=function(word,x){const lv=this.level,w=word||pick(this.rt.words),big=lv===1?Math.random()<0.5:Math.random()<0.5,dir=Math.random()<0.5?-1:1;
@@ -100,23 +103,25 @@ MiniGames.register('fishing',function(){
  g.draw=function(c,t){
   const rt=this.rt,h=this.hook,o=this.order,lv=this.level,turn=rt.turn;
   /* sky, the harbour and the far shore */
+  const pic=seaPic();if(pic){c.imageSmoothingEnabled=false;c.drawImage(pic,0,0,W,H);}else{
   R(c,0,0,W,SURF,'#a9d8f0');R(c,0,SURF-14,W,14,'#c4e4f2');
   for(const [bx,bh,col] of [[120,18,'#cfd8e0'],[138,26,'#bcc8d2'],[160,14,'#d6dde4'],[230,22,'#bcc8d2'],[252,30,'#cfd8e0'],[276,16,'#d6dde4']]){R(c,bx,SURF-bh,18,bh,col);for(let y=SURF-bh+3;y<SURF-2;y+=5)for(let x=bx+3;x<bx+16;x+=5)R(c,x,y,2,2,'#eef3f6');}
   /* the water */
   for(let y=SURF;y<SAND;y++){const k=(y-SURF)/(SAND-SURF);R(c,0,y,W,1,k<0.33?'#4f9ed6':k<0.66?'#3c86c0':'#2f6fa8');}
   for(let i=0;i<W;i+=12){const yy=SURF+Math.round(Math.sin(t*2+i/20));R(c,i,yy,7,1,'#d8eef7');}
   c.globalAlpha=0.12;for(const rx of [100,170,240])R(c,rx+Math.round(Math.sin(t+rx)*4),SURF,6,SAND-SURF,'#fff');c.globalAlpha=1;
-  R(c,0,SAND,W,H-SAND,'#e8d49a');for(let x=4;x<W;x+=9)R(c,x,SAND+3+(x%3),2,1,'#d4bc7a');
-  for(const sx of [96,150,212,286]){const sw=Math.round(Math.sin(t*1.5+sx)*2);for(let k=0;k<4;k++)R(c,sx+(k%2?sw:0),SAND-6-k*5,2,6,'#2e7d4f');}
+  R(c,0,SAND,W,H-SAND,'#e8d49a');for(let x=4;x<W;x+=9)R(c,x,SAND+3+(x%3),2,1,'#d4bc7a');}
+  if(!pic)for(const sx of [96,150,212,286]){const sw=Math.round(Math.sin(t*1.5+sx)*2);for(let k=0;k<4;k++)R(c,sx+(k%2?sw:0),SAND-6-k*5,2,6,'#2e7d4f');}
   /* rubbish on the sea bed */
   for(const j of this.junk)drawIcon(c,{id:j.kind,t:j.kind},j.x-6,j.y-6,1);
   /* fish */
   for(const f of this.fish)fishPx(c,f.x,f.y,f.w.col,f.big,f.dir,t);
   /* the pier, Uncle Chan and her with the rod */
-  R(c,0,SURF-6,70,6,K);R(c,0,SURF-5,69,4,'#a8743f');for(let x=8;x<68;x+=14){R(c,x,SURF,4,SAND-SURF,K);R(c,x+1,SURF,2,SAND-SURF,'#7a4e2a');}
-  const ch=hopY(this.chanHop);person(c,14,SURF-6,CHAN,ch,false,true);R(c,4,SURF-16,10,10,K);R(c,5,SURF-15,8,9,'#85aacc');
-  person(c,44,SURF-6,PAL.me,0,false,true);
-  c.strokeStyle=K;c.lineWidth=1.5;c.beginPath();c.moveTo(48,SURF-26);c.lineTo(TIPX,TIPY);c.stroke();c.lineWidth=1;
+  if(!pic){R(c,0,SURF-6,70,6,K);R(c,0,SURF-5,69,4,'#a8743f');for(let x=8;x<68;x+=14){R(c,x,SURF,4,SAND-SURF,K);R(c,x+1,SURF,2,SAND-SURF,'#7a4e2a');}}
+  const DY=pic?46:SURF-6; /* the painted pier stands higher */
+  const ch=hopY(this.chanHop);person(c,14,DY,CHAN,ch,false,true);if(!pic){R(c,4,SURF-16,10,10,K);R(c,5,SURF-15,8,9,'#85aacc');}
+  person(c,44,DY,PAL.me,0,false,true);
+  c.strokeStyle=K;c.lineWidth=1.5;c.beginPath();c.moveTo(48,DY-20);c.lineTo(TIPX,TIPY);c.stroke();c.lineWidth=1;
   c.strokeStyle='#f3f5f6';c.beginPath();c.moveTo(TIPX+0.5,TIPY);c.lineTo(Math.round(h.x)+0.5,Math.round(h.y)-3);c.stroke();
   R(c,h.x-1,h.y-4,2,2,'#e03a2a');R(c,h.x,h.y-2,1,4,'#c9c9c9');R(c,h.x-2,h.y+1,3,1,'#c9c9c9');R(c,h.x-2,h.y,1,1,'#c9c9c9');
   /* what Uncle Chan wants */

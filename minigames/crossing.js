@@ -19,7 +19,7 @@ const BCOL=[['#f2e6c8','#3d6895'],['#fbeed6','#ce2e32'],['#e6eef6','#2f8f73'],['
 
 MiniGames.titles.crossing='Paper Round';
 MiniGames.register('crossing',function(){
- const g={bossVoice:true,cfg:{warm:1,rush:4},minWords:3,maxWords:5,title:'PAPER ROUND'};
+ const g={bossVoice:true,cfg:{warm:1,rush:4},minWords:3,maxWords:5,title:'PAPER ROUND',card:{host:'Grandpa Lau',goal:'Cross safely. Post each letter.',zh:'安全过马路，把信送到。'}};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:1,rush:[0,3,4,5][lv]};
   const D=window.DATA&&DATA.WORDS,mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id,thing:true};w.id=id;w.t=w.t||id;return w};

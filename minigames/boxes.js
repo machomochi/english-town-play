@@ -16,7 +16,7 @@ const many=w=>PL[w.id]||w.t;
 
 MiniGames.titles.boxes='Storeroom Stack';
 MiniGames.register('boxes',function(){
- const g={bossVoice:true,cfg:{warm:2,rush:8},minWords:3,maxWords:4,title:'STOREROOM STACK'};
+ const g={bossVoice:true,cfg:{warm:2,rush:8},minWords:3,maxWords:4,title:'STOREROOM STACK',card:{host:'Mr Ho',goal:'Drop each box on the right pile.',zh:'把箱子放到对的那一堆。'}};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,7,9,11][lv]};
   const D=window.DATA&&DATA.WORDS,mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id,thing:true};w.id=id;w.t=w.t||id;return w};

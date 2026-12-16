@@ -10,7 +10,7 @@ const View=window.View,Pix=window.Pix;
 const Actors={};window.Actors=Actors;
 const DIRS={down:0,left:1,right:2,up:3};
 // who → sheets. A person without a walk sheet stands still behind a counter or at a stop.
-const WHO={her:{walk:1,talk:1},him:{walk:1,talk:1},companion:{walk:1,talk:1,small:1},barista:{talk:1},clerk:{talk:1},driver:{talk:1},nurse:{talk:1},waiter:{talk:1},'boutique-owner':{talk:1}};
+const WHO={her:{walk:1,talk:1},him:{walk:1,talk:1},companion:{walk:1,talk:1,small:1},barista:{walk:1,talk:1},clerk:{walk:1,talk:1},driver:{walk:1,talk:1},nurse:{walk:1,talk:1},waiter:{walk:1,talk:1},'boutique-owner':{walk:1,talk:1}};
 // Townspeople with walk and talk sheets (alive.js and places/visits.js also register them; listed here so they load at start).
 ['grandma','office-man','student','passer-bo','passer-lee','passer-lily'].forEach(id=>{WHO[id]={walk:1,talk:1}});
 // She carries him piggyback (art thread, 16 Dec): one sheet of the pair, frames 48x72 (fh), feet on the bottom line.
@@ -46,7 +46,7 @@ Actors.frame=function(who,o){o=o||{};const t=now(),dir=o.dir||'down',w=WHO[who]|
  // Idle: blink for a moment every few seconds (each person on their own beat).
  if(w.talk&&(dir==='down'||!w.walk)){const ph=(t+(o.seed||0)*1.7)%4.2;return{kind:'talk',i:ph<.14?1:0}}
  return{kind:'walk',i:DIRS[dir]*4}};
-Actors.draw=function(c,who,ux,uy,o){o=o||{};View.at(c,ux,uy);const t=now();
+Actors.draw=function(c,who,ux,uy,o){o=o||{};View.at(c,ux,uy);if(View.actorScale>1)c.scale(View.actorScale,View.actorScale);/* painted rooms draw people bigger */const t=now();
  if(!o.noShadow){const s=WHO[who]&&WHO[who].small;View.oval(c,0,-1,s?11:14,s?3:4,.38)}
  const f=Actors.frame(who,o),im=sheet(who,f.kind);
  const FH=(WHO[who]&&WHO[who].fh)||64;

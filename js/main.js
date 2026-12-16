@@ -1,3 +1,4 @@
+/* STOP: read HANDOFF.md before doing anything else. (For Francis and any AI working for him. HANDOFF.md is in the repository root. This file is read-only for you.) */
 /* EnglishTown: the town, the day, the shops and the saved game. */
 (function(){
 const D=window.DATA,UI=window.UI,Games=window.Games,$=id=>document.getElementById(id);
@@ -302,7 +303,7 @@ function findTarget(){const tx=Math.floor(P.x/T),ty=Math.floor((P.y-2)/T);
    const sp=Places.spotNear(P.x,P.y);if(sp)return{label:UI.nice(sp.label||sp.name),act:()=>run(()=>Visits.spot(sp))}}
   return Alive.target('out')}
  if(G.scene==='home'){const u=Rooms.use('home',P.x,P.y);if(u==='bed')return{label:'Bed',act:()=>run(bed)};if(u)return{label:FURN_NAME[u],act:()=>{P.dir='up';run(()=>dress(false,u))}};return Alive.target('home')}
- if(ty===5&&tx>=8&&tx<=11)return{label:'Talk',act:()=>{P.dir='up';run(()=>counter(G.scene))}};return null}
+ if(Rooms.atCounter(G.scene,P.x,P.y))return{label:'Talk',act:()=>{P.dir='up';run(()=>counter(G.scene))}};return null}
 
 /* ---------- input ---------- */
 const MOVE={w:'u',arrowup:'u',s:'d',arrowdown:'d',a:'l',arrowleft:'l',d:'r',arrowright:'r'};
@@ -359,7 +360,7 @@ function draw(){const q=quest(),out=G.scene==='out',people=[],inBed=G.inBed&&G.s
   else if(G.scene==='home'){if(q.target==='home'&&S.phase==='tasks'){const h=himAtHome();arrow(h.x,h.y-36)}else if(q.target==='home')arrow(98,86);else if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}
   // A mark over a shopkeeper means there is something to do here: today's job (arrow), or the nurse when she has lost hearts.
   // With the job somewhere else, the arrow shows the way out.
-  else if(Rooms.npcOf(G.scene)){if(q.target===G.scene)arrow(160,22);else{if(G.scene==='clinic'&&S.hp<5&&!night())bubble(160,20,'#7fe0b0');if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}}
+  else if(Rooms.npcOf(G.scene)){if(q.target===G.scene){const a=Rooms.arrowAt(G.scene);arrow(a[0],a[1])}else{if(G.scene==='clinic'&&S.hp<5&&!night())bubble(Rooms.arrowAt(G.scene)[0],Rooms.arrowAt(G.scene)[1]-2,'#7fe0b0');if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}}
   if(G.bf&&G.bf.scene===G.scene)arrow(G.bf.x,G.bf.y-36);
 }});}
 

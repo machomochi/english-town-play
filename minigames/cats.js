@@ -17,7 +17,7 @@ const DIRW={up:'up',down:'down',left:'left',right:'right'};
 
 MiniGames.titles.cats='Cat Alley';
 MiniGames.register('cats',function(){
- const g={bossVoice:true,cfg:{warm:1,rush:4},minWords:3,maxWords:4,title:'CAT ALLEY'};
+ const g={bossVoice:true,cfg:{warm:1,rush:4},minWords:3,maxWords:4,title:'CAT ALLEY',card:{host:'Auntie Fong',goal:'Find the cat. Bring it back.',zh:'找到那只猫，带回来。'}};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:1,rush:[0,3,4,5][lv]};
   const D=window.DATA&&DATA.WORDS,ids=Object.keys(COLS),mk=id=>{const w=D&&D[id]?Object.assign({},D[id]):{id,t:id};w.id=id;w.t=w.t||id;w.col=COLS[id];w.draw=(c,x,y,s)=>{c.save();c.translate(x,y);c.scale(s,s);catPx(c,6,11,COLS[id],true,1,false);c.restore();};return w};
