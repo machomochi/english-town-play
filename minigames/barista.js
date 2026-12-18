@@ -16,7 +16,7 @@
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
 const L=MiniGames.lib;
-const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,CUST,bubble,bubbleW,moveToward,Px}=L;
+const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,CUST,bubble,bubbleW,moveToward,Px,walkOf}=L;
 
 /* ---------------- pictures drawn in code (12 x 12 grid, scale s) ---------------- */
 const P=(c,x,y,s,gx,gy,w,h,col)=>R(c,x+gx*s,y+gy*s,w*s,h*s,col);
@@ -350,7 +350,7 @@ MiniGames.register('barista',function(){
   for(const cu of this.cs)items.push({y:cu.y,draw:()=>{const sx=cu.x+(cu.shake>0?(Math.floor(cu.shake*40)%2?1:-1):0);
    person(c,sx,cu.y,cu.pal,hopY(cu.hop)+((cu.state==='walkin'||cu.state==='follow'||cu.state==='leave'||cu.state==='angry')?Math.floor(cu.t*8)%2:0),cu.face<0||cu.state==='leave'||cu.state==='angry',false);
    if(cu.state==='angry'){R(c,sx-6,cu.y-22,12,4,'#5a606c');R(c,sx-4,cu.y-24,8,3,'#5a606c');}}});
-  items.push({y:p.y,draw:()=>{person(c,p.x,p.y,PAL.me,hopY(p.hop)+(Math.floor(p.step)%2),p.face<0,false);this.drawHeld(c,t);}});
+  items.push({y:p.y,draw:()=>{person(c,p.x,p.y,PAL.me,hopY(p.hop),p.face<0,false,walkOf(p));this.drawHeld(c,t);}});
   items.sort((a,b)=>a.y-b.y).forEach(it=>it.draw());
   /* bubbles and bars on top */
   for(const cu of this.cs)this.drawCustUI(c,cu,t);

@@ -18,6 +18,7 @@
     var voice = ctx.screen && ctx.screen.voice;
     if (read) {
       var big = F.h('div', 'ls-big et-panel', null, sc.area); F.picInto(w, F.h('span', 'et-pic', null, big));
+      var fr = F.frame ? F.frame(w) : null, frl = fr ? fr.show(big) : null;   // "This is ___." to say it in (formats.js frame)
       sc.show(t.line || (flip ? 'What\'s this?' : 'Oh! What\'s this?'));
       sc.cur = { text: '', voice: voice };
     } else {
@@ -29,9 +30,10 @@
       if (window.Speaker) { Speaker.say(sc.fig, ask, voice); }
     }
     return F.choose(sc, opts, {
-      kind: read || word ? 'reply' : 'card', say: read, nopic: read || word, hint: true, ctx: ctx, word: w, one: true,
+      kind: read || word ? 'reply' : 'card', say: read, nopic: read || word, hint: true, ctx: ctx, word: w, one: true, frame: read ? fr : null,
       onWrong: function () { sc.react('oops'); }
     }).then(function (r) {
+      if (frl) { frl.fill(w); }
       sc.react('happy', r.first ? 'star' : null);
       sc.show('Yes! *' + F.cap(F.wt(w)) + '*.');
       return F.wait(650)

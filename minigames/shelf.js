@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
-const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,drawIcon,person,hopY,heart,keycap,Sound,PAL,listenIcon,moveToward}=MiniGames.lib;
+const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,drawIcon,person,hopY,heart,keycap,Sound,PAL,listenIcon,moveToward,walkOf,pic}=MiniGames.lib;
 
 /* the mini-mart painted by Francis (his PR ab7fa5b, arcade-v1.png), baked to the game's size with our shelf, floor and counter rows */
 let shopImg=null;
@@ -87,7 +87,7 @@ MiniGames.register('shelf',function(){
   if(p.hop>0)p.hop-=dt;for(const s of this.st){if(s.hop>0)s.hop-=dt;if(s.shake>0)s.shake-=dt;}
   if(this.glowT>0&&(this.glowT-=dt)<=0)this.glowId=null;
   /* the next box rolls in along the counter: faster as the round speeds up (rulebook 5) */
-  if(!this.box&&!p.carry&&(!turn||turn.done)){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t){let tx;do{tx=rnd(40,280);}while(Math.abs(tx-p.x)<40);
+  if(!this.box&&!p.carry&&(!turn||turn.done)){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t){let tx,n=0;do{tx=rnd(40,226);}while(Math.abs(tx-p.x)<40&&++n<20); /* never on the till or the basket at the right end of the counter (Daniel, 18 Dec: a box sat on the till) */
     this.box={word:t.word,x:332,tx:Math.round(tx),state:'in'};t.said=this.line(t.word);rt.say(t.said,t.slow||rt.dir.slow);
     if(t.special){this.bf={x:-12,tx:Math.round(tx)+22,state:'in',hop:0};rt.caption('♥',1.5);}
     if(t.demo)this.glowId=t.word.id;}}}
@@ -121,15 +121,28 @@ MiniGames.register('shelf',function(){
    if(this.glowId===s.w.id)glow(c,sx-14,32,28,38,t);}
   if(!painted){R(c,0,108,W,16,K);R(c,0,109,W,4,'#f6c08a');R(c,0,113,W,10,'#e0a060');shopFront(c,t,this.boutique);}
   /* her (behind the counter), with the box she carries */
-  person(c,p.x,p.y,PAL.me,hopY(p.hop)+(Math.floor(p.step)%2),p.face<0,true);
-  const label=(w,cx,cy)=>{/* the box's label: written while rt.written(turn) says so, else the ear */
-   if(turn&&rt.written(turn)){const lw=Math.ceil(txtW(c,w.t,10,true))+10,lx=Math.max(2,Math.min((cy<50?262:W-2)-lw,cx-lw/2)); /* up high it stays left of the counter under the jar */frame(c,lx,cy,lw,15,'#fdf8ec');wtxt(c,w.t,lx+lw/2,cy+7.5,K,10);rt.bubbles.text=(rt.bubbles.text|0)+1;}
-   else{cx=Math.min(cy<50?249:W-15,cx);frame(c,cx-13,cy-2,26,20,'#fdf8ec');listenIcon(c,cx-9,cy,rt.speaking>0,rt.t);rt.bubbles.listen=(rt.bubbles.listen|0)+1;}};
-  if(p.carry){const cy=p.y-46-hopY(p.hop);frame(c,p.x-10,cy+2,20,14,'#e9c58f');R(c,p.x-1,cy+3,2,12,'#c79a5a');label(p.carry,p.x,cy-17);}
+  person(c,p.x,p.y,PAL.me,hopY(p.hop),p.face<0,true,walkOf(p));
+  /* The box (Daniel's playtest, 18 Dec: "a tomato box with a sign that says tomato"): a cardboard box with a paper sign
+     on its front, the word written on the sign while rt.written(turn) says so, else the ear (level 3: she only hears it).
+     The sign shows the word, never the picture: the shelves are the pictures, so a picture on the box would make it a
+     matching game with no English in it. The painted box (assets/world/shelf-box.png, tools/cut_shop_props.py) when it
+     is there (PAINTED_BOX, set once the picture is in the folder); drawn here until then. A word too long for the sign
+     gets a label above the box, as before. */
+  const PAINTED_BOX=false;
+  const BW=44,BH=28,boxAt=(w,cx,by)=>{const x=Math.round(cx-BW/2),y=Math.round(by),im=PAINTED_BOX&&pic('assets/world/shelf-box.png');
+   if(im){c.imageSmoothingEnabled=false;c.drawImage(im,x,y,BW,BH);}
+   else{frame(c,x,y,BW,BH,'#d9a866');R(c,x+1,y+1,BW-2,4,'#e9c58f');R(c,x+BW/2-1,y+1,2,BH-2,'#c79a5a');frame(c,x+4,y+9,BW-8,14,'#fdf8ec');}
+   const sx=x+4,sw=BW-8,sy=y+9,sh=14,cy0=sy+sh/2;
+   if(turn&&rt.written(turn)){const size=9;/* never smaller than 9 (rulebook 11) */
+    if(txtW(c,w.t,size,true)<=sw-2){if(im){R(c,sx,sy,sw,sh,'#fdf8ec');}wtxt(c,w.t,cx,cy0+0.5,K,size);}
+    else{const lw=Math.ceil(txtW(c,w.t,10,true))+10,lx=Math.max(2,Math.min(W-2-lw,cx-lw/2));frame(c,lx,y-17,lw,15,'#fdf8ec');wtxt(c,w.t,lx+lw/2,y-9.5,K,10);}
+    rt.bubbles.text=(rt.bubbles.text|0)+1;}
+   else{if(im){R(c,sx,sy,sw,sh,'#fdf8ec');}listenIcon(c,cx-9,sy+1,rt.speaking>0,rt.t);rt.bubbles.listen=(rt.bubbles.listen|0)+1;}};
+  if(p.carry){boxAt(p.carry,p.x,p.y-59-hopY(p.hop));}
   if(this.bf){person(c,this.bf.x,170,PAL.bf,0,false,true);heart(c,this.bf.x-3,134);}
-  if(this.box){const b=this.box;frame(c,b.x-11,96,22,14,'#e9c58f');R(c,b.x-1,97,2,12,'#c79a5a');label(b.word,b.x,128);
+  if(this.box){const b=this.box;boxAt(b.word,b.x,84);
    if(turn&&turn.special)heart(c,b.x+14,124);
-   if(b.state==='wait'&&this.counterNear()&&!rt.isAuto())keycap(c,b.x+14,96,'E',false,true,t);}
+   if(b.state==='wait'&&this.counterNear()&&!rt.isAuto())keycap(c,b.x+24,86,'E',false,true,t);}
   if(p.carry&&!rt.isAuto()){const s=this.stationNear();if(s)keycap(c,s.x+16,46,'E',false,true,t);}
  };
  /* every line May can say, for the voice builder (tools/minigame-lines.js): the corner shop's goods (the boutique boxes have no recorded voice yet) */

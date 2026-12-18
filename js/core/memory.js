@@ -20,6 +20,7 @@
      pace()                  how many fewer new words each visit teaches while reviews pile up: {due, cut}
                              (plans/research/words-per-day.md idea 1): up to 25 due 0, 26 to 40 one fewer, over 40 two fewer
      night()                 the calendar day she is on, counted from 4 a.m. (so a game at 1 a.m. is still yesterday)
+     dayKey()                the same day as 'Y-M-D': main.js starts a new game day only when it changes
 
    The save field is S.mem = {id: {s: step, d: due day, l: last day it moved, w: day of the last wrong, f: fast answers,
    m: day it was mastered, c: check-ups passed, h: day it was last answered with help, n: the calendar night (night()) on
@@ -49,7 +50,15 @@
     var d = new Date(Date.now() - NIGHT_HOUR * 3600000);
     return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
   }
-  function slept(r) { return !r.n || night() > r.n; }
+  // The game's own day turns at the same 4 a.m. (main.js today()), so a game day never starts in a night the memory
+  // still counts as yesterday (break test 2, A2: a day finished at 23:50 and a new one at 00:10 asked no words).
+  function dayKey() {
+    var d = new Date(Date.now() - NIGHT_HOUR * 3600000);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  // Any other night counts as slept, an earlier one too: after her clock is set back, words must not freeze until the
+  // real date catches up (break test 2, B9). One climb a game day still holds (r.l in result()).
+  function slept(r) { return !r.n || night() !== r.n; }
   function W() { return (window.DATA && window.DATA.WORDS) || {}; }
   function mem() { var s = S(); if (!s.mem || typeof s.mem !== 'object' || Array.isArray(s.mem)) { s.mem = {}; } return s.mem; }
   function known(list) { return list || Object.keys(S().known || {}); }
@@ -237,6 +246,6 @@
   window.Memory = {
     attach: function (o) { Object.assign(hook, o || {}); }, teach: teach, result: result, pool: pool, askable: askable, wrong: wrong,
     mode: mode, state: state, counts: counts, morning: morning, mastered: mastered, repair: repair, dueToday: dueToday, alike: alike,
-    wrapFormats: wrapFormats, today: today, pace: pace, night: night
+    wrapFormats: wrapFormats, today: today, pace: pace, night: night, dayKey: dayKey
   };
 })();

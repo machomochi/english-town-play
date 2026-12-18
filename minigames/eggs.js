@@ -10,7 +10,7 @@
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
-const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,keycap,Sound,PAL,listenIcon,Px}=MiniGames.lib;
+const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,keycap,Sound,PAL,listenIcon,Px,walkOf}=MiniGames.lib;
 const NUM=['zero','one','two','three','four','five','six'];
 const plural=MiniGames.lib.plural;
 const JO={k:K,h:'#5e3a24',s:'#e8b88a',p:'#3f8a52',b:'#3d4f6e',sheet:'waiter'};
@@ -146,7 +146,7 @@ MiniGames.register('eggs',function(){
   for(const s of this.splats){if(s.fruit){drawIcon(c,s.fruit,s.x-6,GROUND,1);continue;}R(c,s.x-6,GROUND+4,12,3,'#fff');R(c,s.x-3,GROUND+3,6,5,'#fff');R(c,s.x-2,GROUND+4,4,3,'#f2c230');}
   for(const it of this.items)drawIcon(c,it.w,it.x,it.y,2);
   /* her with the basket */
-  const hy=hopY(p.hop);person(c,p.x,177,PAL.me,hy+(Math.floor(p.step)%2),p.face<0,true);
+  const hy=hopY(p.hop);person(c,p.x,177,PAL.me,hy,p.face<0,true,walkOf(p));
   R(c,p.x-17,TRAY-hy,34,12,K);R(c,p.x-16,TRAY+1-hy,32,10,'#c08a4e');for(let i=0;i<4;i++)R(c,p.x-16,TRAY+3+i*2-hy,32,1,'#a8743f');R(c,p.x-12,TRAY-8-hy,2,8,K);R(c,p.x+10,TRAY-8-hy,2,8,K);R(c,p.x-12,TRAY-9-hy,24,2,K);
   (this.basket||[]).slice(-6).forEach((w,i)=>drawIcon(c,w,p.x-15+(i%3)*10,TRAY-7-Math.floor(i/3)*5-hy,1));
   if(wv&&wv.got){txt(c,String(wv.got),p.x,TRAY+18-hy,'#fff',9);if(!rt.isAuto())keycap(c,p.x+20,TRAY-6-hy,'E',false,wv.got===wv.need,t);}

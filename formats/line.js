@@ -6,18 +6,22 @@
   F.register('line', function (t, ctx) {
     var w = t.w, sc = F.screen(ctx.screen);
     var full = F.fill(t.line, { w: w });
-    // the line with a gap where {w} / {W} was
+    // the line with a gap where {w} / {W} / {aw} / {aW} was. Daniel's playtest (18 Dec): "Here's {aw} for you." showed
+    // its placeholder, because only {w} became a gap; {aw} is a gap too, filled with "a spoon" once she picks.
     function gapLine(word) {
       var frag = document.createDocumentFragment();
-      var parts = String(t.line).split(/\{[wW]\}/);
-      parts.forEach(function (p, i) {
-        if (p) { frag.appendChild(document.createTextNode(F.fill(p, {}))); }
-        if (i < parts.length - 1) {
-          var g = F.h('span', 'ls-gap' + (word ? ' f' : ''));
-          if (word) { var n = F.h('span', 'et-new', i === 0 && /^\{W\}/.test(t.line) ? F.cap(F.wt(word)) : F.wt(word)); g.appendChild(n); }
-          frag.appendChild(g);
+      var src = String(t.line), re = /\{(a?)([wW])\}/g, at = 0, m;
+      var text = function (p) { if (p) { frag.appendChild(document.createTextNode(F.fill(p, { w: w }))); } };
+      while ((m = re.exec(src))) {
+        text(src.slice(at, m.index)); at = re.lastIndex;
+        var g = F.h('span', 'ls-gap' + (word ? ' f' : ''));
+        if (word) {
+          var t1 = m[1] ? F.art(word) : F.wt(word);
+          g.appendChild(F.h('span', 'et-new', m[2] === 'W' ? F.cap(t1) : t1));
         }
-      });
+        frag.appendChild(g);
+      }
+      text(src.slice(at));
       return frag;
     }
     // Wrong words that fit the same sentence (Daniel, 16 Dec: never "fix your apple"): the row's other slot words,

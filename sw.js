@@ -57,7 +57,7 @@ function fromPack(path, key) {
     j.packs.some(function (pk) { return pk.e.some(function (e) { if (e[0] === rel) { hit = { id: pk.id, off: e[1], len: e[2] }; return true; } return false; }); });
     if (!hit) { return null; }
     return fetch(url('packs/' + hit.id + '.bin') + '?t=1', { headers: { Range: 'bytes=' + hit.off + '-' + (hit.off + hit.len - 1) } }).then(function (r) {
-      if (!r.ok) { return null; }
+      if (!r.ok || lies(r, '.bin')) { return null; }
       return r.arrayBuffer().then(function (b) {
         var u = new Uint8Array(b); if (r.status === 200) { u = u.slice(hit.off, hit.off + hit.len); }
         var head = { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(u.length) } };
@@ -68,10 +68,14 @@ function fromPack(path, key) {
   }).catch(function () { return null; });
 }
 
+// a Wi-Fi login page or a filter answering for a game file (a redirect, or HTML for anything but a page) is never kept
+// (break test 2, B1; the same rule as lies() in ui/parts/offline.js)
+function lies(r, p) { return !!r.redirected || (/html/i.test(r.headers.get('content-type') || '') && !/\.html?$/i.test(p || '')); }
+
 function fromNet(req, cacheName, key) {
   // ask for the whole file (no Range), keep it, then answer
   return fetch(key, { cache: 'no-cache' }).then(function (r) {
-    if (r && r.ok && r.status === 200) { var copy = r.clone(); caches.open(cacheName).then(function (c) { c.put(key, copy); }); }
+    if (r && r.ok && r.status === 200 && !lies(r, new URL(key).pathname)) { var copy = r.clone(); caches.open(cacheName).then(function (c) { c.put(key, copy); }); }
     return r;
   });
 }

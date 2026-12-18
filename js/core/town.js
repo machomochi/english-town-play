@@ -212,6 +212,12 @@ const GLYPH={A:['010','101','111','101','101'],B:['110','101','110','101','110']
  H:['101','101','111','101','101'],I:['111','010','010','010','111'],L:['100','100','100','100','111'],M:['10001','11011','10101','10001','10001'],N:['1001','1101','1011','1001','1001'],
  O:['010','101','101','101','010'],P:['110','101','110','100','100'],S:['011','100','010','001','110'],T:['111','010','010','010','010'],U:['101','101','101','101','111'],
  D:['110','101','101','101','110'],G:['011','100','101','101','011'],K:['101','101','110','101','101'],R:['110','101','110','101','101'],W:['10001','10001','10101','11011','10001'],Y:['101','101','010','010','010'],' ':['00'],'É':['111','100','110','100','111']};
+/* The Closed sign on a shut shop door: just a small board with CLOSED on it, centred on the painted door (Daniel, 18 Dec: no string), painted (assets/world/sign-closed.png,
+   tools/cut_shop_props.py) when that picture is there, else drawn here. (x, y) = the board's top centre. */
+const PAINTED_SIGN=false;// true once tools/cut_shop_props.py has put assets/world/sign-closed.png in the folder (no missing-file error before)
+function closedSign(c,x,y){const w=34,h=14,im=PAINTED_SIGN&&View.img('assets/world/sign-closed.png');x=Math.round(x);
+ if(im&&im.naturalWidth)c.drawImage(im,x-w/2,y,w,h);else{r(c,x-w/2,y,w,h,K);r(c,x-w/2+1,y+1,w-2,h-2,'#8a4a2a');r(c,x-w/2+2,y+2,w-4,h-4,'#f4e4c4')}
+ View.pixText(c,'CLOSED',x,y+h/2,1,'#8a2a1e')}
 function letter(c,b,L,top){const A=BART[b.id];if(!A||!A.board)return;const[bx,by,bw,bh]=A.board,txt=A.text;let sc=bh>=18?3:2;
  const width=s=>[...s].reduce((n,ch)=>n+((GLYPH[ch]||GLYPH.I)[0].length+1)*sc,-sc);while(sc>1&&width(txt)>bw-4)sc--;
  let x=Math.round(L+bx+(bw-width(txt))/2);const y=Math.round(top+by+(bh-5*sc)/2);
@@ -233,7 +239,7 @@ Town.queue=function(c,t,glowId){B.forEach(b=>{if(TILE&&!near(b.x+b.w/2,b.y+b.h,b
     // js/core/light.js: where the picture is (lit windows, chimney smoke, café steam), and its windows glowing in the evening
     if(window.Light){Light.building('bld-'+b.id,s.im,b.x*T+L/2,(b.y+b.h)*T-h/2);Light.windows(cc,'bld-'+b.id,L,-h)}
     const open=Town.isOpen?Town.isOpen(b):b.open,dxp=(b.dx-b.x)*TS+16;
-    if(!open&&!PRIVATE[b.kind]){o(cc,dxp-8,-34,16,12,'#f1d413');r(cc,dxp-4,-40,8,7,K);r(cc,dxp-2,-38,4,5,'#6f7374')}// a padlock on a shut door
+    if(!open&&!PRIVATE[b.kind]){const A=BART[b.id]||{};closedSign(cc,dxp+(A.sign!=null?A.sign-A.door:0),-46)}// a Closed sign hangs on a shut door (Daniel, 18 Dec: a sign, not a padlock)
     if(glowId===b.id){r(cc,dxp-20,-78,40,3,'#f1d413')}return}
    View.at(cc,b.x*T,(b.y+b.h)*T);const dr=b.kind&&Town.drawers&&Town.drawers[b.kind];if(dr)dr(cc,b,glowId===b.id,t);else drawBuilding(cc,b,glowId===b.id,t)};
   const shadow=s&&window.Shadow?cc=>{View.at(cc,b.x*T,(b.y+b.h)*T);Shadow.cast(cc,s.im,0,0,s.im.naturalWidth,s.im.naturalHeight,s.left-b.x*TS,0,.22)}:s?cc=>{View.at(cc,b.x*T,(b.y+b.h)*T);cc.fillStyle='rgba(28,18,40,.2)';cc.fillRect(s.right-b.x*TS,-s.im.naturalHeight+30,10,s.im.naturalHeight-30);cc.fillRect(s.left-b.x*TS+6,0,s.right-s.left,4)}

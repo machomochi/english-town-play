@@ -37,7 +37,7 @@
     }
     R.uses = R.uses || [];
     // where she stands to look at it (in front of the table), and the frame itself, so a tap on the frame walks her there
-    if (!R.uses.some(function (u) { return u.use === 'photo'; })) { R.uses.push({ use: 'photo', x: 80, y: 94, r: 16 }, { use: 'photo', x: 75, y: 63, r: 9 }); }
+    if (!R.uses.some(function (u) { return u.use === 'photo'; })) { R.uses.push({ use: 'photo', x: 78, y: 94, r: 11 }, { use: 'photo', x: 75, y: 63, r: 9 }); }   // small, so the bed's side spot (rooms.js) is its own
   }
   hook();
   window.DadPhoto = {

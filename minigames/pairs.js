@@ -11,7 +11,7 @@
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,Sound,PAL,listenIcon,Px}=MiniGames.lib;
-const WU={k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#2f6c5a',b:'#333',sheet:'office-man'};
+const WU={k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#2f6c5a',b:'#333',sheet:'wu'};
 /* the same game as a "Help out" at the clinic (Nurse Amy), the barber (Mr Kwok) and Auntie Fong's (family photos): its own cards (ctx.place) */
 const SKIN={square:{title:'CARD TABLE',who:WU,voice:'wu',takes:['outdoors','transport','fruit','food','clothes','home'],card:{host:'Mr Wu'}},
  clinic:{title:'CLINIC CARDS',who:{k:K,h:'#2b2b2b',s:'#f0c8a0',p:'#ffffff',b:'#4f7cc9',sheet:'nurse'},voice:'amy',takes:['body'],card:{art:'nurse',face:'assets/characters/spring-nurse.png',host:'Nurse Amy'}},

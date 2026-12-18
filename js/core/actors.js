@@ -16,6 +16,8 @@ const WHO={her:{walk:1,talk:1},him:{walk:1,talk:1},companion:{walk:1,talk:1,smal
 // The same people in other clothes (tools/looks.py: char-look-<n>-walk/talk.png, recoloured from the sheets above), so no two
 // people in town look the same (Daniel, 18 Dec: "THERE ARE 2 OLD GUYS HERE") and random people can walk the streets.
 for(let n=1;n<=12;n++)WHO['look-'+n]={walk:1,talk:1};
+// Named people whose sprite now matches their face (tools/people_looks.py, Daniel 18 Dec): Mr Wu grey-haired, Farmer Jo in his straw hat, May in the shop's polo.
+['wu','jo','may'].forEach(id=>{WHO[id]={walk:1,talk:1}});
 // She carries him piggyback (art thread, 16 Dec): one sheet of the pair, frames 48x72 (fh), feet on the bottom line.
 WHO['her-carry']={walk:1,fh:72};
 Actors.WHO=WHO;

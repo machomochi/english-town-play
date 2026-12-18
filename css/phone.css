@@ -31,7 +31,9 @@ body.phone .tools .et-btn, body.phone .mission-note { min-width: 44px; min-heigh
 
 /* ---------- Turn your phone ---------- */
 .ph-rotate { display: none; position: fixed; inset: 0; z-index: 200; background: #1c1917; color: #efe6d6; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
-@media (orientation: portrait) { body.phone .ph-rotate { display: flex; } }
+/* only a phone held upright: an upright tablet or a tablet in split screen (500 px and wider) plays as it is, the picture
+   across the width (break test, 18 Dec: an upright iPad was told to turn its "phone") */
+@media (orientation: portrait) and (max-width: 499px) { body.phone .ph-rotate { display: flex; } }
 .ph-rotate-phone { width: 70px; height: 120px; border: 6px solid #efe6d6; border-radius: 12px; display: grid; place-items: center; animation: ph-turn 2.4s ease-in-out infinite; }
 .ph-rotate-screen { width: 44px; height: 80px; background: #ffd43b; }
 .ph-rotate-text { font-family: var(--et-f-px, monospace); font-size: 28px; }
@@ -166,6 +168,26 @@ body.phone .box.lesson > .ls-area:has(> .cap-wrap) > .cap-wrap { margin: 0; }
 .ph-dl.ok .ph-dl-bar { display: none; }
 .ph-dl.ok .ph-dl-t { color: #8be08b; }
 .ph-dl.ok .ph-dl-t::before { content: ''; display: inline-block; width: 6px; height: 12px; margin: 0 10px -1px 2px; border: solid #8be08b; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+/* the loading film behind the start screen (index.html #lf, ui/parts/startscene.js, plans/loading-screen-plan.md):
+   its first still shows on phones and tablets before any script loads; the film fades in over it; never takes a tap */
+.lf { display: none; position: fixed; inset: 0; z-index: 99; background: #1c1917; overflow: hidden; pointer-events: none; }
+@media (pointer: coarse) { .lf { display: block; } .lf[data-film="off"] { display: none; } }
+.ph-start > .lf { position: absolute; z-index: 0; background: transparent; }
+.lf > img, .lf > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* the couple stay in the middle 60% */
+.lf-film { opacity: 0; transition: opacity .8s; }
+.lf.film-on .lf-film { opacity: 1; }
+.lf.sliding .lf-still { opacity: 0; transition: opacity .6s; }
+.lf.sliding .lf-still.show { opacity: 1; }
+.lf-still.push { animation: lf-push 3.8s ease-out forwards; }
+@keyframes lf-push { from { transform: scale(1); } to { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .lf-still.push { animation: none; } }
+/* with the film: the name at the top, Play or the bar at the bottom (24 px clear), the middle left to the film */
+.ph-start.has-film { justify-content: flex-end; gap: 8px; padding: max(12px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: hidden; }
+.ph-start.has-film > :not(.lf) { position: relative; z-index: 1; }
+.ph-start.has-film .ph-title { margin-bottom: auto; font-size: 32px; text-shadow: 3px 3px 0 #2b2b2b, -2px -2px 0 #2b2b2b, 2px -2px 0 #2b2b2b, -2px 2px 0 #2b2b2b; }
+.ph-start.has-film .ph-dl, .ph-start.has-film .ph-sub { background: #1c1917d9; padding: 6px 14px; box-shadow: 0 0 0 2px #2b2520; }
+.ph-start.has-film .ph-sub { color: #efe6d6; font-size: 14px; }
+.ph-start.has-film .ph-play { min-height: 60px; font-size: 30px !important; }
 /* the moving town behind the start screen (ui/parts/startscene.js): whole-number scaled, crisp, never takes a tap */
 .ph-scene { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
 .ph-start.has-scene { overflow: hidden; }
@@ -244,6 +266,7 @@ img.in-pic { padding: 0; image-rendering: pixelated; }
 .ph-rotate-lock { width: 64px; height: 64px; border-radius: 50%; background: #efe6d6; display: grid; place-items: center; box-shadow: 0 0 0 3px #ffd43b; }
 .ph-rotate-sub { font-family: var(--et-f-read, sans-serif); font-size: 16px; max-width: 18em; text-align: center; line-height: 1.3; opacity: .9; padding: 0 16px; }
 .ph-rotate { gap: 18px; }
+.ph-rotate.tab > .ph-rotate-phone, .ph-rotate.tab > .ph-rotate-lock, .ph-rotate.tab > .ph-rotate-sub { display: none; }
 /* the fixed joystick (touch.js): always in the same place, low on the left; a solid ring so it reads as a control */
 /* the fixed joystick, in the style of Francis's pad (Daniel, 16 Dec): a dark plum disc with a warm gold rim,
    four arrows, and a round peach knob that sits up off the pad */

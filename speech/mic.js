@@ -34,6 +34,8 @@
 
   function open() {
     clearTimeout(holdT);
+    // a held microphone whose earphones went away (its track ended) is dead: open a new one (break test 2, A6)
+    if (ctx && stream && !live()) { close(); }
     if (ctx && stream) { return ctx.state === 'suspended' ? ctx.resume() : Promise.resolve(); }
     if (opening) { return opening; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { return Promise.reject(new Error('no-mic')); }
@@ -45,6 +47,9 @@
     opening = Promise.all([resumed, navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })]).then(function (r) {
       if (ctx !== mine) { r[1].getTracks().forEach(function (t) { t.stop(); }); throw new Error('closed'); }
       stream = r[1]; src = ctx.createMediaStreamSource(stream);
+      // earphones unplugged or a Bluetooth headset gone: this try ends now as "heard nothing", the next one opens anew
+      var mineS = stream;
+      stream.getAudioTracks().forEach(function (t) { t.addEventListener('ended', function () { if (stream === mineS) { if (cur) { cur.stop('dead'); } close(); } }); });
       var viaScript = function () {
         node = ctx.createScriptProcessor(2048, 1, 1);
         node.onaudioprocess = function (e) { deliver(new Float32Array(e.inputBuffer.getChannelData(0))); };
@@ -101,7 +106,7 @@
           var was = cur; done0(why);
           if (was && !o.keep) { if (IOS) { setTimeout(close, 0); } else { clearTimeout(holdT); holdT = setTimeout(close, HOLD_MS); } }
         };
-        cur = { stop: function () { finish('stopped'); } };
+        cur = { stop: function (why) { finish(why || 'stopped'); } };
         // no sound at all reaching the recorder (a broken audio path): give up instead of waiting for ever
         var dead = setTimeout(function () { if (!flowing) { finish('dead'); } }, 4000);
         onBlock = function (b) {
@@ -136,6 +141,7 @@
   }
 
   function stop() { if (cur) { cur.stop(); } }
+  function live() { try { return ctx.state !== 'closed' && stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; }); } catch (e) { return false; } }
   function close() {
     stop(); clearTimeout(holdT); pre = []; preN = 0;
     try { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); } } catch (e) {}

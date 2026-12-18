@@ -111,13 +111,13 @@
   // Lily talks in lessons like the shop people (the speaker, ui/parts/speaker.js), and her mouth moves in the street
   // (js/core/actors.js). Both load after this file, so this waits until the page has loaded every script.
   function cast() {
-    if (window.Speaker && Speaker.CAST && !Speaker.CAST.lily) { Speaker.CAST.lily = { name: 'Lily', art: 'passer-lily' }; }
-    if (window.Speaker && Speaker.CAST) { [['lau', 'Grandpa Lau'], ['fong', 'Auntie Fong']].forEach(function (x) { if (!Speaker.CAST[x[0]]) { Speaker.CAST[x[0]] = { name: x[1], art: 'grandma' }; } }); }
+    if (window.Speaker && Speaker.CAST && !Speaker.CAST.lily) { Speaker.CAST.lily = { name: 'Lily', art: 'passer-lily', face: 'lily' }; }
+    if (window.Speaker && Speaker.CAST) { [['lau', 'Grandpa Lau', 'passer-lee'], ['fong', 'Auntie Fong', 'grandma']].forEach(function (x) { if (!Speaker.CAST[x[0]]) { Speaker.CAST[x[0]] = { name: x[1], art: x[2], face: x[0] }; } }); }
     if (window.Actors) {
       if (Actors.WHO && !Actors.WHO['passer-lily']) { Actors.WHO['passer-lily'] = { walk: 1, talk: 1 }; }
       if (Actors.BY_SHOP && !Actors.BY_SHOP.street) { Actors.BY_SHOP.street = 'passer-lily'; }
       // the keepers of the new lesson places stand behind their counters (their sprites from places/old-town.js)
-      if (Actors.BY_SHOP) { [['bakery', 'grandma'], ['noodles', 'waiter'], ['farmhouse', 'passer-bo'], ['tailor', 'boutique-owner'], ['barber', 'office-man'], ['school', 'office-man']].forEach(function (x) { if (!Actors.BY_SHOP[x[0]]) { Actors.BY_SHOP[x[0]] = x[1]; } }); }
+      if (Actors.BY_SHOP) { [['bakery', 'grandma'], ['noodles', 'waiter'], ['farmhouse', 'jo'], ['tailor', 'boutique-owner'], ['barber', 'office-man'], ['school', 'look-2']].forEach(function (x) { if (!Actors.BY_SHOP[x[0]]) { Actors.BY_SHOP[x[0]] = x[1]; } }); }
     }
   }
   if (typeof document === 'undefined') { /* node (tools/lines.js) */ } else if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', cast); } else { cast(); }

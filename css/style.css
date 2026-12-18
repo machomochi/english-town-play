@@ -70,6 +70,10 @@ canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; 
 /* door prompt: key cap and two words, above the bottom edge */
 .prompt { position: absolute; left: 50%; bottom: calc(var(--u) * 50); transform: translateX(-50%); display: none; align-items: center; gap: calc(var(--u) * 6); padding: calc(var(--u) * 5) calc(var(--u) * 10); font-family: var(--et-f-px); font-size: var(--et-px-big); line-height: 1; white-space: nowrap; z-index: 3; }
 .prompt > span:not(.et-key) { font-family: var(--et-f-px); }
+/* A closed door: a small hanging wooden sign that says Closed, instead of a lock (Daniel, 18 Dec). Also on the phone's action button. */
+.et-closed { position: relative; display: inline-block; padding: .3em .55em .25em; margin-top: .5em; background: #f4e4c4; color: #8a2a1e; border: 2px solid #6b3a22; border-radius: 4px; box-shadow: 0 2px 0 #3d2416; font-family: var(--et-f-px); font-size: .8em; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.et-closed::before { content: ''; position: absolute; left: 50%; top: -.55em; width: .9em; height: .5em; transform: translateX(-50%); border: 2px solid #6b3a22; border-bottom: 0; border-radius: 3px 3px 0 0; }
+.ph-act-ico > .et-closed { font-size: 14px; }
 
 /* ---------- the box: every screen drawn over the game ---------- */
 .box { position: absolute; left: calc(var(--u) * 14); right: calc(var(--u) * 14); bottom: calc(var(--u) * 14); max-height: calc(100% - var(--u) * 28); overflow: auto; display: none; z-index: 5;
@@ -99,6 +103,7 @@ canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; 
 
 /* a line from a person (UI.say): name tab, picture, line, "E" to go on */
 .box:not(.full) { overflow: visible; margin-top: calc(var(--u) * 14); }
+.box.mission:not(.full) { margin-top: 0; }   /* centred: the 14u above (the rule before) pushed today's mission 8 px off an iPhone SE (break test, 18 Dec) */
 .box:not(.full) > .nm { position: absolute; left: calc(var(--u) * 10); top: calc(var(--u) * -15); margin: 0; padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 3); background: var(--et-red); color: var(--et-white); font-size: var(--et-px-key); box-shadow: var(--pnl); }
 .box:not(.full) > .nm:empty { display: none; }
 .box:not(.full) > .pic { float: left; width: calc(var(--u) * 72); height: calc(var(--u) * 72); margin: calc(var(--u) * 2) calc(var(--u) * 12) calc(var(--u) * 2) calc(var(--u) * 2); display: grid; place-items: center; background: var(--et-paper-2); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); font-size: calc(var(--u) * 42); line-height: 1; overflow: hidden; }

@@ -14,7 +14,7 @@
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
-const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,listenIcon,Px}=MiniGames.lib;
+const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,listenIcon,Px,walkOf}=MiniGames.lib;
 const COLS={black:'#2b2b2b',white:'#f3f5f6',brown:'#9a6234',grey:'#9aa3ad'};
 const CS=16,GW=17,GH=9,OX=40,OY=18; /* 17 by 9 cells of 16 px, from x 40, y 18 */
 const FONG={k:K,h:'#555',s:'#f0c9a0',p:'#b0527a',b:'#3d3d3d',sheet:'grandma'};
@@ -137,7 +137,7 @@ MiniGames.register('cats',function(){
    const near=Math.hypot(x-p.x,y-p.y)<(lv===2?44:32);catPx(c,x+(cat.flee>0?(Math.floor(cat.flee*30)%2?1:-1):0),y,cat.w.col,cat.big,(cat.cx%2)?1:-1,dark&&!near);
    if(o&&o.show>0&&this.matches(cat))glow(c,x-7,y-11,14,11,t);}
   /* her (with the cat in her arms) */
-  const hy=hopY(p.hop);person(c,p.x,p.y,PAL.me,hy+(Math.floor(p.step)%2),p.face<0,false);
+  const hy=hopY(p.hop);person(c,p.x,p.y,PAL.me,hy,p.face<0,false,walkOf(p));
   if(this.carry)catPx(c,p.x+(p.face<0?-4:4),p.y-6-hy,this.carry.w.col,this.carry.big,p.face,false);
   /* dusk: blocky light around her, the cats' eyes still shine */
   if(dark){const rad=lv===2?52:38;for(let y=OY;y<OY+GH*CS;y+=4)for(let x=OX;x<W;x+=4){const d=Math.hypot(x+2-p.x,y+2-(p.y-6));if(d<rad*0.6)continue;const a=Math.min(0.86,(d-rad*0.6)/(rad*0.6)*0.86);c.globalAlpha=a;R(c,x,y,4,4,'#0e1020');}

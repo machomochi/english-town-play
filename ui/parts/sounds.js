@@ -1,8 +1,8 @@
 /* Sound stickers (plans/research/reading-english-sounds.md, ideas 2 and 3; research README idea 10; 17 Dec).
    She reads pinyin, so she reads English letters with pinyin sounds. The few letter patterns where pinyin gives a
    wrong answer, or none (a_e in cake, ou in mouth, ai in rain, u in bus, x in six, th, kn, wh...), are coloured
-   inside the new word's card, with a small sticker beside it. Tapping the sticker says this word and two others that
-   share the sound, so she hears the pattern before she has to read it. Patterns pinyin already gets right (sh, b, m)
+   inside the new word's card, with a small sticker beside it. Tapping the sticker says the word (on the diary's Sounds
+   page: three words that share the sound), so she hears it before she has to read it. Patterns pinyin already gets right (sh, b, m)
    get nothing. No phonics lessons: it all lives inside words she is learning anyway (idea 6).
 
    Hear first, then see (idea 3): on a new word's card the written word fades in a beat after the voice starts.
@@ -11,7 +11,7 @@
      word(el, id, o)   fills el with the word's text, its pattern letters marked, and the sticker. Returns false when
                        the word has no pattern (the caller writes the plain word). o: {late: fade the word in,
                        voice: who says the examples}
-     play(sid, first)  says the pattern's example words (first: the word she is looking at)
+     play(sid, first)  says the word she is looking at (first), or without it the pattern's three example words
      met()             {patternId: day first met}, from the save (S.sounds)
    The diary gets a "Sounds" page (Diary.page): the stickers she has met, each with three words to tap, and the rest
    as outlines "still to find" (a small, finite collection).
@@ -43,8 +43,10 @@
     ids.forEach(function (id) { if (out.indexOf(id) < 0) { out.push(id); } });
     return out.slice(0, n || 3);
   }
+  // On a word's card the speaker says only that word (Daniel's playtest, 18 Dec: tapping it on "rice" said "rice...
+  // white... five", which sounded like a mistake). The diary's Sounds page (no first word) still says three examples.
   function play(sid, first, voice) {
-    var W = D().WORDS, list = examples(sid, first, 3).map(function (id) { return W[id].t; });
+    var W = D().WORDS, list = (first && W[first] ? [first] : examples(sid, first, 3)).map(function (id) { return W[id].t; });
     meet(sid);
     if (!window.Snd || !list.length) { return Promise.resolve(); }
     return Snd.seq(list, voice || 'nar');

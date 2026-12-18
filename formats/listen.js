@@ -30,7 +30,7 @@
     function bubble(l) {
       var row = F.h('div', 'et-msg' + (l.who === 'B' ? ' them' : ''), null, chat);
       var port = F.h('span', 'et-port s', null, row);
-      if (l.who === 'A' && window.Speaker && Speaker.CAST[va]) { var im = F.h('img', null, null, port); im.alt = ''; im.src = 'assets/characters/portrait-' + Speaker.CAST[va].art + '.png'; }
+      if (l.who === 'A' && window.Speaker && Speaker.CAST[va]) { var im = F.h('img', null, null, port); im.alt = ''; var cv = Speaker.CAST[va]; im.src = 'assets/characters/' + (cv.face ? 'face-' + cv.face : 'portrait-' + cv.art) + '.png'; }  // a town person's painted face when they have one (no portrait for their sprite)
       else { port.appendChild(F.icon('person', 2)); }
       var b = F.h('span', 'et-bub', null, row);
       var shown = F.fill(l.text, v);

@@ -106,6 +106,8 @@
   var lockRow = h('div', 'ph-rotate-lock', null, rot);
   lockRow.innerHTML = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#2b2b2b" stroke-width="2"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M17.5 3.5V7.5H13.5"/><rect x="9" y="11" width="6" height="5" rx="1" fill="#2b2b2b"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></svg>';
   h('div', 'ph-rotate-sub', 'Still stuck? Swipe down from the top right corner and tap this to turn it off.', rot);
+  // a tablet only sees this in a narrow split screen, where turning doesn't help: ask for a wider window instead
+  try { if (Math.min(screen.width, screen.height) >= 600) { rot.classList.add('tab'); rot.querySelector('.ph-rotate-text').textContent = 'Make this window wider'; } } catch (e) {}
 
   /* ---------- tap to play ---------- */
   var gateDone;
@@ -366,12 +368,15 @@
   // one fits, and it stops by itself when she stops talking. The right answer gets a small head start.
   function pick(guesses, final) {
     // each answer's best likeness to anything she said; while she is still talking only a clear, near-exact fit counts
-    var right = window.UI && UI.answer, sc = answers().map(function (b) {
+    var top = 0, rb = null, rs = -1, right = window.UI && UI.answer, sc = answers().map(function (b) {
       var m = 0; labelsOf(b).forEach(function (l) { guesses.forEach(function (g) { m = Math.max(m, window.Hear ? Hear.sim(g, l) : sim(g, l)); }); });
-      if (right && b.dataset.w === String(right)) { m += 0.04; }
+      top = Math.max(top, m);
+      if (right && b.dataset.w === String(right)) { rb = b; rs = m; m += 0.04; }
       return { b: b, s: m };
     }).sort(function (x, y) { return y.s - x.s; });
     if (!sc.length) { return null; }
+    // a tie with a wrong answer goes to the right one ("I like the dog", Daniel's playtest, 18 Dec; formats/mic.js)
+    if (rb && rs >= top - 1e-9 && rs >= (final ? 0.6 : 0.9)) { return rb; }
     var gap = sc[0].s - (sc[1] ? sc[1].s : 0);
     return final ? (sc[0].s >= 0.6 && gap >= 0.05 ? sc[0].b : null) : (sc[0].s >= 0.9 && gap >= 0.12 ? sc[0].b : null);
   }
@@ -444,7 +449,9 @@
     var t = walk && e && e.target ? e.target() : null;
     act.classList.toggle('on', !!t);
     var sw = stickWanted() || S.id !== null; stick.classList.toggle('on', sw); if (sw) { stickShow(); }
-    if (t) { var ic = iconFor(t.label); if (ic !== actLast) { actLast = ic; actIco.innerHTML = ''; icon(actIco, ic, 4); } }
+    if (t) { var ic = iconFor(t.label); if (ic !== actLast) { actLast = ic; actIco.innerHTML = '';
+      // a closed door: the same hanging Closed sign as the prompt, not a lock (Daniel, 18 Dec)
+      if (ic === 'lock') { h('span', 'et-closed', 'Closed', actIco); } else { icon(actIco, ic, 4); } } }
     stage.classList.toggle('ph-open', !!(window.UI && UI.isOpen));
     lookHere();
     mic.classList.toggle('on', answers().length >= 2 || !!rec);

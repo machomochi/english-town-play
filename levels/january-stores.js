@@ -13,27 +13,28 @@
 (function () {
   'use strict';
   var D = window.DATA; if (!D) { return; }
-  // kokoro: the Kokoro voice for game/tools/make_voices.py; art: the person's sprite (places/old-town.js npc)
+  // kokoro: the Kokoro voice for game/tools/make_voices.py; art: the person's sprite (places/old-town.js npc);
+  // face: their painted face (assets/characters/face-<face>.png), the talk portrait, so it matches their mini-game card (Daniel, 18 Dec)
   var STORES = {
-    bakery:    { name: 'Mrs Lee',     voice: 'mrslee',  kokoro: 'bf_emma',    art: 'grandma',        title: 'Bakery',  icon: 'shop',
+    bakery:    { name: 'Mrs Lee',     voice: 'mrslee',  kokoro: 'bf_emma',    art: 'grandma', face: 'mrslee',        title: 'Bakery',  icon: 'shop',
                  words: ['bread', 'cake', 'cookie', 'sandwich', 'toast', 'chocolate'] },
-    noodles:   { name: 'Uncle Bo',    voice: 'unclebo', kokoro: 'am_adam',    art: 'waiter',         title: 'Noodles', icon: 'shop',
+    noodles:   { name: 'Uncle Bo',    voice: 'unclebo', kokoro: 'am_adam',    art: 'waiter', face: 'bo',         title: 'Noodles', icon: 'shop',
                  words: ['noodles', 'soup', 'rice', 'chicken', 'egg', 'meat', 'tea', 'water', 'juice', 'milk'] },
-    fish:      { name: 'Uncle Chan',  voice: 'chan',    kokoro: 'am_onyx',    art: 'driver',         title: 'Fish',    icon: 'shop',
+    fish:      { name: 'Uncle Chan',  voice: 'chan',    kokoro: 'am_onyx',    art: 'look-11', face: 'chan',         title: 'Fish',    icon: 'shop',
                  words: ['one', 'two', 'three', 'four', 'five', 'big', 'small', 'salt', 'lemon'] },
     shoes:     { name: 'Uncle Ming',  voice: 'ming',    kokoro: 'bm_lewis',   art: 'office-man',     title: 'Shoes',   icon: 'shop',
                  words: ['shoes', 'socks', 'black', 'brown', 'white', 'red', 'blue'] },
-    tailor:    { name: 'Mrs Yip',     voice: 'yip',     kokoro: 'bf_alice',   art: 'boutique-owner', title: 'Tailor',  icon: 'shop',
+    tailor:    { name: 'Mrs Yip',     voice: 'yip',     kokoro: 'bf_alice',   art: 'boutique-owner', face: 'yip', title: 'Tailor',  icon: 'shop',
                  words: ['shirt', 'dress', 'coat', 'skirt', 'jacket', 'scarf', 'red', 'blue', 'green', 'pink', 'purple'] },
-    flowers:   { name: 'Lily',        voice: 'lily',    kokoro: 'af_sky',     art: 'passer-lily',    title: 'Flowers', icon: 'shop',
+    flowers:   { name: 'Lily',        voice: 'lily',    kokoro: 'af_sky',     art: 'passer-lily', face: 'lily',    title: 'Flowers', icon: 'shop',
                  words: ['red', 'yellow', 'pink', 'purple', 'white', 'one', 'two', 'three', 'four', 'five', 'six'] },
-    farmhouse: { name: 'Farmer Jo',   voice: 'jo',      kokoro: 'am_echo',    art: 'passer-bo',      title: 'Farm',    icon: 'house',
+    farmhouse: { name: 'Farmer Jo',   voice: 'jo',      kokoro: 'am_echo',    art: 'jo', face: 'jo',      title: 'Farm',    icon: 'house',
                  words: ['egg', 'apple', 'pear', 'carrot', 'potato', 'corn', 'tomato', 'dog', 'cat'] },
-    barber:    { name: 'Mr Kwok',     voice: 'kwok',    kokoro: 'bm_daniel',  art: 'office-man',     title: 'Barber',  icon: 'shop',
+    barber:    { name: 'Mr Kwok',     voice: 'kwok',    kokoro: 'bm_daniel',  art: 'office-man', face: 'kwok',     title: 'Barber',  icon: 'shop',
                  words: ['hair', 'face', 'ear', 'neck'] },
-    school:    { name: 'Miss Chen',   voice: 'chen',    kokoro: 'af_jessica', art: 'office-man',     title: 'School',  icon: 'book',
+    school:    { name: 'Miss Chen',   voice: 'chen',    kokoro: 'af_jessica', art: 'look-2', face: 'chen',     title: 'School',  icon: 'book',
                  words: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'boy', 'girl'] },
-    boathut:   { name: 'Mr Tam',      voice: 'tam',     kokoro: 'am_fenrir',  art: 'passer-bo',      title: 'Boats',   icon: 'map',
+    boathut:   { name: 'Mr Tam',      voice: 'tam',     kokoro: 'am_fenrir',  art: 'look-4', face: 'tam',      title: 'Boats',   icon: 'map',
                  words: ['water', 'umbrella', 'hat', 'wind', 'rain', 'big', 'small'] }
   };
   D.STORES = STORES;
@@ -42,7 +43,7 @@
   // The talking character for each store person (ui/parts/speaker.js), registered once the page has loaded.
   function cast() {
     if (!window.Speaker || !Speaker.CAST) { return; }
-    Object.keys(STORES).forEach(function (id) { var s = STORES[id]; if (!Speaker.CAST[s.voice]) { Speaker.CAST[s.voice] = { name: s.name, art: s.art }; } });
+    Object.keys(STORES).forEach(function (id) { var s = STORES[id]; if (!Speaker.CAST[s.voice]) { Speaker.CAST[s.voice] = { name: s.name, art: s.art, face: s.face }; } });
   }
   if (typeof document !== 'undefined') { document.addEventListener('DOMContentLoaded', cast); }
 

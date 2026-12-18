@@ -1,19 +1,69 @@
-/* EnglishTown start screen: a moving town behind Tap to play and the download bar (Daniel, 18 Dec: "it will be nice
-   if there's a moving background or a video here"). plans/download-plan.md.
-   No video and no new art: a small pixel scene drawn on a canvas from pictures already in the game (about 150 KB, the
-   first files the page asks for, so it shows within a second or two even before the big download). Chloe walks along
-   Old Street carrying Daniel on her back (char-her-carry-walk.png), the cat trots behind, the shops slide past,
-   clouds drift over the hills in a warm evening sky. Each picture appears as soon as it has loaded.
-   - Whole-number scaling, nearest neighbour, so every pixel stays crisp at any phone or tablet size.
-   - Behind everything (pointer-events: none); stops drawing once the start screen is gone.
-   - Still (one frame) when the phone asks for reduced motion; not drawn at all with ?test=1.
-   Attaches to the start screen of ui/parts/touch.js (phones and tablets) or ui/parts/offline.js (the laptop's https
-   copy). Loaded after both. Nothing is saved. */
+/* EnglishTown start screen: the loading film behind Tap to play and the download bar (plans/loading-screen-plan.md,
+   "How it runs in the game"; Daniel, 18 Dec: "a moving background or a video here").
+   - index.html holds #lf: the first still of the film (assets/loading/shot1.jpg) and the film itself
+     (assets/loading/film.mp4, about 20 s, no sound, looping). The still shows before any script loads; this file moves
+     #lf into the start screen and the film fades in over the still as soon as it plays. The bar underneath follows the
+     real download (ui/parts/offline.js); the film just loops.
+   - A phone that won't play video by itself (iPhone Low Power Mode, WeChat's browser): the six stills
+     (assets/loading/shot1.jpg to shot6.jpg) one after another, about 3 s each, with a slow push-in.
+   - Reduced motion and ?test=1: the first still and the bar only.
+   - Until the art is made (index.html #lf data-film="off", nothing asked for): a stand-in, the moving pixel town below, drawn from pictures already
+     in the game (Chloe carries Daniel along Old Street, the cat behind, shops sliding past).
+   - Never takes a tap; the film stops and lets go of its memory once the start screen is gone.
+   Loaded after ui/parts/touch.js and offline.js (their start screens). On the laptop's own window (no start screen)
+   it removes #lf. Nothing is saved. */
 (function () {
   'use strict';
-  if (/[?&]test=1/.test(location.search)) { return; }
-  var start = document.querySelector('.ph-start'); if (!start) { return; }
-  var still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var test = /[?&]test=1/.test(location.search);
+  var still = test || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var lf = document.getElementById('lf'), start = document.querySelector('.ph-start');
+  if (lf && lf.getAttribute('data-film') !== 'on') { lf.remove(); lf = null; }   // the clips aren't in the game yet
+  if (!start) { if (lf) { lf.remove(); } return; }
+
+  var img = lf && lf.querySelector('.lf-still'), vid = lf && lf.querySelector('.lf-film'), sliding = false, filmOn = false;
+  if (lf) { start.insertBefore(lf, start.firstChild); lf.style.display = 'block'; }
+  if (vid && still) { vid.remove(); vid = null; }
+  if (!test) { town(start, still); }   // the stand-in runs until the film's still or film shows
+
+  function shown() {   // the film's art is on screen: the stand-in goes, the words move to the edges
+    if (start.classList.contains('has-film')) { return; }
+    start.classList.add('has-film'); if (town.stop) { town.stop(); }
+  }
+  if (img) { if (img.complete && img.naturalWidth) { shown(); } else { img.addEventListener('load', shown); } }
+  if (vid) {
+    vid.addEventListener('playing', function () { filmOn = true; lf.classList.add('film-on'); shown(); });
+    vid.addEventListener('error', function () { slides(); });
+    try { var pr = vid.play(); if (pr && pr.catch) { pr.catch(function () { slides(); }); } } catch (e) { slides(); }
+    setTimeout(function () { if (!filmOn) { slides(); } }, 6000);   // Low Power Mode never says no, it just doesn't play
+  }
+
+  // the six stills, one after another, each with a slow push-in
+  function slides() {
+    if (sliding || filmOn || still || !lf) { return; }
+    sliding = true; lf.classList.add('sliding');
+    if (vid) { stopFilm(); }
+    var pics = [];
+    for (var i = 1; i <= 6; i++) {
+      var im = i === 1 && img && img.isConnected ? img : document.createElement('img');
+      if (im !== img) { im.className = 'lf-still'; im.alt = ''; im.src = 'assets/loading/shot' + i + '.jpg'; im.onerror = function () { this.remove(); }; lf.appendChild(im); }
+      pics.push(im);
+    }
+    var k = 0;
+    (function next() {
+      if (!lf.isConnected) { return; }
+      var live = pics.filter(function (p) { return p.isConnected && p.complete && p.naturalWidth; });
+      if (live.length) { shown(); }
+      live.forEach(function (p, j) { p.classList.toggle('show', j === k % live.length); });
+      var cur = live[k % live.length]; if (cur) { cur.classList.remove('push'); void cur.offsetWidth; cur.classList.add('push'); }
+      k++; setTimeout(next, 3300);
+    })();
+  }
+  function stopFilm() { if (!vid) { return; } try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} vid.remove(); vid = null; }
+  // after Play the start screen is gone: let the film go
+  var watch = setInterval(function () { if (!start.isConnected) { clearInterval(watch); stopFilm(); } }, 1000);
+
+  // ---------- the stand-in: a moving pixel town, until the film's art exists ----------
+  function town(start, still) {
   var A = 'assets/', SHOPS = ['home', 'cafe', 'bakery', 'flowers', 'boutique', 'tea', 'noodles', 'bookshop'];
   var pics = {};
   function load(key, src) { var im = new Image(); im.src = src; pics[key] = im; }
@@ -26,6 +76,7 @@
 
   var cv = document.createElement('canvas'); cv.className = 'ph-scene'; cv.setAttribute('aria-hidden', 'true');
   start.insertBefore(cv, start.firstChild); start.classList.add('has-scene');
+  var gone = false; town.stop = function () { gone = true; cv.remove(); start.classList.remove('has-scene'); };
   var c = cv.getContext('2d'), W = 0, H = 0, S = 1;
   function size() {
     var w = window.innerWidth || 640, h = window.innerHeight || 360;
@@ -106,7 +157,7 @@
 
   var t0 = performance.now(), lastLayout = 0, SPEED = 22;   // picture pixels a second, in step with her feet
   function frame(now) {
-    if (!cv.isConnected) { return; }   // the start screen is gone: stop
+    if (gone || !cv.isConnected) { return; }   // the start screen is gone, or the film took over: stop
     var t = still ? 0 : (now - t0) / 1000;
     if (now - lastLayout > 500) { lastLayout = now; layout(); }
     var ground = H - Math.max(26, Math.round(H * 0.17)), off = t * SPEED;
@@ -119,4 +170,5 @@
   }
   requestAnimationFrame(frame);
   if (still) { Object.keys(pics).forEach(function (k) { pics[k].addEventListener('load', function () { layout(); requestAnimationFrame(frame); }); }); }
+  }
 })();

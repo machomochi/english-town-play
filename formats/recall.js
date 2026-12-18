@@ -267,8 +267,10 @@
         // different thing; grammar slips are left out, a recognizer cannot hear them reliably
         var sim = window.Hear && Hear.sim;
         var wrongs = opts.filter(function (op) { return op !== right && !(sim && !one && sim(textOf(op), rightText) >= 0.75); });
-        var labels = [one ? [F.wt(word), rightText] : [rightText].concat(accept, word ? [F.wt(word)] : [])]
-          .concat(wrongs.map(function (op) { return one ? [F.wt(op.word || ''), textOf(op)].filter(Boolean) : [textOf(op)]; }));
+        // a picture turn's sentence ("This is an ear.", formats.js frame) is said first, so the recognizer hears a sentence
+        var fs = function (id) { return o.frame && id ? [o.frame.said(id)] : []; };
+        var labels = [one ? fs(word).concat([F.wt(word), rightText]) : [rightText].concat(accept, word ? [F.wt(word)] : [])]
+          .concat(wrongs.map(function (op) { return one ? fs(op.word).concat([F.wt(op.word || ''), textOf(op)]).filter(Boolean) : [textOf(op)]; }));
         mt = sc.mic.start({
           btns: [], labels: labels, say: true, right: 0,
           // one-word turns: the word alone or inside any sentence ("She orders tea.") is right

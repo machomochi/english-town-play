@@ -55,12 +55,17 @@ ROOM.home={pic:'assets/world/room-home.png',scale:1.75,
  // the things along the front edge, drawn again over her when she stands behind them (realism review #19: her feet
  // were drawn on top of the shoe rack and the bag hooks): [x, y, w, h] in painting pixels, then the map y they sort at
  fronts:[[160,276,90,82,160],[386,278,76,78,160],[4,284,62,74,156],[574,274,66,86,156]],
+ // ...drawn from a cut-out of just those things, no floor (Daniel's playtest, 18 Dec: a square of floor cut off the cat
+ // behind the shoe rack). Made by tools/room_fronts.py; the plain strips of the painting only until it has loaded.
+ frontsPic:'assets/world/room-home-fronts.png',
  skins:[{slot:'skin-bed',pic:'assets/world/home-bed-star.png',x:14,y:74},{slot:'skin-rug',pic:'assets/world/home-rug-flower.png',x:210,y:152}],
  // pillows (buffer px) for the two of them asleep, and the blanket drawn back over them
- pillows:[[54,112],[92,112]],blanket:[18,128,108,122],marks:{bed:[68,58]},
+ pillows:[[54,112],[92,112]],blanket:[18,128,108,122],marks:{bed:[38,84]},
  things:[{p:'lamp',x:4,y:2.96,w:.6,h:.6}],// the bedside lamp, for the night glow (js/core/light.js)
  // the make-up desk's spot is at the desk's left end, beside the stool, not on it (realism review #19)
- uses:[{use:'bed',x:140,y:104,r:18},{use:'bed',x:68,y:142,r:18},{use:'makeup-desk',x:166,y:90,r:18},{use:'wardrobe',x:239,y:90,r:18},
+ // Bed (Daniel's playtest, 18 Dec: "the bed button is hard to find and too close to the frame button"): the whole foot of
+ // the bed and its right side, and the bed's arrow over the blanket (it pointed at the nightstand, where the photo is)
+ uses:[{use:'bed',x:38,y:140,r:28},{use:'bed',x:74,y:122,r:12},{use:'makeup-desk',x:166,y:90,r:18},{use:'wardrobe',x:239,y:90,r:18},
   {use:'hat-stand',x:274,y:92,r:12},{use:'shoe-rack',x:102,y:148,r:18},{use:'bag-hooks',x:212,y:148,r:18}]};
 Rooms.mark=(kind,name,def)=>((ROOM[kind]||{}).marks||{})[name]||def;
 Rooms.paints=kind=>!!(ROOM[kind]&&ROOM[kind].pic);
@@ -227,7 +232,7 @@ function sleepers(c,R){const who=window.Props&&Props.sleepers;if(!who||!R.pillow
  if(fancy)c.drawImage(fancy,bx-k.x,by-k.y,bw,bh,bx,by,bw,bh);else if(base)c.drawImage(base,bx,by,bw,bh,bx,by,bw,bh)}
 function paintedQueue(c,kind,t,P){const R=ROOM[kind],im=View.img(R.pic);if(!im)return;if(R.pillows&&window.Props&&Props.sleepers)View.queue(R.blanket[1]/2+60,cc=>sleepers(cc,R));
  // fronts: more strips like front, for things along the front edge she can stand behind (her room's shoe rack, bag hooks, plants)
- for(const[x,y,w,h,sy]of R.fronts||[])View.queue(sy,cc=>{View.screen(cc);cc.drawImage(im,x,y,w,h,x,y,w,h)});
+ const fim=(R.frontsPic&&View.img(R.frontsPic))||im;for(const[x,y,w,h,sy]of R.fronts||[])View.queue(sy,cc=>{View.screen(cc);cc.drawImage(fim,x,y,w,h,x,y,w,h)});
  if(!R.front)return;const[x,y,w,h,sy]=R.front;
  View.queue(sy,cc=>{View.screen(cc);cc.drawImage(im,x,y,w,h,x,y,w,h)});
  if(R.host&&R.host.bust){const q=Rooms.npcAt(kind,t,P);View.queue(q.y,cc=>bust(cc,R,q,t))}}

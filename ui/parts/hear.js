@@ -37,11 +37,24 @@
     return row[n];
   }
   function chars(a, b) { return 1 - lev(a, b) / Math.max(a.length, b.length, 1); }
+  // Words that carry an answer without being it (Daniel's playtest, 18 Dec): "I like the dog" for the dog card, "I see
+  // a cat" for "Look! I see a cat", the bare "red" for "This colour is red." A carried answer scores 0.9, so it counts,
+  // but an option she said word for word (1.0) still wins over it: "I like tea, please." picks that line, not "Tea, please."
+  var CARRY = {};
+  ('i i\'d i\'m i\'ll i\'ve it it\'s its is are was this that that\'s these those like love want see look have has got my ' +
+    'colour color here here\'s there there\'s to drink eat best favourite favorite would can think').split(' ').forEach(function (w) { CARRY[w] = 1; });
+  function core(s) { return s.split(' ').filter(function (w) { return w && !CARRY[w]; }).join(' '); }
   // how much "said" sounds like "target": whole phrase, without spaces, word by word, or the target inside a longer phrase
   function sim(said, target, whole) {
     var a = whole ? norm(said) : norm(said).replace(FILL, ' ').replace(/\s+/g, ' ').trim(), b = whole ? norm(target) : norm(target).replace(FILL, ' ').replace(/\s+/g, ' ').trim();
     if (!b) { b = norm(target); } if (!a) { a = norm(said); }
     if (!a || !b) { return 0; }
+    var s = raw(a, b);
+    if (whole || s >= 0.9) { return s; }
+    var ca = core(a), cb = core(b);
+    return ca && cb && (ca !== a || cb !== b) ? Math.max(s, 0.9 * raw(ca, cb)) : s;
+  }
+  function raw(a, b) {
     if (a === b) { return 1; }
     var as = a.replace(/[ ']/g, ''), bs = b.replace(/[ ']/g, '');
     if (as === bs) { return 0.98; }

@@ -38,6 +38,21 @@
     return (/^[aeiou]/.test(w.t) ? 'an ' : 'a ') + w.t;
   }
   function hasArt(id) { return art(id) !== wt(id); }
+  // A short sentence to say a picture's word in (Daniel's playtest, 18 Dec: a bare "eye", "ear" or "red" is too short for
+  // the mic to hear well). shown: the line under the picture with a gap ("This colour is ___."; the gap hides "a"/"an" so
+  // it gives nothing away); said(id): that line with a word in it ("This is an ear."), which the mic also accepts.
+  // Only for things and colours; other words (look, sit, hello) get none.
+  var PLURAL = { shoes: 1, noodles: 1, socks: 1, pants: 1, glasses: 1 };
+  function frame(id) {
+    var w = D().WORDS[id]; if (!w) { return null; }
+    var head = w.col ? 'This colour is' : PLURAL[id] ? 'These are' : (w.thing || NOART[id]) ? 'This is' : '';
+    if (!head) { return null; }
+    return { head: head, show: function (panel) {   // the line under the picture panel; fill(word) puts the word in the gap
+        var el = h('div', 'ls-frame', null, panel), gap;
+        el.appendChild(document.createTextNode(head + ' ')); gap = h('span', 'ls-gap', null, el); el.appendChild(document.createTextNode('.'));
+        return { fill: function (x) { gap.className = 'ls-gap f'; gap.textContent = (D().WORDS[x] || {}).col || !hasArt(x) ? wt(x) : art(x); } };
+      }, said: function (x) { var t = (D().WORDS[x] || {}).col || !hasArt(x) ? wt(x) : art(x); return head + ' ' + t + '.'; } };
+  }
   // The wrong little word, for grammar choices: "a apple", "an banana" (only for words that take a/an).
   function xart(id) { var a = art(id), t = wt(id); return a === t ? t : (a.indexOf('an ') === 0 ? 'a ' : 'an ') + t; }
   // {w} {W} {give} {Give} -> words; {aw} {aW} {agive} {aGive} -> with "a"/"an" where English needs it;
@@ -388,7 +403,11 @@
         btns.push(b);
       });
       mt = sc.mic ? sc.mic.start({ btns: btns, wrap: wrap, say: say, right: opts.indexOf(right),
-        labels: opts.map(function (x) { var l = [plain(x.text || wt(x.word))]; if (x.word && l.indexOf(wt(x.word)) < 0) { l.push(wt(x.word)); } return l; }),
+        // the row's other right answers (lines.csv accept) count when said, as they do when she answers from memory
+        labels: opts.map(function (x) { var l = [plain(x.text || wt(x.word))]; if (x.word && l.indexOf(wt(x.word)) < 0) { l.push(wt(x.word)); }
+          if (o.frame && x.word) { l.push(o.frame.said(x.word)); }
+          if (x === right && o.accept) { [].concat(o.accept).forEach(function (a) { a = plain(fill(a, { w: x.word || o.word })); if (a && l.indexOf(a) < 0) { l.push(a); } }); }
+          return l; }),
         pick: function (i) { pick(opts[i], btns[i]); } }) : null;
       sc.micT = mt;
       if (o.hint) {
@@ -456,7 +475,7 @@
 
   window.Formats = {
     register: register, run: run, has: function (n) { return !!REG[n]; }, names: function () { return Object.keys(REG); },
-    screen: screen, choose: choose, placeList: placeList, picInto: picInto, nopic: nopic, similar: similar, art: art, hasArt: hasArt,
+    screen: screen, choose: choose, placeList: placeList, picInto: picInto, nopic: nopic, similar: similar, art: art, hasArt: hasArt, frame: frame,
     fill: fill, plain: plain, cap: cap, wt: wt, wordsIn: wordsIn, picWord: picWord, rows: rows, shuffle: shuffle, wait: wait, h: h, icon: icon
   };
 })();

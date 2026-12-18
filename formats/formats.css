@@ -171,6 +171,8 @@ body.phone .box.lesson { --snd: 40px; }
 .box.lesson > .ls-panel.no-who:not(:has(.ls-mic.on)) { padding-right: calc(var(--u) * 18); }
 .ls-under { position: absolute; top: calc(var(--u) * 6); bottom: 0; right: calc(var(--u) * 10 + var(--sp-bust) / 2); transform: translateX(50%); display: flex; align-items: center; z-index: 2; }
 .ls-panel.no-who > .ls-under { right: calc(var(--u) * 14); transform: none; }
+/* a little lower under a speaker, so the mic clears the bust and its name tag on short phones (break test, 18 Dec: 5 px on iPhone SE and 15) */
+.ls-panel:not(.no-who) > .ls-under { top: calc(var(--u) * 6 + 12px); }
 /* the holder itself never takes a tap: once the mic hides, the OK under it must be tappable (player review, 18 Dec: stuck on OK on a phone) */
 .ls-under { pointer-events: none; }
 .ls-under > * { pointer-events: auto; }
@@ -283,3 +285,8 @@ body.phone #box .talk-turn > button { min-height: 44px; font-size: 18px; }
 .help-langs { align-items: center; }
 .help-langs > span { font-weight: 700; margin-right: calc(var(--u) * 6); }
 .help-langs > button.on { box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 0 0 calc(var(--u) * 4) var(--et-gold); }
+/* "This is ___." under a picture to say it in (formats.js frame; Daniel's playtest, 18 Dec) */
+.ls-big { position: relative; }
+.ls-frame { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: calc(var(--u) * 6); white-space: nowrap; font-size: calc(var(--u) * 14); color: var(--et-ink); background: var(--et-white); border: var(--b) solid var(--et-wood); padding: calc(var(--u) * 2) calc(var(--u) * 8); }
+.ls-frame .ls-gap { min-width: calc(var(--u) * 40); height: calc(var(--u) * 16); vertical-align: calc(var(--u) * -3); }
+.ls-frame .ls-gap.f { color: var(--et-wood-dark, #7a3b1d); font-weight: bold; }

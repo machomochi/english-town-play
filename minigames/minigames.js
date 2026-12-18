@@ -125,10 +125,21 @@ for(let n=1;n<=12;n++)CUST.push({k:K,h:'#2b2b2b',s:'#f0c9a0',p:['#5aa0d8','#81b2
    per screen pixel of the 640x360 picture, the same size and look as in the street. Her own sheet for PAL.me; anyone else
    whose palette names a sheet (pal.sheet). Until the sheet has loaded, or for small people, the code-drawn figure stays. */
 function walkSheet(pal){const who=pal===PAL.me?'her':pal&&pal.sheet;return who?pic('assets/characters/char-'+who+'-walk.png'):null;}
-function person(c,x,y,pal,hop,flip,big){if(big){const im=walkSheet(pal);if(im){c.imageSmoothingEnabled=false;c.drawImage(im,0,0,48,64,Math.round(x)-12,Math.round(y)-32-(hop||0),24,32);return;}}
+/* Walking (Daniel's playtest, 18 Dec: in Stock the Shelf "she isn't running, she is just hovering"): walkOf(p) watches a
+   mover's x and y from frame to frame and gives the walk sheet's frame (rows down, left, right, up; 4 steps a row, one
+   step every 5 pixels walked); person(..., walkOf(p)) draws it. Standing still: the first frame of the last way she faced. */
+const WALK_ROW={down:0,left:1,right:2,up:3};
+function walkOf(p,face){const px=+p.x||0,py=+p.y||0,dx=px-(p._wx==null?px:p._wx),dy=py-(p._wy==null?py:p._wy);p._wx=px;p._wy=py;
+ const d=Math.abs(dx)+Math.abs(dy),moving=d>0.05&&d<40;if(moving){p._wd=(p._wd||0)+d;p._wdir=Math.abs(dx)>=Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}
+ const dir=face||p._wdir||'down';return{i:WALK_ROW[dir]*4+(moving?Math.floor((p._wd||0)/5)%4:0)};}
+function person(c,x,y,pal,hop,flip,big,walk){const fi=walk?walk.i|0:0,fx=(fi%4)*48,fy=(fi>>2)*64;
+ /* big 2: twice that, one sheet pixel per canvas pixel, for painted rooms drawn at a closer scale (Daniel's playtest, 18 Dec:
+    Mrs Lee and her customers were "far too small" next to the bakery's counter and door) */
+ if(big===2){const im=walkSheet(pal);if(im){c.imageSmoothingEnabled=false;c.drawImage(im,fx,fy,48,64,Math.round(x)-24,Math.round(y)-64-(hop||0),48,64);return;}}
+ if(big){const im=walkSheet(pal);if(im){c.imageSmoothingEnabled=false;c.drawImage(im,fx,fy,48,64,Math.round(x)-12,Math.round(y)-32-(hop||0),24,32);return;}}
  /* a small person: the same walking sheet at half size (12x16 here = 24x32 on the 640x360 picture, an exact half, smoothed),
     so every January game shows the town's real people (Daniel, 18 Dec: "the characters are weird"); code-drawn only without a sheet */
- if(!big){const im=walkSheet(pal);if(im){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,0,0,48,64,Math.round(x)-6,Math.round(y)-16-(hop||0),12,16);c.imageSmoothingEnabled=false;return;}
+ if(!big){const im=walkSheet(pal);if(im){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,fx,fy,48,64,Math.round(x)-6,Math.round(y)-16-(hop||0),12,16);c.imageSmoothingEnabled=false;return;}
   spr(c,pal===PAL.me?GF:NS,x-5,y-14-(hop||0),pal,flip);return;}c.save();c.translate(Math.round(x)-10,Math.round(y)-28-(hop||0));c.scale(2,2);spr(c,pal===PAL.me?GF:NS,0,0,pal,flip);c.restore();}
 function hopY(t){return t>0?Math.round(Math.sin(Math.PI*(1-t/0.3))*4):0;}
 function heart(c,x,y){const m=[".kk.kk.","krrkrrk","krrrrrk",".krrrk.","..krk..","...k..."];spr(c,m,x,y,{k:K,r:'#e84a5f'});}
@@ -774,7 +785,7 @@ const MiniGames={FACES,
  /* for checks/playthrough.js: turns on autoplay for the running round (one call is enough; it then plays itself) */
  autoplay(box,o){const a=active;if(!a||a.dead)return false;if(!a.auto){a.auto=true;a.err=o&&o.sloppy?0.3:0;a.timeScale=Math.max(a.timeScale,10);}a.tick();return true;},
  /* shared parts for the game files */
- lib:{bigCoin,pic,paint,keysHints,clockBar,takeWords,plural,walkSheet,isFood,isSolid,isThing,bubbleW,listenIcon,W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px}
+ lib:{bigCoin,walkOf,pic,paint,keysHints,clockBar,takeWords,plural,walkSheet,isFood,isSolid,isThing,bubbleW,listenIcon,W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px}
 };
 global.MiniGames=Object.assign(global.MiniGames||{},MiniGames);
 })(window);

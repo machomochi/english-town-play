@@ -78,18 +78,22 @@
           var open = btns.length ? btns.map(function (b, i) { return b.disabled ? -1 : i; }).filter(function (i) { return i >= 0; })
             : labels.map(function (l, i) { return i; });   // answer from memory: the choices are hidden, all of them count
           var chosen = -1;
+          // every label of every open line goes to the recognizer (a line's other right answers and its "This is an
+          // ear." sentence too), up to four a line; owner maps a label back to its line
+          var spoken = [], owner = [];
+          open.forEach(function (i) { [].concat(labels[i] || []).slice(0, 4).forEach(function (l) { l = String(l || '').trim(); if (l && spoken.indexOf(l) < 0) { spoken.push(l); owner.push(i); } }); });
           // the tap is seen at once, but "Listening..." and the red mic wait until her sound really flows (Hear: listening)
           tell('...', true, 9000);
           rec = Hear.listen({
             listening: function () { if (!over) { btn.classList.add('rec'); tell('Listening...', true, 9000); } },
-            choices: open.map(function (i) { return [].concat(labels[i])[0]; }),
+            choices: spoken,
             fits: function (g, final) { chosen = o.match ? o.match(g, final) : match(g, final, open); return chosen >= 0; },
             heard: function (txt) { tell('"' + txt + '"', true, 9000); },
             thinking: function () { btn.classList.add('think'); },   // she has finished; the built-in recognizer is working
             done: function (r) {
               rec = null; btn.classList.remove('rec', 'think');
               if (over) { return; }
-              if (chosen < 0 && r && typeof r.choice === 'number' && r.choice >= 0 && open[r.choice] != null) { chosen = open[r.choice]; }
+              if (chosen < 0 && r && typeof r.choice === 'number' && r.choice >= 0 && owner[r.choice] != null) { chosen = owner[r.choice]; }
               if (r && r.ok !== false && chosen >= 0) {
                 down = '';   // it works again: her lines are say-only from the next question
                 var b = btns[chosen];
@@ -133,13 +137,18 @@
       // each line's best likeness to anything she said; while she is still talking only a clear, near-exact fit counts.
       // The right line gets a small head start, as on the phone mic before (ui/parts/touch.js).
       function match(guesses, final, open) {
+        var top = 0, rightRaw = -1;
         var sc2 = open.map(function (i) {
           var m = 0, list = [].concat(labels[i] || []);
           list.forEach(function (l) { guesses.forEach(function (g) { m = Math.max(m, Hear.sim(g, l)); }); });
-          if (o.right === i) { m += 0.04; }
+          top = Math.max(top, m);
+          if (o.right === i) { rightRaw = m; m += 0.04; }
           return { i: i, s: m };
         }).sort(function (x, y) { return y.s - x.s; });
         if (!sc2.length) { return -1; }
+        // she said the right word in a natural way that fits a wrong line just as well ("I like to drink tea" against
+        // "Tea, please." and "I like tea, please."): a tie goes to the right line (Daniel's playtest, 18 Dec)
+        if (rightRaw >= top - 1e-9 && rightRaw >= (final ? 0.6 : 0.9)) { return o.right; }
         var gap = sc2[0].s - (sc2[1] ? sc2[1].s : 0);
         return final ? (sc2[0].s >= 0.6 && gap >= 0.05 ? sc2[0].i : -1) : (sc2[0].s >= 0.9 && gap >= 0.12 ? sc2[0].i : -1);
       }

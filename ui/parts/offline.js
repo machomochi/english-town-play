@@ -11,6 +11,8 @@
      the same fingerprint is kept, and an unchanged script is copied from the old version's name to the new one.
    - No internet, or a file that keeps failing: "Try again", and a small "Play now" (the game then fetches the rest as
      it goes, as before). After 30 seconds with no progress, "Play now" shows too, so a stuck line never traps her.
+   - The first download fetches scripts and styles first and keeps the page as soon as they are in, so closing the app
+     offline halfway still reopens to "No internet. Try again / Play now" (break test, 18 Dec).
    - When every file is in: the page itself is kept (so it opens without internet), the older version's scripts are
      removed, and the speech recognizer is told to look again (Speech.check; the recognizer itself is not touched).
    - Registers the offline worker (sw.js), which only answers from what is kept.
@@ -46,6 +48,10 @@
   function writeRec(c, rec) {
     return c.put(abs(REC), new Response(JSON.stringify({ hash: rec.hash, at: rec.at }), { headers: { 'Content-Type': 'application/json' } })).catch(function () {});
   }
+  // A network that lies (a Wi-Fi login page, a filter) can answer 200 with its own web page: never keep that as a
+  // game file (break test 2, B1). A redirect or an HTML answer for anything but a page is refused, and so is a pack
+  // shorter than its index says.
+  function lies(r, p) { return !!r.redirected || (/html/i.test(r.headers.get('content-type') || '') && !/\.html?$/i.test(p || '')); }
   function keySet(c) { return c.keys().then(function (ks) { var s = {}; ks.forEach(function (k) { s[k.url] = 1; }); return s; }); }
 
   /* ---------- what is missing ---------- */
@@ -92,7 +98,11 @@
     return Promise.all([caches.open(CORE), caches.open(VOICE)]).then(function (cs) {
       var cc = cs[0], vc = cs[1], C = { 'et-core': cc, 'et-voice': vc }, copied = 0;
       return plan(L, cc, vc).then(function (pl) {
-        var rec = pl.rec, extraLeft = 0, lastDone = Date.now();
+        var rec = pl.rec, extraLeft = 0, lastDone = Date.now(), left = { game: 0, her: 0, voices: 0 },
+            scriptsLeft = 0, earlyWanted = false, earlyDone = false;
+        function stage() { p.stage = left.game ? 'game' : left.her ? 'her' : 'voices'; }
+        // the page, once its scripts and styles are in: it then opens with no internet to "No internet. Try again / Play now"
+        function earlyKeep() { if (earlyDone) { return; } earlyDone = true; writeRec(cc, rec); keepPage(L, cc); }
         function alive() { lastDone = Date.now(); }
         pl.get.forEach(function (it) { p.totalBytes += it.size; if (it.cache === VOICE && !/^audio\/voice\//.test(it.p)) { extraLeft++; } });
         p.totalFiles = pl.get.length; tell();
@@ -107,9 +117,19 @@
             return cc.put(keyOf(L.v, LIST), new Response(opts.listText, { headers: { 'Content-Type': 'application/javascript' } }));
           }
         }).then(function () { return packed(L, cc, pl.get); }).then(function (list) {
-          p.totalFiles = list.length; p.totalBytes = list.reduce(function (a, it) { return a + it.size; }, 0); tell();
+          p.totalFiles = list.length; p.totalBytes = list.reduce(function (a, it) { return a + it.size; }, 0);
+          // what the bar says (plans/loading-screen-plan.md): the game files, then her voice (the speech model), then the voices
+          list.forEach(function (it) { it.cat = it.pack || /^audio\/voice\//.test(it.p) ? 'voices' : it.cache === VOICE ? 'her' : 'game'; left[it.cat]++; });
+          stage(); tell();
           // the voice packs, three at a time (16 MB each in memory), beside everything else, eight at a time
           var big = list.filter(function (it) { return it.pack; }), small = list.filter(function (it) { return !it.pack; });
+          // scripts and styles first, so the page can be kept early (break test, 18 Dec: closing the app offline
+          // before the first download finished left a blank page). Kept early only when no page is kept yet, so an
+          // update never swaps a complete older version's page for a half-downloaded one.
+          small = small.filter(function (it) { return VERSIONED.test(it.p); }).concat(small.filter(function (it) { return !VERSIONED.test(it.p); }));
+          scriptsLeft = small.filter(function (it) { return VERSIONED.test(it.p); }).length;
+          var early = L.v === B ? cc.match(abs('index.html')).then(function (kept) { return !kept; }, function () { return false; }) : Promise.resolve(false);
+          early.then(function (want) { earlyWanted = want; if (want && !scriptsLeft) { earlyKeep(); } });
           var stall = setInterval(function () { var s = Date.now() - lastDone > STALL_MS; if (s !== p.stalled) { p.stalled = s; tell(); } }, 2000);
           return Promise.all([run(small, PARALLEL), run(big, 3)]).then(function () { clearInterval(stall); return writeRec(cc, rec); });
         });
@@ -123,11 +143,11 @@
               if (document.hidden) { setTimeout(next, 1500); return; }   // the phone stops pages in the background anyway
               var it = list[i++]; running++;
               (it.pack ? pack(it, 0) : one(it, 0)).then(function (ok) {
-                running--; alive();
+                running--; alive(); if (it.cat) { left[it.cat]--; stage(); }
                 if (ok) {
                   p.files++; if (!it.pack) { p.bytes += it.size; }
                   if (it.hash) { rec.hash[it.p] = it.hash; }
-                  if (VERSIONED.test(it.p)) { rec.at[it.p] = L.v; }
+                  if (VERSIONED.test(it.p)) { rec.at[it.p] = L.v; if (--scriptsLeft === 0 && earlyWanted) { earlyKeep(); } }
                   if (it.cache === VOICE && !/^audio\/voice\//.test(it.p) && --extraLeft === 0 && window.Speech && Speech.check) { Speech.check(); }
                 } else { p.failed++; }
                 if (++since >= 150) { since = 0; writeRec(cc, rec); }
@@ -142,7 +162,7 @@
         function pack(it, tries) {
           var got = 0;
           return fetch(abs('packs/' + it.id + '.bin') + '?t=' + L.v, { cache: 'no-cache' }).then(function (r) {
-            if (!r.ok || r.status !== 200) { throw new Error('http ' + r.status); }
+            if (!r.ok || r.status !== 200 || lies(r, '.bin')) { throw new Error('http ' + r.status); }
             if (!r.body || !r.body.getReader) { return r.arrayBuffer().then(function (b) { got = b.byteLength; p.bytes += got; tell(); return new Uint8Array(b); }); }
             var rd = r.body.getReader(), parts = [], n = 0;
             return (function pump() {
@@ -153,6 +173,7 @@
             })();
           }).then(function (u) {
             var es = it.entries, k = 0;
+            if (!es.every(function (e) { return e[1] + e[2] <= u.length; })) { throw new Error('short'); }
             return (function batch() {
               var part = es.slice(k, k + 40); k += 40; if (!part.length) { return true; }
               return Promise.all(part.map(function (e) {
@@ -174,7 +195,7 @@
           if (it.range) {   // one voice line: its bytes from its pack
             var e = it.range;
             return fetch(abs('packs/' + e.id + '.bin') + '?t=' + L.v, { headers: { Range: 'bytes=' + e.off + '-' + (e.off + e.len - 1) } }).then(function (r) {
-              if (!r.ok) { throw new Error('http ' + r.status); }
+              if (!r.ok || lies(r, '.bin')) { throw new Error('http ' + r.status); }
               return r.arrayBuffer().then(function (b) {
                 var u = new Uint8Array(b); if (r.status === 200) { u = u.slice(e.off, e.off + e.len); }
                 if (u.length !== e.len) { throw new Error('short'); }
@@ -186,7 +207,7 @@
             });
           }
           return pre.then(function () { return fetch(u, { cache: 'no-cache' }); }).then(function (r) {
-            if (!r.ok || r.status !== 200) { throw new Error('http ' + r.status); }
+            if (!r.ok || r.status !== 200 || lies(r, it.p)) { throw new Error('http ' + r.status); }
             return c.put(it.key, r);
           }).then(function () { return true; }, function () {
             if (tries >= 2 || !navigator.onLine) { return false; }
@@ -313,14 +334,14 @@
       if (!p.totalFiles) { return; }
       if (first && !shownBar) { shownBar = true; readyRes(true); }
       var pc = Math.min(100, Math.floor(100 * p.bytes / Math.max(1, p.totalBytes)));
-      show('Downloading the game', pc, mb(p.bytes) + ' of ' + mb(p.totalBytes) + ' MB. Keep this screen open.');
+      show({ game: 'Loading the game', her: 'Loading her voice', voices: 'Loading the voices' }[p.stage] || 'Loading the game', pc, mb(p.bytes) + ' of ' + mb(p.totalBytes) + ' MB. Keep this screen open.');
       var has = !!box.querySelector('.ph-dl-b'), want = p.stalled || !navigator.onLine;
       if (want && !has) { buttons([{ text: 'Play now', small: true, go: playNow }]); } else if (!want && has) { buttons([]); }
     }).then(function (r) {
       if (!shownBar && first) { readyRes(false); }
       if (r.ok) {
         state.done = true; state.phase = 'done';
-        show('Ready to play without internet', null, '', 'ok'); buttons([]);
+        show('Ready!', null, '', 'ok'); buttons([]);
         if (window.Speech && Speech.check) { Speech.check(); }
         waitPlay(false);
         return;

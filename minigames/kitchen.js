@@ -10,7 +10,7 @@
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
-const {W,H,K,R,txt,wtxt,txtW,frame,rnd,pick,drawIcon,person,hopY,heart,keycap,Sound,PAL,listenIcon,Px}=MiniGames.lib;
+const {W,H,K,R,txt,wtxt,txtW,frame,rnd,pick,drawIcon,person,hopY,heart,keycap,Sound,PAL,listenIcon,Px,walkOf}=MiniGames.lib;
 let kitImg=null;
 function kitchenPic(){if(!kitImg){kitImg=new Image();kitImg.onerror=()=>{kitImg.bad=1;};kitImg.src='assets/world/kitchen-room.png';}return kitImg.complete&&kitImg.naturalWidth&&!kitImg.bad?kitImg:null;}
 const NUM=['zero','one','two','three','four'];
@@ -112,7 +112,7 @@ MiniGames.register('kitchen',function(){
    if(turn.special)heart(c,bx+bw-5,by-3);
    const kind=showPic?'pic':showText?'text':'listen';rt.bubbles[kind]=(rt.bubbles[kind]|0)+1;}
   /* her with the tray */
-  const hy=hopY(p.hop);person(c,p.x,177,PAL.me,hy+(Math.floor(p.step)%2),p.face<0,true);
+  const hy=hopY(p.hop);person(c,p.x,177,PAL.me,hy,p.face<0,true,walkOf(p));
   R(c,p.x-20,TRAY-hy,40,4,K);R(c,p.x-19,TRAY+1-hy,38,2,'#c0c4cc');R(c,p.x-9,TRAY+4-hy,2,6,K);R(c,p.x+7,TRAY+4-hy,2,6,K);
   this.stack.slice(-4).forEach((w,i)=>drawIcon(c,w,p.x-20+i*10,TRAY-12-hy,1));
   if(wv){for(let i=0;i<wv.need;i++){const x=W-14-(wv.need-i)*10;R(c,x,166,8,8,K);R(c,x+1,167,6,6,i<wv.got?'#ffd43b':'#c9c4b6');}}

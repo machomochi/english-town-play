@@ -50,7 +50,7 @@ MiniGames.register('bakerybox',function(){
   const ids=Object.keys(need);this.rt.choices(a,6,this.foods).concat(shuffle(this.foods)).forEach(f=>{if(ids.length<this.n&&ids.indexOf(f.id)<0)ids.push(f.id);});
   this.trays=shuffle(ids).map((id,i)=>({id,w:this.foods.find(f=>f.id===id)||(window.DATA&&DATA.WORDS[id])||{id,t:id},x:10+i*32,y:112,shake:0}));
   const q=this.queue.shift()||{pal:pick(CUST)};this.queue.push({pal:pick(CUST),x:330});
-  this.ord={word:w,a,b,n,need,box:{},said,voice:voiceOf(said),pal:q.pal,glow:0,done:0,x:q.x||300,tried:{}};this.auto={};
+  this.ord={word:w,a,b,n,need,box:{},said,voice:voiceOf(said),pal:q.pal,glow:0,done:0,x:q.x||240,tried:{}};this.auto={};
   const v=this.rt.voice;this.rt.voice=this.ord.voice;this.rt.say(said,t.slow||this.rt.dir.slow);this.rt.voice=v;};
  g.targets=function(){const o=this.ord;if(!o||o.done||!this.rt.turn||this.rt.turn.done)return [];return this.trays.map(tr=>({id:tr.id,x:tr.x,y:tr.y-2,w:30,h:34}));};
  g.full=function(){const o=this.ord;return Object.keys(o.need).every(id=>(o.box[id]|0)===o.need[id]);};
@@ -68,7 +68,7 @@ MiniGames.register('bakerybox',function(){
  g.update=function(dt){const rt=this.rt;if(this.sayT>0)this.sayT-=dt;if(this.hop>0)this.hop-=dt;
   this.trays.forEach(tr=>{if(tr.shake>0)tr.shake-=dt;});this.flies.forEach(f=>f.t+=dt*2.5);this.flies=this.flies.filter(f=>f.t<1);
   this.arrive-=dt*this.sp()*0.3;if(this.arrive<=0){this.arrive=1;if(this.queue.length<4)this.queue.push({pal:pick(CUST),x:330});}
-  this.queue.forEach((q,i)=>{const tx=262+i*18;q.x+=(tx-q.x)*Math.min(1,dt*3);});
+  this.queue.forEach((q,i)=>{const tx=278+i*22;q.x+=(tx-q.x)*Math.min(1,dt*3);});
   const o=this.ord;if(o){if(o.glow>0)o.glow-=dt;o.x+=(236-o.x)*Math.min(1,dt*4);if(o.done)o.leave+=dt;}
   if(!o||o.done){this.wait-=dt;if(this.wait<=0&&!rt.noMore){const t=rt.nextTurn();if(t)this.newOrder(t);else this.ord=null;}}
   if(o&&!o.done&&rt.isAuto()){const need=Object.keys(o.need).find(id=>(o.box[id]|0)<o.need[id]);CALL.auto(rt,this.auto,dt,need,this.trays.map(t=>t.id),id=>this.pick(id));}};
@@ -87,10 +87,10 @@ MiniGames.register('bakerybox',function(){
    for(const y of [68,80,92]){R(c,12,y,120,2,'#8a5a32');for(let x=14;x<128;x+=13){R(c,x,y-8,11,8,K);R(c,x+1,y-7,9,7,(x+y)%3?'#d9a05b':'#c4803e');R(c,x+3,y-6,4,1,'#f2d27a');R(c,x+2,y-3,7,1,'#b87436');}}
    CALL.prop(c,'plant-tall',306,98);CALL.prop(c,'mat',290,154);}
   /* customers waiting by the door */
-  this.queue.forEach(q=>person(c,q.x,150,q.pal,0,true,true));
-  if(o){const lx=o.done?o.x+Math.min(1,o.leave)*90:o.x;person(c,lx,150,o.pal,0,true,true);}
+  this.queue.forEach(q=>person(c,q.x,160,q.pal,0,true,2));
+  if(o){const lx=o.done?o.x+Math.min(1,o.leave)*90:o.x;person(c,lx,160,o.pal,0,true,2);}
   /* Mrs Lee behind the counter, then the counter */
-  person(c,110,98,LEE,hopY(this.hop),false,true);
+  person(c,104,112,LEE,hopY(this.hop),false,2); /* life-size beside the painted counter and door (Daniel, 18 Dec) */
   R(c,0,96,212,8,K);R(c,0,97,211,6,'#c08a4e');R(c,0,97,211,1,'#e0aa6a');frame(c,4,104,206,48,'#e6f3f8','#5e3a24');c.globalAlpha=0.35;R(c,8,108,6,40,'#fff');R(c,18,108,2,40,'#fff');c.globalAlpha=1;
   R(c,4,146,206,6,'#8a5a32');R(c,4,146,206,1,'#5e3a24');for(let x=14;x<206;x+=32)R(c,x,148,12,2,'#a87444');
   if(painted){CALL.prop(c,'register',28,97);CALL.prop(c,'cakes',72,97);}
@@ -103,7 +103,7 @@ MiniGames.register('bakerybox',function(){
   this.trays.forEach(tr=>{const sx=tr.x+(tr.shake>0?(Math.floor(tr.shake*30)%2?1:-1):0);R(c,sx,tr.y+26,30,4,'#c9ced6');drawIcon(c,tr.w,sx+3,tr.y,2);
    if(o&&o.glow>0&&o.need[tr.id])glow(c,sx,tr.y-2,30,32,t*2);});
   this.flies.forEach(f=>{const e=Math.min(1,f.t),x=f.x+(160+((o&&Object.values(o.box).reduce((a,b)=>a+b,0))||0)*12-f.x)*e,y=f.y+(85-f.y)*e-Math.sin(e*Math.PI)*24;drawIcon(c,f.w,x-6,y-6,1);});
-  if(o&&!o.done)CALL.bubble(c,rt,o.said,o.a,{x:178,y:48});
+  if(o&&!o.done)CALL.bubble(c,rt,o.said,o.a,{x:206,y:44});
   CALL.sayDraw(c,this);};
  g.allLines=function(D){const out=[],F=[...CASE].filter(id=>D&&D[id]).map(id=>D[id]),add=s=>out.push([voiceOf(s),s]);
   F.forEach(a=>{lines([a],[1],1).forEach(add);for(let n=1;n<=3;n++)lines([a],[n],2).forEach(add);F.forEach(b=>{if(b.id!==a.id)for(let n=1;n<=3;n++)lines([a,b],[n],3).forEach(add);});});return out;};

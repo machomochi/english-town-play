@@ -11,7 +11,7 @@
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
-const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,CUST,listenIcon,moveToward,Px}=MiniGames.lib;
+const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,CUST,listenIcon,moveToward,Px,walkOf}=MiniGames.lib;
 const TOP=58,LANE=20,NL=4,BOT=TOP+LANE*NL; /* road from y 58 to 138 */
 const CX0=40,CX1=64;                         /* the zebra crossing */
 const NX=168; /* the newsstand on her side */
@@ -150,7 +150,7 @@ MiniGames.register('crossing',function(){
   const L=this.light;R(c,CX1+6,BOT-16,2,22,K);R(c,CX1+3,BOT-28,8,13,K);R(c,CX1+4,BOT-27,6,5,L.green?'#1e1e1e':'#d8343a');R(c,CX1+4,BOT-21,6,5,L.green?'#2e9b57':'#1e1e1e');
   /* her, with the letter in her hand */
   const hy=hopY(p.hop),blink=p.safe>0&&Math.floor(p.safe*10)%2;
-  if(!blink)person(c,p.x,p.y,PAL.me,hy+(Math.floor(p.step)%2),p.face<0,false);
+  if(!blink)person(c,p.x,p.y,PAL.me,hy,p.face<0,false,walkOf(p));
   if(l&&!blink){R(c,p.x+3,p.y-10-hy,7,5,K);R(c,p.x+4,p.y-9-hy,5,3,'#fdf8ec');}
   /* the letter card, bottom right: who it is for */
   if(l&&turn){const showPic=turn.demo||turn.hint||l.hint>0,showText=rt.written(turn)||l.hint>0,lab='To: '+l.word.t,

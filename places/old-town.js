@@ -54,12 +54,12 @@ g.rect(0,20,1,4,'.').rect(0,21,1,2,'=').rect(W-1,20,1,4,'.').rect(W-1,21,1,2,'='
    Lesson buildings keep their ids (cafe, lumi, clinic, mart, home), so lessons, saves and the playthrough check work. */
 const B=[
  // Temple Lane row
- {id:'school',name:'School',kind:'school',x:3,y:4,w:10,h:6,dx:8,wall:'#f2e6c8',band:'#3d6895',roof:'#b2513a',open:1,npc:'passer-lily',who:'Miss Chen',say:'Hello! The children are in class. Come back after school!'},
+ {id:'school',name:'School',kind:'school',x:3,y:4,w:10,h:6,dx:8,wall:'#f2e6c8',band:'#3d6895',roof:'#b2513a',open:1,npc:'look-2',who:'Miss Chen',say:'Hello! The children are in class. Come back after school!'},
  {id:'stationery',name:'Pens',kind:'shop',x:20,y:5,w:5,h:5,dx:23,wall:'#fdf3e0',band:'#3f8a52',roof:'#6f8a7e',awning:['#3f8a52','#fbf0d6'],open:1,npc:'student',say:'Hi! We have pens, paper and stickers.'},
  {id:'bookshop',name:'Books',kind:'shop',x:26,y:5,w:5,h:5,dx:29,wall:'#efe3d0',band:'#7a3a5a',roof:'#5e3a24',open:1,npc:'grandma',say:'Hello, dear. Take your time and look around.'},
  {id:'laundromat',name:'Wash',kind:'shop',x:31,y:4,w:6,h:6,dx:35,wall:'#e6eef6',band:'#3d6895',roof:'#7a7a72',awning:['#85aacc','#f3f5f6'],open:1,npc:'passer-lily',say:'Hi! The machines are all busy today.'},
  {id:'temple',name:'Temple',kind:'temple',x:42,y:4,w:7,h:6,dx:45,wall:'#c8443a',band:'#f1d413',roof:'#3f8a52',open:1,npc:'grandma',who:'the temple keeper',say:'Welcome. You can make a wish at the tree.'},
- {id:'farmhouse',name:'Farm',kind:'farmhouse',x:55,y:3,w:5,h:5,dx:56,wall:'#f2e2c4',band:'#8a4a32',roof:'#b2513a',open:1,npc:'waiter',who:'Farmer Jo',say:'Hello! The hens are laying well today.'},
+ {id:'farmhouse',name:'Farm',kind:'farmhouse',x:55,y:3,w:5,h:5,dx:56,wall:'#f2e2c4',band:'#8a4a32',roof:'#b2513a',open:1,npc:'jo',who:'Farmer Jo',say:'Hello! The hens are laying well today.'},
  {id:'barn',name:'Barn',kind:'barn',x:61,y:2,w:5,h:4,dx:63,wall:'#b2513a',band:'#f3efe2',roof:'#6f6a5e',dy:6},
  // Old Street, north side
  {id:'bakery',name:'Bakery',kind:'shop',x:2,y:15,w:6,h:5,dx:7,wall:'#fbeed6',band:'#c08a4e',roof:'#8a4a32',awning:['#c08a4e','#fbf0d6'],open:1,npc:'grandma',who:'Mrs Lee',say:'Good morning! The bread is still warm.'},
@@ -81,7 +81,7 @@ const B=[
  // Harbour Road
  {id:'fish',name:'Fish',kind:'stall',x:27,y:32,w:6,h:4,dx:30,wall:'#d9eef6',band:'#2f6cb8',roof:'#85aacc',open:1,npc:'look-11',who:'Uncle Chan',say:'Fresh fish! Caught this morning!'},
  {id:'shoes',name:'Shoes',kind:'shop',x:40,y:31,w:5,h:5,dx:42,wall:'#efe3d0',band:'#5e3a24',roof:'#8a4a32',open:1,npc:'office-man',who:'Uncle Ming',say:'Hello! Are your shoes all right?'},
- {id:'boathut',name:'Boats',kind:'hut',x:70,y:33,w:6,h:4,dx:74,wall:'#c08a4e',band:'#2f6cb8',roof:'#3d5a9a',open:1,npc:'passer-bo',who:'Mr Tam',say:'Hi! Do you want to go fishing off the pier?'}
+ {id:'boathut',name:'Boats',kind:'hut',x:70,y:33,w:6,h:4,dx:74,wall:'#c08a4e',band:'#2f6cb8',roof:'#3d5a9a',open:1,npc:'look-4',who:'Mr Tam',say:'Hi! Do you want to go fishing off the pier?'}
 ];
 
 /* ---------- things ---------- */
@@ -166,10 +166,10 @@ const spots=[
 const people=[
  {id:'lau',who:'passer-lee',x:36,y:18,dir:'down',name:'Grandpa Lau',say:["Hello! Have you read the news today?","The old tree is older than me!","Lovely day for sitting outside."]},
  {id:'fong',who:'grandma',x:15,y:31,dir:'down',name:'Auntie Fong',say:["Good morning, neighbour!","Have you eaten yet?","Come and play cards with me later."]},
- {id:'chen',who:'look-8',x:13,y:11,dir:'down',name:'Miss Chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
- {id:'jo',who:'waiter',x:60,y:10,dir:'down',name:'Farmer Jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
+ {id:'chen',who:'look-2',x:13,y:11,dir:'down',name:'Miss Chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
+ {id:'jo',who:'jo',x:60,y:10,dir:'down',name:'Farmer Jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
  {id:'ho',who:'look-10',x:54,y:20,dir:'down',name:'Mr Ho',say:["These boxes are heavy!","I bring fruit to the corner shop every morning."]},
- {id:'wu',who:'office-man',x:43,y:18,dir:'down',name:'Mr Wu',say:["Hello! Do you play cards?","I sit under this tree every afternoon."]}];
+ {id:'wu',who:'wu',x:43,y:18,dir:'down',name:'Mr Wu',say:["Hello! Do you play cards?","I sit under this tree every afternoon."]}];
 
 /* ---------- town life (js/alive.js) ---------- */
 const alive={
@@ -210,8 +210,9 @@ Places.add({id:'old-town',title:'Old Town',month:1,until:1,W,H,ground:g,paved:'.
  crossings:[{x:11,y:21,w:2,h:2},{x:46,y:21,w:2,h:2},{x:64,y:21,w:2,h:2},{x:48,y:37,w:2,h:2}],
  alive,
  art:{home:{door:107},cafe:{door:104,board:[85,38,39,13],text:'CAFE'},clinic:{door:116},mart:{door:148,board:[33,34,162,21],text:'SHOP'},lumi:{door:153,board:[136,53,36,14],text:'LUMI'},
-  // Old Town's own building pictures (assets/world/building-<id>.png, art thread 848b779): door = the painted door's centre, px from the left
-  school:{door:157,board:[116,83,80,16],text:'SCHOOL'},temple:{door:107},bakery:{door:158,board:[28,29,132,18],text:'BAKERY'},noodles:{door:102},laundromat:{door:132,board:[32,39,123,15],text:'LAUNDRY'},tailor:{door:140,board:[67,23,52,18],text:'TAILOR'},fish:{door:93,board:[46,4,94,21],text:'FRESH FISH'},boathut:{door:128},lau:{door:153},kwan:{door:123},stationery:{door:110,board:[31,19,94,16],text:'STATIONERY'},bookshop:{door:112},farmhouse:{door:44},barn:{door:78},fong:{door:76},shoes:{door:76},barber:{door:92},ho:{door:66},flowers:{door:66}},
+  // Old Town's own building pictures (assets/world/building-<id>.png, art thread 848b779): door = the painted door's centre, px from the left;
+  // sign = where the Closed sign hangs when the painted door's middle is not quite at door (measured from the door frame, 18 Dec)
+  school:{door:157,board:[116,83,80,16],text:'SCHOOL'},temple:{door:107},bakery:{door:158,sign:148,board:[28,29,132,18],text:'BAKERY'},noodles:{door:102},laundromat:{door:132,board:[32,39,123,15],text:'LAUNDRY'},tailor:{door:140,sign:143,board:[67,23,52,18],text:'TAILOR'},fish:{door:93,board:[46,4,94,21],text:'FRESH FISH'},boathut:{door:128,sign:126},lau:{door:153},kwan:{door:123},stationery:{door:110,sign:117,board:[31,19,94,16],text:'STATIONERY'},bookshop:{door:112},farmhouse:{door:44},barn:{door:78},fong:{door:76},shoes:{door:76},barber:{door:92,sign:88},ho:{door:66},flowers:{door:66,sign:70}},
  busStop:{tx:74,ty:20},
  // His evening (ui/parts/pickup.js): where he waits for her at night, in tiles; with: where the person beside him stands.
  // The day's place is D.PICKUP in the level file. A point that isn't free floor moves to the nearest one that is.

@@ -73,8 +73,11 @@
     el.setAttribute('aria-hidden', 'true');
     el.dataset.who = id;
     var fig = h('div', 'sp-fig');
-    var soft = SOFT.indexOf(c.art) >= 0, strip = soft || BUSTS.indexOf(c.art) >= 0;
-    if (strip) { fig.classList.add('strip'); if (soft) { fig.classList.add('soft'); } fig.style.backgroundImage = 'url("' + ART + (soft ? 'soft-' : 'bust-') + c.art + '.png")'; }
+    // face: a town person's painted face (assets/characters/face-<face>.png), still, the same face as on their mini-game
+    // card; it wins over the art's strip, so Mrs Yip never talks with Coco's face (Daniel, 18 Dec: names, faces and sprites match).
+    var soft = !c.face && SOFT.indexOf(c.art) >= 0, strip = soft || (!c.face && BUSTS.indexOf(c.art) >= 0);
+    if (c.face) { var fimg = h('img'); fimg.alt = ''; fimg.draggable = false; fimg.src = ART + 'face-' + c.face + '.png'; fimg.style.imageRendering = 'auto'; fig.appendChild(fimg); }
+    else if (strip) { fig.classList.add('strip'); if (soft) { fig.classList.add('soft'); } fig.style.backgroundImage = 'url("' + ART + (soft ? 'soft-' : 'bust-') + c.art + '.png")'; }
     else if (c.art) { var img = h('img'); img.alt = ''; img.draggable = false; img.src = ART + 'portrait-' + c.art + '.png'; fig.appendChild(img); }
     var emo = h('div', 'sp-emote');
     el.appendChild(emo); el.appendChild(fig);
