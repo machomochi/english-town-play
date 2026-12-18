@@ -20,7 +20,7 @@ const {W,H,K,R,txt,wtxt,txtW,frame,rnd,pick,shuffle,person,hopY,keycap,Sound,PAL
 const COLS={red:'#e03a2a',yellow:'#ffd43b',pink:'#ef8fb4',white:'#f3f5f6',purple:'#8e5ac8',blue:'#2f6fd0'};
 const DARK={red:'#9e1f17',yellow:'#d39a12',pink:'#c45a86',white:'#c9c4b6',purple:'#5e3590',blue:'#1d4690'};
 const NUM=['zero','one','two','three','four','five'];
-const ROSE_PICS=false;   /* true once game/assets/world/rose-<colour>.png are in (tools/cut_gen.py, the "roses" sheet) */
+const ROSE_PICS=true;   /* game/assets/world/rose-<colour>.png are in (tools/cut_gen_fixes.py, the "roses" sheet) */
 /* the stall (map of the painted bg-flowers.png, 320x180): the floor behind the counter, the back row by the buckets,
    the counter edge where she hands a bunch over, the wrapping table on the right, the street in front */
 const BACK=104,FRONT=118,XMIN=32,XBACK=210,XMAX=290,BINX=204,BINY=100,STREET=178;

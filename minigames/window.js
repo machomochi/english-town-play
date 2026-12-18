@@ -14,6 +14,13 @@ const {W,H,K,R,txt,wtxt,frame,glow,rnd,pick,shuffle,person,hopY,Sound,CUST}=Mini
 const CALL=MiniGames.call,PAINT=CALL.PAINT,KINDS=CALL.CLOTHES;
 const SLOT={hat:'head',cap:'head',shirt:'top',coat:'top',dress:'dress',skirt:'legs',pants:'legs',shoes:'feet',socks:'feet',bag:'hand',scarf:'neck'};
 const AT={head:[252,30],neck:[252,54],top:[252,58],dress:[252,62],legs:[252,82],feet:[252,124],hand:[226,84]};
+/* the painted shop window and dress form (tools/gen/jan-fixes-2026-12-18.json "window-scene" and "mannequin", cut to 2x):
+   the window fills x 206-316, y 22-158; its glass is GLASS; the dress form stands on the display box, centred on MQ.x.
+   Until both have loaded, the code-drawn window and dummy show. */
+const WINDOW='assets/world/window-scene.png',MANNEQUIN='assets/world/mannequin.png',GLASS=[223,44,77,81],MQ={x:261,y:45};
+const PAINTED=()=>!!(MiniGames.lib.pic(WINDOW)&&MiniGames.lib.pic(MANNEQUIN));
+/* where each piece goes on the dress form: a hat on its neck, shoes and the bag on the display box at its foot */
+const AT2={head:[261,34],neck:[261,52],top:[261,54],dress:[261,57],legs:[261,85],feet:[261,117],hand:[234,113]};
 const COCO={k:K,h:'#3b2418',s:'#f5d2b8',p:'#ef8fb4',b:'#3d405b',sheet:'boutique-owner'};
 const LINE1=x=>['Can you put the '+x+' in the window?',"Let's put the "+x+' in the window.'],LINE2=(c,x)=>['Can you put the '+c+' '+x+' in the window?'];
 
@@ -65,7 +72,13 @@ MiniGames.register('window',function(){
   const o=this.order;
   if(!o||o.done){this.wait-=dt;if(this.wait<=0&&!rt.noMore){const t=rt.nextTurn();if(t)this.newOrder(t);else this.order=null;}}
   if(o&&!o.done&&rt.isAuto()){const right=this.rail.find(r=>r.item===o.item.id&&(!o.ask||r.col===o.col.id));if(right)CALL.auto(rt,this.auto,dt,right.id,this.rail.map(r=>r.id),id=>this.pick(id));}};
- g.drawDummy=function(c,t){const x=252;
+ g.drawDummy=function(c,t){const x=252,mq=PAINTED()&&MiniGames.lib.pic(MANNEQUIN);
+  if(mq){/* the painted dress form standing on the display box (18 Dec Gemini picture, 2x) */
+   c.save();c.imageSmoothingEnabled=false;c.drawImage(mq,MQ.x-mq.naturalWidth/4,MQ.y,mq.naturalWidth/2,mq.naturalHeight/2);c.restore();
+   const order=['legs','feet','dress','top','neck','hand','head'];
+   for(const s of order){const p=this.on[s];if(!p)continue;const a=AT2[s],pop=p.t<0.25?Math.round((0.25-p.t)*20):0;
+    const sc=s==='dress'?3:s==='top'||s==='legs'?3:2;CALL.clothes(c,p.item,PAINT[p.col],a[0]-6*sc,a[1]-pop,sc);}
+   return;}
   R(c,x-1,128,3,22,'#6b4a2e');R(c,x-10,148,22,4,K);R(c,x-9,149,20,2,'#8a6a4a');
   R(c,x-6,34,13,15,K);R(c,x-5,35,11,13,'#efe2cc');R(c,x-2,49,5,5,'#e6d6bc');
   R(c,x-12,54,25,30,K);R(c,x-11,55,23,28,'#efe2cc');R(c,x-9,84,8,40,K);R(c,x+2,84,8,40,K);R(c,x-8,84,6,39,'#efe2cc');R(c,x+3,84,6,39,'#efe2cc');
@@ -81,6 +94,14 @@ MiniGames.register('window',function(){
   R(c,6,30,190,6,'#e8bc42');wtxt(c,'LUMI',100,33,'#8e1c22',9);}
   else{/* the shop window stands in the right-hand corner: a little wall around it */R(c,200,26,W-200,H-26,'#f1d3de');for(let x=204;x<W;x+=8)R(c,x,26,1,H-26,'#e8c3d1');R(c,200,26,1,H-26,'#c99aac');}
   /* the window, the street outside, and the dummy */
+  const ws=PAINTED()&&MiniGames.lib.pic(WINDOW);
+  if(ws){c.save();c.imageSmoothingEnabled=false;c.drawImage(ws,206,22,110,136);c.restore();
+   /* people outside, seen through the glass */
+   c.save();c.beginPath();c.rect(GLASS[0],GLASS[1],GLASS[2],GLASS[3]);c.clip();c.globalAlpha=0.9;
+   this.walk.forEach(p=>person(c,p.x,132,p.pal,p.stop&&p.look>0&&p.look<2?hopY((p.look%0.6)/2):0,true,true));c.globalAlpha=1;
+   this.walk.forEach(p=>{if(p.stop&&p.look>0&&p.x<=262){R(c,p.x-4,92,9,8,K);R(c,p.x-3,93,7,6,'#fff');R(c,p.x-2,94,2,2,'#e84a5f');R(c,p.x+1,94,2,2,'#e84a5f');R(c,p.x-1,96,3,2,'#e84a5f');}});
+   c.restore();}
+  else{
   frame(c,206,30,110,124,'#cfe6f0','#6b4a2e');R(c,208,128,106,24,'#b9b2a4');R(c,208,128,106,1,'#8a8478');
   c.save();c.beginPath();c.rect(208,32,106,120);c.clip();
   this.walk.forEach(p=>person(c,p.x,148,p.pal,p.stop&&p.look>0&&p.look<2?hopY((p.look%0.6)/2):0,true,true));
@@ -89,7 +110,7 @@ MiniGames.register('window',function(){
   c.globalAlpha=0.25;R(c,214,34,4,110,'#fff');R(c,300,34,3,110,'#fff');c.globalAlpha=1;
   /* a striped awning over the window and a little display box under the dummy */
   for(let i=0;i<9;i++){R(c,206+i*12,24,12,8,i%2?'#fff4f7':'#e889a8');R(c,206+i*12,32,12,2,i%2?'#e8dde0':'#c86a8a');}R(c,205,23,112,1,K);R(c,205,34,112,1,K);
-  for(let i=0;i<9;i++)R(c,206+i*12+(i%2?0:1),34,10,1,i%2?'#fff4f7':'#e889a8');
+  for(let i=0;i<9;i++)R(c,206+i*12+(i%2?0:1),34,10,1,i%2?'#fff4f7':'#e889a8');}
   this.drawDummy(c,t);
   /* the rail with its hangers */
   /* a pale display board behind the rail, so the clothes read against the painted shop */

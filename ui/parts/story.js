@@ -271,13 +271,14 @@
   ST.painted = painted;
   // One painting for every sentence (Daniel, 18 Dec: "the background needs to match the words ... one for every slide").
   // STEPS[screen][k] is the painting for sentence k+1; a screen not listed keeps its one painting. January's opening and
-  // ending paintings come from tools/gen/jan-fixes-2026-12-18.json (cut into assets/story/m1-<n>.jpg and m1-end-<n>.jpg):
+  // ending paintings come from tools/gen/jan-fixes-2026-12-18.json (cut by tools/cut_gen_fixes.py into assets/story/m1-<n>.jpg and m1-end-<n>.jpg):
   // add '1' and '1-end' to READY once those files are in, so a missing file never shows a broken picture.
-  var READY = { '1-before': 1 };
+  var READY = { '1-before': 1, '1': 1, '1-end': 1 };
   var STEPS = {
     '1-before': ['m1-before', 'm1-before', 'm1-before', 'm1-before', 'photo'],   // "a small photo of the two of them": the photo
     '1': [1, 2, 3, 4, 5, 6].map(function (n) { return 'm1-' + n; }),
-    '1-end': [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return 'm1-end-' + n; })
+    // sentence 2 keeps the coin-jar picture for now: its own painting drew Chloe with short brown hair (18 Dec)
+    '1-end': [1, 1, 3, 4, 5, 6, 7, 8].map(function (n) { return 'm1-end-' + n; })
   }, SIMG = {};
   Object.keys(STEPS).forEach(function (k) { if (!READY[k]) { return; } STEPS[k].forEach(function (f) { if (!SIMG[f]) { try { var im = new Image(); im.src = 'assets/story/' + f + '.jpg'; SIMG[f] = im; } catch (e) {} } }); });
   function stepPainted(key, k) { var L = READY[key] && STEPS[key], f = L && L[Math.min(k, L.length - 1)], im = f && SIMG[f]; return im && im.complete && im.naturalWidth ? im : null; }
