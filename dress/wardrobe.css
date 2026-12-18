@@ -1,0 +1,46 @@
+/* EnglishTown: the wardrobe and dress-up screen (game/dress/wardrobe.js). Sizes in interface units (--u);
+   anything she taps is 44 CSS px or more on a touch screen (plans/ui-spec.md, Controls). */
+.box.full.closeup.dressup { background: #3a2a2e; }
+.dr { position: absolute; inset: calc(var(--u) * 10); display: grid; grid-template-columns: 31% 1fr; gap: calc(var(--u) * 10); min-height: 0; }
+
+/* the mirror: a wooden frame, pale glass, her standing in it */
+.dr-mirror { position: relative; min-height: 0; background: linear-gradient(#cfe7f7 0 50%, #b9d8ea 50%); box-shadow: 0 0 0 calc(var(--u) * 4) #9a6640, 0 0 0 calc(var(--u) * 6) var(--et-ink), 0 calc(var(--u) * 6) 0 calc(var(--u) * 6) #0006; margin: calc(var(--u) * 6); }
+.dr-mirror::before { content: ""; position: absolute; left: 8%; top: 4%; width: calc(var(--u) * 5); height: 30%; background: #ffffffb0; }
+.dr-me { display: block; position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--u) * 34 + 4px); width: 100%; height: calc(100% - var(--u) * 34 - 4px); cursor: pointer; image-rendering: pixelated; }
+.dr-turn { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 6); display: flex; justify-content: center; gap: calc(var(--u) * 16); }
+.dr-turn .et-btn { min-height: max(44px, calc(var(--u) * 26)); width: max(44px, calc(var(--u) * 30)); }
+.dr-tl .et-ic { transform: scaleX(-1); }
+
+/* the right side: tabs, the name of the thing, the cards, the buy bar */
+.dr-side { display: flex; flex-direction: column; gap: calc(var(--u) * 6); min-height: 0; min-width: 0; padding: calc(var(--u) * 8); }
+.dr-tabs { display: flex; gap: calc(var(--u) * 6); }
+.dr-tab { flex: 1 1 auto; min-width: 0; padding: 0 calc(var(--u) * 3) calc(var(--u) * 4); gap: calc(var(--u) * 3); min-height: max(44px, calc(var(--u) * 30)); }
+.dr-tab > span { overflow: hidden; text-overflow: clip; }
+.dr-tab.on { --bg: var(--et-gold); --lip: var(--et-gold-d, #c9861a); }
+.dr-head { display: flex; align-items: center; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 24); }
+.dr-name { flex: 1; min-width: 0; font-family: var(--et-f-read); font-weight: 700; font-size: calc(var(--u) * 16); line-height: 1.2; }
+.dr-coins { display: inline-flex; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 2) calc(var(--u) * 8); background: var(--et-paper-2); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+/* the cards: big enough to see (about four to a row), the list scrolls down when there are more */
+.dr-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(80px, calc(var(--u) * 88)), 1fr)); gap: calc(var(--u) * 8); align-content: start; padding: calc(var(--u) * 4) calc(var(--u) * 6) calc(var(--u) * 8) calc(var(--u) * 4); scroll-padding: calc(var(--u) * 8) 0; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #9a6640 transparent; }
+.dr-grid::-webkit-scrollbar { width: max(4px, calc(var(--u) * 5)); }
+.dr-grid::-webkit-scrollbar-thumb { background: #9a6640; }
+.dr-grid.dr-more { -webkit-mask-image: linear-gradient(#000 calc(100% - var(--u) * 26), #0003); mask-image: linear-gradient(#000 calc(100% - var(--u) * 26), #0003); }
+/* ".box .dr-grid button.dr-card" outranks the paper button rule (".box button" in css/style.css), whose padding,
+   margin and lip used to push the pictures off centre and cut them */
+.box .dr-grid button.dr-card { position: relative; display: block; appearance: none; border: 0; margin: 0; padding: 0; min-width: 0; min-height: 0; cursor: pointer; background: #fffaf0; box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), inset 0 calc(var(--u) * -3) 0 0 var(--et-paper-2); }
+.box .dr-grid button.dr-card:hover:not(:disabled) { background: #fffaf0; }
+.box .dr-grid button.dr-card:active:not(:disabled) { padding: 0; transform: translateY(var(--u)); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); }
+.box .dr-grid button.dr-card.shop, .box .dr-grid button.dr-card.shop:hover:not(:disabled) { background: var(--et-paper-2); }
+/* the picture is a square canvas as wide as the card, so the card is square too (also on phones too old for aspect-ratio) */
+.dr-card .dr-pic { display: block; width: 100%; height: auto; image-rendering: pixelated; pointer-events: none; }
+.dr-card.sel { outline: calc(var(--u) * 2) solid var(--et-gold); outline-offset: calc(var(--u) * 2); }
+.box .dr-grid button.dr-card.on, .box .dr-grid button.dr-card.on:hover:not(:disabled) { background: #d6efdf; }
+.dr-card.on::after { content: ""; position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 2); width: calc(var(--u) * 12); height: calc(var(--u) * 10); background: var(--et-i-tick) center / contain no-repeat; image-rendering: pixelated; }
+.dr-price { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 4); display: inline-flex; align-items: center; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 3); background: #fffaf0; box-shadow: 0 0 0 var(--u) var(--et-ink); font-family: var(--et-f-px); font-size: max(11px, calc(var(--u) * 13)); line-height: 1.2; color: var(--et-ink); }
+.dr-bar { display: flex; align-items: center; justify-content: flex-end; gap: calc(var(--u) * 10); min-height: max(44px, calc(var(--u) * 28)); }
+.dr-msg { flex: 1; display: inline-flex; align-items: center; gap: calc(var(--u) * 4); font-family: var(--et-f-read); font-weight: 700; font-size: calc(var(--u) * 16); }
+.dr-bar .et-btn { min-height: max(44px, calc(var(--u) * 28)); min-width: max(64px, calc(var(--u) * 64)); margin: 0; }
+
+/* the dress button at the top, beside the other tools */
+#b-dress .et-ic { display: block; }
+body.phone .dr { inset: 6px 8px 26px; }

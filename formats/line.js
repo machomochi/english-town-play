@@ -33,7 +33,7 @@
     var opts = F.shuffle([w].concat(others.slice(0, 2))).map(function (id) { return { key: id, word: id, text: F.wt(id), ok: id === w }; });
     sc.say(full, { shown: gapLine() });
     return F.choose(sc, opts, {
-      kind: 'card', hint: true, ctx: ctx,
+      kind: 'card', hint: true, ctx: ctx, word: w, one: true, slot: t.slot, accept: t.accept, recall: !t.pick,
       onWrong: function () {
         sc.react('oops');
         return sc.say('Sorry?', { keep: true });

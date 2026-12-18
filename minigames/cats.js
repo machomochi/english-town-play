@@ -17,7 +17,7 @@ if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,heart,keycap,Sound,PAL,listenIcon,Px}=MiniGames.lib;
 const COLS={black:'#2b2b2b',white:'#f3f5f6',brown:'#9a6234',grey:'#9aa3ad'};
 const CS=16,GW=17,GH=9,OX=40,OY=18; /* 17 by 9 cells of 16 px, from x 40, y 18 */
-const FONG={k:K,h:'#555',s:'#f0c9a0',p:'#b0527a',b:'#3d3d3d'};
+const FONG={k:K,h:'#555',s:'#f0c9a0',p:'#b0527a',b:'#3d3d3d',sheet:'grandma'};
 const DIRW={up:'up',down:'down',left:'left',right:'right'};
 
 MiniGames.titles.cats='Cat Alley';
@@ -147,7 +147,7 @@ MiniGames.register('cats',function(){
   /* the call is the words; the cat's picture only in Watch, a hint or after a miss (the cats are the pictures). It sits in the strip
      under the lanes, clear of the hearts, the clock and the jar. */
   if(o&&turn){const showPic=turn.demo||turn.hint||o.show>0,showText=rt.written(turn)||o.show>0,lab=(o.size?o.size+' ':'')+o.word.t+' cat',
-    bw=(showText?Math.ceil(txtW(c,lab,10,true))+12:40)+(showPic?22:0),bx=4,by=OY+GH*CS+1;
+    bw=(showText?Math.ceil(txtW(c,lab,10,true))+12:40)+(showPic?22:0),bx=Math.round((W-bw)/2),by=OY+GH*CS+1; /* centred: at the left the phone's joystick covered it (text check 16 Dec) */
    frame(c,bx,by,bw,16,'#fff');if(showPic)catPx(c,bx+11,by+14,o.word.col,o.size?o.size==='big':true,1,false);
    if(showText)wtxt(c,lab,bx+(showPic?22:0)+(bw-(showPic?22:0))/2,by+8,K,10);else listenIcon(c,bx+6,by-1,rt.speaking>0,rt.t);
    rt.bubbles[showPic?'pic':showText?'text':'listen']=(rt.bubbles[showPic?'pic':showText?'text':'listen']|0)+1;

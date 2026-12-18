@@ -11,11 +11,11 @@
 'use strict';
 if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,Sound,PAL,listenIcon,Px}=MiniGames.lib;
-const WU={k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#2f6c5a',b:'#333'};
+const WU={k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#2f6c5a',b:'#333',sheet:'office-man'};
 /* the same game as a "Help out" at the clinic (Nurse Amy), the barber (Mr Kwok) and Auntie Fong's (family photos): its own cards (ctx.place) */
 const SKIN={square:{title:'CARD TABLE',who:WU,voice:'wu',takes:['outdoors','transport','fruit','food','clothes','home'],card:{host:'Mr Wu'}},
- clinic:{title:'CLINIC CARDS',who:{k:K,h:'#2b2b2b',s:'#f0c8a0',p:'#ffffff',b:'#4f7cc9'},voice:'amy',takes:['body'],card:{art:'nurse',face:'assets/characters/spring-nurse.png',host:'Nurse Amy'}},
- barber:{title:'BARBER CARDS',who:{k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#d2483c',b:'#333'},voice:'kwok',takes:['body'],card:{host:'Mr Kwok'}},
+ clinic:{title:'CLINIC CARDS',who:{k:K,h:'#2b2b2b',s:'#f0c8a0',p:'#ffffff',b:'#4f7cc9',sheet:'nurse'},voice:'amy',takes:['body'],card:{art:'nurse',face:'assets/characters/spring-nurse.png',host:'Nurse Amy'}},
+ barber:{title:'BARBER CARDS',who:{k:K,h:'#3a3a3a',s:'#e8c4a0',p:'#d2483c',b:'#333',sheet:'office-man'},voice:'kwok',takes:['body'],card:{host:'Mr Kwok'}},
  /* Auntie Fong's family photo cards on her doorstep table (Help out at 'fong'): only the family words she teaches */
  fong:{title:'FAMILY CARDS',who:{k:K,h:'#d9d9d9',s:'#f0c9a0',p:'#9b8ec4',b:'#2b2b2b',sheet:'grandma'},voice:'fong',takes:['people'],card:{host:'Auntie Fong'},
   only:w=>/^(mother|father|sister|brother|baby|boy|girl|man|woman|family|friend)$/.test(w.id)}};

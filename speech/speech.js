@@ -5,7 +5,7 @@
 
    Speech.ready()            -> true when Moonshine is loaded in its worker and has not been too slow on this phone
    Speech.state()            -> { state: 'off'|'missing'|'loading'|'ready'|'slow'|'failed', have, total } (bytes)
-   Speech.hear(samples, choices) -> Promise<{ text, choice (-1: none), scores, margin, ms }>
+   Speech.hear(samples, choices) -> Promise<{ text, choice (-1: none), scores, margin, lead, ms }>
    Speech.files              -> the files it needs (paths from the game folder), Speech.bytes their total size
    Speech.check()            -> look again now (the downloader calls it when the pack is complete)
    Speech.onchange(fn)       -> fn(state) whenever the state changes (for the loading screen) */
@@ -14,7 +14,7 @@
   var FILES = ['speech/models/moonshine-tiny/encoder_model.onnx', 'speech/models/moonshine-tiny/decoder_model_merged.onnx',
     'speech/models/runtime/ort-wasm-simd-threaded.wasm'];
   var SIZES = [7937661, 20243286, 14848852], TOTAL = SIZES.reduce(function (a, b) { return a + b; }, 0);
-  var GAP = 4, ALIKE = 0.65, SLOW_MS = 4000;
+  var SLOW_MS = 4000;
   var st = { state: 'off', have: 0, total: TOTAL }, worker = null, nextId = 1, waiting = {}, slowRuns = 0, fns = [], timer = 0;
 
   function simdOK() {
@@ -64,12 +64,9 @@
         clearTimeout(guard);
         if (d.type === 'error') { reject(new Error(d.message)); return; }
         if (performance.now() - t0 > SLOW_MS) { slow(); } else { slowRuns = 0; }
-        var at = -1, best = -Infinity;
-        (d.scores || []).forEach(function (s, i) { if (s > best) { best = s; at = i; } });
-        // refuse the best choice only when its own free guess is far likelier AND reads unlike it (names, commas)
-        var margin = d.textLP - best, alike = at >= 0 && window.Hear ? Hear.sim(d.text, choices[at]) : 0;
-        if (at >= 0 && margin > GAP && alike < ALIKE) { at = -1; }
-        resolve({ text: d.text || '', choice: at, scores: d.scores || [], margin: margin, ms: d.ms });
+        // which answer she said: Hear.decide (ui/parts/hear.js), the same rule as the speech test page
+        var p = Hear.decide(d.text, d.textLP, d.scores || [], choices || []);
+        resolve({ text: d.text || '', choice: p.at, scores: d.scores || [], margin: p.margin, lead: p.lead, ms: d.ms });
       };
       worker.postMessage({ cmd: 'hear', id: id, samples: samples, choices: choices || [] }, [samples.buffer]);
     });

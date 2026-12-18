@@ -5,6 +5,8 @@
      Formats.screen(o)   the lesson screen: place bar, answers at the left, the speaker at the right,
                          the dialogue panel at the bottom (layout rules: plans/ui-spec.md, "Talking character").
      Formats.choose(...) answer cards or reply bubbles with number keys; never a buzzer; the right one gets a tick.
+                         From the level's recall day she answers from memory first (formats/recall.js): the cards
+                         or bubbles only appear as the hint.
      Formats.fill(...), wordsIn(...), rows(...)  lines from game/levels/lines.js (made from curriculum/lines.csv).
 
    Playthrough contract (CLAUDE.md): every answer button has data-w and UI.answer holds the right data-w;
@@ -187,7 +189,20 @@
     sc.area = h('div', 'ls-area', null, box);
     // On a phone a long objective wraps to two lines and the reply buttons sat on top of it: start the answers
     // below the objective (the hint button then moves beside the first answer, formats.css), checked once drawn.
+    // The objective is centred at the top; a long one ran under the place bar at the left (phone check, 16 Dec):
+    // it then starts just right of the bar, as wide as the room left (a smaller Chinese size if it needs one).
+    function clearBar() {
+      var g = sc.goalEl;
+      if (g.style.display === 'none' || (g.style.transform === 'none' && !g.dataset.bar)) { return; }
+      var gr = g.getBoundingClientRect(), tr = top.getBoundingClientRect();
+      if (!gr.width || gr.left >= tr.right + 4 || gr.top >= tr.bottom) { return; }
+      var b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1, x = Math.round((tr.right - b.left) / k + 8);
+      g.dataset.bar = 1; g.style.left = x + 'px'; g.style.transform = 'none'; g.style.maxWidth = Math.max(120, box.offsetWidth - x - 8) + 'px';
+      var gz = g.querySelector('.ls-goal-zh'); if (gz) { zhFit(gz); }
+    }
+    sc.goalEl.clearBar = clearBar;
     function fitGoal() {
+      clearBar();
       if (!sc.area || !document.body.classList.contains('phone')) { return; }
       sc.area.style.top = ''; box.classList.remove('ls-tallgoal');
       if (sc.goalEl.style.display === 'none') { return; }
@@ -197,10 +212,13 @@
       box.classList.add('ls-tallgoal');
       sc.area.style.top = Math.ceil((g.bottom - b.top) / k + 6) + 'px';
     }
-    sc.fitGoal = function () { requestAnimationFrame(fitGoal); setTimeout(fitGoal, 350); };
+    sc.fitGoal = function () { requestAnimationFrame(fitGoal); setTimeout(fitGoal, 350); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitGoal); } };
     var setGoal = sc.goal;
-    sc.goal = function (text, picId) { setGoal(text, picId); sc.fitGoal(); };
-    sc.fitGoal();
+    sc.goal = function (text, picId) {
+      var g = sc.goalEl; if (g.dataset.bar) { g.style.left = g.style.transform = g.style.maxWidth = ''; delete g.dataset.bar; }
+      setGoal(text, picId); clearBar(); sc.fitGoal();
+    };
+    clearBar(); sc.fitGoal();
     // the speaker at the right, the sound bubble above the head ("hear it again" = "ask again")
     if (o.who && window.Speaker && Speaker.CAST[o.who]) {
       var stand = h('div', 'ls-stand', null, box);
@@ -240,6 +258,8 @@
       else { sc.lineEl.textContent = plain(line); }
       sc.pre.textContent = pre || '';
       sc.pre.style.display = pre ? '' : 'none';
+      // the help language under what they say (ui/parts/helplang.js); none under a line with a gap to fill
+      if (window.HelpLang) { HelpLang.under(sc.lineEl, typeof line === 'string' ? line : ''); }
     };
     sc.pic = function (id) { sc.picbox.textContent = ''; if (id) { picInto(id, sc.picbox); } sc.picbox.style.display = id ? '' : 'none'; };
     // Say a line out loud (mouth moving) and show it. spoken: what is heard if it differs from what is shown.
@@ -296,9 +316,10 @@
       // on a small phone the centred objective would run over the list: it then starts just right of the list instead
       var g = box.querySelector('.ls-goal');
       if (g && g.style.display !== 'none') {
-        g.style.left = ''; g.style.transform = '';
+        g.style.left = ''; g.style.transform = ''; if (g.dataset.bar) { g.style.maxWidth = ''; delete g.dataset.bar; }
         var gr = g.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
         if (gr.left < wr.right + 8 * k && gr.bottom > wr.top) { g.style.left = Math.round((wr.right - b.left) / k + 10) + 'px'; g.style.transform = 'none'; }
+        else if (g.clearBar) { g.clearBar(); }   // still clear of the place bar (screen(), clearBar)
       }
     }
     requestAnimationFrame(fit); setTimeout(fit, 350); window.addEventListener('resize', fit);
@@ -308,7 +329,23 @@
   // opts: [{key (data-w), word (picture id), text (label), ok}]. o: {kind:'card'|'reply', any, show, hint, onWrong(opt, n)}
   // Resolves {first, picked}. A wrong pick gets a small cross and is greyed; after the second wrong pick
   // the right one is shown with its tick. Never a red screen.
+  // Answer from memory (Pass 3, Daniel 16 Dec): from the level's recall day no choices show; she says or writes it
+  // (formats/recall.js). Hint or two misses open the choices below; a right pick after that is "helped" (ctx.helped:
+  // js/core/memory.js keeps the word where it is). Resolves {first, picked, helped, how}.
   function choose(sc, opts, o) {
+    o = o || {};
+    if (!(window.Formats && Formats.recall && Formats.recall.on(o))) { return pick(sc, opts, o); }
+    var ctx = o.ctx || {};
+    return Formats.recall(sc, opts, o).then(function (r) {
+      var right = opts.filter(function (x) { return x.ok; })[0] || opts[0];
+      if (!r.opened) { return { first: r.first, picked: right, helped: false, how: r.how }; }
+      return pick(sc, opts, Object.assign({}, o, { opened: true })).then(function (c) {
+        if (c.first) { ctx.helped = true; }   // right after the choices opened: helped, not a miss
+        return { first: false, picked: c.picked, helped: !!c.first, how: r.how };
+      });
+    });
+  }
+  function pick(sc, opts, o) {
     o = o || {};
     var ctx = o.ctx || {};
     // Mic first (Daniel, 16 Dec): her own lines are said, not tapped (formats/mic.js). o.say false for pointing tasks.
@@ -408,7 +445,7 @@
 
   window.Formats = {
     register: register, run: run, has: function (n) { return !!REG[n]; }, names: function () { return Object.keys(REG); },
-    screen: screen, choose: choose, picInto: picInto, nopic: nopic, similar: similar, art: art, hasArt: hasArt,
+    screen: screen, choose: choose, placeList: placeList, picInto: picInto, nopic: nopic, similar: similar, art: art, hasArt: hasArt,
     fill: fill, plain: plain, cap: cap, wt: wt, wordsIn: wordsIn, picWord: picWord, rows: rows, shuffle: shuffle, wait: wait, h: h, icon: icon
   };
 })();

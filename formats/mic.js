@@ -7,12 +7,17 @@
      - the browser has no speech recognition, or the mic is blocked, missing, broken or needs a network it can't reach
        (in China, offline): taps work until the mic hears her again (the mic stays, so she can try), and the line she
        just tapped counts as her pick;
-     - two tries on the same question that heard nothing or nothing that fits: taps work for that question.
+     - a try that heard nothing at all (a quiet mic, no speech service): taps work for that question at once, and the
+       line she tapped counts (player review, 17 Dec: two silent 8-second listens before a tap counted);
+     - two tries on the same question that heard words that don't fit: taps work for that question.
    Picture cards ("Which one is tea?", "Finish the line") are pointing tasks: a tap still picks, and the mic is an extra.
    ?test=1 never locks and never shows the mic.
 
    Formats.mic.make(sc, parent)  the mic button (hidden until a turn needs it) and her "what I heard" bubble
    mic.start({ btns, labels, say, pick(i) }) -> { tap(i) -> true when the tap was turned into listening, key(), end() }
+     Answer from memory (formats/recall.js) starts it with no buttons: btns [] and labels = the hidden choices, plus
+     match(guesses, final) -> index or -1 (its own matcher), miss(r) (heard nothing that fits: recall counts the try)
+     and down(err) (a hard mic error: its strip leads with Write it).
    Hearing goes through window.Hear (ui/parts/hear.js): Hear.can() when present (the built-in recognizer), else Hear.ok.
    Plain script, no network of its own, textContent only. */
 (function () {
@@ -70,12 +75,15 @@
             if (tapped >= 0 && btns[tapped] && o.pick) { o.pick(tapped); } else { tell(window.Hear && Hear.why ? Hear.why('unsupported') : 'Pick your answer.', false, 3500); }
             return;
           }
-          var open = btns.map(function (b, i) { return b.disabled ? -1 : i; }).filter(function (i) { return i >= 0; });
+          var open = btns.length ? btns.map(function (b, i) { return b.disabled ? -1 : i; }).filter(function (i) { return i >= 0; })
+            : labels.map(function (l, i) { return i; });   // answer from memory: the choices are hidden, all of them count
           var chosen = -1;
-          btn.classList.add('rec'); tell('Listening...', true, 9000);
+          // the tap is seen at once, but "Listening..." and the red mic wait until her sound really flows (Hear: listening)
+          tell('...', true, 9000);
           rec = Hear.listen({
+            listening: function () { if (!over) { btn.classList.add('rec'); tell('Listening...', true, 9000); } },
             choices: open.map(function (i) { return [].concat(labels[i])[0]; }),
-            fits: function (g, final) { chosen = match(g, final, open); return chosen >= 0; },
+            fits: function (g, final) { chosen = o.match ? o.match(g, final) : match(g, final, open); return chosen >= 0; },
             heard: function (txt) { tell('"' + txt + '"', true, 9000); },
             thinking: function () { btn.classList.add('think'); },   // she has finished; the built-in recognizer is working
             done: function (r) {
@@ -85,20 +93,33 @@
               if (r && r.ok !== false && chosen >= 0) {
                 down = '';   // it works again: her lines are say-only from the next question
                 var b = btns[chosen];
-                tell('"' + (r.text || labels[chosen]) + '"', true);
-                b.classList.add('ls-voice');
-                setTimeout(function () { b.classList.remove('ls-voice'); if (o.pick) { o.pick(chosen); } }, 300);
+                tell('"' + (r.text || [].concat(labels[chosen])[0]) + '"', true);
+                if (b) { b.classList.add('ls-voice'); }
+                setTimeout(function () { if (b) { b.classList.remove('ls-voice'); } if (o.pick && !over) { o.pick(chosen); } }, 300);
                 return;
               }
               var err = r && r.error;
               if (err && HARD[err]) {   // the mic can't work here: taps from now on, and her tapped line counts
                 down = err; t.unlock();
+                if (o.down) { o.down(err); }
                 tell(Hear.why ? Hear.why(err) : 'Pick your answer.', false, 3500);
                 if (tapped >= 0 && btns[tapped] && o.pick) { o.pick(tapped); }
                 return;
               }
               misses++;
               if (r && r.text) { try { Snd.beep('no'); } catch (e) {} }
+              if (o.miss) {   // answer from memory: recall decides what a miss means
+                tell(r && r.text ? '"' + r.text + '"' : (Hear.why ? Hear.why(err || 'none') : "I didn't hear you. Again!"), false, 3000);
+                o.miss(r || {});
+                return;
+              }
+              if (locked && !(r && r.text)) {   // nothing heard (no mic sound, a quiet room, no speech service): the tap counts now
+                t.unlock();
+                var pickNow = tapped >= 0 && btns[tapped] && o.pick;
+                tell(pickNow ? "I didn't hear you. That's okay!" : "I didn't hear you. Pick your answer.", false, 3500);
+                if (pickNow) { o.pick(tapped); }
+                return;
+              }
               if (misses >= 2 && locked) {   // twice and still nothing that fits: she may pick it this time
                 t.unlock();
                 tell((r && r.text ? '"' + r.text + '"  ' : '') + 'Pick your answer.', false, 3500);

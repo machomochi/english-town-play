@@ -9,6 +9,8 @@ const Snd={muted:false,voice:null,
    let done=false;const end=()=>{if(!done){done=true;res()}};u.onend=u.onerror=end;setTimeout(end,1500+text.length*120);speechSynthesis.speak(u)}catch(e){res()}})},
  // Says one line. voice is a key from the voice manifest ("nar", "ben", ...). Resolves when it ends.
  say(text,voice,slow){if(Snd.muted||TEST||!text)return Promise.resolve();Snd.stop();
+  // a microphone held open between tries turns the speaker down: let it go before the game speaks (speech/mic.js)
+  try{if(window.SpeechMic&&SpeechMic.release)SpeechMic.release()}catch(e){}
   const M=window.VOICE_MANIFEST||{};
   // Snd.voice = the shopkeeper she is with: plain words are said in that voice when a recording exists.
   const f=((!voice||voice==='nar')&&Snd.voice&&M[Snd.voice+'|'+text])||M[(voice||'nar')+'|'+text]||M['nar|'+text];

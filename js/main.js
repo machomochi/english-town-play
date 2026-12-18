@@ -10,7 +10,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 
 /* ---------- saved game ---------- */
 const SAVE='englishtown.save.v1';
-const fresh=()=>({v:1,day:1,phase:'new',visit:0,known:{},vis:{},mistakes:[],lost:[],hp:5,coins:0,stars:0,todayWords:[],todayStars:0,owned:[],worn:[],napDate:'',finished:false,name:'',lang:'',testDone:0,textDone:0,missionDone:0,log:[],carry:false,diary:{},mem:{},jobs:{},seen:{},capsules:{},capsulePrize:{},wish:'',errand:null,month:1,past:{}});
+const fresh=()=>({v:1,day:1,phase:'new',visit:0,known:{},vis:{},mistakes:[],lost:[],hp:5,coins:0,stars:0,todayWords:[],todayStars:0,owned:[],worn:[],napDate:'',finished:false,name:'',lang:'',testDone:0,textDone:0,missionDone:0,log:[],carry:false,pickDone:0,diary:{},mem:{},jobs:{},seen:{},capsules:{},capsulePrize:{},wish:'',errand:null,month:1,past:{},story:{},look:null,looks:[]});// look, looks: dress-up (game/dress/looks.js repairs them)
 let S=fresh();
 // Word memory (js/core/memory.js): only its own field is written while a visit runs, so a half-played visit is never saved.
 if(window.Memory)Memory.attach({S:()=>S,day:()=>window.Levels?Levels.yearDay(S.day):S.day,save:()=>{try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.mem=S.mem;localStorage.setItem(SAVE,JSON.stringify(j))}}catch(e){}}});
@@ -30,9 +30,9 @@ function repair(j){const s=Object.assign(fresh(),j),f=fresh(),N=D.DAYS.length,is
  s.mistakes=list(s.mistakes,isW);s.todayWords=list(s.todayWords,isW);s.owned=list(s.owned,isI);s.worn=list(s.worn,id=>s.owned.includes(id));
  const spots=new Set();s.lost=(Array.isArray(s.lost)?s.lost:[]).filter(l=>obj(l)&&isW(l.w)&&Number.isInteger(l.s)&&l.s>=0&&l.s<SPOTS.length&&!spots.has(l.s)&&spots.add(l.s)).slice(0,6);
  s.log=Array.isArray(s.log)?s.log.filter(obj):[];s.hp=num(s.hp,1,5,f.hp);s.coins=num(s.coins,0,1e6,0);s.stars=num(s.stars,0,1e6,0);s.todayStars=num(s.todayStars,0,99,0);
- s.testDone=num(s.testDone,0,N,0);s.textDone=num(s.textDone,0,N,0);s.missionDone=num(s.missionDone,0,N,0);
- {const dy={};if(obj(s.diary))for(const d in s.diary){const e=s.diary[d],n=+d;if(obj(e)&&Number.isInteger(n)&&n>=1&&n<=N)dy[n]={date:typeof e.date==='string'?e.date:'',words:list(e.words,isW),stars:num(e.stars,0,99,0),line:typeof e.line==='string'?e.line:'',heard:e.heard===true}}s.diary=dy}
- s.mem=window.Memory?Memory.repair(s.mem):(obj(s.mem)?s.mem:{});s.name=typeof s.name==='string'?s.name.replace(/[<>]/g,'').trim().slice(0,20):'';s.lang=s.lang==='zh'||s.lang==='en'?s.lang:'';s.at=obj(s.at)&&typeof s.at.s==='string'&&Number.isFinite(s.at.x)&&Number.isFinite(s.at.y)?s.at:null;s.napDate=typeof s.napDate==='string'?s.napDate:'';s.finished=s.finished===true||(s.phase==='asleep'&&s.day>=N);return s}
+ s.testDone=num(s.testDone,0,N,0);s.pickDone=num(s.pickDone,0,N,0);s.textDone=num(s.textDone,0,N,0);s.missionDone=num(s.missionDone,0,N,0);
+ {const dy={};if(obj(s.diary))for(const d in s.diary){const e=s.diary[d],n=+d;if(obj(e)&&Number.isInteger(n)&&n>=1&&n<=N)dy[n]={date:typeof e.date==='string'?e.date:'',words:list(e.words,isW),stars:num(e.stars,0,99,0),line:typeof e.line==='string'?e.line:'',heard:e.heard===true,night:typeof e.night==='string'?e.night.slice(0,40):''}}s.diary=dy}
+ s.mem=window.Memory?Memory.repair(s.mem):(obj(s.mem)?s.mem:{});s.name=typeof s.name==='string'?s.name.replace(/[<>]/g,'').trim().slice(0,20):'';s.lang=(window.HelpLang?HelpLang.ids():['zh','en']).includes(s.lang)?s.lang:'';s.at=obj(s.at)&&typeof s.at.s==='string'&&Number.isFinite(s.at.x)&&Number.isFinite(s.at.y)?s.at:null;s.napDate=typeof s.napDate==='string'?s.napDate:'';s.finished=s.finished===true||(s.phase==='asleep'&&s.day>=N);return s}
 // Where she is standing is saved too, so closing or refreshing the game puts her back in the same place.
 const here=()=>({s:G.scene,x:Math.round(P.x),y:Math.round(P.y),d:P.dir,p:G.place||''});
 function save(){try{S.at=here();localStorage.setItem(SAVE,JSON.stringify(S));if(window.SaveCopy&&!window.TEST)SaveCopy.put(SAVE)}catch(e){}}// SaveCopy: a second copy in IndexedDB (js/core/savecopy.js)
@@ -67,6 +67,7 @@ const FURN_NAME={'wardrobe':'Wardrobe','makeup-desk':'Make-up desk','hat-stand':
 /* ---------- quest and HUD ---------- */
 // target: where the arrow points; stop: today's lesson place. They differ only while today's errand is on (jobs/errand.js).
 function quest(){if(S.phase==='tasks'){const id=D.DAYS[S.day-1][S.visit],sh=D.SHOPS[id],er=window.Errand&&Errand.quest(id);if(er)return Object.assign({stop:id},er);return{text:sh.go,pic:sh.goPic,target:id,stop:id}}
+ if(S.phase==='nap'){const pq=window.PickUp&&PickUp.quest(S);if(pq)return pq}// his evening: "Pick Daniel up", or home alone (ui/parts/pickup.js)
  if(S.phase==='nap')return S.carry?{text:"Let's go home. Time to sleep!",pic:'🏠',target:'home',say:"Let's go home."}:{text:"Find him. Let's go home together!",pic:'❤️',target:'bf',say:"Let's go home."};
  if(S.phase==='asleep')return S.finished?{text:monthName()+': clear!',pic:'🏆'}:{text:'See you tomorrow!',pic:'🌙'};return{text:'Good morning!',pic:'🌞'}}
 function hud(){$('hp').textContent=S.hp;$('co').textContent=S.coins;$('st').textContent=S.stars;$('dy').textContent='Day '+S.day+'/'+D.DAYS.length;
@@ -82,12 +83,15 @@ function addLost(id){if(S.lost.some(l=>l.w===id)||S.lost.length>=6)return;const 
 // Mistakes first, then what the word memory says is due. A mastered word is never asked again (only his morning check-ups).
 function reviewWords(n){if(window.Memory){const m=S.mistakes.filter(id=>S.known[id]&&!Memory.mastered(id));return Games.shuffle(m).concat(Memory.pool(n,{}).filter(id=>!m.includes(id))).slice(0,n)}const m=S.mistakes.filter(id=>S.known[id]),rest=Games.shuffle(known().filter(id=>!m.includes(id)));return Games.shuffle(m).concat(rest).slice(0,n)}
 async function beginDay(){G.scene='home';P.x=112;P.y=140;hud();
+ // the month's story screen, once, on its first morning (ui/parts/story.js, plans/story.md)
+ if(window.Story)await Story.open();
  await UI.say('Day '+S.day,S.name?'Good morning, '+S.name+'!':'Good morning!','nar','🌞');
  if(S.day===1&&!known().length)Alive.walkHint();
  // back after three or more days: a friend at the door and no morning quiz today (life/welcome.js)
  if(window.Welcome&&Welcome.due()){await Welcome.play();S.testDone=S.day;save();hud()}
  // from February: the rent, told on the first morning, reminded when it is close (life/rent.js)
  if(window.Rent)await Rent.morning();
+ if(window.Cooking)await Cooking.morning();
  if(S.day>1&&S.testDone<S.day){const mo=window.Memory?Memory.morning(5):null,ws=mo?mo.checks.concat(mo.words):reviewWords(5);let ok=0;
   if(window.Lessons){const r=await Lessons.morning(ws,{known:known()});S.coins+=r.score;r.missed.forEach(w=>{miss([w]);addLost(w)});S.testDone=S.day;save();hud();await UI.say(CONFIG.boyfriendName,r.score===r.total?'Very good!':'Good!','bf',r.score===r.total?'🌟':'👍')}
   else{for(let i=0;i<ws.length;i++){const r=await Games.pickRound({title:'Morning test',count:(i+1)+'/'+ws.length,word:ws[i],mode:i%2?'read':'hear',ctx:{known:known()}});if(r){ok++;S.coins+=1}else{miss([ws[i]]);addLost(ws[i])}}
@@ -140,7 +144,7 @@ async function visit(id){const sh=D.SHOPS[id],n=S.vis[id]||0,ctx={known:known(),
  const L=sh.games.length;for(const g of[sh.games[n%L],sh.games[(n+1)%L]]){const ok=await playGame(g,pool,ctx,st);await UI.say(sh.npc,ok?'Very good!':'Good!',sh.voice,ok?'🌟':'👍')}}
  const last=S.visit===2;if(last)await talk(sh,ctx,newW,D.GIFT?S.day===D.GIFT.day&&id===D.GIFT.shop:S.day===12&&id==='lumi');
  newW.forEach(w=>{S.known[w]=1;S.todayWords.push(w)});S.vis[id]=n+1;const stars=1+(st.lost?0:1)+(ctx.hints?0:1);S.stars+=stars;S.todayStars+=stars;
- S.visit++;if(S.visit>=3)S.phase='nap';save();Snd.beep('star');await UI.say(({cafe:'Café'})[id]||sh.name,stars3(stars),'','⭐');if(window.Errand&&S.visit===2)await Errand.offer(sh);if(window.Surprise)await Surprise.after(sh,id);await UI.say(sh.npc,'Bye! See you!',sh.voice,'👋');
+ S.visit++;if(S.visit>=3)S.phase='nap';save();Snd.beep('star');await UI.say(({cafe:'Café'})[id]||sh.name,stars3(stars),'','⭐');if(window.Errand&&S.visit===2)await Errand.offer(sh);if(window.Surprise)await Surprise.after(sh,id);if(window.Cooking)await Cooking.after(id);if(window.Jobs&&Jobs.after)await Jobs.after(id);await UI.say(sh.npc,'Bye! See you!',sh.voice,'👋');
  if(S.textDone<S.day){await phoneText();S.textDone=S.day;save()}UI.close();placeBF();tellQuest()}
 // A tap on someone who is not today's job asks first, so a tap by mistake never locks her into questions (QA 15 Dec).
 async function askFirst(sh,line){if(!window.Formats)return true;const F=Formats,sc=F.screen({who:sh.voice,voice:sh.voice,title:UI.nice(sh.name)});sc.say(line,{voice:sh.voice});
@@ -150,7 +154,7 @@ async function practice(id,asked){const sh=D.SHOPS[id],have=sh.words.filter(w=>S
  if(!asked&&!await askFirst(sh,'Hi! Do you want to practice a little?'))return;
  const ctx={known:known(),shopWords:sh.words,hints:0},g=sh.games[Math.floor(Math.random()*sh.games.length)];const r=window.Lessons?await Lessons.practice(id,{known:window.Memory?Memory.askable(known()):known(),focus:S.mistakes}):await startGame(g,Games.shuffle(have).slice(0,6),ctx);miss(r.missed);
  if(r.score/r.total>=.7)S.coins+=1;await UI.say(sh.npc,'Good!',sh.voice,'👍')}
-async function heal(){const sh=D.SHOPS.clinic,ws=reviewWords(3);Snd.voice=sh.voice;if(!ws.length){await UI.say(sh.npc,'Hi! You look fine today!',sh.voice,'🙋');return}
+async function heal(){const sh=D.SHOPS.clinic,ws=reviewWords(3);Snd.voice=sh.voice;if(!ws.length){if(window.Jobs&&Jobs.list&&Jobs.list.ears&&window.MiniGames&&MiniGames.has&&MiniGames.has('ears')){await Jobs.offer('ears');return}await UI.say(sh.npc,'Hi! You look fine today!',sh.voice,'🙋');return}// nothing to heal: Amy offers the Hearing Check (jobs/ears.js)
  if(!await askFirst(sh,"Oh, you don't look well. Can I ask you a few questions?"))return;let ok=0;if(window.Alive&&Alive.mouthCheck)await Alive.mouthCheck(sh);
  const healOne=w=>{ok++;S.hp=Math.min(5,S.hp+1);S.mistakes=S.mistakes.filter(x=>x!==w);hud()};
  if(window.Lessons)await Lessons.review(ws,{known:known(),each:(w,r)=>{if(r)healOne(w)}});
@@ -158,7 +162,15 @@ async function heal(){const sh=D.SHOPS.clinic,ws=reviewWords(3);Snd.voice=sh.voi
  await UI.say(sh.npc,"You're all better!",sh.voice,'♥ '+S.hp)}
 
 /* ---------- the conversation ---------- */
-function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=sh.talk.filter(t=>!t.needs||S.known[t.needs]||newW.includes(t.needs)),done={},hist=[];let busy=false,misses=0,tries=0;
+// The talk comes after the lesson, so she is already in the shop: nobody says "Hi! Welcome in!" again (January audit,
+// 16 Dec), unless there is nothing else to say yet. The middle changes from day to day: at most two of the shop's other
+// questions, taken in turn, then thank you and bye.
+// A task with a day (Mui's "Ask for the red bag" on February's prize day) is only asked that day, and always then.
+function talkTasks(sh,newW){const can=sh.talk.filter(t=>(!t.day||t.day===S.day)&&(!t.needs||S.known[t.needs]||newW.includes(t.needs))),end=t=>t.id==='thanks'||t.id==='bye';
+ const mid=can.filter(t=>t.id!=='hi'&&!t.day&&!end(t)),k=S.day%Math.max(1,mid.length),pick=mid.length>2?mid.filter((t,i)=>i===k||i===(k+1)%mid.length):mid;
+ const out=pick.concat(can.filter(t=>t.day&&!end(t)),can.filter(end));return out.length?out:can}
+function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=window.Again?Again.tasks(sh,talkTasks(sh,newW)):talkTasks(sh,newW),done={},hist=[];// Again: the same talk on a later day, faster (ui/parts/again.js)
+let busy=false,misses=0,tries=0;
  UI.open(true);UI.head('Talk  ·  '+UI.nice(sh.npc));const cols=UI.el('div','','cols'),left=UI.el('div','','',cols),right=UI.el('div','','',cols);
  const PH=!!window.PHONE,log=UI.el('div','','log',left),inp=UI.el('input','','',left);inp.id='talk-input';inp.autocomplete='off';inp.spellcheck=false;inp.placeholder='...';const er=UI.el('div','','fb',left);
  // Every device: three reply buttons, one right for the task she is on and two real lines from other talks, with number
@@ -172,14 +184,21 @@ function talk(sh,ctx,newW,gift){return new Promise(res=>{const tasks=sh.talk.fil
 // "A apple, please.", "Bye!" when May says hi); a tapped near miss is a miss even if it has the right word in it.
 const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).slice(0,2);const a=[];tasks.forEach(t=>{if(t!==n&&t.hint&&!n.re.test(t.hint)&&!a.includes(t.hint))a.push(t.hint)});
   SMALL.forEach(([l,w])=>{if((S.known[w]||newW.includes(w))&&!n.re.test(l)&&!a.includes(l))a.push(l)});return Games.shuffle(a).slice(0,2)};
- const offer=()=>{if(!reps)return;reps.innerHTML='';tries=0;const n=next();if(!n)return;
-  const wrong=wrongFor(n);UI.answer=n.hint;
-  Games.shuffle([n.hint].concat(wrong)).forEach((l,i)=>{const b=UI.el('button','','reply',reps);b.dataset.w=l;b.dataset.k=i+1;UI.cap(b,String(i+1));const ear=UI.icon(UI.el('span','','ear',b),'speaker','🔊','Listen');UI.el('span',l,'tx',b);
+  // Answer from memory (plans/lessons-plan.md, Pass 3, step 4): from the level's recall day the replies are held back.
+  // She says it (the mic hears the hidden replies) or writes it; Hint or two misses show them (formats/recall.js).
+  const held={},REC=!!(window.Formats&&Formats.recall&&Formats.recall.on({}));let chs=[],turn=null;
+  const showInp=()=>{inp.dataset.write=1;inp.style.display='';inp.readOnly=false;inp.tabIndex=0;typing=true;if(PH&&!left.querySelector('[data-send]')){const ok=UI.el('button','OK','',left);ok.dataset.send=1;ok.onclick=()=>send(inp.value.trim())}setTimeout(()=>inp.focus(),0)};
+  const offer=()=>{if(!reps)return;reps.innerHTML='';if(turn){turn.remove();turn=null}tries=0;const n=next();if(!n)return;
+   const wrong=wrongFor(n);UI.answer=n.hint;chs=Games.shuffle([n.hint].concat(wrong));
+   if(REC&&!held[n.id]){UI.write=n.hint;turn=UI.el('div','','talk-turn',left);UI.el('span','Your turn','tt',turn);
+    const wb=UI.el('button','Write it','',turn);wb.dataset.writeOpen=1;UI.cap(wb,'W');wb.onclick=()=>{wb.disabled=true;showInp()};
+    const hb2=UI.el('button','Hint','',turn);hb2.dataset.hint=1;UI.cap(hb2,'H');hb2.onclick=()=>{if(busy)return;held[n.id]=1;ctx.hints++;offer()};return}
+  chs.forEach((l,i)=>{const b=UI.el('button','','reply',reps);b.dataset.w=l;b.dataset.k=i+1;UI.cap(b,String(i+1));const ear=UI.icon(UI.el('span','','ear',b),'speaker','🔊','Listen');UI.el('span',l,'tx',b);
    ear.onclick=e=>{e.stopPropagation();Snd.say(l)};b.onclick=()=>{if(busy||reps.dataset.lock)return;
     // mic first (Daniel, 16 Dec; formats/mic.js): a tap opens the mic; taps pick after two tries or when the mic can't work
     if(mic&&tries<2&&window.Formats&&Formats.mic&&Formats.mic.can()){tries++;mic.onclick();return}
     reps.dataset.lock=1;b.classList.add('picked');Snd.say(l).then(()=>{delete reps.dataset.lock;send(l,n)})}})};
- const tl=UI.el('div','','',right),hb=UI.icon(UI.el('button','','ico',right),'hint','💡','Hint');let mic=null;
+ const tl=UI.el('div','','',right),ag=window.Again?Again.start(sh,right):null,hb=UI.icon(UI.el('button','','ico',right),'hint','💡','Hint');let mic=null;
  const line=(who,t,cls)=>{UI.el('div',UI.nice(who)+': '+t,cls,log);const k=[...log.children].filter(e=>e.style.display!=='none');for(let i=0;i<k.length-1&&log.scrollHeight>log.clientHeight+1;i++)k[i].style.display='none';log.scrollTop=1e6};
  const npc=async t=>{line(sh.npc,t,'npc');hist.push({role:'assistant',content:t});await Snd.say(t,sh.voice)};
  const next=()=>tasks.find(t=>!done[t.id]);
@@ -189,62 +208,71 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
   if(id){const im=document.createElement('img');im.alt='';im.draggable=false;im.onerror=()=>im.remove();im.src='assets/cards/card-'+id+'.png';sp.appendChild(im)}
   else if(window.Icons&&TICON[e]&&(!Icons.names||Icons.names.indexOf(TICON[e])>=0))sp.appendChild(Icons.el(TICON[e],2))};
  const draw=()=>{tl.innerHTML='';tasks.forEach(t=>{const d=UI.el('div','','task'+(done[t.id]?' done':'')+(t===next()?' now':''),tl);if(window.Icons){const bx=UI.el('span','','et-box',d);if(done[t.id])bx.appendChild(Icons.el('tick',1));taskPic(t.pic,d)}else UI.el('span',(done[t.id]?'☑ ':'☐ ')+t.pic+' ','ico',d);UI.el('span',t.label,'',d)})};
- const hint=()=>{const n=next();if(!n)return;ctx.hints++;er.className='fb';er.textContent='';if(window.Icons&&Icons.el){er.appendChild(Icons.el('hint',1));er.appendChild(document.createTextNode(' '+n.hint))}else er.textContent='💡 '+n.hint;Snd.say(n.hint);if(reps)[...reps.children].forEach(b=>b.classList.toggle('hinted',b.dataset.w===n.hint));focus()};hb.onclick=hint;
+ const hint=()=>{const n=next();if(!n)return;if(REC&&!held[n.id]){held[n.id]=1;ctx.hints++;offer();return}ctx.hints++;er.className='fb';er.textContent='';if(window.Icons&&Icons.el){er.appendChild(Icons.el('hint',1));er.appendChild(document.createTextNode(' '+n.hint))}else er.textContent='💡 '+n.hint;Snd.say(n.hint);if(reps)[...reps.children].forEach(b=>b.classList.toggle('hinted',b.dataset.w===n.hint));focus()};hb.onclick=hint;
  UI.hint=()=>{const n=next();return n?n.hint:''};
  // only: a tapped reply counts for the question being asked, not for a later one
  const send=async(v,only)=>{if(busy||!v)return;busy=true;inp.value='';er.textContent='';line('ME',v,'me');hist.push({role:'user',content:v});Alive.heard(sh,v);
   const hit=only&&(only.no||[]).includes(v)?[]:tasks.filter(t=>!done[t.id]&&(!only||t===only)&&t.re.test(v));
   if(hit.length){hit.forEach(t=>done[t.id]=1);misses=0;Snd.beep('ok');draw();const n=next();
-   if(!n){await npc(hit[hit.length-1].ok);if(gift){const pz=prizeItem();await UI.wait(500);await npc(pz?pz.gift||'A gift for you!':'A gift for you!');if(pz&&!S.owned.includes(pz.id)){S.owned.push(pz.id);S.worn.push(pz.id)}}S.coins+=3;await UI.wait(900);res();return}
+   if(!n){UI.write=null;await npc(hit[hit.length-1].ok);if(ag)await ag.end();if(gift){const pz=prizeItem();await UI.wait(500);await npc(pz?pz.gift||'A gift for you!':'A gift for you!');if(pz&&!S.owned.includes(pz.id)){S.owned.push(pz.id);S.worn.push(pz.id)}}S.coins+=3;await UI.wait(900);res();return}
    const ai=await AI.reply(sh,hist,known().map(w=>D.WORDS[w].t),n);if(ai)await npc(ai);else{await npc(hit[0].ok);await UI.wait(300);await npc(n.ask)}}
-  else{misses++;const n=next(),ai=await AI.reply(sh,hist,known().map(w=>D.WORDS[w].t),n);if(ai)await npc(ai);else{await npc('Sorry?');await npc(n.ask)}if(misses>=2)hint()}
+  else{misses++;const n=next(),ai=await AI.reply(sh,hist,known().map(w=>D.WORDS[w].t),n);if(ai)await npc(ai);else{await npc('Sorry?');await npc(n.ask)}if(misses>=2){const n2=next();if(n2&&REC&&!held[n2.id])held[n2.id]=1;else hint()}}
   busy=false;focus();offer()};
  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')send(inp.value.trim())};
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  // the mic shows whenever any recognizer can run (Hear.can: the built-in one works offline; it used to need SR and the internet)
- if(window.Hear?Hear.can():SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Pick your answer.';return}er.textContent='Listening...';// ui/parts/hear.js: stops by itself when she stops talking
+ if(window.Hear?Hear.can():SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Pick your answer.';return}er.textContent='...';// ui/parts/hear.js: stops by itself when she stops talking; "Listening..." once her sound really flows
   // the replies on offer are the choices: a spoken reply counts exactly like tapping it (a wrong one stays wrong)
-  const ch=reps?[...reps.children].map(b=>b.dataset.w):[],n0=next();
-  Hear.listen({choices:ch,thinking:()=>{er.textContent='...'},heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.choice>=0&&ch[r.choice]&&n0&&n0===next())send(ch[r.choice],n0);else if(r.text)send(r.text.trim());else{er.textContent=Hear.why(r.error);if(/allowed|network|audio|unsupported|broken/.test(r.error||''))tries=2}}})}}
- if(!PH){const sb=UI.el('button','Say it','',UI.el('div','','more',right));UI.cap(sb,'Enter');sb.onclick=()=>send(inp.value.trim())}// a button with an Enter cap (ui-spec, Controls 19)
+  const ch=reps&&reps.children.length?[...reps.children].map(b=>b.dataset.w):chs.slice(),n0=next();
+  Hear.listen({choices:ch,listening:()=>{er.textContent='Listening...'},thinking:()=>{er.textContent='...'},heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.choice>=0&&ch[r.choice]&&n0&&n0===next())send(ch[r.choice],n0);else if(r.text)send(r.text.trim());else{er.textContent=Hear.why(r.error);if(/allowed|network|audio|unsupported|broken/.test(r.error||''))tries=2}}})}}
+ if(!PH){const sb=UI.el('button','Say it','',UI.el('div','','more',right));sb.dataset.send=1;UI.cap(sb,'Enter');sb.onclick=()=>send(inp.value.trim())}// a button with an Enter cap (ui-spec, Controls 19)
 draw();offer();npc(next().ask);setTimeout(focus,30)})}
 
 /* ---------- home: nap, clothes ---------- */
 // Tonight's page in the diary (ui/parts/diary.js) replaces the old summary; the old card stays as the fallback.
-function summary(){S.diary[S.day]={date:today(),words:S.todayWords.slice(),stars:S.todayStars,line:D.MISSIONS[S.day-1]||'',heard:S.missionDone>=S.day};save();
+function summary(){S.diary[S.day]={date:today(),words:S.todayWords.slice(),stars:S.todayStars,line:D.MISSIONS[S.day-1]||'',heard:S.missionDone>=S.day,night:(window.PickUp&&PickUp.on()&&((PickUp.done(S)&&PickUp.night(S.day))||PickUp.row(S.day))||{}).id||''};save();
  if(window.Diary)return Diary.tonight({day:S.day,onSaid:()=>{if(S.missionDone<S.day){S.missionDone=S.day;S.coins+=3;S.diary[S.day].heard=true;save();hud()}}});
  return new Promise(res=>{UI.open(true);{const h=UI.head('Day '+S.day);const r=UI.el('span','','',h);UI.stars(r,Math.round(S.todayStars/3),3);const t=UI.el('span','','',r);UI.pix(t,'star','★ ');t.appendChild(document.createTextNode(' '+S.todayStars))}
  const row=UI.el('div','','row words');S.todayWords.forEach(id=>{const b=UI.el('button','','opt',row);UI.pic(id,false,b);UI.el('span',D.WORDS[id].t,'',b);b.onclick=()=>Snd.say(D.WORDS[id].t)});
  const box=UI.el('div','','center');const go=UI.el('button','Good night','',box);go.dataset.go=1;go.onclick=()=>res()})}
-/* The evening: when the three shops are done he comes to her. She picks him up (E), carries him home and to bed.
-   He says good night, the day is saved, and the next day opens on the next real day (or with the helper button). */
+/* The evening: when the three shops are done he waits at the day's spot (ui/parts/pickup.js, D.PICKUP in the level file).
+   She walks there, the night's snippet plays, and she carries him home and to bed; on a night alone she goes home by herself.
+   He says good night, the day is saved, and the next day opens on the next real day (or with the helper button).
+   A month with no D.PICKUP table: he comes to her, as before. */
 const night=()=>S.phase==='nap'||S.phase==='asleep';
 Town.npcVisible=()=>!night();
-function placeBF(){if(S.phase!=='nap'||S.carry){G.bf=null;return}
+function placeBF(){if(S.phase!=='nap'||S.carry||(window.PickUp&&PickUp.done(S))){G.bf=null;return}
+ if(window.PickUp&&PickUp.on()){G.bf=PickUp.spot(S,G);if(G.bf)return}
  G.bf=G.scene==='out'?{scene:'out',x:Math.min(OW*T-12,P.x+18),y:P.y}:G.scene==='home'?{scene:'home',x:Math.min(226,P.x+22),y:Math.max(112,P.y)}:null}
-async function pickUp(){S.carry=true;G.bf=null;save();Snd.beep('star');await UI.say(CONFIG.boyfriendName,"Let's go home!",'bf','❤️');UI.close();tellQuest()}
+async function pickUp(){if(window.PickUp&&PickUp.on()&&PickUp.row(S.day)){const r=await PickUp.play(S.day);UI.close();
+  // a night alone: he goes, she walks home by herself (the bed works without him)
+  if(r&&r.alone){S.pickDone=S.day;G.bf=null;save();
+   // a sad night: no walk across town after the card, she is in her room and the night goes on (player review, 17 Dec)
+   if(r.sad){if(B.some(b=>b.id===G.scene))leave();G.scene='home';P.x=112;P.y=140;P.dir='up';hud();savePlace();return bed()}return tellQuest()}S.carry=true;G.bf=null;save();Snd.beep('star');return tellQuest()}
+ S.carry=true;G.bf=null;save();Snd.beep('star');await UI.say(CONFIG.boyfriendName,"Let's go home!",'bf','❤️');UI.close();tellQuest()}
 async function nextDay(){G.inBed=false;S.day++;S.phase='new';S.carry=false;save();return beginDay()}
 function dayDone(){if(S.finished)return monthDone();
  return new Promise(res=>{UI.open(true);UI.head('Day '+S.day);{const pc=UI.el('div','','pic');if(window.Icons&&Icons.el){pc.style.cssText='display:grid;place-items:center';pc.appendChild(Icons.el('moon',6))}else pc.textContent='🌙'}UI.el('div','See you tomorrow!','big');const c=UI.el('div','','center');
   const ok=UI.el('button','OK','',c);ok.dataset.go=1;ok.onclick=()=>res();const nx=UI.el('button','Helper: next day now','',c);nx.id='next-now';nx.style.fontSize='.6em';nx.onclick=()=>res('next');
   Snd.say('See you tomorrow!','bf')}).then(r=>r==='next'?nextDay():null)}
-async function nap(){G.inBed=true;await Alive.dim();await UI.say(CONFIG.boyfriendName,'Good night!','bf','🌙');await summary();Alive.undim();
+async function nap(){G.inBed=true;await Alive.dim();const alone=window.PickUp&&PickUp.done(S);if(alone&&PickUp.night(S.day))await PickUp.bed(S.day);else if(!alone)await UI.say(CONFIG.boyfriendName,'Good night!','bf','🌙');await summary();Alive.undim();
  // rent day (from February, life/rent.js): she pays, or the month starts again (the page reloads)
  if(window.Rent&&await Rent.night()==='lost')return;
  S.log.push({day:S.day,stars:S.todayStars,words:S.todayWords.length});S.phase='asleep';S.carry=false;S.napDate=today();if(S.day>=D.DAYS.length)S.finished=true;save();
- if(S.finished){Snd.beep('star');await UI.say(monthName(),monthName()+': clear!','','🏆');await showMap();await nextMonth()}else await dayDone()}
+ if(S.finished){Snd.beep('star');await UI.say(monthName(),monthName()+': clear!','','🏆');if(window.Story)await Story.end();await showMap();await nextMonth()}else await dayDone()}
 // The month is clear. When the next month's level is ready (levels/levels.js), she can start it; words, memory, coins and
 // belongings carry on, the days start again at 1, and the page reloads so the new month's level is the live one.
 const monthName=()=>window.Levels?Levels.name():'January';
-async function monthDone(){await UI.say(monthName(),monthName()+': clear!','','🏆');return nextMonth()}
+async function monthDone(){await UI.say(monthName(),monthName()+': clear!','','🏆');if(window.Story)await Story.end();return nextMonth()}
 function nextMonth(){const n=window.Levels&&Levels.next();if(!n)return Promise.resolve();
  return new Promise(res=>{UI.open(true);UI.head(Levels.name(n));UI.el('div',Levels.name(n)+' is here!','big');const c=UI.el('div','','center');
   const go=UI.el('button','Start '+Levels.name(n),'',c);go.dataset.go=1;go.id='next-month';go.onclick=()=>res(true);
   const no=UI.el('button','Not yet','',c);no.onclick=()=>res(false)}).then(yes=>{UI.close();if(!yes)return;Levels.start(S,n);save();location.reload()})}
-async function bed(){if(S.phase==='nap'){if(!S.carry){placeBF();return}return nap()}
+async function bed(){if(S.phase==='nap'){if(!S.carry&&!(window.PickUp&&PickUp.done(S))){placeBF();return}return nap()}
  if(S.phase==='asleep'){if(!S.finished&&today()!==S.napDate)return nextDay();return dayDone()}return tellQuest()}
 // Her things: each piece of furniture opens its own close-up (ui/parts/belongings.js). Lumi's rack sells everything.
-function dress(canBuy,f){return Belongings.open(canBuy?'rack':(f||'wardrobe'),{S,save,hud,back:View.snapshot()})}
+// Her clothes, hair and things (game/dress/wardrobe.js); the old close-up only if the wardrobe is missing.
+function dress(canBuy,f){if(window.Wardrobe)return Wardrobe.open(canBuy?{shop:'lumi'}:{furniture:f||'wardrobe'});return Belongings.open(canBuy?'rack':(f||'wardrobe'),{S,save,hud,back:View.snapshot()})}
 // A small choice popup (Lumi: dress up or play). Back (or Esc, or a tap outside it on a phone) closes it with nothing picked.
 function menu(title,opts){return new Promise(res=>{UI.open(false);$('box').classList.add('ph-popup');UI.el('div',UI.nice(title),'nm');const row=UI.el('div','','row');opts.forEach((o,i)=>{const b=UI.el('button',o[0],'opt',row);b.dataset.k=i+1;b.style.fontFamily='var(--emoji)';b.style.fontSize='2.6em';b.style.minWidth='3em';b.style.minHeight='2.6em';b.onclick=()=>res(o[1])});
  const bk=UI.el('button','Back','',UI.el('div','','center'));bk.dataset.back=1;bk.onclick=()=>res(null);// data-go is for forward buttons only: Enter must not press Back (ui-spec, Controls 13)
@@ -270,6 +298,8 @@ function showMap(){return new Promise(res=>{UI.open(true);{const h=UI.head('My y
   const st=UI.el('span',i<cur?'Clear!':i===cur?(S.finished?'Clear!':'Day '+S.day+'/'+D.DAYS.length):'','',d);if(i>cur)UI.pix(st,'lock','',1)});
  UI.el('div','Words: '+known().length+' / '+Object.keys(D.WORDS).length+(window.Memory?'  ·  Mastered: '+Memory.counts().mastered:''),'center');const c=UI.el('div','','center');const x=UI.el('button','OK','',c);x.dataset.go=1;x.onclick=()=>res();UI.onKey=k=>{if(k==='escape'||k==='m'){res();return true}}})}
 function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.head('Settings (for the helper)');
+ // the help language under what people say (ui/parts/helplang.js; Daniel, 18 Dec: Chinese by default, more languages later)
+ if(window.HelpLang){const hr=UI.el('div','','row help-langs');UI.el('span','Help language','',hr);HelpLang.LANGS.forEach(l=>{const b=UI.el('button',l.name,'',hr);if(l.id==='zh')b.lang='zh-Hans';b.classList.toggle('on',HelpLang.lang()===l.id);b.onclick=()=>{HelpLang.set(l.id);S.lang=l.id;save();hr.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}})}
  const lab=(t,el)=>{const l=UI.el('label',t);l.appendChild(el);return el},mk=(tag,val,type)=>{const e=document.createElement(tag);if(type)e.type=type;if(val!=null)e.value=val;return e};
  const sel=lab('AI conversation',mk('select'));for(const id in CONFIG.providers){const o=UI.el('option',CONFIG.providers[id].label,'',sel);o.value=id}sel.value=s.provider;
  const url=lab('Address (base URL)',mk('input',s.baseUrl)),model=lab('Model name',mk('input',s.model)),key=lab('API key (saved only on this laptop)',mk('input',s.key,'password'));url.id='ai-url';model.id='ai-model';key.id='ai-key';sel.id='ai-provider';
@@ -289,7 +319,8 @@ function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.
 
 /* ---------- who or what is in front of her ---------- */
 function enter(id){if(window.Visits&&!Rooms.has(id))return run(()=>lessonHere(id)?visit(id):Visits.counter(id));G.scene=id;P.x=160;P.y=150;P.dir='up';hud();savePlace();const sh=D.SHOPS[id];if(sh&&id!=='home'&&quest().target!==id)Snd.say('Hello!',sh.voice)}
-function leave(){const b=B.find(b=>b.id===G.scene);G.scene='out';P.x=b.dx*T+8;P.y=b.dy*T+10;P.dir='down';for(const k in keys)keys[k]=false;placeBF();hud();savePlace()}
+function leave(){let b=B.find(b=>b.id===G.scene);// March: home is in Market Lane while the day may have ended on Central Square
+ if(!b&&window.Places&&Places.holder){const k=Places.holder(G.scene);if(k){Places.load(k);if(window.Visits)Visits.rooms(Places.get(k));b=B.find(x=>x.id===G.scene)}}if(!b){G.scene='out';hud();return}G.scene='out';P.x=b.dx*T+8;P.y=b.dy*T+10;P.dir='down';for(const k in keys)keys[k]=false;placeBF();hud();savePlace()}
 // January's first shops have their own extras here; every other building (lesson place or not) uses places/visits.js:
 // the day's store visit, food to buy, its job.
 const OWN_COUNTER={cafe:1,mart:1,lumi:1,clinic:1,bus:1,home:1};
@@ -328,17 +359,17 @@ function pickLily(k){const A=(S.alive&&typeof S.alive==='object')?S.alive:(S.ali
 function findTarget(){const tx=Math.floor(P.x/T),ty=Math.floor((P.y-2)/T);
  if(G.scene==='home'&&lessonHere('home')){const h=himAtHome();if(Math.hypot(P.x-h.x,P.y-h.y)<28)return{label:UI.nice(CONFIG.boyfriendName)+' ❤️',act:()=>run(()=>visit('home'))}}
  if(G.scene==='out'&&lessonHere('street')){const l=lilyAt();if(Math.hypot(P.x-l.x,P.y-l.y)<26)return{label:'Lily',act:()=>run(()=>visit('street'))}}
- if(G.bf&&G.bf.scene===G.scene&&Math.hypot(P.x-G.bf.x,P.y-G.bf.y)<26)return{label:UI.nice(CONFIG.boyfriendName)+' ❤️',act:()=>run(pickUp)};
+ if(G.bf&&G.bf.scene===G.scene&&Math.hypot(P.x-G.bf.x,P.y-G.bf.y)<(window.PickUp&&PickUp.on()?36:26))return{label:UI.nice(CONFIG.boyfriendName)+' ❤️',act:()=>run(pickUp)};
  if(G.scene==='out'){for(const b of B){if(ty===b.dy&&Math.abs(P.x-(b.dx*T+8))<12)return(b.open&&!(night()&&b.id!=='home'))?{label:UI.nice(b.word||b.name),act:()=>enter(b.id)}:{label:UI.nice(b.word||b.name)+' 🔒',act:()=>run(()=>UI.say('',"Sorry, it's closed right now.",'nar','🌙'))}}
   if(!night()&&Math.hypot(P.x-(DRIVER.tx*T+8),P.y-(DRIVER.ty*T+12))<24)return{label:'Talk',act:()=>run(()=>counter('bus'))};
-  if(!night()&&Math.hypot(P.x-(BF.tx*T+8),P.y-(BF.ty*T+12))<24)return{label:'Talk',act:()=>run(()=>UI.say(CONFIG.boyfriendName,S.phase==='tasks'?'Hello!':'Good job!','bf','❤️'))};
+  if(!night()&&!(window.PickUp&&PickUp.on())&&Math.hypot(P.x-(BF.tx*T+8),P.y-(BF.ty*T+12))<24)return{label:'Talk',act:()=>run(()=>UI.say(CONFIG.boyfriendName,S.phase==='tasks'?'Hello!':'Good job!','bf','❤️'))};
   for(const l of S.lost){const s=SPOTS[l.s];if(s&&Math.hypot(P.x-(s[0]*T+8),P.y-(s[1]*T+12))<16)return{label:'Look',act:()=>run(()=>lostItem(l))}}
   if(window.Places&&window.Visits){const q=!night()&&Places.personNear(P.x,P.y,22),ql=lessonOf(q);if(ql)return{label:UI.nice(q.name),act:()=>run(()=>visit(ql))};if(q)return{label:'Talk',act:()=>run(()=>Visits.person(q))};
    const e=Places.exitAt(tx,ty);if(e&&!Places.exitOpen(e))return{label:UI.nice(e.name),act:()=>run(()=>Visits.exit(e))};
    if(e)return{label:UI.nice(e.name),act:()=>{Places.travel(e.to);save();hud()}};
-   const sp=Places.spotNear(P.x,P.y);if(sp)return{label:UI.nice(sp.label||sp.name),act:()=>run(()=>Visits.spot(sp))}}
+   const sp=Places.spotNear(P.x,P.y);if(sp&&!(night()&&sp.job))return{label:UI.nice(sp.label||sp.name),act:()=>run(()=>Visits.spot(sp))}}
   return Alive.target('out')}
- if(G.scene==='home'){const u=Rooms.use('home',P.x,P.y);if(u==='bed')return{label:'Bed',act:()=>run(bed)};if(u)return{label:FURN_NAME[u],act:()=>{P.dir='up';run(()=>dress(false,u))}};return Alive.target('home')}
+ if(G.scene==='home'){const u=Rooms.use('home',P.x,P.y);if(u==='bed')return{label:'Bed',act:()=>run(bed)};if(u==='calendar'&&window.DayCal)return DayCal.target();if(u==='photo'&&window.DadPhoto)return DadPhoto.target();if(u)return{label:FURN_NAME[u],act:()=>{P.dir='up';run(()=>dress(false,u))}};return Alive.target('home')}
  if(Rooms.atCounter(G.scene,P.x,P.y))return{label:'Talk',act:()=>{P.dir='up';run(()=>counter(G.scene))}};return null}
 
 /* ---------- input ---------- */
@@ -367,7 +398,7 @@ const free=(x,y)=>World.free(G.scene,x,y),camera=()=>World.camera(G.scene,P);
 // One bad frame must not freeze the town: report the error once and keep the loop going.
 function frame(t){try{tick(t)}catch(e){if(!frame.err){frame.err=1;console.error(e)}}requestAnimationFrame(frame)}
 function tick(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
- if(!UI.isOpen&&!G.busy){let dx=(keys.r?1:0)-(keys.l?1:0),dy=(keys.d?1:0)-(keys.u?1:0);if(dx&&dy){dx*=.707;dy*=.707}const sp=78*dt;
+ if(!UI.isOpen&&!G.busy){let dx=(keys.r?1:0)-(keys.l?1:0),dy=(keys.d?1:0)-(keys.u?1:0);if(dx&&dy){dx*=.707;dy*=.707}const sp=78*dt*(window.PickUp&&PickUp.slow(S)?.65:1);
   if(dx){const nx=P.x+dx*sp;if(free(nx,P.y))P.x=nx}if(dy){const ny=P.y+dy*sp;if(free(P.x,ny))P.y=ny}if(dx||dy){P.step+=dt*8;G.inBed=false}
   // Standing still uses the idle look; the walk plays only while she moves. She faces the way she walks.
   // Never stuck: if she is somewhere she can't walk out of, she moves to the nearest free floor (js/core/world.js).
@@ -375,24 +406,26 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   P.moving=!!(dx||dy);if(dx||dy)P.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
   // Walking down through a room's doorway takes her outside, with no key.
   if(G.scene!=='out'&&Rooms.atExit(P.x,P.y)){leave();return draw()}
-  target=findTarget();if(target){prompt.textContent='';UI.cap(prompt,'E');UI.el('span',target.label,'',prompt);prompt.style.display='flex'}else prompt.style.display='none';}
+  target=findTarget();if(target){prompt.textContent='';UI.cap(prompt,'E');/* the label keeps its emoji (touch.js picks the action button's icon from it); the prompt shows the pixel icon (text check, 17 Dec) */const em=/\s*(❤️|❤|🔒)$/.exec(target.label);UI.el('span',em?target.label.slice(0,em.index):target.label,'',prompt);if(em&&window.Icons)prompt.appendChild(Icons.el(em[1]==='🔒'?'lock':'heart',1.5));prompt.style.display='flex'}else prompt.style.display='none';}
  else P.moving=false;
  draw()}
 // One frame: js/core/world.js draws the ground, everything sorted by feet, light and js/alive.js's layers; markers go on top.
 function draw(){const q=quest(),out=G.scene==='out',people=[],inBed=G.inBed&&G.scene==='home';
- if(out&&!night()){people.push({who:'driver',x:DRIVER.tx*T+8,y:DRIVER.ty*T+14,dir:'down',seed:1});if(!lessonHere('home'))people.push({who:'him',x:BF.tx*T+8,y:BF.ty*T+14,dir:'down',seed:2});
+ if(out&&!night()){people.push({who:'driver',x:DRIVER.tx*T+8,y:DRIVER.ty*T+14,dir:'down',seed:1});if(!lessonHere('home')&&!(window.PickUp&&PickUp.on()))people.push({who:'him',x:BF.tx*T+8,y:BF.ty*T+14,dir:'down',seed:2});
   if(lessonHere('street')){const l=lilyAt();people.push({who:'passer-lily',x:l.x,y:l.y+2,dir:'down',seed:9})};
   (Town.people||[]).forEach((q,i)=>people.push({who:q.who,x:q.x*T+8,y:q.y*T+14,dir:q.dir||'down',seed:4+i}))}
  if(G.scene==='home'&&lessonHere('home')){const h=himAtHome();people.push({who:'him',x:h.x,y:h.y+2,dir:h.x>P.x?'left':'right',seed:2})}
- if(G.bf&&G.bf.scene===G.scene)people.push({who:'him',x:G.bf.x,y:G.bf.y,dir:G.bf.x>P.x?'left':'right',seed:2});
+ if(G.bf&&G.bf.scene===G.scene){people.push({who:'him',x:G.bf.x,y:G.bf.y,dir:G.bf.x>P.x?'left':'right',seed:2});if(window.PickUp)PickUp.people(G).forEach(q=>people.push(q))}
  // Carrying him home: he rides piggyback on her shoulders (drawn just behind her). In bed: both tucked in (props.js).
  const ride=S.carry&&!inBed&&!G.bf;// the two of them are one sprite then (char-her-carry-walk.png, js/core/actors.js)
- Props.sleepers=inBed?['her','him']:null;
- World.draw(c,{scene:G.scene,P,worn:ride?[]:S.worn,meWho:ride?'her-carry':null,glow:out&&pulse()?q.target:null,dark:night(),people,hideMe:inBed,over:cc=>{
+ Props.sleepers=inBed?(window.PickUp&&PickUp.done(S)?['her']:['her','him']):null;// a night alone: his pillow stays empty
+ World.draw(c,{scene:G.scene,P,worn:ride?[]:S.worn,meWho:ride?'her-carry':null,glow:out&&pulse()?q.target:null,dark:night(),people,hideMe:inBed,under:cc=>{if(window.PickUp)PickUp.under(cc,G)},over:cc=>{
   if(out){S.lost.forEach(l=>sparkle(SPOTS[l.s][0]*T+8,SPOTS[l.s][1]*T+8));
    if(!night()&&q.target==='bus')arrow(DRIVER.tx*T+8,DRIVER.ty*T-20);if(q.target==='street'&&S.phase==='tasks'){const l=lilyAt();arrow(l.x,l.y-36)}
    const pq=!night()&&personFor(q.target);if(pq)arrow(pq.x*T+8,pq.y*T-22);
-   B.forEach(b=>{if(q.target===b.id&&!pq)arrow(b.dx*T+8,b.dy*T-20)})/* on the door itself, below the shop sign (it covered "CAFE" and the clinic's cross) */}
+   B.forEach(b=>{if(q.target===b.id&&!pq)arrow(b.dx*T+8,b.dy*T-20)})/* on the door itself, below the shop sign (it covered "CAFE" and the clinic's cross) */
+   // in another place (March: Market Lane and Central Square): the arrow on the way out that leads there
+   if(!pq&&q.target&&window.Places&&Places.wayTo&&!B.some(b=>b.id===q.target)){const w=Places.wayTo(q.target==='bf'&&G.bf&&G.bf.place?G.bf.place:q.target);if(w)arrow((w.x+(w.w>>1))*T+8,(w.y+(w.h>>1))*T-12)}}
   else if(G.scene==='home'){if(q.target==='home'&&S.phase==='tasks'){const h=himAtHome();arrow(h.x,h.y-36)}else if(q.target==='home'){const b=Rooms.mark('home','bed',[98,86]);arrow(b[0],b[1])}else if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}
   // A mark over a shopkeeper means there is something to do here: today's job (arrow), or the nurse when she has lost hearts.
   // With the job somewhere else, the arrow shows the way out.
@@ -405,8 +438,8 @@ Actors.voiceOwner=v=>{if(!v||v==='nar')return null;if(v==='bf')return'him';for(c
 
 /* ---------- start ---------- */
 // Only her name is written while asking, so her place and progress in an old save stay exactly as they were.
-function boot(){load();if(window.Places){const id=(S.at&&S.at.p&&Places.get(S.at.p))?S.at.p:'old-town';Places.load(id);if(window.Visits)Visits.rooms(Places.get(id))}hud();requestAnimationFrame(frame);// first launch: her name, then the language and the voice pack (ui/parts/firstrun.js); each is skipped once answered
- const first=[];if(!S.name&&!window.TEST)first.push(askName);if(window.FirstRun&&!window.TEST){first.push(()=>FirstRun.lang(S));first.push(()=>FirstRun.pack())}else if(window.FirstRun)FirstRun.apply(S.lang)
+function boot(){load();if(window.Places){const id=(S.at&&S.at.p&&(Places.isOpen?Places.isOpen(S.at.p):Places.get(S.at.p)))?S.at.p:(Places.first?Places.first():'old-town');Places.load(id);if(window.Visits)Visits.rooms(Places.get(id))}hud();requestAnimationFrame(frame);// first launch: her name, then the language and the voice pack (ui/parts/firstrun.js); each is skipped once answered
+ const first=[];if(!S.name&&!window.TEST&&window.FirstRun&&FirstRun.hello)first.push(()=>FirstRun.hello(S));if(!S.name&&!window.TEST)first.push(askName);if(window.FirstRun&&!window.TEST){first.push(()=>FirstRun.lang(S));first.push(()=>FirstRun.pack())}else if(window.FirstRun)FirstRun.apply(S.lang)
  if(first.length){G.busy=true;first.reduce((p,f)=>p.then(()=>f()).then(()=>UI.close()),Promise.resolve()).then(()=>{G.busy=false;boot2()},()=>{G.busy=false;boot2()});return}boot2()}
 function boot2(){if(window.Welcome)Welcome.check();// after days away, Auntie Fong at the door (life/welcome.js)
  if(S.phase==='asleep'&&!S.finished&&today()!==S.napDate){S.day++;S.phase='new';S.carry=false}hud();

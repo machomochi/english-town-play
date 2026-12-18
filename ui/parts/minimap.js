@@ -33,7 +33,10 @@ function draw(){const e=ET(),T=TM();if(!e||!c||!T)return;const P=e.P,tx=P.x/16,t
  if(now){const i=stops.indexOf(now);let dx=spot[i][0]-tx*K,dy=spot[i][1]-ty*K;const d=Math.hypot(dx,dy);if(d>R){dx=dx/d*R;dy=dy/d*R}T.badge(c,SZ/2+dx,SZ/2+dy-(pul?1:0),1,now.n,'now')}
  // where to go when it is not one of today's stops (home at night, him): gold dot, kept on the rim when it is far away
  else if(g){let dx=(g.x+.5-tx)*K,dy=(g.y+.5-ty)*K;const d=Math.hypot(dx,dy),R2=SZ/2-9;if(d>R2){dx=dx/d*R2;dy=dy/d*R2}const X=Math.round(SZ/2+dx),Y=Math.round(SZ/2+dy);
-  c.fillStyle='#2a1a12';c.fillRect(X-4,Y-4,8,8);c.fillStyle=pul?'#ffe680':'#f2b632';c.fillRect(X-3,Y-3,6,6)}
+  if(g.id==='bf'){// him at night: a small red heart (ui/parts/pickup.js)
+   const Hh=['0110110','1111111','1111111','0111110','0011100','0001000'];c.fillStyle='#2a1a12';c.fillRect(X-5,Y-4,11,8);c.fillRect(X-3,Y+3,7,2);c.fillRect(X-1,Y+5,3,1);
+   Hh.forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='1'){c.fillStyle=pul&&j<2?'#ff7a6e':'#e03a3a';c.fillRect(X-3+i,Y-3+j,1,1)}})}
+  else{c.fillStyle='#2a1a12';c.fillRect(X-4,Y-4,8,8);c.fillStyle=pul?'#ffe680':'#f2b632';c.fillRect(X-3,Y-3,6,6)}}
  // her: a white arrow pointing the way she faces
  const ang={down:Math.PI,up:0,left:-Math.PI/2,right:Math.PI/2}[P.dir||'down'];c.save();c.translate(SZ/2,SZ/2);c.rotate(ang);
  c.fillStyle='#2a1a12';c.beginPath();c.moveTo(0,-7);c.lineTo(6,6);c.lineTo(0,3);c.lineTo(-6,6);c.closePath();c.fill();c.fillStyle='#ffffff';c.beginPath();c.moveTo(0,-5);c.lineTo(4,4);c.lineTo(0,2);c.lineTo(-4,4);c.closePath();c.fill();c.restore();

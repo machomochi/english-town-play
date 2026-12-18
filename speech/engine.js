@@ -8,7 +8,7 @@
    For each clip it gives:
      text     its own free guess (greedy decoding), and that guess's log-likelihood (`textLP`);
      scores   for every choice the screen offers, the log-likelihood that this clip says exactly that phrase
-              (teacher forcing: one decoder pass per choice, written two ways, best kept). The best choice wins;
+              (teacher forcing: one decoder pass per choice, written one plain way). The best choice wins;
               if the free guess is far likelier than the best choice, she probably said something else.
      ms       encoder, free guess and choice scoring, each in milliseconds. */
 import * as ort from './lib/ort.wasm.min.mjs';
@@ -40,15 +40,14 @@ function argMax(logits, off, V, banned) {
   for (let i = 0; i < V; i++) { const v = logits[off + i]; if (v > best && !(banned && banned(i))) { best = v; at = i; } }
   return at;
 }
-// a choice written the way the models write: as given, and with plain end punctuation
-// (Daniel's test, 16 Dec: "No, sorry. My hand." is written "No, sorry, my hand." by the models, so also try
-// sentence breaks as commas)
+// a choice written one plain way: no commas, a plain full stop or question mark at the end. Each way is a full pass
+// of the model, and on the mic check (18 Dec) this one way picked exactly the same answers as three ways (as given,
+// sentence breaks as commas, plain) in half the time (Daniel, 18 Dec: "fix it now", the lag). Its scores run about
+// one point lower, so the guard's gap in Hear.decide was set with this one way.
 function variants(text) {
   const t = String(text).trim().replace(/\s+/g, ' ');
   const end = /\?$/.test(t) ? '?' : '.';
-  const joined = t.replace(/[.!?]\s+(\w)/g, (m, c) => ', ' + (c === 'I' ? c : c.toLowerCase())).replace(/[!?.]+$/, '') + end;
-  const plain = t.replace(/[!?.]+$/, '').replace(/,/g, '') + end;
-  return [t, joined, plain].filter((v, i, a) => a.indexOf(v) === i);
+  return [t.replace(/[!?.]+$/, '').replace(/,/g, '') + end];
 }
 
 /* ---------------- Moonshine tiny ---------------- */

@@ -62,7 +62,7 @@
 .ls-text { flex: 1; min-width: 0; }
 .ls-pre { margin-bottom: calc(var(--u) * 2); }
 .ls-line { overflow-wrap: anywhere; }
-.ls-foot { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 8); align-self: flex-end; }
+.ls-foot { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 8); align-self: center; }   /* level with the line, not dropped to the panel's bottom edge (Daniel, 17 Dec: Cat Alley's Bye! was not in the middle) */
 .ls-go { display: flex; align-items: center; gap: calc(var(--u) * 6); }
 .ls-go .et-btn { font-family: var(--et-f-read); font-weight: 700; font-size: calc(var(--u) * 14); }
 
@@ -115,7 +115,7 @@ body.phone .box.lesson > .ls-goal { top: 6px; font-size: 21px; padding: 7px 16px
 body.phone .box.lesson > .ls-goal .ls-goal-k { font-size: 17px; }
 body.phone .box.lesson > .ls-goal .ls-goal-pic { width: 34px; height: 34px; }
 /* the Chinese objective (easy months): pixel font, size set in px by formats.js so each font pixel is whole screen pixels */
-.ls-goal-t.ls-goal-zh { font-family: "ET Pixel SC", monospace; font-weight: 400; line-height: 1; letter-spacing: 0; white-space: nowrap; color: var(--et-ink); -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
+.ls-goal-t.ls-goal-zh { text-wrap: balance; font-family: "ET Pixel SC", monospace; font-weight: 400; line-height: 1; letter-spacing: 0; white-space: nowrap; color: var(--et-ink); -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
 .ls-goal-pic { display: inline-block; }
 .ls-goal-pic > * { width: 100%; height: 100%; }
 /* phone, two-line objective: the answers start under it (formats.js fitGoal), so the hint sits beside the first answer (above her head) to keep three rows */
@@ -165,6 +165,8 @@ body.phone .box.lesson .ls-tiles button.ls-tile { min-height: 44px; font-size: 1
 body.phone .box.lesson { --snd: 40px; }
 .box.lesson > .ls-panel { padding-right: calc(var(--u) * 10 + var(--sp-bust) / 2 + var(--mic) / 2 + var(--u) * 14); }
 .box.lesson > .ls-panel.no-who { padding-right: calc(var(--u) * 14 + var(--mic) + var(--u) * 14); }
+/* no one speaking and no mic on (a boss's "Bye!" or "OK" after a job): no empty mic gap, the button sits at the panel's right edge */
+.box.lesson > .ls-panel.no-who:not(:has(.ls-mic.on)) { padding-right: calc(var(--u) * 18); }
 .ls-under { position: absolute; top: calc(var(--u) * 6); bottom: 0; right: calc(var(--u) * 10 + var(--sp-bust) / 2); transform: translateX(50%); display: flex; align-items: center; z-index: 2; }
 .ls-panel.no-who > .ls-under { right: calc(var(--u) * 14); transform: none; }
 /* hear-again and slow: small, side by side, above the speaker's head (Daniel, 16 Dec), clear of the mic and the panel */
@@ -173,7 +175,7 @@ body.phone .box.lesson { --snd: 36px; }
 .ls-panel > .ls-snd { position: absolute; z-index: 2; bottom: calc(100% - var(--u) * 2 + var(--sp-bust) + var(--u) * 2); right: calc(var(--u) * 10 + var(--sp-bust) / 2); transform: translateX(50%); display: flex; flex-direction: row; gap: calc(var(--u) * 4); }
 /* the buttons sit over the head, so the emote pops at the side of the head instead */
 .ls-stand .sp-emote { left: calc(var(--u) * 6); top: calc(var(--u) * 40); transform: translate(-50%, -50%); }
-.ls-panel.no-who > .ls-snd { right: calc(var(--u) * 14); }
+.ls-panel.no-who > .ls-snd { right: calc(var(--u) * 14); transform: none; }   /* no one to centre over: the half-width shift put Slow off a 640 px screen (text check 16 Dec) */
 .box.lesson .ls-panel > .ls-snd > .et-btn { margin: 0; width: var(--snd); min-height: var(--snd); height: var(--snd); padding: 0; }
 .box.lesson .ls-panel > .ls-snd .et-ic { width: calc(var(--snd) * .58) !important; height: auto !important; }
 body.phone .box.lesson .ls-panel > .ls-snd > .et-btn { width: 36px; min-width: 36px; height: 36px; min-height: 36px !important; }
@@ -217,3 +219,59 @@ body.phone .box.lesson .ls-list-k { font-size: 16px; padding: 5px 12px 5px 10px;
 body.phone .box.lesson > .ls-opts.k-reply.ls-list { gap: max(10px, calc(var(--u) * 7)); }
 body.phone .box.lesson .ls-list-h > button.ls-hint { width: 48px; height: 42px; min-height: 42px; }
 
+
+/* ---------- Answer from memory (formats/recall.js; plans/ui-spec.md "Answer from memory") ----------
+   The "Your turn" strip sits where her reply list stands (same paper card), with Write it and Hint side by side. */
+.box.lesson > .ls-opts.ls-recall { min-width: calc(var(--u) * 170); }
+.ls-recall-row { display: flex; gap: calc(var(--u) * 8); align-items: center; }
+.box.lesson .ls-recall-row > .et-btn { margin: 0; min-height: calc(var(--u) * 28); display: inline-flex; align-items: center; gap: calc(var(--u) * 5); }
+.box.lesson .ls-recall-row > .ls-recall-w.on { opacity: .55; }
+.box.lesson .ls-recall-row > .ls-recall-w.main { outline: calc(var(--u) * 2) solid var(--et-gold); outline-offset: var(--u); }
+.box.lesson .ls-recall-h.wiggle { animation: ls-wiggle .8s steps(8, end) 1; }
+@keyframes ls-wiggle { 0%, 100% { transform: none; } 20% { transform: rotate(-8deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .box.lesson .ls-recall-h.wiggle { animation: none; } }
+/* one word: the letter board without slots, an empty line that grows */
+.ls-recall-board { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 4); }
+.ls-recall-line { background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); padding: calc(var(--u) * 2) calc(var(--u) * 8); }
+.ls-recall-line.no, .ls-recall-top.no { animation: ls-say-shake .36s steps(6, end) 1; }
+.box.lesson input.ls-recall-in { font: 700 calc(var(--u) * 16) / 1.3 var(--et-f-read, inherit); color: var(--et-ink); background: transparent; border: 0; outline: 0; padding: 0; margin: 0;
+  min-width: 6ch; max-width: calc(var(--u) * 260); caret-color: var(--et-teal); text-transform: lowercase; }
+.box.lesson input.ls-recall-in:not(.one) { text-transform: none; width: 100%; max-width: none; background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); padding: calc(var(--u) * 3) calc(var(--u) * 8); }
+.ls-recall-br { display: flex; align-items: center; gap: calc(var(--u) * 8); }
+.ls-recall-board .ls-say-tiles { justify-content: flex-start; max-width: calc(var(--u) * 215); }
+.box.lesson > .ls-opts.ls-recall { max-width: calc(var(--u) * 236); }
+.box.lesson > .ls-opts.ls-recall .ls-list-h > .ls-recall-h { margin-left: auto; }
+.box.lesson .ls-recall-board button.ls-tile.sp { width: auto; padding: 0 calc(var(--u) * 6); font-size: calc(var(--u) * 11); }
+.box.lesson .ls-recall-board .ls-say-tools .et-btn { display: inline-flex; align-items: center; gap: calc(var(--u) * 4); }
+/* a sentence: one text line across the top of the stage, so it stays in view above a phone's keyboard */
+.box.lesson > .ls-recall-top { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); top: calc(var(--u) * 6); width: min(calc(100% - var(--u) * 24), calc(var(--u) * 420));
+  padding: calc(var(--u) * 6) calc(var(--u) * 10); display: flex; flex-direction: column; gap: calc(var(--u) * 4); }
+.ls-recall-q { font-size: calc(var(--u) * 11); color: var(--et-ink); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-recall-tr { display: flex; gap: calc(var(--u) * 8); align-items: center; }
+.box.lesson .ls-recall-tr > .et-btn { margin: 0; flex: none; display: inline-flex; align-items: center; gap: calc(var(--u) * 4); }
+/* right: the strip becomes her line, one pale blue bubble with the tick */
+.ls-recall-me { display: flex; align-items: center; gap: calc(var(--u) * 6); }
+.ls-recall-me > .et-bub { background: var(--et-teal-l); outline: var(--b, 2px) solid var(--et-teal); outline-offset: var(--b, 2px); font-weight: 700; font-size: calc(var(--u) * 15); white-space: nowrap; }
+body.phone .box.lesson .ls-recall-row > .et-btn { min-height: 44px; font-size: 18px; padding: 0 14px; }
+body.phone .box.lesson input.ls-recall-in { font-size: 20px; }
+body.phone .box.lesson .ls-recall-board .ls-say-tools .et-btn { min-height: 44px; min-width: 44px; }
+body.phone .box.lesson .ls-recall-board button.ls-tile.sp { font-size: 14px; width: auto; }
+body.phone .box.lesson > .ls-recall-top { top: 4px; }
+body.phone .box.lesson .ls-recall-tr > .et-btn { min-height: 44px; }
+body.phone .ls-recall-q { font-size: 14px; }
+body.phone .box.lesson .ls-recall-h, body.phone .box.lesson .ls-recall-ok { min-height: 44px; font-size: 18px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; }
+.box.lesson .ls-recall-h, .box.lesson .ls-recall-ok { margin: 0; }
+/* the closing talk (main.js talk()) from the recall day: "Your turn" with Write it and Hint where the replies stand */
+#box .talk-turn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+#box .talk-turn > .tt { font-weight: 700; padding: 4px 10px; background: var(--et-white, #fff); box-shadow: 0 0 0 2px var(--et-ink, #333); }
+#box .talk-turn > button { min-height: 36px; }
+body.phone #box .talk-turn > button { min-height: 44px; font-size: 18px; }
+.box.lesson > .ls-opts.ls-recall .ls-list-k { white-space: nowrap; }
+
+/* The help language under what people say (ui/parts/helplang.js; Daniel, 18 Dec: Chinese by default). Pixel font, whole pixels. */
+.help-line { margin-top: calc(var(--u) * 4); line-height: 1.25; color: #6b5a44; font-weight: 400; letter-spacing: 0; text-align: left; overflow-wrap: anywhere;
+  -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
+.help-line[data-font="zh"] { font-family: "ET Pixel SC", monospace; }
+.help-langs { align-items: center; }
+.help-langs > span { font-weight: 700; margin-right: calc(var(--u) * 6); }
+.help-langs > button.on { box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 0 0 calc(var(--u) * 4) var(--et-gold); }

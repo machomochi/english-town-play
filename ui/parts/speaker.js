@@ -205,6 +205,8 @@
       } else if (window.UIKit) { UIKit.rich(line, text); } else { line.textContent = text; }
       if (!starLine(text) && text.length <= 14 && text.split(/\s+/).length <= 3) { line.classList.add('one'); }
       box.appendChild(line);
+      // the help language under the line (ui/parts/helplang.js): a text column so it sits under the English
+      if (window.HelpLang && !starLine(text) && HelpLang.text(text)) { var col = h('div', 'sp-col'); box.insertBefore(col, line); col.appendChild(line); HelpLang.under(line, text); }
       var side = h('div', 'sp-side');
       var plain = text.replace(/\*/g, '');
       var speakable = /[a-z]/i.test(plain);

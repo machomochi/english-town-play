@@ -15,7 +15,8 @@ const owned=(s,id)=>Array.isArray(s.owned)&&s.owned.includes(id);
 // The thing she is saving for, or null (also when she has bought it since).
 Wish.item=function(){const s=S();if(!s||typeof s.wish!=='string'||!s.wish)return null;const it=items().find(x=>x.id===s.wish);if(!it||owned(s,it.id)){s.wish='';return null}return it};
 // One short line for the payslip and the tree: "Blue bag: 32 of 60 coins".
-Wish.line=function(){const it=Wish.item(),s=S();if(!it||!s)return '';return it.name+': '+Math.min(s.coins,it.price)+' of '+it.price+' coins'};
+Wish.line=function(){const it=Wish.item(),s=S();if(!it||!s)return '';return it.name+': '+Math.min(s.coins,it.price)+' of '+cash(it.price)};
+const cash=n=>window.Levels&&Levels.money?Levels.money(n):n+' coins';
 const low=it=>String(it.name||'').toLowerCase();
 function wait(ms){return new Promise(r=>setTimeout(r,TEST?Math.min(ms,20):ms))}
 
@@ -34,7 +35,7 @@ Wish.open=async function(){const s=S();if(!s)return;if(typeof s.wish!=='string')
    const r=await F().choose(sc,[{key:'k',text:'Keep my wish.',ok:true},{key:'c',text:'Change my wish.'}],{kind:'reply',any:true});
    sc.area.textContent='';if(r.picked.key==='k')return;}
   if(!left.length){sc.say('You have everything! New things are coming soon.',{voice:'nar'});await sc.cont('OK');return}
-  sc.say('Make a wish! What are you saving for?',{voice:'nar',pre:'You have '+s.coins+' coins'});
+  sc.say('Make a wish! What are you saving for?',{voice:'nar',pre:'You have '+cash(s.coins)});
   const opts=left.slice(0,3).map(it=>({key:it.id,text:it.name+', '+it.price+' coins',ok:false}));
   opts.push({key:'',text:'Nothing for now.',ok:false});opts[0].ok=true;
   const r=await F().choose(sc,opts,{kind:'reply',any:true});

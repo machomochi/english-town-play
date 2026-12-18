@@ -46,9 +46,9 @@
   function has(list, x) { return (list || []).indexOf(x) >= 0; }
   // Rows with a day (callbacks between people: Ben sends her for bread, Mrs Lee knows) play only on that day, first
   // in the practice (dayRows); his texts keep their own day lookup.
-  function shopRows(shop, format) { return F.rows(function (r) { return r.shop === shop && r.format === format && r.month <= month() && (!r.day || format === 'text'); }); }
-  function dayRows(shop, day) { return F.rows(function (r) { return r.shop === shop && r.day === day && r.format !== 'text' && r.month <= month(); }); }
-  function month() { return 1; }
+  function shopRows(shop, format) { return F.rows(function (r) { return r.shop === shop && r.format === format && r.month <= month() && (!r.day || (format === 'text' && r.month === month())); }); }
+  function dayRows(shop, day) { return F.rows(function (r) { return r.shop === shop && r.day === day && r.format !== 'text' && r.month === month(); }); }
+  function month() { return (D().LEVEL && D().LEVEL.month) || 1; }
   function pickFrom(list, seed) { return list.length ? list[Math.abs(seed | 0) % list.length] : null; }
   function screenFor(shop, step, total, extra) {
     // Old Town's other stores (levels/january-stores.js) have their person's voice, name and icon there
@@ -73,14 +73,8 @@
 
   /* ---------- building one practice turn of a format ---------- */
   // known: words she can be asked about. focus: words to prefer (new today, mistakes). seed: varies the choice.
-  // A word she knows well (Memory.mode = 'type') is made, not picked: the turn becomes 'say' (formats/say.js), where
-  // she writes it, taps its letters or says it. Order and line turns with a slot word, and the morning picture rows.
-  function sayTurn(t) {
-    if (!t || !t.w || window.TEST || !F.has('say') || !F.typeable || !F.typeable(t.w)) { return t; }
-    if (!(window.Memory && Memory.mode && Memory.mode(t.w) === 'type')) { return t; }
-    var ok = t.format === 'order' ? /\{a?[wW]\}/.test(t.answer || '') : t.format === 'line' ? /\{[wW]\}/.test(t.line || '') : (t.format === 'teach' && !!t.slot);
-    return ok ? Object.assign({}, t, { base: t.format, format: 'say' }) : t;
-  }
+  // From the recall day every turn is answered from memory (formats/recall.js, plans/lessons-plan.md Pass 3), so the old
+  // word ladder that turned a well-known word into a 'say' turn is gone; Memory.mode is left for the mini-games.
 
   function build(format, shop, known, focus, seed, used) {
     var rows = shopRows(shop, format).filter(function (r) { return !used[r.id]; });
@@ -108,7 +102,7 @@
       var kg = gives.filter(function (x) { return has(known, x); });
       t.give = pickFrom(kg.length ? kg : gives, seed + 1);
     }
-    return sayTurn(t);
+    return t;
   }
 
   // The day's plan: which visits get Help out and which gets Listen in (plans/january-polish.md, item 2).
@@ -202,20 +196,26 @@
     var want = sessionTurns(sessionSize(info.day)) + (newW.length ? 0 : 1) - extra.length;
     var order = ORDER.slice(n % 3).concat(ORDER.slice(0, n % 3));
     var practice = [], last = 'intro', k = 0, tries = 0;
-    // today's moment with this person, if there is one (each place is a stop at most once a day)
-    { dayRows(shop, info.day || 1).forEach(function (r) { if (!used[r.id]) { used[r.id] = 1; practice.push(Object.assign({}, r)); last = r.format; } }); }
-    while (practice.length < want && tries < want * 4) {
+    // today's moment with this person, if there is one (each place is a stop at most once a day). It plays last in the
+    // practice, so the visit ends on the story beat (the fight on day 12 ends with "I'm going out", plans/story.md)
+    var story = [];
+    dayRows(shop, info.day || 1).forEach(function (r) { if (!used[r.id]) { used[r.id] = 1; story.push(Object.assign({}, r)); } });
+    while (practice.length + story.length < want && tries < want * 4) {
       var fmt = order[k % order.length]; k++; tries++;
       if (fmt === last) { continue; }
       var t = build(fmt, shop, known, focus, (info.day || 1) * 7 + n * 3 + k, used);
       if (!t) { continue; }
       used[t.id] = 1; if (t.w) { used['w:' + t.w] = 1; } practice.push(t); last = fmt;
     }
+    if (story.length) { practice = practice.concat(story); last = story[story.length - 1].format; }
     extra.forEach(function (fmt) {
       var t = build(fmt, shop, known, focus, (info.day || 1) + n, used);
       if (t && fmt === 'help') { t.game = helpGame(shop, n); }
       if (t && fmt !== last) { practice.push(t); last = fmt; }
     });
+    // About me (ui/parts/aboutme.js, formats/me.js): now and then a question about her own life opens the practice
+    var me = window.AboutMe && AboutMe.turn ? AboutMe.turn(shop, info) : null;
+    if (me) { practice.unshift(me); }
     turns = turns.concat(practice);
     var base = { shop: shop, known: known, focus: focus, pool: known, shopWords: ((D().SHOPS[shop] || {}).words || []).filter(function (w) { return !(window.Memory && Memory.mastered(w)) && (D().WORDS[w] || {}).pic !== false; }), n: n, onHints: function (h) { if (info.ctx && h) { info.ctx.hints = (info.ctx.hints || 0) + h; } } };
     return runTurns(turns, base, shop);
@@ -245,15 +245,15 @@
       var phrase = shopRows('home', 'teach').filter(function (r) { return !r.slot && has(r.new, w) && !used[r.id]; })[0];
       var pic = shopRows('home', 'teach').filter(function (r) { return r.slot && has(r.slot, w); })[0];
       var t = phrase ? Object.assign({}, phrase) : pic ? Object.assign({}, pic, { w: w, id: pic.id + '-' + w }) : null;
-      if (t && W[w]) { used[t.id] = 1; t.review = w; turns.push(t.slot ? sayTurn(t) : t); }
+      if (t && W[w]) { used[t.id] = 1; t.review = w; turns.push(t); }
     });
     return runTurns(turns, { known: known, focus: words, pool: known }, 'home', { cat: true });
   }
 
   /* ---------- his text ---------- */
-  function hasText(day) { return F.rows(function (r) { return r.format === 'text' && r.day === day; }).length > 0; }
+  function hasText(day) { return F.rows(function (r) { return r.format === 'text' && r.day === day && r.month === month(); }).length > 0; }
   function text(day) {
-    var t = F.rows(function (r) { return r.format === 'text' && r.day === day; })[0];
+    var t = F.rows(function (r) { return r.format === 'text' && r.day === day && r.month === month(); })[0];
     if (!t) { return Promise.resolve(null); }
     var ctx = { known: [], screen: { title: 'Phone', icon: 'phone' } };
     return F.run(Object.assign({}, t), ctx);
@@ -266,6 +266,7 @@
     (words || []).forEach(function (w, i) {
       p = p.then(function () {
         // the answer gets harder as the word gets stronger: picture, then read the word, then hear it and pick the word
+        // (before the recall day; from then on quiz.js asks "What's this?" and she answers from memory)
         var m = window.Memory && Memory.mode ? Memory.mode(w) : 'hear', mode = m === 'read' ? 'read' : m === 'type' ? 'word' : 'hear';
         return F.run({ format: 'quiz', w: w, mode: mode }, { known: o.known || [], screen: screenFor('clinic', i, words.length) })
           .then(function (r) { out.push({ w: w, ok: !!r.ok }); if (o.each) { o.each(w, !!r.ok); } });

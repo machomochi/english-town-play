@@ -154,7 +154,8 @@ TM.goal=function(){const e=ET();if(!e)return null;const q=e.quest&&e.quest();if(
  if(q.target==='street'){const L=p.T.LILY||(p.T.BF&&{tx:p.T.BF.tx+3,ty:p.T.BF.ty});if(L&&L.tx>-50)return{x:L.tx,y:L.ty,id:'street'}}
  if(q.target==='bus'&&p.T.DRIVER)return{x:p.T.DRIVER.tx,y:p.T.DRIVER.ty,id:'bus'};
  const s=p.spots.find(s=>s.id===q.target);if(s)return{x:s.x+((s.w||1)>>1),y:s.y+((s.h||1)>>1),id:s.id};
- if(q.target==='bf'&&p.T.BF)return{x:p.T.BF.tx,y:p.T.BF.ty,id:'bf'};return null};
+ // him at night: where he really stands (ui/parts/pickup.js puts him at the day's spot)
+ if(q.target==='bf'){const b=e.G&&e.G.bf;if(b&&b.scene==='out')return{x:Math.floor(b.x/16),y:Math.floor((b.y-2)/16),id:'bf'};if(p.T.BF)return{x:p.T.BF.tx,y:p.T.BF.ty,id:'bf'}}return null};
 // Where she is, in tiles: on the street her feet; in a room the door she went in by.
 TM.me=function(){const e=ET();if(!e)return null;const p=TM.place(),G=e.G,P=e.P;if(G.scene==='out')return[P.x/16,P.y/16];const b=p.B.find(b=>b.id===G.scene);return b?[b.dx+.5,b.dy+.6]:[P.x/16,P.y/16]};
 // The way as a band of tiles from her to the goal.
@@ -182,6 +183,13 @@ TM.pin=pin;
 function flag(c,X,Y,u,up){X=Math.round(X);Y=Math.round(Y)-(up?u*2:0);const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(X+x*u,Y+y*u,w*u,h*u)};
  r(-3,up?3:1,8,2,SH+'.3)');r(-1,-22,3,23,INK);r(1,-23,14,12,INK);r(2,-22,12,10,GOLD);r(2,-22,12,2,'#ffe680');r(12,-20,2,6,'#c9861a')}
 TM.flag=flag;
+// Him at night (the "Pick him up" mission): a red heart on a short pole instead of the flag, foot at (X,Y).
+const HEART=['0110110','1111111','1111111','0111110','0011100','0001000'];
+function heart(c,X,Y,u,up){X=Math.round(X);Y=Math.round(Y)-(up?u*2:0);const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(X+x*u,Y+y*u,w*u,h*u)};
+ r(-3,up?3:1,8,2,SH+'.3)');r(-1,-10,3,11,INK);const ox=-8,oy=-24;
+ for(let j=-1;j<=HEART.length;j++)for(let i=-1;i<=7;i++){const on=(a,b)=>b>=0&&b<HEART.length&&a>=0&&a<7&&HEART[b][a]==='1';if(!on(i,j)&&(on(i-1,j)||on(i+1,j)||on(i,j-1)||on(i,j+1)))r(ox+i*2,oy+j*2,2,2,INK)}
+ HEART.forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='1')r(ox+i*2,oy+j*2,2,2,j===0||(j===1&&i<2)?'#ff7a6e':RED)})}
+TM.heart=heart;
 /* ---------- today's stops (plans/january-polish.md, 5b): numbered badges, a tick on the ones she has done ---------- */
 // Where a lesson stop is, in tiles: a building's front, the bus driver, Lily, a person or a spot of the place.
 TM.where=function(id){const p=TM.place(),pq=TM.person(id);if(pq)return{x:pq.x+.5,y:pq.y-1};const b=p.B.find(b=>b.id===id);if(b)return{x:b.x+b.w/2,y:b.y+Math.max(1,b.h*.35),b};
@@ -287,7 +295,7 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
    if(!(View.still&&View.still())){const L=way.length,head=Math.floor((t*6)%(L+8));c.globalAlpha=.35;c.fillStyle='#ffffff';
     for(let i=Math.max(0,head-4);i<Math.min(L,head);i++){const[x,y]=way[i],[vx,vy]=toV(x*k,y*k);c.fillRect(vx+(k>>2),vy+(k>>2),k>>1,k>>1)}}c.globalAlpha=1}
   const up=!(View.still&&View.still())&&Math.floor(t*2.5)%2===1,u=k>=16?2:1;
-  if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);flag(c,vx,vy,u,up)}
+  if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);if(g.id==='bf')heart(c,vx,vy,u,up);else flag(c,vx,vy,u,up)}
   const spot=TM.spread(stops,k,28);stops.forEach((o,i)=>{const[vx,vy]=toV(spot[i][0],spot[i][1]);badge(c,vx,vy-(o.now&&up?2:0),2,o.n,o.done?'done':o.now?'now':'next')});
   if(me){const[vx,vy]=toV(me[0]*k,me[1]*k);pin(c,vx,vy,u)}};
  frame();

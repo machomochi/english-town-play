@@ -19,7 +19,8 @@ Actors.WHO=WHO;
 // Which shop voice belongs to which person on screen (D.SHOPS[id].voice → person).
 Actors.BY_SHOP={cafe:'barista',clinic:'nurse',mart:'clerk',lumi:'boutique-owner',bus:'driver'};
 const path=(who,kind)=>'assets/characters/char-'+who+'-'+kind+'.png';
-const sheet=(who,kind)=>WHO[who]&&WHO[who][kind]?View.img(path(who,kind)):null;
+// Her dressed sheet (game/dress/paperdoll.js) when she has changed her look; her own picture otherwise.
+const sheet=(who,kind)=>{if(who==='her'&&Actors.dressed){const d=Actors.dressed(kind);if(d)return d}return WHO[who]&&WHO[who][kind]?View.img(path(who,kind)):null};
 // Ask for every sheet at start, so nobody shows as a stand-in while the picture is still on its way (phone over the network).
 Actors.preload=()=>{for(const w in WHO)for(const k of['walk','talk'])if(WHO[w][k])View.img(path(w,k))};
 setTimeout(Actors.preload,0);
@@ -50,7 +51,7 @@ Actors.draw=function(c,who,ux,uy,o){o=o||{};View.at(c,ux,uy);if(View.actorScale>
  if(!o.noShadow){const s=WHO[who]&&WHO[who].small;View.oval(c,0,-1,s?11:14,s?3:4,.38)}
  const f=Actors.frame(who,o),im=sheet(who,f.kind);
  const FH=(WHO[who]&&WHO[who].fh)||64;
- if(im){const cols=im.naturalWidth/48|0,sx=(f.i%cols)*48,sy=Math.floor(f.i/cols)*FH;let flip=false;
+ if(im){const cols=(im.naturalWidth||im.width)/48|0,sx=(f.i%cols)*48,sy=Math.floor(f.i/cols)*FH;let flip=false;
   // Standing still, people breathe: the body above the waist sinks 1 px and comes back on a slow beat, each on their own.
   const br=FH===64&&!o.moving&&!o.still&&!View.still()&&((t+(o.seed||0)*1.3)%3.4)<1.5?1:0;
   if(br){c.drawImage(im,sx,sy+WAIST,48,64-WAIST,-24,-63+WAIST,48,64-WAIST);c.drawImage(im,sx,sy,48,WAIST,-24,-62,48,WAIST);c.translate(0,1)}

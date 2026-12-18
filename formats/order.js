@@ -27,7 +27,7 @@
     opts = F.shuffle(opts);
     sc.say(F.fill(t.line, { w: w }));
     return F.choose(sc, opts, {
-      kind: 'reply', hint: true, ctx: ctx,
+      kind: 'reply', hint: true, ctx: ctx, word: w || null, slot: t.slot, accept: t.accept, recall: !t.pick,
       onWrong: function () { sc.react('oops'); return sc.say('Sorry?', { keep: true }); }
     }).then(function (r) {
       return sc.her(right).then(function () {

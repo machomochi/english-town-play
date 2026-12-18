@@ -9,11 +9,15 @@
      unit   [one, many] for the payslip: ['letter','letters'] -> "8 letters. Good job!"
      offer  what the boss says: "We're so busy today! Can you help me?"
      pay    false for play just for fun: she keeps the coins in her jar, no payslip, no levels
+     payday a day number: the boss keeps the pay until then (Auntie Kam: "I pay at the end of the month."). The shifts'
+            pay waits in S.jobs[id].owed; on that day, after the lesson at the job's building, Jobs.after pays it out,
+            plus wage for each day she had her lesson there this month (wage, a number). Days: S.jobs[id].days.
 
    A shift: Trainee pays 10, Staff 20, Star 35 (+3 / +6 / +10 for a perfect shift), plus tips: half the coins in her jar.
    Two good shifts open the next level. The first shift of the day at each job pays double, a fourth shift at the
    same job that day pays half. A bad shift still pays 3. Later places pay more (Jobs.mult).
    Saves: S.jobs[id] = {lv, good, n, stars, day, today}; added here when missing, so old saves keep working.
+   Jobs.after(shop) main.js visit, after each lesson: counts her days at a payday job's building and pays on payday.
    Hooks: Visits.jobHook (buildings, people, spots in game/places/visits.js). Needs: places.js, visits.js,
    minigames/minigames.js, formats/formats.js (falls back to UI.say). Offline, plain script, window.Jobs. */
 (function(){
@@ -92,7 +96,7 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
  const L=Jobs.LEVELS,mult=Jobs.mult((window.Places&&Places.get(j.place)&&Places.get(j.place).month)||1),pay=lv=>Math.round(L[lv].pay*mult);
  const choices=[];for(let lv=st.lv;lv>=1;lv--)choices.push(lv);
  const replies=(choices.length>1?choices.map(lv=>L[lv].ask):['Yes, I can help!']).concat(o.extra?[o.extra]:[],['Not today, sorry.']);
- const pre=choices.map(lv=>L[lv].name+' '+pay(lv)).join('   ')+' coins';
+ const cash=n=>window.Levels&&Levels.money?Levels.money(n):n+' coins',pre=choices.map(lv=>L[lv].name+' '+cash(pay(lv))).join('   ');
  const v=j.voice,k=await ask(name,title,j.offer||"We're so busy today! Can you help me?",replies,pre,v);
  if(o.extra&&k===choices.length)return 'extra';// e.g. "I just want to practise.": the shop's own lesson goes on
  if(k>=choices.length){await tell(name,title,j.later||'No problem. Come back any time!','OK',v);return true}
@@ -109,14 +113,35 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
  const tips=Math.round(Math.max(0,Math.min(10,r.coins|0))/2),bonus=perfect?Math.round(L[lv].tip*mult):0;
  if(tips)rows.push({k:'Tips',v:'+'+tips});if(bonus)rows.push({k:'Perfect shift',v:'+'+bonus});
  const total=base+tips+bonus;
- s.coins+=total;st.n++;st.today++;if(perfect&&lv===3)st.stars++;
+ const held=+j.payday>0&&!payDone(j,s,st);// a payday job: the boss keeps it until payday
+ if(held){keep(j,s,st);st.owed+=total;rows.push({k:'Paid on day '+(+j.payday),v:'later'})}else s.coins+=total;
+ st.n++;st.today++;if(perfect&&lv===3)st.stars++;
  miss(s,r.missed);
  let up='';if(good&&lv===st.lv&&st.lv<3){if(++st.good>=2){st.lv++;st.good=0;up="You're really good at this! Next time you can do the "+(st.lv===2?'busy':'busiest')+' shift. It pays '+pay(st.lv)+' coins.'}}
  hud();save();
  const verdict=perfect?'Perfect! Not one mistake!':good?'Good job!':'Good try! It gets easier.',line=(r.score?plural(j,r.score)+'. ':'')+verdict;
  await payslip(j,name,rows,total,line,verdict);
+ if(held&&j.held)await tell(name,title,j.held,'Okay!',v);
  if(up)await tell(name,title,up,'Great!',v);
  return true}
+/* ---------- payday jobs: the pay waits for its day (Auntie Kam pays on day 30) ---------- */
+const month=()=>window.Levels&&Levels.live?Levels.live():1;
+// the month's record for a payday job: owed pay, the days of lessons there, paid yet
+function keep(j,s,st){const m=month();if(st.m!==m){st.m=m;st.owed=0;st.days=[];st.paid=false}
+ st.owed=Math.max(0,st.owed|0);st.days=Array.isArray(st.days)?st.days.filter(d=>Number.isInteger(d)&&d>0&&d<=31):[];return st}
+function payDone(j,s,st){return st.m===month()&&st.paid===true}
+function here(j,shop){const pl=window.Town&&Town.place;return (!pl||j.place===pl)&&[].concat(j.at||[]).some(a=>a&&(a.building===shop||a.shop===shop))}
+Jobs.after=async function(shop){try{const s=S();if(!s)return;
+ for(const j of Object.values(Jobs.list)){if(!(+j.payday>0)||!here(j,shop))continue;const st=keep(j,s,Jobs.state(j.id));
+  if(!st.days.includes(s.day|0))st.days.push(s.day|0);save();
+  if((s.day|0)<+j.payday||st.paid)continue;
+  const wage=Math.max(0,+j.wage||0),n=st.days.length,cash=x=>window.Levels&&Levels.money?Levels.money(x):x+' coins';
+  const rows=[];if(wage)rows.push({k:n+(n===1?' day':' days')+' at the stall',v:'+'+wage*n});if(st.owed)rows.push({k:'Extra shifts',v:'+'+st.owed});
+  const total=wage*n+st.owed;st.paid=true;st.owed=0;s.coins+=total;hud();save();
+  if(window.Snd&&Snd.beep)Snd.beep('coin');
+  const name=j.boss||'',line=j.paid||'Here is your pay.';
+  await payslip(Object.assign({},j,{title:j.payTitle||j.title}),name,rows,total,line+' '+cash(total)+'.',line)}
+ }finally{try{if(window.UI&&UI.isOpen)UI.close()}catch(e){}}};
 function miss(s,ids){const D=window.DATA&&DATA.WORDS;if(!Array.isArray(s.mistakes))s.mistakes=[];(ids||[]).forEach(id=>{if((!D||D[id])&&!s.mistakes.includes(id))s.mistakes.push(id)})}
 
 /* buildings, people and spots ask here first (game/places/visits.js) */

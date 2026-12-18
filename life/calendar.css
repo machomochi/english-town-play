@@ -1,0 +1,37 @@
+/* Her wall calendar (life/calendar.js): the calendar screen and the small "Day 12" note when today counts.
+   Kit units (--u) and fonts (plans/ui-spec.md): Jersey 15 for titles and numbers, Andika for words. Icons are pixel SVGs
+   at whole-number sizes, so they stay crisp on every phone. */
+.box.dc { background: #1c120ccc; box-shadow: none; align-items: center; justify-content: center; padding: calc(var(--u) * 6); }
+.dc-page { display: flex; flex-direction: column; gap: calc(var(--u) * 5); width: min(calc(var(--u) * 420), 100%); max-height: 100%; padding: calc(var(--u) * 8) calc(var(--u) * 12); box-sizing: border-box; }
+.dc-head { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 10); }
+.dc-title { font-family: var(--et-f-px); font-size: var(--et-px-title); line-height: 1; min-width: calc(var(--u) * 150); text-align: center; }
+.box.dc button.dc-arrow { min-width: 0; min-height: 0; margin: 0; padding: calc(var(--u) * 3) calc(var(--u) * 6); display: grid; place-items: center; }
+.box.dc button.dc-arrow:disabled { opacity: .3; }
+.dc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: calc(var(--u) * 2); }
+.dc-wd { font-family: var(--et-f-px); font-size: calc(var(--u) * 10); text-align: center; color: var(--et-wood, #7a4a2a); }
+.dc-cell { position: relative; display: grid; place-items: center; height: calc(var(--u) * 26); background: #fffaf0; box-shadow: 0 0 0 calc(var(--u) * .5) #d9cfb8; }
+.dc-blank { background: transparent; box-shadow: none; }
+.dc-future { background: #f4ecd8; }
+.dc-n { position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 1); font-family: var(--et-f-px); font-size: calc(var(--u) * 9); line-height: 1; color: #8a7f70; }
+.dc-played .dc-n, .dc-rest .dc-n { color: var(--et-ink, #2a1a12); }
+.dc-rest { background: #e4eff8; }
+.dc-today { box-shadow: 0 0 0 var(--u) var(--et-ink, #2a1a12); }
+.dc-bar { position: absolute; left: 15%; right: 15%; bottom: calc(var(--u) * 4); height: calc(var(--u) * 4); background: #e6dcc4; box-shadow: 0 0 0 calc(var(--u) * .5) var(--et-ink, #2a1a12); }
+.dc-bar > i { display: block; height: 100%; background: #3fa283; }
+.dc-foot { display: flex; align-items: center; gap: calc(var(--u) * 12); flex-wrap: wrap; }
+.dc-stat { display: inline-flex; align-items: center; gap: calc(var(--u) * 4); }
+.dc-k { font-size: calc(var(--u) * 11); font-weight: 700; }
+.dc-v { font-family: var(--et-f-px); font-size: var(--et-px-btn); line-height: 1; }
+.dc-off { opacity: .28; }
+.dc-dots { display: inline-flex; gap: calc(var(--u) * 2); margin-left: calc(var(--u) * 2); }
+.dc-dots > i { width: calc(var(--u) * 4); height: calc(var(--u) * 4); background: #e6dcc4; box-shadow: 0 0 0 calc(var(--u) * .5) var(--et-ink, #2a1a12); }
+.dc-dots > i.on { background: #3fa283; }
+.dc-ok { margin-left: auto; }
+/* the note when today counts: top centre, over the game, never takes a tap */
+.dc-note { position: absolute; left: 50%; top: calc(var(--u) * 10); transform: translateX(-50%); z-index: 40; pointer-events: none;
+  display: flex; align-items: center; gap: calc(var(--u) * 6); padding: calc(var(--u) * 4) calc(var(--u) * 10);
+  background: #fdf8ec; box-shadow: 0 0 0 var(--u) var(--et-ink, #2a1a12), 0 calc(var(--u) * 3) 0 0 #0004;
+  font-family: var(--et-f-px); font-size: var(--et-px-btn, 18px); color: var(--et-ink, #2a1a12); animation: dc-in .35s ease-out; transition: opacity .9s; }
+.dc-note.go { opacity: 0; }
+@keyframes dc-in { from { transform: translate(-50%, calc(var(--u) * -12)); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dc-note { animation: none; } }

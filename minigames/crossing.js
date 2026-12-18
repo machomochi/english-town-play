@@ -15,7 +15,7 @@ const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,shuffle,drawIcon,person,hopY,he
 const TOP=58,LANE=20,NL=4,BOT=TOP+LANE*NL; /* road from y 58 to 138 */
 const CX0=40,CX1=64;                         /* the zebra crossing */
 const NX=168; /* the newsstand on her side */
-const LAU={k:K,h:'#d9d9d9',s:'#e8c4a0',p:'#6b4a8a',b:'#3d3d3d'};
+const LAU={k:K,h:'#d9d9d9',s:'#e8c4a0',p:'#6b4a8a',b:'#3d3d3d',sheet:'passer-lee'};
 const BCOL=[['#f2e6c8','#3d6895'],['#fbeed6','#ce2e32'],['#e6eef6','#2f8f73'],['#f6e2c6','#8a4a32'],['#efe3d0','#5e3a24']];
 
 MiniGames.titles.crossing='Paper Round';
@@ -32,7 +32,7 @@ MiniGames.register('crossing',function(){
   /* the street already has traffic when she arrives */
   for(let i=0;i<NL;i++)for(let k=0;k<3;k++){const v=this.car(i,Math.random()*W);if(!this.cars.some(o=>o.lane===i&&Math.abs(o.x-v.x)<v.w+30))this.cars.push(v);}};
  g.lanes=[{dir:-1,sp:46},{dir:-1,sp:58},{dir:1,sp:52},{dir:1,sp:40}];
- g.car=function(lane,x){const L=this.lanes[lane],kind=pick(lane===3?['bike','car','car']:lane===1?['minibus','car','taxi']:['car','taxi','car','minibus']),
+ g.car=function(lane,x){const L=this.lanes[lane],kind=pick(lane===3?['car','taxi','car']:lane===1?['minibus','car','taxi']:['car','taxi','car','minibus']),
   w=kind==='minibus'?36:kind==='bike'?14:26,col=kind==='taxi'?'#d2342c':kind==='minibus'?'#f3efe2':pick(['#3d6895','#f3f5f6','#2b2b2b','#3f8a52','#e8bc42','#7a7f88']);
   return {lane,kind,w,col,x:x!=null?x:(L.dir>0?-w-2:W+2),v:L.sp*rnd(0.9,1.1),cur:0};};
  g.drawHelp=function(c,t){const w=this.rt.words[0];frame(c,96,62,40,26,'#fdf8ec');R(c,98,64,36,2,'#d2483c');drawIcon(c,w,110,68,1);
@@ -99,7 +99,21 @@ MiniGames.register('crossing',function(){
   if(top&&Math.abs(p.x-midX)>2)return go(midX,TOP-4);
   if(top&&!this.clear())return[0,0];
   return go(midX,BOT+12);};
+ /* painted vehicles (Daniel, 18 Dec: no code-drawn cars): the word cards' car, taxi and bike at their own size (24 = 48 pixels of
+    the 640x360 picture) and the painted red minibus, turned to face the way the lane goes; the code-drawn shapes stay as the fallback */
+ const VPIC={car:'assets/cards/card-car.png',taxi:'assets/cards/card-taxi.png',minibus:'assets/world/prop-bus.png'};
+ /* cars in several colours: the blue card turned round the colour wheel (canvas filter; where a browser has no filter they stay blue) */
+ const HUES=[0,0,150,200,250,320],tintCache={};
+ function carPic(im,h){if(!h)return im;if(tintCache[h])return tintCache[h];const cv=document.createElement('canvas');cv.width=cv.height=48;const x=cv.getContext('2d');
+  if(!('filter' in x))return tintCache[h]=im;x.filter='hue-rotate('+h+'deg)';x.imageSmoothingEnabled=false;x.drawImage(im,0,0,48,48);return tintCache[h]=cv;}
+ function vehiclePic(c,v,x,y,dir){let im=MiniGames.lib.pic(VPIC[v.kind]);if(!im)return false;
+  if(v.kind==='car'){if(v.hue===undefined)v.hue=pick(HUES);im=carPic(im,v.hue);}
+  const mb=v.kind==='minibus',w=mb?v.w+2:24,h=mb?Math.round(w*im.naturalHeight/im.naturalWidth):24,top=mb?y+6-h:y-17,left=mb?x-1:x+Math.round((v.w-24)/2);
+  /* the card pictures face right; the minibus faces left */
+  const flip=mb?dir>0:dir<0;c.save();c.imageSmoothingEnabled=mb;c.imageSmoothingQuality='high';
+  if(flip){c.translate(left+w,top);c.scale(-1,1);c.drawImage(im,0,0,w,h);}else c.drawImage(im,left,top,w,h);c.restore();return true;}
  function vehicle(c,v){const y=TOP+LANE*v.lane+LANE/2,x=Math.round(v.x),dir=g.lanes[v.lane].dir;
+  if(vehiclePic(c,v,x,y,dir))return;
   if(v.kind==='bike'){R(c,x+1,y+1,4,4,K);R(c,x+9,y+1,4,4,K);R(c,x+3,y-1,8,2,'#7a7f88');R(c,x+5,y-9,5,8,K);R(c,x+6,y-8,3,6,'#3d6895');R(c,x+6,y-12,4,4,'#f0c9a0');return;}
   const h=v.kind==='minibus'?16:12,top=y-h+5;
   R(c,x,top,v.w,h,K);R(c,x+1,top+1,v.w-2,h-2,v.col);
@@ -128,8 +142,8 @@ MiniGames.register('crossing',function(){
   for(const v of this.cars)vehicle(c,v);
   /* her side: the pavement, Grandpa Lau's newsstand and the crossing light */
   if(!painted){R(c,0,BOT,W,H-BOT,'#e8dcc0');for(let x=0;x<W;x+=16)R(c,x,BOT,1,H-BOT,'#d4c6a6');R(c,0,BOT,W,1,K);}
-  const nx=NX-40;R(c,nx,BOT+4,36,24,K);R(c,nx+1,BOT+5,34,22,'#3f8a52');R(c,nx+1,BOT+5,34,4,'#f3efe2');for(let i=0;i<4;i++){R(c,nx+4+i*8,BOT+12,6,8,'#f3f5f6');R(c,nx+5+i*8,BOT+14,4,1,'#7a7f88');}
-  txt(c,'NEWS',nx+18,BOT+23,'#fff',9);
+  const nx=NX-40,stall=MiniGames.lib.pic('assets/world/prop-stall-news.png');if(stall){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(stall,nx+2,BOT+30-34,31,34);c.imageSmoothingEnabled=false;}else{R(c,nx,BOT+4,36,24,K);R(c,nx+1,BOT+5,34,22,'#3f8a52');R(c,nx+1,BOT+5,34,4,'#f3efe2');for(let i=0;i<4;i++){R(c,nx+4+i*8,BOT+12,6,8,'#f3f5f6');R(c,nx+5+i*8,BOT+14,4,1,'#7a7f88');}
+  txt(c,'NEWS',nx+18,BOT+23,'#fff',9);}
   const lh=hopY(this.lauHop);person(c,nx+44,BOT+30,LAU,lh,true,false);
   const L=this.light;R(c,CX1+6,BOT-16,2,22,K);R(c,CX1+3,BOT-28,8,13,K);R(c,CX1+4,BOT-27,6,5,L.green?'#1e1e1e':'#d8343a');R(c,CX1+4,BOT-21,6,5,L.green?'#2e9b57':'#1e1e1e');
   /* her, with the letter in her hand */

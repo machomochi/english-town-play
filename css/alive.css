@@ -111,3 +111,4 @@
 .alive-stamp{display:flex;align-items:center;gap:calc(var(--u,2px)*2);padding:calc(var(--u,2px)*1) calc(var(--u,2px)*4);border-radius:calc(var(--u,2px)*8);border:calc(var(--u,2px)*1) solid #a39c8f;font-family:var(--et-f-read,Andika,sans-serif);font-size:calc(var(--u,2px)*9);color:#6a645b;background:#fffaf0}
 .alive-stamp.on{border-color:#b8382f;color:#7f2220;background:#fde8e4}
 .alive-stamp-i{color:#b8382f}
+.alive-ic{display:inline-flex;align-items:center}

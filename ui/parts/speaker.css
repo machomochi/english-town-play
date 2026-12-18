@@ -37,8 +37,8 @@
 /* a picture box at the left: the card of the word the line teaches, or a narrator icon */
 .sp-picbox { flex: none; width: calc(var(--u) * 64); height: calc(var(--u) * 64); display: grid; place-items: center; background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); overflow: hidden; font-size: calc(var(--u) * 40); line-height: 1; }
 .sp-picbox img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
-.box.talk > .sp-line { flex: 1; min-width: 0; font-size: calc(var(--u) * 16); line-height: 1.4; overflow-wrap: anywhere; }
-.box.talk > .sp-line.one { font-size: calc(var(--u) * 20); }
+.box.talk > .sp-line, .box.talk > .sp-col > .sp-line { flex: 1; min-width: 0; font-size: calc(var(--u) * 16); line-height: 1.4; overflow-wrap: anywhere; }
+.box.talk > .sp-line.one, .box.talk > .sp-col > .sp-line.one { font-size: calc(var(--u) * 20); }
 .box.talk > .sp-line.stars { display: flex; gap: calc(var(--u) * 6); align-items: center; }
 .box.talk > .sp-side { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 8); }
 .box.talk > .sp-side .et-btn { margin: 0; min-height: calc(var(--u) * 26); }
@@ -73,5 +73,7 @@
    laptop (about 220 px), about 140 px on a phone */
 #stage { --sp-bust: min(calc(var(--u) * 128), 224px); }
 /* lines read from the left, next to the speaker's bar; the tab never touches the sound buttons */
-.box.talk > .sp-line, .box.lesson > .ls-panel .ls-line { text-align: left; }
+.box.talk > .sp-line, .box.talk > .sp-col > .sp-line, .box.lesson > .ls-panel .ls-line { text-align: left; }
+.box.talk > .sp-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }   /* the line with the help language under it (helplang.js) */
 .box.talk.has-who > .sp-side { padding-top: calc(var(--u) * 12); }
+.box.talk > .sp-col > .sp-line { flex: none; }

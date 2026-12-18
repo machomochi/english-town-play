@@ -1,127 +1,271 @@
-/* EnglishTown phone link: play with no internet (plans/phone-plan-2.md, steps 1c to 1e).
+/* EnglishTown phone link: everything downloads at the start, then she plays with no internet (plans/download-plan.md).
+   Daniel (18 Dec): "If anything requires download, make sure they're downloaded in the beginning."
    Only on the hosted copy (https, with window.BUILD set by checks/publish-phone.sh). On the laptop, file:// and
    localhost this file does nothing. (?swtest=1 tries it on localhost.)
-   - Registers the offline worker (sw.js), which keeps every script, style and picture as she plays.
-   - The voice pack: the built-in speech recognizer (OFFLINE.extra, first) and every voice line, in one list.
-     Offline.state.bytes / totalBytes say how far it got, for a loading bar.
-     First launch asks "Load the voice pack?" (ui/parts/firstrun.js). After Yes it downloads in the background,
-     four files at a time, pausing while a mini-game runs or the game is in the background, and carries on next
-     launch where it stopped. A small bar in the top corner shows how far it got; she plays meanwhile.
-   - Asks the browser to keep the files and the save (navigator.storage.persist) on the Play tap.
-   window.Offline = { state, ready (promise: true when files are missing), want(yes), wanted(), megabytes(), get(files) } */
+
+   - The start screen (Tap to play, ui/parts/touch.js) hides Play while it checks which files of this version are
+     missing, and downloads them all first: scripts, styles, pictures, fonts, the speech model and every voice line.
+     A bar shows the megabytes. When all are in, Play shows with "Ready to play without internet". Later launches find
+     everything kept and show Play at once. On the laptop's https copy (no Tap to play) a screen like it waits instead.
+   - A new version downloads only what changed: offline-list.js gives each file a fingerprint (hash); a picture with
+     the same fingerprint is kept, and an unchanged script is copied from the old version's name to the new one.
+   - No internet, or a file that keeps failing: "Try again", and a small "Play now" (the game then fetches the rest as
+     it goes, as before). After 30 seconds with no progress, "Play now" shows too, so a stuck line never traps her.
+   - When every file is in: the page itself is kept (so it opens without internet), the older version's scripts are
+     removed, and the speech recognizer is told to look again (Speech.check; the recognizer itself is not touched).
+   - Registers the offline worker (sw.js), which only answers from what is kept.
+   - Asks the browser to keep the files and the save (navigator.storage.persist) on the Play tap. Saves are never touched.
+
+   window.Offline = { state, ready (promise: true when files were missing), version,
+                      download(list, onProgress, opts) -> promise of { ok, failed }, fetchList(v) -> promise of a list }
+   ui/parts/update.js uses download and fetchList to bring in a newer version while the game is open. */
 (function () {
   'use strict';
   if ((location.protocol !== 'https:' && !/[?&]swtest=1/.test(location.search)) || !('serviceWorker' in navigator) || !window.BUILD || !window.caches) { return; }
-  var B = window.BUILD, PACK = 'et-voice', KEY = 'englishtown.pack', state = { total: 0, have: 0, done: false, running: false, bytes: 0, totalBytes: 0 };
-  var todo = [], cache = null, readyRes;
+  var B = window.BUILD, CORE = 'et-core', VOICE = 'et-voice', REC = 'offline-files.json', LIST = 'offline-list.js';
+  var VERSIONED = /\.(js|css|webmanifest)$/, PARALLEL = 8, STALL_MS = 30000;
+  var state = { phase: 'check', bytes: 0, totalBytes: 0, files: 0, totalFiles: 0, failed: 0, done: false, error: '' };
+  var readyRes, base = new URL('.', location.href).href;
   var O = window.Offline = {
-    state: state,
+    state: state, version: B,
     ready: new Promise(function (res) { readyRes = res; }),
-    wanted: function () { try { return localStorage.getItem(KEY) === 'yes'; } catch (e) { return false; } },
-    want: function (yes) { if (yes) { try { localStorage.setItem(KEY, 'yes'); } catch (e) {} go(); } },
-    megabytes: function () { var L = window.OFFLINE || {}; return Math.max(10, Math.round((L.packBytes || 90e6) / 1e7) * 10); },
-    get: function (files) { return fetchAll(files || []); }
+    download: download, fetchList: fetchList
   };
 
-  // the list of files, written at publish time
-  var s = document.createElement('script'); s.src = 'offline-list.js?v=' + B; s.onload = start; s.onerror = function () { readyRes(false); }; document.head.appendChild(s);
+  /* ---------- where each file is kept (the same names sw.js answers from) ---------- */
+  function abs(p) { return new URL(p, base).href; }
+  function keyOf(v, p) { return abs(VERSIONED.test(p) ? p + '?v=' + v : p); }
+  function cacheFor(p) { return /\/audio\/voice\/|\/models\//.test(new URL(abs(p)).pathname) ? VOICE : CORE; }
 
-  // the speech recognizer's files (OFFLINE.extra) come first: the mic gets better the moment they are in
-  function packList(L) { return (L.extra || []).concat(L.voice || []); }
-  // bytes, for a bar that moves evenly: big files have their size in OFFLINE.sizes, voice lines share the rest
-  function bytesOf(p) {
-    var L = window.OFFLINE || {}, sz = L.sizes || {}; if (sz[p]) { return sz[p]; }
-    var big = 0; for (var k in sz) { big += sz[k]; }
-    return Math.max(1, ((L.packBytes || 0) - big) / Math.max(1, (L.voice || []).length));
+  // the record of what was downloaded: { hash: { path: fingerprint }, at: { path: version its script is kept under } }
+  function readRec(c) {
+    return c.match(abs(REC)).then(function (r) { return r ? r.json() : null; }).then(function (j) {
+      return j && j.hash ? { hash: j.hash, at: j.at || {}, fresh: false } : { hash: {}, at: {}, fresh: true };
+    }).catch(function () { return { hash: {}, at: {}, fresh: true }; });
   }
-  function start() {
-    var L = window.OFFLINE; if (!L || !L.voice) { readyRes(false); return; }
-    navigator.serviceWorker.register('sw.js?v=' + B).catch(function () {});
-    caches.open(PACK).then(function (c) {
-      cache = c;
-      return c.keys().then(function (keys) {
-        var have = {}; keys.forEach(function (k) { have[new URL(k.url).pathname] = 1; });
-        var list = packList(L), base = new URL('.', location.href).pathname;
-        todo = list.filter(function (p) { return !have[base + p]; });
-        state.total = list.length; state.have = list.length - todo.length; state.done = !todo.length;
-        state.bytes = 0; state.totalBytes = 0;
-        list.forEach(function (p) { var b = bytesOf(p); state.totalBytes += b; if (have[base + p]) { state.bytes += b; } });
-        readyRes(!state.done);
-        if (O.wanted()) { go(); }
-      });
-    }).catch(function () { readyRes(false); });
+  function writeRec(c, rec) {
+    return c.put(abs(REC), new Response(JSON.stringify({ hash: rec.hash, at: rec.at }), { headers: { 'Content-Type': 'application/json' } })).catch(function () {});
   }
+  function keySet(c) { return c.keys().then(function (ks) { var s = {}; ks.forEach(function (k) { s[k.url] = 1; }); return s; }); }
 
-  function busy() { return document.hidden || !navigator.onLine || !!(window.MiniGames && MiniGames.active && MiniGames.active()); }
-  // the page keeps each file itself (on the first visit the worker may not be answering this page yet)
-  function fetchAll(files, onOne) {
-    return (cache ? Promise.resolve(cache) : caches.open(PACK)).then(function (c) {
-      return new Promise(function (res) {
-        var i = 0, running = 0, fails = 0;
-        function next() {
-          if (i >= files.length) { if (!running) { res(); } return; }
-          if (busy()) { setTimeout(next, 2000); return; }
-          var p = files[i++]; running++;
-          fetch(p).then(function (r) { if (r.ok && r.status === 200) { return c.put(new URL(p, location.href).href, r).then(function () { if (onOne) { onOne(p); } }); } fails++; })
-            .catch(function () { fails++; })
-            .then(function () { running--; setTimeout(next, fails > 40 ? 3000 : 0); });
+  /* ---------- what is missing ---------- */
+  function sizeOf(L, p) {
+    var cs = L.csize || {}, sz = L.sizes || {};
+    if (cs[p]) { return cs[p]; }
+    if (sz[p]) { return sz[p]; }
+    if (p === LIST) { return 450000; }
+    if (/^audio\/voice\//.test(p)) {
+      var big = 0; for (var k in sz) { big += sz[k]; }
+      return Math.max(1000, ((L.packBytes || 0) - big) / Math.max(1, (L.voice || []).length));
+    }
+    return 30000;
+  }
+  function plan(L, cc, vc) {
+    return Promise.all([readRec(cc), keySet(cc), keySet(vc)]).then(function (r) {
+      var rec = r[0], have = { et_core: r[1], et_voice: r[2] }, H = L.hash || {}, get = [], copy = [];
+      var files = [LIST].concat(L.core || [], L.extra || [], L.voice || []);
+      files.forEach(function (p) {
+        var cn = cacheFor(p), key = keyOf(L.v, p), h = H[p], had = !!have[cn.replace('-', '_')][key];
+        var it = { p: p, key: key, cache: cn, hash: h, size: sizeOf(L, p) };
+        if (/^audio\/voice\//.test(p) || p === LIST) { if (!had) { get.push(it); } return; }   // voice names never change
+        if (VERSIONED.test(p)) {
+          if (had) { rec.hash[p] = h; rec.at[p] = L.v; return; }
+          var old = rec.at[p] && abs(p + '?v=' + rec.at[p]);
+          if (h && rec.hash[p] === h && old && have.et_core[old]) { it.from = old; copy.push(it); } else { get.push(it); }
+          return;
         }
-        if (!files.length) { res(); return; }
-        for (var k = 0; k < 4; k++) { next(); }
+        // a picture, font or model file: kept under its own name, fetched again only when its fingerprint changed.
+        // The first time (no record yet: files kept by the older downloader) what is kept is trusted.
+        if (had && (!h || rec.hash[p] === h || (rec.fresh && !rec.hash[p]))) { if (h) { rec.hash[p] = h; } return; }
+        it.changed = had; get.push(it);
+      });
+      return { rec: rec, get: get, copy: copy };
+    });
+  }
+
+  /* ---------- the download ---------- */
+  // onProgress(state-like { bytes, totalBytes, files, totalFiles, stalled }) after every file
+  function download(L, onProgress, opts) {
+    opts = opts || {};
+    var p = { bytes: 0, totalBytes: 0, files: 0, totalFiles: 0, failed: 0, stalled: false };
+    var tell = function () { if (onProgress) { try { onProgress(p); } catch (e) {} } };
+    return Promise.all([caches.open(CORE), caches.open(VOICE)]).then(function (cs) {
+      var cc = cs[0], vc = cs[1], C = { 'et-core': cc, 'et-voice': vc }, copied = 0;
+      return plan(L, cc, vc).then(function (pl) {
+        var rec = pl.rec, extraLeft = 0;
+        pl.get.forEach(function (it) { p.totalBytes += it.size; if (it.cache === VOICE && !/^audio\/voice\//.test(it.p)) { extraLeft++; } });
+        p.totalFiles = pl.get.length; tell();
+        // unchanged scripts: copied from the old version's name (no internet needed)
+        var copies = pl.copy.map(function (it) {
+          return cc.match(it.from).then(function (r) { if (r) { rec.at[it.p] = L.v; copied++; return cc.put(it.key, r); } pl.get.push(it); p.totalFiles++; p.totalBytes += it.size; });
+        });
+        return Promise.all(copies).then(function () {
+          // the list itself, when update.js already has its text
+          if (opts.listText) {
+            pl.get = pl.get.filter(function (it) { return it.p !== LIST; });
+            return cc.put(keyOf(L.v, LIST), new Response(opts.listText, { headers: { 'Content-Type': 'application/javascript' } }));
+          }
+        }).then(function () { p.totalFiles = pl.get.length; p.totalBytes = pl.get.reduce(function (a, it) { return a + it.size; }, 0); tell(); return run(pl.get); });
+
+        function run(list) {
+          return new Promise(function (res) {
+            var i = 0, running = 0, since = 0, lastDone = Date.now();
+            var stall = setInterval(function () { var s = Date.now() - lastDone > STALL_MS; if (s !== p.stalled) { p.stalled = s; tell(); } }, 2000);
+            function finish() { clearInterval(stall); writeRec(cc, rec).then(function () { res(); }); }
+            function next() {
+              if (i >= list.length) { if (!running) { finish(); } return; }
+              if (document.hidden) { setTimeout(next, 1500); return; }   // the phone stops pages in the background anyway
+              var it = list[i++]; running++;
+              one(it, 0).then(function (ok) {
+                running--; lastDone = Date.now();
+                if (ok) {
+                  p.files++; p.bytes += it.size;
+                  if (it.hash) { rec.hash[it.p] = it.hash; }
+                  if (VERSIONED.test(it.p)) { rec.at[it.p] = L.v; }
+                  if (it.cache === VOICE && !/^audio\/voice\//.test(it.p) && --extraLeft === 0 && window.Speech && Speech.check) { Speech.check(); }
+                } else { p.failed++; }
+                if (++since >= 150) { since = 0; writeRec(cc, rec); }
+                tell(); next();
+              });
+            }
+            if (!list.length) { finish(); return; }
+            for (var k = 0; k < PARALLEL; k++) { next(); }
+          });
+        }
+        // one file, up to three tries. A changed file is asked for under a new name (?fp=) so no cache answers with the
+        // old copy; a changed speech-model file is dropped first (the worker answers those by name alone).
+        function one(it, tries) {
+          var c = C[it.cache], u = VERSIONED.test(it.p) ? it.key : abs(it.p);
+          var pre = Promise.resolve();
+          if (it.changed && it.cache === VOICE) { pre = c.delete(it.key); } else if (it.changed || (it.cache === CORE && !VERSIONED.test(it.p) && it.hash)) { u = abs(it.p) + '?fp=' + (it.hash || Date.now()); }
+          return pre.then(function () { return fetch(u, { cache: 'no-cache' }); }).then(function (r) {
+            if (!r.ok || r.status !== 200) { throw new Error('http ' + r.status); }
+            return c.put(it.key, r);
+          }).then(function () { return true; }, function () {
+            if (tries >= 2 || !navigator.onLine) { return false; }
+            return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)); }).then(function () { return one(it, tries + 1); });
+          });
+        }
+      }).then(function () {
+        if (p.failed) { return { ok: false, failed: p.failed }; }
+        // the page and the clean-up only when something new came in (or the page was never kept): a launch with
+        // everything already kept shows Play at once, with no internet asked for
+        return (p.totalFiles || copied ? Promise.resolve(null) : cc.match(abs('index.html'))).then(function (kept) {
+          return kept ? null : keepPage(L, cc);
+        }).then(function () { if (L.v === B) { tidy(L, cc); } return { ok: true, failed: 0 }; });
       });
     });
   }
-  function go() {
-    if (state.running || state.done || !cache) { return; }
-    state.running = true; show();
-    var speech = window.Speech && Speech.files ? Speech.files : [];
-    fetchAll(todo, function (p) {
-      state.have++; state.bytes += bytesOf(p); show();
-      if (speech.indexOf(p) >= 0 && window.Speech) { Speech.check(); }   // the built-in recognizer starts as soon as its files are in
-    }).then(function () { state.running = false; state.done = state.have >= state.total; show(); if (window.Speech) { Speech.check(); } });
+  // the page of that version, kept so the game opens with no internet
+  function keepPage(L, cc) {
+    return fetch(abs('index.html') + '?fp=' + L.v, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) { return; }
+      return r.clone().text().then(function (t) { if (t.indexOf("window.BUILD='" + L.v + "'") >= 0) { return cc.put(abs('index.html'), r); } });
+    }).catch(function () {});
+  }
+  // once this page's own version is complete: the older versions' scripts and any odd names (?fp=, ?t=) go
+  function tidy(L, cc) {
+    cc.keys().then(function (ks) {
+      return Promise.all(ks.map(function (k) { var s = new URL(k.url).search; return s && s !== '?v=' + L.v ? cc.delete(k) : null; }));
+    }).catch(function () {});
+  }
+  // a version's list, read as text (window.OFFLINE stays the running version's)
+  function fetchList(v) {
+    return fetch(abs(LIST) + '?v=' + v + '&t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) { throw new Error('list'); } return r.text(); }).then(function (t) {
+      var a = t.indexOf('OFFLINE = '), b = t.lastIndexOf(';');
+      var L = JSON.parse(t.slice(a + 10, b)); if (!L || L.v !== v) { throw new Error('list'); }
+      L.text = t; return L;
+    });
   }
 
-  // the bar: under Play on the start screen, then small in the top corner while she plays
-  var bar = null, corner = null, hideT = 0;
-  function show() {
-    if (!state.total) { return; }
-    var pc = Math.floor(100 * state.have / state.total), st = document.querySelector('.ph-start');
-    if (st && (state.running || state.done)) {
-      if (!bar) {
-        bar = document.createElement('div'); bar.className = 'ph-dl';
-        bar.innerHTML = '<div class="ph-dl-bar"><i></i></div><div class="ph-dl-t"></div>';
-        var sub = st.querySelector('.ph-sub'); st.insertBefore(bar, sub ? sub.nextSibling : null);
+  /* ---------- the start-up screen ---------- */
+  var start = document.querySelector('.ph-start'), own = false, gateRes = null;
+  if (!start && !window.PhoneGate) {
+    // the laptop's https copy: a screen like Tap to play that waits for the download (main.js waits for PhoneGate)
+    own = true;
+    window.PhoneGate = new Promise(function (res) { gateRes = res; });
+    start = document.createElement('div'); start.className = 'ph-start dl-own'; start.style.display = 'none';
+    var t = document.createElement('div'); t.className = 'ph-title'; t.textContent = 'English Town'; start.appendChild(t);
+    document.body.appendChild(start);
+  }
+  var box = null;
+  function el(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text) { e.textContent = text; } if (parent) { parent.appendChild(e); } return e; }
+  function mb(b) { return b >= 1e7 ? Math.round(b / 1e6) : Math.max(0.1, Math.round(b / 1e5) / 10); }
+  function ui() {
+    if (box || !start) { return; }
+    box = el('div', 'ph-dl');
+    box.innerHTML = '<div class="ph-dl-t"></div><div class="ph-dl-bar"><i></i></div><div class="ph-dl-n"></div><div class="ph-dl-btns"></div>';
+    var play = start.querySelector('.ph-play'); start.insertBefore(box, play ? play.nextSibling : null);
+  }
+  function waitPlay(on) {
+    if (!start) { return; }
+    start.classList.toggle('dl-wait', on);
+    if (own) { start.style.display = on ? '' : 'none'; if (!on && gateRes) { start.remove(); gateRes(); gateRes = null; } }
+  }
+  function show(text, pc, note, cls) {
+    ui(); if (!box) { return; }
+    box.className = 'ph-dl' + (cls ? ' ' + cls : '');
+    box.querySelector('.ph-dl-t').textContent = text;
+    box.querySelector('i').style.width = (pc == null ? 0 : pc) + '%';
+    box.querySelector('.ph-dl-bar').style.display = pc == null ? 'none' : '';
+    box.querySelector('.ph-dl-n').textContent = note || '';
+  }
+  function buttons(list) {
+    ui(); var b = box.querySelector('.ph-dl-btns'); b.textContent = '';
+    (list || []).forEach(function (x) { var e = el('button', 'ph-dl-b' + (x.small ? ' small' : ''), x.text, b); e.type = 'button'; e.onclick = x.go; });
+  }
+  function playNow() { buttons([]); show('Some files will load as you play.', null, '', 'warn'); waitPlay(false); }
+
+  /* ---------- launch ---------- */
+  waitPlay(true);
+  if (start) { show('Getting the game ready...', 0, ''); }
+  var s = document.createElement('script'); s.src = LIST + '?v=' + B;
+  // the list doesn't come (no internet, a hung line): Play after 20 s, as the game was before
+  var listT = setTimeout(function () { if (state.phase === 'check') { playNow(); } }, 20000);
+  s.onload = function () { clearTimeout(listT); launch(); };
+  s.onerror = function () { clearTimeout(listT); waitPlay(false); if (box) { box.remove(); } readyRes(false); };
+  document.head.appendChild(s);
+
+  function launch() {
+    var L = window.OFFLINE; if (!L || !L.voice) { waitPlay(false); if (box) { box.remove(); } readyRes(false); return; }
+    navigator.serviceWorker.register('sw.js?v=' + B).catch(function () {});
+    go(L, true);
+  }
+  function go(L, first) {
+    state.phase = 'download'; state.error = ''; buttons([]);
+    var shownBar = false;
+    download(L, function (p) {
+      state.bytes = p.bytes; state.totalBytes = p.totalBytes; state.files = p.files; state.totalFiles = p.totalFiles; state.failed = p.failed;
+      if (!p.totalFiles) { return; }
+      if (first && !shownBar) { shownBar = true; readyRes(true); }
+      var pc = Math.min(100, Math.floor(100 * p.bytes / Math.max(1, p.totalBytes)));
+      show('Downloading the game', pc, mb(p.bytes) + ' of ' + mb(p.totalBytes) + ' MB. Keep this screen open.');
+      var has = !!box.querySelector('.ph-dl-b'), want = p.stalled || !navigator.onLine;
+      if (want && !has) { buttons([{ text: 'Play now', small: true, go: playNow }]); } else if (!want && has) { buttons([]); }
+    }).then(function (r) {
+      if (!shownBar && first) { readyRes(false); }
+      if (r.ok) {
+        state.done = true; state.phase = 'done';
+        show('Ready to play without internet', null, '', 'ok'); buttons([]);
+        if (window.Speech && Speech.check) { Speech.check(); }
+        waitPlay(false);
+        return;
       }
-      bar.classList.toggle('ok', state.done); bar.querySelector('i').style.width = pc + '%';
-      bar.querySelector('.ph-dl-t').textContent = state.done ? 'Ready to play without internet' : 'Voices... ' + pc + '%';
-    }
-    if (st || (!state.running && !state.done)) { return; }
-    if (!corner) {
-      corner = document.createElement('div'); corner.className = 'ph-pack';
-      corner.innerHTML = '<span class="ph-pack-t"></span><span class="ph-pack-bar"><i></i></span>';
-      (document.querySelector('.wrap') || document.body).appendChild(corner);
-      if (state.done) { return; }   // already complete at launch: nothing to show in the corner
-    }
-    place();
-    corner.classList.toggle('ok', state.done); corner.classList.add('on');
-    corner.querySelector('i').style.width = pc + '%';
-    corner.querySelector('.ph-pack-t').textContent = state.done ? 'Voices ready' : 'Voices ' + pc + '%';
-    if (state.done) { clearTimeout(hideT); hideT = setTimeout(function () { corner.classList.remove('on'); }, 4000); }
+      state.phase = 'error'; state.error = navigator.onLine ? 'some' : 'offline';
+      show(navigator.onLine ? r.failed + ' files did not download.' : 'No internet.', null, 'Connect to the internet and try again.', 'warn');
+      buttons([{ text: 'Try again', go: function () { go(L, false); } }, { text: 'Play now', small: true, go: playNow }]);
+    }, function () {
+      if (first) { readyRes(false); }
+      state.phase = 'error'; state.error = 'storage';
+      show('The phone could not keep the game files.', null, 'Play needs the internet for now.', 'warn');
+      buttons([{ text: 'Play now', small: true, go: playNow }]);
+    });
   }
-  // in the side strip away from the notch (where thumbs.js puts the buttons, low down), at its top; else top middle
-  function place() {
-    var v = window.PHONE_VIEW, wr = document.querySelector('.wrap'); if (!v || !wr) { return; }
-    var sw = wr.clientWidth, right = sw - (v.x + v.w), left = v.x, onLeft = document.body.classList.contains('tw-rail-left');
-    var room = onLeft ? left : right, st = corner.style;
-    corner.classList.toggle('side', room >= 56);
-    if (room >= 56) { st.left = (onLeft ? 4 : v.x + v.w + 4) + 'px'; st.width = (room - 8) + 'px'; st.top = (v.y + 8) + 'px'; st.right = 'auto'; }
-    else { st.left = (v.x + v.w / 2 - 45) + 'px'; st.width = '90px'; st.top = (v.y + 4) + 'px'; st.right = 'auto'; }
-  }
-  // after Play the start screen is gone: the bar moves to the corner
+
+  // the Play tap: ask the browser to keep the files and the save
   document.addEventListener('click', function once(e) {
     if (!e.target || !e.target.closest || !e.target.closest('#ph-play')) { return; }
     document.removeEventListener('click', once, true);
     try { if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); } } catch (err) {}
-    setTimeout(show, 50);
   }, true);
 })();

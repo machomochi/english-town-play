@@ -3,7 +3,9 @@
    window.Diary
      tonight(o)   tonight's page, in place of the old end of day screen. Resolves when she presses Sleep.
                   o: {day, onSaid()}   onSaid: he heard tonight's line (K), main.js gives the coins.
-     open(tab)    the book any time ('days' or 'words'), from her desk or B. Resolves when closed.
+     open(tab)    the book any time ('days', 'words' or a page's id), from her desk or B. Resolves when closed.
+     page(p)      another file adds a page with its own tab: {id, label, icon, draw(left, right, save)}, drawn into the
+                  book's two halves (ui/parts/ican.js "I can", ui/parts/sounds.js "Sounds", ui/parts/aboutme.js "Me").
      RECORD       'nightly' (default) or 'monthly' (day 1 and the last day of the month only). Open question
                   for Daniel; change it here.
 
@@ -16,6 +18,7 @@
   var RECORD = 'nightly';
   var TEST = !!window.TEST;
   var LAST_DAY = 12;
+  var PAGES = [];   // pages other files add (page(p)), each with its own tab after Days and Words
   function D() { return window.DATA; }
   function S() { return (window.ET && ET.S && ET.S()) || {}; }
   function h(tag, cls, text, parent) {
@@ -116,6 +119,9 @@
     if (entry.date) { h('span', 'dy-date', entry.date, head); }
     var st = h('span', 'dy-stars', null, head);
     st.appendChild(icon('star', 2)); h('span', 'et-num', String(entry.stars || 0), st);
+    // his evening (ui/parts/pickup.js): the night's caption in English and Chinese, so the book reads as the month's story
+    var nt = entry.night && window.PickUp && PickUp.caption(entry.night);
+    if (nt) { var nd = h('div', 'dy-night', null, page); h('span', null, nt.en, nd); if (nt.zh) { var nz = h('span', 'pu-zh', nt.zh, nd); nz.lang = 'zh-Hans'; if (PickUp.zhPx) { nz.style.fontSize = PickUp.zhPx(true) + 'px'; } } }
     var words = (entry.words || []).filter(function (id) { return D().WORDS[id]; });
     h('div', 'dy-sub', 'New words · ' + words.length, page);
     stickers(page, words);
@@ -169,11 +175,12 @@
       snd.classList.add('dy-snd'); r.appendChild(snd);
       var unkeys = null;
       if (canRecord() && recordsTonight(day)) { unkeys = spaceKeys(recorder(r, 'day-' + day, line)); }
-      // Say it to him: K, +3 coins, once a day.
+      // Say it to him: K, +3 coins, once a day. On a night he isn't home (ui/parts/pickup.js) she says it out loud alone.
+      var away = !!(window.PickUp && PickUp.entry && (PickUp.entry(day) || {}).alone);
       var him = h('div', 'dy-him', null, r);
       var src = window.Speaker && Speaker.CAST && Speaker.CAST.bf ? 'assets/characters/portrait-' + Speaker.CAST.bf.art + '.png' : '';
-      him.appendChild(K().portrait(src, 's'));
-      h('span', 'dy-him-t', 'Say it to him.', him);
+      if (!away) { him.appendChild(K().portrait(src, 's')); }
+      h('span', 'dy-him-t', away ? 'Say it out loud.' : 'Say it to him.', him);
       var kb = K().button({ key: 'K', label: '+3', icon: 'coin' });
       him.appendChild(kb);
       function said() {
@@ -189,6 +196,8 @@
       var sleep = K().button({ key: 'E', label: 'Sleep', icon: 'moon', kind: 'red' });
       sleep.dataset.go = '1';
       foot.appendChild(sleep);
+      // send tonight's page to him as a picture (ui/parts/sendpage.js)
+      if (window.SendPage) { foot.insertBefore(SendPage.button(day, entry), sleep); }
       var done = false;
       function end() { if (done) { return; } done = true; if (unkeys) { unkeys(); } if (playing) { playing.pause(); } res(); }
       sleep.addEventListener('click', end);
@@ -212,14 +221,23 @@
       var tabs = h('div', 'dy-tabs', null, bk.box);
       var tDays = K().button({ label: 'Days', icon: 'book' }), tWords = K().button({ label: 'Words', icon: 'star' });
       tabs.appendChild(tDays); tabs.appendChild(tWords);
+      var extra = PAGES.filter(function (p) { return !p.show || p.show(s); }).map(function (p) {
+        var b = K().button({ label: p.label, icon: p.icon }); tabs.appendChild(b);
+        b.addEventListener('click', function () { mode = p.id; draw(); });
+        return { p: p, b: b };
+      });
+      if (extra.some(function (x) { return x.p.id === tab; })) { mode = tab; }
       var close = K().button({ key: 'Esc', label: 'OK', kind: 'red' }); close.dataset.go = '1'; close.classList.add('dy-close');
       bk.box.appendChild(close);
       var unkeys = null;
       function draw() {
         if (unkeys) { unkeys(); unkeys = null; }
         tDays.classList.toggle('teal', mode === 'days'); tWords.classList.toggle('teal', mode === 'words');
+        extra.forEach(function (x) { x.b.classList.toggle('teal', mode === x.p.id); });
         bk.left.textContent = ''; bk.right.textContent = '';
         if (mode === 'words') { return drawWords(); }
+        var ex = extra.filter(function (x) { return x.p.id === mode; })[0];
+        if (ex) { try { ex.p.draw(bk.left, bk.right, s); } catch (e) { console.warn('Diary page ' + ex.p.id, e); } return; }
         if (!at) { h('div', 'dy-sub', 'Your first page comes tonight.', bk.left); }
         else { dayPage(bk.left, at, diary[at] || {}); }
         var nums = h('div', 'dy-days', null, bk.left);
@@ -273,5 +291,7 @@
     });
   }
 
-  window.Diary = { RECORD: RECORD, tonight: tonight, open: open };
+  function page(p) { if (p && p.id && p.draw) { PAGES = PAGES.filter(function (x) { return x.id !== p.id; }); PAGES.push(p); } }
+
+  window.Diary = { RECORD: RECORD, tonight: tonight, open: open, page: page };
 })();

@@ -19,9 +19,10 @@
     for (var k in W) { if (W[k] && !W[k].col && W[k].p === emoji) { return k; } }
     return '';
   }
-  function pic(emoji, parent, cls) {
+  // word: a word id whose card to show (a place's goWord, from February on); else the card whose emoji matches
+  function pic(emoji, parent, cls, word) {
     var sp = document.createElement('span'); sp.className = 'ico mpic ' + (cls || '');
-    var id = emoji && cardFor(emoji);
+    var W = (D() && D().WORDS) || {}, id = (word && W[word] ? word : '') || (emoji && cardFor(emoji));
     if (id) {
       var im = document.createElement('img'); im.alt = ''; im.draggable = false;
       im.onerror = function () { sp.textContent = emoji; sp.classList.remove('mpix'); };
@@ -38,10 +39,14 @@
     var list = shops.map(function (id, i) {
       var sh = D().SHOPS[id] || {};
       var done = S.phase === 'tasks' ? i < S.visit : (S.phase === 'nap' || S.phase === 'asleep');
-      return { label: sh.go || id, pic: sh.goPic || '', done: done };
+      return { label: sh.go || id, pic: sh.goPic || '', word: sh.goWord || '', done: done };
     });
+    // his evening (ui/parts/pickup.js): the pick-up line only once the visits are done, so she can't go early, with where he waits
+    var pick = window.PickUp && PickUp.on() && (S.phase === 'nap' || S.phase === 'asleep');
+    if (pick) { var who = window.UI && UI.nice ? UI.nice((window.CONFIG && CONFIG.boyfriendName) || 'him') : 'him', at = PickUp.where ? PickUp.where(S.day) : '';
+      list.push({ label: 'Pick ' + who + ' up' + (at ? ' at ' + at : ''), pic: '❤️', done: S.phase === 'asleep' || !!S.carry || PickUp.done(S) }); }
     list.push({ label: 'Go home and sleep', pic: '🏠', done: S.phase === 'asleep' });
-    var now = S.phase === 'tasks' ? S.visit : S.phase === 'nap' ? shops.length : -1;
+    var now = S.phase === 'tasks' ? S.visit : S.phase === 'nap' ? shops.length + (pick && (S.carry || PickUp.done(S)) ? 1 : 0) : -1;
     return { list: list, now: now };
   }
 
@@ -62,7 +67,7 @@
       sound.onclick = function () { if (window.Snd) { Snd.say(q.say || q.text); } };
       // what to do now, big
       var now = UI.el('div', '', 'now');
-      pic(q.pic || '', now, 'big');
+      pic(q.pic || '', now, 'big', q.word || (q.stop && (D().SHOPS[q.stop] || {}).goWord));
       UI.el('span', q.text || '', '', now);
       // the day's tick list
       if (S.phase === 'tasks' || S.phase === 'nap' || S.phase === 'asleep') {
@@ -73,7 +78,7 @@
           if (i === d.now && window.Icons) { pt.appendChild(Icons.el('cursor', 1, 'et-cur')); }
           var bx = UI.el('span', '', 'et-box', row);
           if (t.done) { if (window.Icons) { bx.appendChild(Icons.el('tick', 1)); } else { bx.textContent = '✓'; } }
-          pic(t.pic, row);
+          pic(t.pic, row, '', t.word);
           UI.el('span', t.label, '', row);
         });
       }

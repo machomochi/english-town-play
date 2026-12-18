@@ -161,7 +161,11 @@ function placeTag0(e,wx,wy){if(window.View&&View.toScreen&&V34()){const[sx,sy]=V
   // the canvas may be cropped and moved inside the stage (phone), so place by its real box
   if(cv&&cv.offsetWidth){e.style.left=(cv.offsetLeft+sx/View.W*cv.offsetWidth)+'px';e.style.top=(cv.offsetTop+sy/View.H*cv.offsetHeight)+'px'}else{e.style.left=(sx/View.W*100)+'%';e.style.top=(sy/View.H*100)+'%'}return}const[cx,cy]=cam();e.style.left=((wx-cx)/W*100)+'%';e.style.top=((wy-cy)/H*100)+'%'}
 // A short-lived word that pops up over something she poked.
-function popWord(text,wx,wy,pic,col,wid){const e=tag('alive-pop',null);if(!e)return;if(col){const q=document.createElement('span');q.className='alive-sw';q.style.background=col;e.appendChild(q)}if(wid&&window.UI&&UI.pic){const p=document.createElement('span');p.className='alive-pic alive-card';UI.pic(wid,true,p);e.appendChild(p);pic=''}if(pic){const p=document.createElement('span');p.className='alive-pic';p.textContent=pic;e.appendChild(p)}
+// No emoji on screen (text check, 17 Dec: the town's "New!" toast showed a lantern emoji, the pop-ups waving hands):
+// a pic becomes the matching pixel icon (ui/icons.js), or a small star when there is none.
+const PIC_ICON={'👋':'person','🙋':'person','👪':'person','🚶':'person','😊':'heart','❤️':'heart','💗':'heart','☀️':'sun','📱':'phone','🏦':'shop','🧥':'bag','✨':'star'};
+function picIcon(pic){if(!window.Icons)return null;const p=document.createElement('span');p.className='alive-pic alive-ic';p.appendChild(Icons.el(PIC_ICON[pic]||'star',1.5));return p}
+function popWord(text,wx,wy,pic,col,wid){const e=tag('alive-pop',null);if(!e)return;if(col){const q=document.createElement('span');q.className='alive-sw';q.style.background=col;e.appendChild(q)}if(wid&&window.UI&&UI.pic){const p=document.createElement('span');p.className='alive-pic alive-card';UI.pic(wid,true,p);e.appendChild(p);pic=''}if(pic){const p=picIcon(pic);if(p)e.appendChild(p)}
  const s=document.createElement('span');s.textContent=text;e.appendChild(s);const born=now(),scene=ET().G.scene;
  pops.push({e,wx,wy,born,scene,life:2.4})}
 const pops=[];A.pop=(t,x,y)=>popWord(t,x,y);// for checks
@@ -496,7 +500,7 @@ function checkMilestones(){const S=ST(),m=mem(),list=TOWN().changes||[];let got=
 let toast=null;
 function updateToast(t){if(toast&&t>toast.until){toast.el.remove();toast=null}}
 function showToast(text,pic){const st=$('stage');if(!st)return;if(toast)toast.el.remove();const e=document.createElement('div');e.className='alive-toast';
- if(pic){const p=document.createElement('span');p.className='alive-pic';p.textContent=pic;e.appendChild(p)}const s=document.createElement('span');s.textContent=text;e.appendChild(s);getLayer().appendChild(e);toast={el:e,until:now()+3.2}}
+ if(pic){const p=picIcon(pic);if(p)e.appendChild(p)}const s=document.createElement('span');s.textContent=text;e.appendChild(s);getLayer().appendChild(e);toast={el:e,until:now()+3.2}}
 function drawChanges(t){const m=mem();const list=TOWN().changes||[];
  for(const ch of list){if(!m.ms[ch.id])continue;const fresh=m.ms[ch.id]===2;if(fresh&&ET().G.scene==='out'){m.ms[ch.id]=1;save();revealChange(ch)}drawChange(ch.id,t)}}
 function revealChange(ch){sfx('star');const x=(ch.at?ch.at[0]:20)*T+8,y=(ch.at?ch.at[1]:10)*T;setTimeout(()=>{sparkleAt(x,y,14);popWord(ch.say||'Look!',x,y-8,ch.pic||'✨');showToast('New! ',ch.pic||'✨');window.Snd&&Snd.say(ch.say||'Look!')},400)}

@@ -382,11 +382,12 @@
     var list = answers(); if (list.length < 2) { return; }
     if (!window.Hear) { tell('The mic is not working. Tap your answer.', false, 3500); return; }
     var chosen = null;
-    mic.classList.add('rec'); tell('Listening...', true, 9000);
+    tell('...', true, 9000);   // "Listening..." only once her sound really flows (Hear: listening)
     var labels = [];   // every label of every answer: the built-in recognizer scores them (Hear.listen choices)
     list.forEach(function (b) { labelsOf(b).forEach(function (l) { labels.push(l); }); });
     rec = Hear.listen({
       choices: labels,
+      listening: function () { if (rec) { mic.classList.add('rec'); tell('Listening...', true, 9000); } },
       fits: function (g, final) { chosen = pick(g, final); return !!chosen; },
       heard: function (t) { tell('"' + t + '"', true, 9000); },
       done: function (r) {

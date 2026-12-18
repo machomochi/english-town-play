@@ -1,0 +1,15 @@
+/* About me (ui/parts/aboutme.js): the diary's "Me" page. Sizes in --u like the kit (plans/ui-spec.md). */
+.me-row { display: flex; align-items: center; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 26); }
+.me-row.me-off { color: var(--et-wood); opacity: .5; font-family: var(--et-f-px); font-size: var(--et-px-btn); padding-left: calc(var(--u) * 6); }
+.me-line { font-size: calc(var(--u) * 15); font-weight: 700; line-height: 1.15; }
+.me-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+.box.diary button.me-hear, .box.diary button.me-change { margin: 0; flex: none; }
+.box.diary button.me-change { margin-left: auto; }
+.me-city { width: calc(var(--u) * 120); font: inherit; font-size: calc(var(--u) * 14); padding: calc(var(--u) * 3) calc(var(--u) * 6); border: 0;
+  background: var(--et-white); box-shadow: 0 0 0 var(--u) var(--et-ink); color: var(--et-ink); }
+body.phone .me-city { font-size: 16px; }
+.me-pick { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 8); overflow-y: auto; min-height: 0; flex: 1; align-content: flex-start; }
+.box.diary button.me-card { width: calc(var(--u) * 58); padding: calc(var(--u) * 4); margin: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 2); }
+.box.diary button.me-card .et-pic { width: calc(var(--u) * 36); height: calc(var(--u) * 36); display: grid; place-items: center; }
+.box.diary button.me-card .et-pic > img { width: 100%; height: 100%; image-rendering: pixelated; }
+.box.diary button.me-card .et-word { font-size: calc(var(--u) * 11); font-weight: 700; }

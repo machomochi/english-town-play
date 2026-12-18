@@ -1,194 +1,71 @@
-/* Say it or write it: for a word she knows well (Memory.mode(word) === 'type'), the turn asks her to make the word
-   herself instead of picking it from three (Daniel, 15 Dec: "in the future, more written or vocal based").
-   The turn keeps its situation: the objective, the character's question and the sentence with a gap
-   ("___, please."), so she knows what to say and why. Three ways to answer, all on one screen:
-     - type it on the keyboard (laptop),
-     - tap the letter tiles (phone, or mouse): the word's letters mixed with two extra letters,
-     - press "Say it" and say it (speech recognition where the browser has it; on a failure it says why).
-   A wrong word: "Sorry?" and the letters clear. The hint bulb fills in the next letter. After two misses the word
-   is shown and she goes on. lessons.js turns an order, line or morning picture turn into this one (t.base keeps
-   the old format). Not used in ?test=1, so the playthrough bot keeps its three choices. */
+/* The letter board for writing one word (plans/lessons-plan.md, Pass 3, "Writing").
+   Until 16 Dec this file was the "Say it or write it" format for words she knew well (Memory.mode 'type'). From the
+   recall day every question is answered from memory (formats/recall.js), so that format is gone and only its board is
+   left, used by recall's Write it on one-word turns (Finish the line, Listen in, What's this?, the morning pictures).
+
+   Formats.letterBoard(parent, word, o) -> { el, inp, focus(), wrong(), clear(), key(k) -> true when used }
+     No slots, so the length is not given away: an empty line that grows as she types or taps, the word's letters mixed
+     with four extra letters as tiles (for thumbs; 40 by 40 px on phones), delete, and o.ok (the teal OK) beside it.
+     A keyboard types straight in. On a phone the line asks for no phone keyboard (inputmode none): the tiles are it.
+     o: { input(cls) -> the <input> to use (recall.js marks it [data-write]), ok(inp) -> the OK button, busy() -> true
+     while a wrong answer is being shown, poke() on every change }.
+   Formats.typeable(id) -> true for words of letters only, 2 to 9 of them.
+   Plain script, no network, textContent only. */
 (function () {
   'use strict';
   var F = window.Formats; if (!F) { return; }
-  var h = F.h, TEST = !!window.TEST;
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var h = F.h;
 
-  // Words she can make: letters only, 2 to 9 of them.
   function typeable(id) { var W = window.DATA && DATA.WORDS[id]; return !!(W && /^[a-z]{2,9}$/.test(W.t)); }
   F.typeable = typeable;
 
-  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); }
-  function close(a, b) {   // one slip is fine in a long word (spoken "shirts" for "shirt", typed "banan" is not)
-    if (a === b) { return true; }
-    if (b.length < 5) { return false; }
-    var m = a.length, n = b.length, d = [], i, j;
-    for (i = 0; i <= m; i++) { d[i] = [i]; } for (j = 1; j <= n; j++) { d[0][j] = j; }
-    for (i = 1; i <= m; i++) { for (j = 1; j <= n; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); } }
-    return d[m][n] <= 1;
-  }
-
-  F.register('say', function (t, ctx) {
-    var w = t.w, W = DATA.WORDS[w], word = W.t, sc = F.screen(ctx.screen);
-    var base = t.base || 'order';
-    // the sentence with a gap: her answer for order and teach turns, the character's line for line turns
-    var tmpl = base === 'line' ? t.line : (base === 'teach' ? '{w}' : (t.answer || '{w}'));
-    var capFirst = /^\{(a?)W\}/.test(tmpl);
-    function gapLine(done) {
-      var frag = document.createDocumentFragment();
-      var parts = String(tmpl).split(/\{a?[wW]\}/), marks = String(tmpl).match(/\{a?[wW]\}/g) || [];
-      parts.forEach(function (p, i) {
-        if (p) { frag.appendChild(document.createTextNode(F.fill(p, {}))); }
-        if (i < parts.length - 1) {
-          // "{aW}, please." -> "A ___, please.": the little word stays outside the gap
-          var a = /^\{a/.test(marks[i]) ? F.art(w).slice(0, -word.length) : '';
-          var first = capFirst && i === 0 && !p;
-          if (a) { frag.appendChild(document.createTextNode(first ? F.cap(a) : a)); first = false; }
-          var g = h('span', 'ls-gap ls-say-gap' + (done ? ' f' : ''));
-          if (done) { h('span', 'et-new', first ? F.cap(word) : word, g); }
-          frag.appendChild(g);
-        }
-      });
-      return frag;
-    }
-    var full = F.fill(tmpl, { w: w });
-
-    // the board: letter slots, the tiles, and the buttons
-    var wrap = h('div', 'ls-say', null, sc.area);
-    var slots = h('div', 'ls-say-slots', null, wrap);
-    var cells = [];
-    for (var i = 0; i < word.length; i++) { cells.push(h('span', 'ls-say-c', null, slots)); }
-    var tiles = h('div', 'ls-say-tiles', null, wrap);
-    var tools = h('div', 'ls-say-tools', null, wrap);
-    var typed = '', given = 0, wrong = 0, over = false, busy = false;
-
-    var extra = 'aeiourstnlmdhcbkpgwy'.split('').filter(function (c) { return word.indexOf(c) < 0; });
-    var letters = F.shuffle(word.split('').concat(F.shuffle(extra).slice(0, 2)));
-    var tileBtns = letters.map(function (c) {
-      var b = h('button', 'ls-tile', c, tiles); b.type = 'button'; b.dataset.l = c;
-      b.addEventListener('click', function () { add(c, b); });
+  function letterBoard(parent, word, o) {
+    o = o || {};
+    var busy = o.busy || function () { return false; }, poke = o.poke || function () {};
+    var target = String(word || '').toLowerCase();
+    var phone = document.body.classList.contains('phone');
+    var bd = h('div', 'ls-recall-board', null, parent);
+    var top = h('div', 'ls-recall-br', null, bd);   // the line, delete and OK in one row; the tiles under it
+    var line = h('div', 'ls-recall-line', null, top);
+    var inp = o.input ? o.input('ls-recall-in one') : h('input', 'ls-recall-in one');
+    line.appendChild(inp);
+    if (phone) { inp.setAttribute('inputmode', 'none'); }
+    var tiles = h('div', 'ls-say-tiles', null, bd);
+    var extra = F.shuffle('aeiourstnlmdhcbkpgwy'.split('').filter(function (c) { return target.indexOf(c) < 0; })).slice(0, 4);
+    var letters = F.shuffle(target.split('').filter(function (c) { return /[a-z']/.test(c); }).concat(extra));
+    if (/ /.test(target)) { letters.push(' '); }
+    var tbs = letters.map(function (c) {
+      var b = h('button', 'ls-tile' + (c === ' ' ? ' sp' : ''), c === ' ' ? 'space' : c, tiles); b.type = 'button'; b.dataset.l = c;
+      b.addEventListener('click', function () { if (busy()) { return; } inp.value += c; sync(); poke(); });
       return b;
     });
+    var tools = h('div', 'ls-say-tools', null, top);
     var back = h('button', 'et-btn ls-say-back', null, tools); back.type = 'button'; back.setAttribute('aria-label', 'Delete');
     back.appendChild(F.icon('back', 2));
-    back.addEventListener('click', del);
-    var hb = h('button', 'et-btn ls-hint', null, tools); hb.type = 'button'; hb.title = 'Hint'; hb.setAttribute('aria-label', 'Hint');
-    hb.appendChild(F.icon('hint', 2));
-    hb.addEventListener('click', hint);
-    var micB = null, fb = h('div', 'ls-say-fb', null, wrap);
-    if (SR) {
-      micB = h('button', 'et-btn ls-say-mic', null, tools); micB.type = 'button';
-      micB.appendChild(F.icon('mic', 2)); h('span', null, 'Say it', micB);
-      micB.addEventListener('click', listen);
+    back.addEventListener('click', function () { if (busy()) { return; } inp.value = inp.value.slice(0, -1); sync(); poke(); });
+    if (o.ok) { tools.appendChild(o.ok(inp)); }
+    // the tiles follow the line, so tapping and typing stay in step
+    function sync() {
+      var need = {};
+      inp.value.toLowerCase().split('').forEach(function (c) { need[c] = (need[c] || 0) + 1; });
+      tbs.forEach(function (b) { var c = b.dataset.l; if (need[c] > 0) { need[c]--; b.disabled = true; } else { b.disabled = false; } });
+      inp.style.width = Math.max(6, inp.value.length + 2) + 'ch';
     }
-
-    function draw() {
-      cells.forEach(function (c, i) { c.textContent = typed.charAt(i) || ''; c.classList.toggle('given', i < given); c.classList.toggle('cur', i === typed.length && !over); });
-    }
-    function usedTile(c) {   // the first free tile with this letter, so tapping and typing stay in step
-      for (var i = 0; i < tileBtns.length; i++) { var b = tileBtns[i]; if (!b.disabled && b.dataset.l === c) { return b; } }
-      return null;
-    }
-    function add(c, b) {
-      if (over || busy || typed.length >= word.length) { return; }
-      b = b || usedTile(c);
-      if (b) { b.disabled = true; b.dataset.at = typed.length; }
-      typed += c;
-      if (window.Snd) { Snd.beep('tap'); }
-      draw();
-      if (typed.length === word.length) { check(typed); }
-    }
-    function del() {
-      if (over || busy || typed.length <= given) { return; }
-      var at = typed.length - 1;
-      tileBtns.forEach(function (b) { if (b.disabled && +b.dataset.at === at) { b.disabled = false; delete b.dataset.at; } });
-      typed = typed.slice(0, -1);
-      draw();
-    }
-    function clear() {
-      typed = word.slice(0, given);
-      tileBtns.forEach(function (b) { b.disabled = false; delete b.dataset.at; });
-      for (var i = 0; i < given; i++) { var b = usedTile(word.charAt(i)); if (b) { b.disabled = true; b.dataset.at = i; } }
-      draw();
-    }
-    function hint() {
-      if (over || busy || given >= word.length - 1) { return; }
-      ctx.hints = (ctx.hints || 0) + 1;
-      given++;
-      clear();
-    }
-    var done;
-    var result = new Promise(function (res) { done = res; });
-    function check(s) {
-      var ok = close(norm(s), word);
-      if (ok) { finish(true); return; }
-      wrong++;
-      busy = true;
-      slots.classList.add('no');
-      sc.react('oops');
-      Promise.all([sc.say('Sorry?', { keep: true }), F.wait(900)]).then(function () {
-        slots.classList.remove('no');
-        busy = false;
-        if (wrong >= 2) { finish(false); } else { clear(); }
-      });
-    }
-    function finish(first) {
-      over = true;
-      typed = word; draw();
-      slots.classList.add('ok');
-      tileBtns.forEach(function (b) { b.disabled = true; });
-      [back, hb, micB].forEach(function (b) { if (b) { b.disabled = true; } });
-      if (window.Snd) { Snd.beep(first ? 'ok' : 'tap'); }
-      done({ first: first && wrong === 0 });
-    }
-
-    // the keyboard: letters, Backspace; Space still plays the line again (formats.js)
-    sc.onKey = function (k) {
-      if (/^[a-z]$/.test(k)) { add(k); return true; }
-      if (k === 'backspace') { del(); return true; }
-      return false;
+    inp.addEventListener('input', sync);
+    sync();
+    if (!phone) { setTimeout(function () { try { inp.focus(); } catch (e) {} }, 0); }
+    return {
+      el: bd, inp: inp,
+      focus: function () { inp.focus(); },
+      wrong: function () { line.classList.add('no'); setTimeout(function () { line.classList.remove('no'); }, 450); },
+      clear: function () { inp.value = ''; sync(); },
+      key: function (k) {   // keys that reach the game while the line is not focused
+        if (document.activeElement === inp) { return false; }
+        if (/^[a-z]$/.test(k)) { inp.value += k; sync(); poke(); return true; }
+        if (k === 'backspace') { inp.value = inp.value.slice(0, -1); sync(); return true; }
+        return false;
+      }
     };
-    // say it: the browser's speech recognition; what she said counts if the word is in it
-    function listen() {
-      if (over || busy || !SR) { return; }
-      // through window.Hear (ui/parts/hear.js): every guess is checked as it comes, and it stops when she stops talking
-      if (!window.Hear) { fb.textContent = 'The mic is not working. Write it.'; return; }
-      var hit = function (alts) { return alts.some(function (t) { var a = norm(t); return a.split(' ').some(function (x) { return close(x, word); }) || close(a.replace(/ /g, ''), word); }); };
-      micB.classList.add('rec'); fb.textContent = 'Listening...';
-      Hear.listen({
-        fits: function (g) { return hit(g); },
-        heard: function (t) { fb.textContent = '"' + t + '"'; },
-        done: function (r) {
-          micB.classList.remove('rec');
-          if (r.ok) { fb.textContent = '"' + r.text + '"'; finish(true); return; }
-          if (r.text) { fb.textContent = '"' + r.text + '"'; check(norm(r.guesses[0] || r.text) || '?'); return; }
-          fb.textContent = Hear.why(r.error, 'Spell it.');
-        }
-      });
-    }
-
-    draw();
-    // the character's question in the panel, the sentence with its gap on the board; a line turn says the
-    // whole line and shows it with the gap in the panel
-    var line = h('div', 'ls-say-line', null, wrap);
-    wrap.insertBefore(line, slots);
-    if (base === 'teach') { sc.goal('Say this in English:', w); }   // the picture is the question
-    var help = h('div', 'ls-say-help', SR ? 'Spell it or say it.' : 'Spell it.', wrap);
-    wrap.insertBefore(help, tiles);
-    if (base === 'line' || base === 'teach') { line.style.display = 'none'; }
-    if (base === 'line') { sc.say(full, { shown: gapLine(false) }); }
-    else { if (base !== 'teach') { line.appendChild(gapLine(false)); } sc.say(F.fill(t.line, { w: w })); }
-    if (TEST) { setTimeout(function () { finish(true); }, 15); }
-
-    return result.then(function (r) {
-      sc.onKey = null;
-      if (base === 'line') { sc.show(gapLine(true)); } else if (base !== 'teach') { line.textContent = ''; line.appendChild(gapLine(true)); }
-      var after = base === 'line' ? F.wait(650) : sc.her(full);
-      return after.then(function () {
-        sc.react('happy', r.first ? 'star' : null);
-        return t.then ? sc.say(F.fill(t.then, { w: w })) : (base === 'teach' ? sc.say(r.first ? "That's right!" : 'Good. Remember that one!') : null);
-      }).then(function () { return sc.cont(F.plain(full)); })
-        .then(function () { return { ok: r.first, missed: r.first ? [] : [w] }; });
-    });
-  });
+  }
+  F.letterBoard = letterBoard;
 })();

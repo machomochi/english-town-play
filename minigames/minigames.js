@@ -79,7 +79,8 @@ const cardCache={};
 /* the ids that have a card in assets/cards (16 Dec): asking for one that does not exist is a missing-file error on every page
    (found by checks/minigames.js). Add the id here when a new card lands. */
 const CARD_IDS=new Set('apple arm baby back bag ball banana bank bathroom bed big bike bird book bottle boy bread bridge brother bus butter bye cake cap car carrot cat chair cheese chicken chocolate clinic clock close cloud coat coffee cold come cookie corn cup doctor dog door down dress drink ear eat egg eight eye face family fast father finger fish five flower foot four friend girl glasses go good goodmorning goodnight grape grass hair hand hat head hello help here home hot hotel i ice jacket juice key kitchen knee left leg lemon letter light look love man mango market meat menu milk mirror moon more mother mouth name neck nine no noodles nose nurse okay one onion open orange pants park peach pear people phone photo plate please potato pretty rain rice right ring road room run salt sandwich scarf sea seven shirt shoes shop shoulder sister sit six skirt sky sleep slow small socks sorry soup spoon stand star station stop strawberry street sugar sun table taxi tea ten thankyou there three toast tomato tooth tree tv two umbrella up wait walk wash water wind window woman yes you'.split(' '));
-function cardImg(word){const id=String(word.id||'');if(!id||/\s/.test(id)||!CARD_IDS.has(id))return null;let im=cardCache[id];
+/* a card: the January list, or any word the curriculum marks as having its card (words.csv: pic, e.g. February's cabbage) */
+function cardImg(word){const id=String(word.id||''),DW=(global.DATA&&global.DATA.WORDS)||{};if(!id||/\s/.test(id)||!(CARD_IDS.has(id)||(DW[id]&&DW[id].pic===true&&!DW[id].col)))return null;let im=cardCache[id];
  if(im===undefined){im=new Image();im.onerror=()=>{cardCache[id]=null;};im.src=CARD_DIR+'card-'+id+'.png';cardCache[id]=im;}
  return im&&im.complete&&im.naturalWidth?im:null;}
 const iconCache={};
@@ -99,7 +100,7 @@ function iconCanvas(word){
 /* draws a word's picture at x,y with size s*12; falls back to the emoji from DATA */
 function drawIcon(c,word,x,y,s){
  s=s||1;if(word.draw){word.draw(c,Math.round(x),Math.round(y),s);return;} /* a game's own pixel picture (Barista Rush drinks) */const card=cardImg(word);
- if(card){c.imageSmoothingEnabled=false;c.drawImage(card,Math.round(x),Math.round(y),12*s,12*s);return;}
+ if(card){c.imageSmoothingEnabled=s<2;c.imageSmoothingQuality='high';c.drawImage(card,Math.round(x),Math.round(y),12*s,12*s);c.imageSmoothingEnabled=false;return;} /* below 2 the 48-pixel card is shrunk: smoothed, never every other pixel dropped */
  const ic=iconCanvas(word);
  if(ic){c.imageSmoothingEnabled=false;c.drawImage(ic,Math.round(x),Math.round(y),12*s,12*s);return;}
  if(word.p){c.font=(11*s)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';c.fillText(word.p,Math.round(x+6*s),Math.round(y+6.5*s));return;}
@@ -122,7 +123,10 @@ const CUST=[{k:K,h:'#3b2418',s:'#f5d2b8',p:'#e07a5f',b:'#3d405b',sheet:'student'
    whose palette names a sheet (pal.sheet). Until the sheet has loaded, or for small people, the code-drawn figure stays. */
 function walkSheet(pal){const who=pal===PAL.me?'her':pal&&pal.sheet;return who?pic('assets/characters/char-'+who+'-walk.png'):null;}
 function person(c,x,y,pal,hop,flip,big){if(big){const im=walkSheet(pal);if(im){c.imageSmoothingEnabled=false;c.drawImage(im,0,0,48,64,Math.round(x)-12,Math.round(y)-32-(hop||0),24,32);return;}}
- if(!big){spr(c,pal===PAL.me?GF:NS,x-5,y-14-(hop||0),pal,flip);return;}c.save();c.translate(Math.round(x)-10,Math.round(y)-28-(hop||0));c.scale(2,2);spr(c,pal===PAL.me?GF:NS,0,0,pal,flip);c.restore();}
+ /* a small person: the same walking sheet at half size (12x16 here = 24x32 on the 640x360 picture, an exact half, smoothed),
+    so every January game shows the town's real people (Daniel, 18 Dec: "the characters are weird"); code-drawn only without a sheet */
+ if(!big){const im=walkSheet(pal);if(im){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,0,0,48,64,Math.round(x)-6,Math.round(y)-16-(hop||0),12,16);c.imageSmoothingEnabled=false;return;}
+  spr(c,pal===PAL.me?GF:NS,x-5,y-14-(hop||0),pal,flip);return;}c.save();c.translate(Math.round(x)-10,Math.round(y)-28-(hop||0));c.scale(2,2);spr(c,pal===PAL.me?GF:NS,0,0,pal,flip);c.restore();}
 function hopY(t){return t>0?Math.round(Math.sin(Math.PI*(1-t/0.3))*4):0;}
 function heart(c,x,y){const m=[".kk.kk.","krrkrrk","krrrrrk",".krrrk.","..krk..","...k..."];spr(c,m,x,y,{k:K,r:'#e84a5f'});}
 function speaker(c,x,y,on,t){R(c,x,y+3,3,4,K);R(c,x+3,y+1,1,8,K);R(c,x+4,y,1,10,K);if(on){const a=Math.floor(t*6)%3;if(a>=0)R(c,x+6,y+3,1,4,K);if(a>=1)R(c,x+8,y+2,1,6,K);if(a>=2)R(c,x+10,y+1,1,8,K);}else{R(c,x+6,y+4,1,2,K);}}
@@ -505,8 +509,14 @@ function hostWho(name){const P=global.Places&&Places.all;if(!P||!name)return nul
  for(const id in P){const pl=P[id];for(const q of pl.people||[])if(q.name===name&&q.who)return q.who;
   for(const b of pl.B||[])if(b.who===name&&b.npc)return b.npc;}return null;}
 const HEAD_TOP={'passer-bo':14};   /* the child is shorter: his head starts lower in the frame */
+/* every host's painted face for the title card, by name (Daniel, 18 Dec: one look on every card, no blown-up town sprites).
+   assets/characters/face-<id>.png or spring-<art>.png: a painted head and shoulders, drawn smoothly into the 74x74 frame.
+   A host missing here keeps the old fallbacks below. */
+const FACES={'Nurse Amy':'spring-nurse','Ben':'spring-barista','May':'spring-clerk','Uncle Wong':'spring-driver','Daniel':'spring-him',
+ 'Coco':'face-coco','Mrs Lee':'face-mrslee'};
 Runner.prototype.drawCard=function(c){
  const g=this.game,cd=g.card,t=this.t;
+ if(cd.face===undefined&&FACES[cd.host])cd.face='assets/characters/'+FACES[cd.host]+'.png';
  if(cd.who===undefined)cd.who=(!cd.face&&!cd.art&&hostWho(cd.host))||null;
  c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
  frame(c,26,22,268,136,'#e9b949');frame(c,29,25,262,130,'#fdf8ec');
@@ -523,8 +533,14 @@ Runner.prototype.drawCard=function(c){
  else{c.save();c.translate(60,66);c.scale(3,3);spr(c,NS,0,0,PAL.driver);c.restore();}
  const nw=Math.ceil(txtW(c,cd.host,9,true))+14;frame(c,76-nw/2,126,nw,14,'#1f7a6c');wtxt(c,cd.host,76,133,'#fff',9);
  /* goal */
- {let fs=11;while(fs>9&&txtW(c,cd.goal,fs,true)>160)fs-=0.5;wtxt(c,cd.goal,206,72,K,fs);} /* shrink a long goal line to fit */
- const zh=cardZh(cd);if(zh)ztxt(c,zh,206,88,'#7b6a8c');
+ /* a long goal line steps down to 10, then wraps onto two lines (text check, 17 Dec: Stepping Stones, Market Till, Bargain
+    Street, Leo's Scoops and Lucky Draw ran past the card's edge on one line) */
+ let two=false;{const GW=160;let fs=11;while(fs>10&&txtW(c,cd.goal,fs,true)>GW)fs-=0.5;
+  if(txtW(c,cd.goal,fs,true)<=GW)wtxt(c,cd.goal,206,72,K,fs);
+  else{const split=f=>{const ws=String(cd.goal).split(' ');let best=null,bw=1e9;for(let i=1;i<ws.length;i++){const a=ws.slice(0,i).join(' '),b=ws.slice(i).join(' '),m=Math.max(txtW(c,a,f,true),txtW(c,b,f,true));if(m<bw){bw=m;best=[a,b];}}return best||[cd.goal];}; /* two even lines */
+   let ls=split(fs);while(fs>8.5&&(ls.length>2||ls.some(l=>txtW(c,l,fs,true)>GW))){fs-=0.5;ls=split(fs);}
+   two=true;ls.slice(0,2).forEach((l,i)=>wtxt(c,l,206,64+i*13,K,fs));}}
+ const zh=cardZh(cd);if(zh)ztxt(c,zh,206,two?92:88,'#7b6a8c');
  playButton(c,148,106,t);
 };
 /* the card's Chinese line: curriculum/goals-zh.csv (window.GOALS_ZH) first, the game's own line until that has a row */
@@ -564,9 +580,11 @@ Runner.prototype.drawResult=function(c){
   frame(c,p.x-15,p.y,30,30,sel?'#ffe9a8':'#fff',missed?'#d8343a':K);
   drawIcon(c,p.w,p.x-12,p.y+2,2);
   {let fs=9;while(fs>7&&txtW(c,p.w.t,fs,true)>37)fs-=0.5;CNT=null;wtxt(c,p.w.t,p.x,p.y+36,missed?'#b0282e':K,fs);}}
- if(missN)wtxt(c,'Pick a missed word to hear it again.',160,141,'#8a5a32',9); /* not "a red one": in Pier Fishing red is one of the words */
+ /* not "a red one": in Pier Fishing red is one of the words. Under the words, clear of the Coins label (text check 16 Dec:
+    at y 141 its descenders touched "Coins"); with a second row of words it takes the Coins label's place */
+ const rows2=n>6;if(missN)wtxt(c,'Pick a missed word to hear it again.',160,rows2?145:113,'#8a5a32',9);
  const b=this.resultButtons(),on=Math.sin(this.t*4)>0.6,ready=this.stateT>=0.8;
- bigCoin(c,140,160);txt(c,'+'+r.coins,151,160,'#8a5a32',13.5,'left');wtxt(c,this.opts.paid?'Tips':'Coins',140,148,'#8a5a32',9);
+ bigCoin(c,140,160);txt(c,'+'+r.coins,151,160,'#8a5a32',13.5,'left');if(!(rows2&&missN))wtxt(c,this.opts.paid?'Tips':'Coins',140,148,'#8a5a32',9);
  frame(c,b.again.x,b.again.y,b.again.w,b.again.h,'#f4ecd8');wtxt(c,r.failed?'Try again':'Again',b.again.x+b.again.w/2,b.again.y+b.again.h/2,K,10);
  frame(c,b.go.x,b.go.y,b.go.w,b.go.h,ready&&on?'#25917f':'#1f7a6c');txt(c,r.failed?'Stop':'Go on',b.go.x+b.go.w/2-(k?9:0),b.go.y+b.go.h/2,'#fff',13.5);
  if(k)keycap(c,b.go.x+b.go.w-21,b.go.y+3,'E',true,false,this.t);
@@ -737,7 +755,7 @@ function moveToward(p,gx,gy,sp,dt){const dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy)
 /* Stock the Shelf lives in shelf.js since 16 Dec (rulebook Part 4, step 5); Barista Rush in barista.js. */
 
 /* ================= public API ================= */
-const MiniGames={
+const MiniGames={FACES,
  names:[],
  titles:{barista:'Barista Rush',shelf:'Stock the Shelf',minibus:'Minibus Run',kitchen:'Kitchen Catch'},
  start(name,opts){if(!GAMES[name])throw new Error('Unknown mini-game: '+name);if(active)active.finish(true);active=new Runner(name,opts||{});return active;},
@@ -750,7 +768,7 @@ const MiniGames={
  /* for checks/playthrough.js: turns on autoplay for the running round (one call is enough; it then plays itself) */
  autoplay(box,o){const a=active;if(!a||a.dead)return false;if(!a.auto){a.auto=true;a.err=o&&o.sloppy?0.3:0;a.timeScale=Math.max(a.timeScale,10);}a.tick();return true;},
  /* shared parts for the game files */
- lib:{pic,paint,keysHints,clockBar,takeWords,plural,walkSheet,isFood,isSolid,isThing,bubbleW,listenIcon,W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px}
+ lib:{bigCoin,pic,paint,keysHints,clockBar,takeWords,plural,walkSheet,isFood,isSolid,isThing,bubbleW,listenIcon,W,H,K,R,txt,wtxt,txtW,spr,frame,glow,rnd,pick,shuffle,drawIcon,iconCanvas,person,hopY,heart,speaker,keycap,Sound,PAL,CUST,NS,GF,bubble,moveToward,Px}
 };
 global.MiniGames=Object.assign(global.MiniGames||{},MiniGames);
 })(window);

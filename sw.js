@@ -1,48 +1,30 @@
-/* EnglishTown phone link: play with no internet (plans/phone-plan-2.md, step 1).
-   Registered by ui/parts/offline.js, only on https (the hosted copy). The laptop, file:// and localhost never use it.
-   offline-list.js (written by checks/publish-phone.sh) lists every file: core (scripts, styles, pictures, fonts) and voice.
+/* EnglishTown phone link: play with no internet (plans/phone-plan-2.md, step 1; plans/download-plan.md).
+   Registered by ui/parts/offline.js, only on https (the hosted copy), once the start-up download is complete.
+   The laptop, file:// and localhost never use it.
+   offline-list.js (written by checks/publish-phone.sh) lists every file: core (scripts, styles, pictures, fonts),
+   extra (the speech model) and voice.
 
-   Two caches that live across versions, so a new version never downloads the 80 MB of voices again:
-     et-core   everything but voices. Scripts and styles are asked for as name?v=<commit>, so a new version has new
-               names and is fetched fresh; old versions are pruned when a new worker starts. Pictures are answered
-               from the cache and quietly refreshed in the background.
-     et-voice  voice lines. Their names carry a hash of the words, so a file never changes: cache first, forever.
-   The page itself (index.html) is fetched fresh when online, from the cache when not. version.txt is never cached.
+   The page downloads every file itself, with a bar, before Play (ui/parts/offline.js); this worker only answers from
+   what is kept, so nothing downloads while she plays. Two caches that live across versions:
+     et-core   everything but voices. Scripts and styles are kept as name?v=<version>; pictures under their own name.
+               The downloader removes an older version's files once the new version is complete.
+     et-voice  voice lines and the speech model. Voice names carry a hash of the words, so a file never changes.
+   The page itself (index.html) is fetched fresh when online (up to 4 s), else the kept copy, which the downloader
+   writes only when all of that version's files are in. version.txt is never kept.
    Audio asked for in pieces (a Range header, as iPhone audio does) gets a proper 206 partial reply from the cache. */
 'use strict';
 importScripts('offline-list.js?v=' + (new URL(self.location.href).searchParams.get('v') || '0'));
 var L = self.OFFLINE || { v: '0', core: [], voice: [] };
-var V = L.v, CORE = 'et-core', VOICE = 'et-voice';
-var VERSIONED = /\.(js|css|webmanifest)$/;
+var CORE = 'et-core', VOICE = 'et-voice';
 
 function url(p) { return new URL(p, self.registration.scope).href; }
-function coreUrl(p) { return url(VERSIONED.test(p) ? p + '?v=' + V : p); }
 
-self.addEventListener('install', function (ev) {
-  ev.waitUntil(caches.open(CORE).then(function (c) {
-    // one file at a time in small groups, so one missing file never stops the rest
-    var list = ['index.html', 'offline-list.js'].concat(L.core), i = 0;
-    function next() {
-      var group = list.slice(i, i + 6); i += 6; if (!group.length) { return Promise.resolve(); }
-      return Promise.all(group.map(function (p) {
-        var u = p === 'index.html' ? url('index.html') : coreUrl(p);
-        return c.match(u).then(function (hit) {
-          if (hit && VERSIONED.test(p)) { return; }
-          return fetch(u, { cache: 'no-cache' }).then(function (r) { if (r.ok) { return c.put(u, r); } }).catch(function () {});
-        });
-      })).then(next);
-    }
-    return next();
-  }).then(function () { return self.skipWaiting(); }));
-});
+// Nothing is fetched here: the page has already downloaded this version (and a worker updated by the browser on its
+// own must never fetch or remove files under a game that is still running).
+self.addEventListener('install', function () { self.skipWaiting(); });
 
 self.addEventListener('activate', function (ev) {
-  ev.waitUntil(caches.open(CORE).then(function (c) {
-    // drop scripts and styles of older versions
-    return c.keys().then(function (keys) {
-      return Promise.all(keys.map(function (k) { var v = new URL(k.url).searchParams.get('v'); return v && v !== V ? c.delete(k) : null; }));
-    });
-  }).then(function () { return caches.keys(); }).then(function (names) {
+  ev.waitUntil(caches.keys().then(function (names) {
     return Promise.all(names.filter(function (n) { return n !== CORE && n !== VOICE; }).map(function (n) { return caches.delete(n); }));
   }).then(function () { return self.clients.claim(); }));
 });
@@ -75,8 +57,10 @@ self.addEventListener('fetch', function (ev) {
   var path = u.pathname;
 
   if (/\/version\.txt$/.test(path)) { return; }   // always the network: it says whether a new version is out
+  if (u.searchParams.has('fp') || u.searchParams.has('t')) { return; }   // the downloader asking for a fresh copy: the network
 
-  // the game's page (the site's root or index.html): fresh when online (up to 4 s), else the kept copy.
+  // the game's page (the site's root or index.html): fresh when online (up to 4 s), else the kept copy of the last
+  // version that was fully downloaded.
   // Any other page (speech/test.html, minigames/test.html ...) is fetched fresh and kept under its own name.
   var scope = new URL(self.registration.scope).pathname;
   if (req.mode === 'navigate' && path !== scope && path !== scope + 'index.html') {
@@ -94,7 +78,7 @@ self.addEventListener('fetch', function (ev) {
       var t = setTimeout(fall, 4000);
       fetch(req).then(function (r) {
         clearTimeout(t);
-        if (r && r.ok) { var copy = r.clone(); caches.open(CORE).then(function (c) { c.put(page, copy); }); }
+        // not kept here: the downloader keeps the page once every file it needs is in (ui/parts/offline.js)
         if (!done) { done = true; res(r); }
       }).catch(function () {
         clearTimeout(t);
@@ -113,13 +97,11 @@ self.addEventListener('fetch', function (ev) {
     return;
   }
 
-  // everything else: the exact file from the cache; a picture (no ?v=) is refreshed in the background
+  // everything else: the exact file from the cache (the downloader keeps changed pictures up to date by fingerprint);
+  // a file that isn't kept (not in the list) comes from the internet and is kept
   ev.respondWith(caches.open(CORE).then(function (c) {
     return c.match(req.url).then(function (hit) {
-      if (hit) {
-        if (!u.searchParams.get('v')) { ev.waitUntil(fetch(req.url, { cache: 'no-cache' }).then(function (r) { if (r.ok && r.status === 200) { return c.put(req.url, r); } }).catch(function () {})); }
-        return req.headers.get('range') ? ranged(req, hit) : hit;
-      }
+      if (hit) { return req.headers.get('range') ? ranged(req, hit) : hit; }
       return fromNet(req, CORE, req.url).catch(function () {
         // offline and never seen under this name: an older version of the same file is better than nothing
         return c.match(req.url, { ignoreSearch: true }).then(function (old) { return old || Response.error(); });

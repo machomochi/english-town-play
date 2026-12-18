@@ -24,8 +24,6 @@
     whisper: 'About 59 MB to download (44 MB model + 15 MB runtime). Always works on a 30 second window, so short phrases cost as much as long ones.',
     'whisper-short': 'The same Whisper files, but only your clip plus half a second: much faster, may be less accurate. Its own free guess can repeat itself; the choice scoring is what counts.',
   };
-  var GAP = 4;   // refuse when its own free guess is this much likelier than the best choice (natural log units)
-  var ALIKE = 0.65;   // ...and its free guess doesn't read like that choice (Hear.sim): names and commas don't count
   var KEY = 'englishtown.speechtest';
   var eng = 'moonshine', loaded = '', loading = false, worker = null, busy = false, nextId = 1, waiting = {};
   var log = []; try { log = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { log = []; }
@@ -147,8 +145,9 @@
     var model = eng === 'moonshine' ? 'moonshine' : 'whisper';
     if (loaded !== model) { show(res, false, 'Load ' + NAMES[eng] + ' first (step 1).'); return; }
     var ch = PHRASES[n], said = wrong ? ch[1] : ch[0];
-    busy = true; recB = btn; btn.classList.add('rec'); var label = btn.textContent; btn.textContent = 'Listening... (tap to stop)';
-    SpeechMic.record({ level: function (v) { $('lvl').style.width = Math.round(v * 100) + '%'; } }).then(function (rec) {
+    busy = true; recB = btn; var label = btn.textContent; btn.textContent = '... (tap to stop)';
+    // "Listening" only once her sound really reaches the recorder (speech/mic.js: ready)
+    SpeechMic.record({ ready: function () { btn.classList.add('rec'); btn.textContent = 'Listening... (tap to stop)'; }, level: function (v) { $('lvl').style.width = Math.round(v * 100) + '%'; } }).then(function (rec) {
       recB = null; btn.classList.remove('rec'); btn.textContent = label; $('lvl').style.width = '0';
       if (!rec.heard) { busy = false; show(res, false, NAMES[eng] + ": I didn't hear you (nothing loud enough). Again!"); note([NAMES[eng], wrong ? 'wrong' : 'right', ch[0], 'not heard'].join(' | ')); return; }
       btn.textContent = 'Thinking...';
@@ -156,8 +155,9 @@
         busy = false; btn.textContent = label;
         var after = Math.round(performance.now() - rec.endAt);
         if (d.type === 'error') { show(res, false, 'Problem: ' + d.message); note('error: ' + d.message); return; }
+        // the game's own rule (Hear.decide): the best answer, unless she clearly said something else
         var at = -1, best = -Infinity; d.scores.forEach(function (s, i) { if (s > best) { best = s; at = i; } });
-        var margin = d.textLP - best, alike = window.Hear ? Hear.sim(d.text, ch[at]) : 0, refused = margin > GAP && alike < ALIKE;
+        var dec = Hear.decide(d.text, d.textLP, d.scores, ch), margin = dec.margin, alike = Hear.sim(d.text, ch[at]), refused = dec.at < 0;
         var picked = refused ? 'nothing (it heard something else)' : '"' + ch[at] + '"';
         var pass = wrong ? (refused || at !== 0) : (!refused && at === 0);
         var sim = Math.round(alike * 100);

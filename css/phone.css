@@ -58,8 +58,10 @@ body.phone .prompt { bottom: 12px; padding: 6px 12px; }
 .ph-mbtn[hidden] { display: none; }
 .ph-mbtn.down { transform: translateY(3px); filter: brightness(.9); }
 .ph-mact { right: 20px; bottom: 20px; width: 76px; height: 76px; background: #ffd43b; box-shadow: 0 0 0 4px #2b2b2b, 0 6px 0 0 #0007, inset 0 -6px 0 0 #f2a91a; }
-.ph-mhear { right: 22px; top: 34%; width: 50px; height: 50px; }
-.ph-mhint { right: 22px; top: calc(34% + 60px); width: 50px; height: 50px; }
+/* ear and hint stack down from 34%, but never lower than 10 px above the action button (76 px, 20 px from the bottom):
+   on short phones the hint met the action button (phone check, 17 Dec: 6 px overlap in the day 2 home mini-game) */
+.ph-mhear { right: 22px; top: min(34%, calc(100% - 216px)); width: 50px; height: 50px; }
+.ph-mhint { right: 22px; top: calc(min(34%, calc(100% - 216px)) + 60px); width: 50px; height: 50px; }
 .ph-bus { width: 74px; height: 74px; font-family: var(--et-f-px, monospace); font-size: 24px; color: #fff; }
 .ph-bus-left { left: 18px; bottom: 20px; }
 .ph-bus-right { left: 104px; bottom: 20px; }
@@ -159,6 +161,17 @@ body.phone .box.lesson > .ls-area:has(> .cap-wrap) > .cap-wrap { margin: 0; }
 .ph-dl.ok .ph-dl-bar { display: none; }
 .ph-dl.ok .ph-dl-t { color: #8be08b; }
 .ph-dl.ok .ph-dl-t::before { content: ''; display: inline-block; width: 6px; height: 12px; margin: 0 10px -1px 2px; border: solid #8be08b; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+/* the start-up download (ui/parts/offline.js): Play waits until every file is in */
+.ph-start.dl-wait .ph-play { display: none; }
+.ph-dl-n { font-family: var(--et-f-read, sans-serif); font-size: 14px; opacity: .8; min-height: 1.2em; }
+.ph-dl.ok .ph-dl-n { display: none; }
+.ph-dl.warn .ph-dl-t { color: #ffb35c; }
+.ph-dl-btns { display: flex; gap: 14px; align-items: center; justify-content: center; margin-top: 6px; }
+.ph-dl-btns:empty { display: none; }
+.ph-dl-b { font-family: var(--et-f-read, sans-serif); font-size: 18px; font-weight: 700; min-height: 48px; min-width: 140px; padding: 0 16px; border: 0; color: #2b2b2b; background: #ffd43b;
+  box-shadow: 0 0 0 3px #2b2b2b, 0 5px 0 0 #0007; cursor: pointer; }
+.ph-dl-b.small { min-width: 0; min-height: 44px; font-size: 15px; background: none; color: #efe6d6; box-shadow: none; text-decoration: underline; }
+.ph-start.dl-wait .ph-dl-bar { width: min(320px, 60vw); height: 14px; }
 .in-strip { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 14px; background: #2b2520; box-shadow: 0 0 0 2px #5a4e42; }
 .in-head { font-family: var(--et-f-read, sans-serif); font-size: 15px; font-weight: 700; }
 .in-row { display: flex; align-items: center; gap: 10px; }
@@ -194,7 +207,10 @@ img.in-pic { padding: 0; image-rendering: pixelated; }
 #box.fr .fr-big { min-width: 150px; min-height: 64px; font-size: 26px; font-weight: 700; }
 #box.fr .fr-yes { background: #3fae5a; color: #fff; min-width: 180px; box-shadow: 0 0 0 3px #1f5e2e, 0 5px 0 0 #1f5e2e; }
 #box.fr .fr-no { min-width: 80px; min-height: 44px; font-size: 16px; background: #b9b2a8; color: #3a3530; }
-/* the voice pack's progress while she plays: small, top corner, out of the way */
+/* "Update the game" (ui/parts/update.js): its download bar */
+#box.up .up-bar { width: min(300px, 70%); height: 14px; background: #d8cfc2; box-shadow: 0 0 0 2px #2b2b2b; }
+#box.up .up-bar i { display: block; height: 100%; width: 0; background: #3fae5a; }
+/* the voice pack's progress while she plays (no longer used: everything downloads before Play) */
 .ph-pack { position: absolute; top: 6px; right: 6px; z-index: 12; display: none; align-items: center; gap: 6px; padding: 3px 7px; pointer-events: none;
   background: #1c1917cc; color: #efe6d6; font-family: var(--et-f-read, sans-serif); font-size: 12px; font-weight: 700; border-radius: 4px; }
 .ph-pack.on { display: flex; }
@@ -243,3 +259,13 @@ body.phone .box.mission > .list { gap: 0; padding-top: calc(var(--u) * 4); }
 body.phone .box.mission > .list .et-task { padding-top: 2px; padding-bottom: 2px; min-height: 0; }
 /* picture cards a little shorter on a phone, so on short screens they never ride up over the objective strip */
 body.phone .box.lesson button.ls-card { padding-top: calc(var(--u) * 12); padding-bottom: calc(var(--u) * 12); }
+
+/* Text check, 16 Dec: on phones the interface unit is 1 px, so text sized u*11 came out at 11 px (the job offer's
+   "Trainee 10 coins", the settings labels, the word album's words). 12 px is the smallest text on a phone. */
+body.phone .et-small, body.phone .box label, body.phone .box .small { font-size: max(12px, calc(var(--u) * 11)); }
+body.phone .box button.alive-st .alive-w { font-size: max(1em, 12px); }
+
+/* Text check, 17 Dec: on a 2x phone the button size snaps down to 13.5 px of Jersey, so a forward button ("Start
+   February", "OK") read far smaller than the plain button beside it ("Not yet", 16 px Andika). Forward buttons take the
+   next whole Jersey step up (20.25 px on 2x, 18 px on 3x), the same size the kit already uses for big pixel text. */
+body.phone .box button[data-go] { font-size: var(--et-px-big); }

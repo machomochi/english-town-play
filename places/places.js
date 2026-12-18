@@ -6,6 +6,8 @@
 
    Places.add({
      id:'old-town', title:'Old Town', month:1,        // month it opens (1 = January)
+     until:1,                                          // optional: last month it is open (Old Town closes when
+                                                       // February starts: the move to the new city, plans/story.md)
      W:80, H:45,                                       // size in tiles; at least 80 by 45 (16 screens)
      ground: g,                                        // a Places.grid (below) with one letter per tile
      paved:'.arpt',                                    // letters that get a stone edge where grass meets them
@@ -66,7 +68,12 @@ Places.current=()=>Places.get(window.Town&&Town.place);
 
 /* The month she is in: January for now (the level files set Places.month when later months exist). */
 Places.month=()=>window.ET&&ET.S&&ET.S().month||1;
-Places.exitOpen=e=>!!e&&Places.month()>=(e.month||99)&&!!Places.get(e.to);
+Places.isOpen=id=>{const p=Places.get(id),m=Places.month();return !!p&&m>=(p.month||1)&&!(p.until&&m>p.until)};
+Places.exitOpen=e=>!!e&&Places.month()>=(e.month||99)&&Places.isOpen(e.to);
+/* Where she is when nothing else says: the newest place open this month (Old Town in January, Market Lane from
+   February); Old Town while the month's own place file isn't built yet. */
+Places.first=()=>{const h=window.DATA&&DATA.LEVEL&&DATA.LEVEL.home;if(h&&Places.isOpen(h))return h;// March: the flat stays in Market Lane
+ const o=Places.open().slice().sort((a,b)=>(Places.get(b).month||1)-(Places.get(a).month||1));return o[0]||'old-town'};
 
 /* Load a place into the world. at: {tx,ty} or an exit id of that place to arrive at. */
 Places.load=function(id){const p=Places.get(id);if(!p||!window.Town||!Town.use)return null;
@@ -84,7 +91,16 @@ Places.travel=function(to,o){o=o||{};const from=window.Town&&Town.place,p=Places
  if(window.Visits)Visits.rooms(p);return p};
 Places.seen=id=>{const s=window.ET&&ET.S&&ET.S();return !!(s&&s.seen&&s.seen[id])};
 /* Places she can go to now: open, and (for the minibus) already walked to once. */
-Places.open=()=>Places.order.filter(id=>{const p=Places.get(id);return p&&Places.month()>=(p.month||1)});
+Places.open=()=>Places.order.filter(Places.isOpen);
+
+/* Two places open in one month (March: home and Fai's in Market Lane, the rest on Central Square).
+   Places.holder(id): the open place that has building or person `id` (or `id` itself when it is a place).
+   Places.wayTo(id): the open way out of the place she is in that leads there, or null when it is here (main.js puts
+   the quest arrow on it). One step only: every place so far is next to the other. */
+Places.holder=function(id){if(!id)return null;for(const k of Places.open()){const p=Places.get(k);
+ if(p.B.some(b=>b.id===id)||p.people.some(q=>q.id===id||q.shop===id))return k}return Places.isOpen(id)?id:null};
+Places.wayTo=function(id){const cur=Places.current(),to=Places.holder(id);if(!cur||!to||to===cur.id)return null;
+ return cur.exits.find(e=>e.to===to&&Places.exitOpen(e))||null};
 
 /* Which named area a tile is in (for the place name in the corner and the map). */
 Places.areaAt=function(tx,ty){const p=Places.current();if(!p||!p.areas)return null;for(const a of p.areas)if(tx>=a.x&&ty>=a.y&&tx<a.x+a.w&&ty<a.y+a.h)return a;return null};

@@ -46,3 +46,7 @@ body.phone .stage.ph-open .tw-mark { display: none; }
 /* ---------- answers near the thumbs: reply bubbles in a column at the right of the answer area ----------
    Picture rounds (cards) and the picture-beside-replies layout keep their places. */
 body.phone .box.lesson > .ls-area:not(:has(> .ls-big)) > .ls-opts.k-reply { align-self: flex-end; align-items: flex-end; margin-right: calc(var(--u) * 10); }
+
+/* Text check, 16 Dec: inside the side strip the bottom offsets above (bottom: 20px / 10px on position: relative) lifted the
+   action button 20 px into the hint button above it. In the strip the flex gap places them; no offset. */
+body.tw-rail-on .tw-rail > .ph-mact, body.tw-rail-on .tw-rail > .ph-act, body.tw-rail-on .tw-rail > .ph-bus { bottom: auto; }

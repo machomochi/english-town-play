@@ -1,0 +1,12 @@
+/* Say it again, faster (ui/parts/again.js): the clock panel at the top of the talk's right column. Sizes in --u like the kit (plans/ui-spec.md). */
+.ag-panel { background: var(--et-paper); box-shadow: 0 0 0 var(--u) var(--et-ink); padding: calc(var(--u) * 4) calc(var(--u) * 6); margin-bottom: calc(var(--u) * 6);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 3); color: var(--et-ink); }
+.ag-top { display: flex; align-items: center; gap: calc(var(--u) * 4); font-family: var(--et-f-px); font-size: var(--et-px-btn); line-height: 1.1; }
+.ag-top > svg { flex: none; }
+.ag-bar { height: calc(var(--u) * 6); background: var(--et-white); box-shadow: 0 0 0 var(--u) var(--et-ink); overflow: hidden; }
+.ag-fill { display: block; height: 100%; width: 0; background: var(--et-teal); transition: width .25s linear; }
+.ag-row { display: flex; justify-content: space-between; gap: calc(var(--u) * 6); font-family: var(--et-f-px); font-size: var(--et-px-btn); }
+.ag-now { font-weight: 700; }
+.ag-goal { opacity: .75; }
+.ag-panel.late .ag-fill { background: var(--et-gold); }
+.ag-panel.won { background: var(--et-teal-l); }

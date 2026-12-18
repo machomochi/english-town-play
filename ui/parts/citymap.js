@@ -13,7 +13,7 @@
 const CM={};window.CityMap=CM;
 const TM=()=>window.TownMap,INK='#2a1a12',SH='rgba(36,28,72,';
 // Fallback spots on the city picture (640x360) and the month each place opens. far: drawn at the edge, reached by ferry, train or plane.
-const CITY={'old-town':{name:'Old Town',x:80,y:292,month:1,pics:['building-cafe','building-home','building-boutique']},
+const CITY={'old-town':{name:'Old Town',x:80,y:292,month:1,until:1,pics:['building-cafe','building-home','building-boutique']},
  market:{name:'Market Lane',x:262,y:296,month:2,pics:['building-tea','building-shop']},
  square:{name:'Central Square',x:300,y:190,month:3,pics:['building-clinic','building-stop']},
  park:{name:'Green Park',x:110,y:140,month:4,pics:['building-stop']},
@@ -30,10 +30,10 @@ const ISLE=[[600,52],[618,44],[634,50],[639,70],[632,88],[610,92],[598,76]];
 // Every place with its spot, name and month: the built place files first, the plan's list for the rest.
 CM.places=function(){const P=(window.Places&&Places.all)||{},out={};
  Object.keys(CITY).forEach(id=>{out[id]=Object.assign({id},CITY[id])});
- Object.keys(P).forEach(id=>{const q=P[id]||{};if(!q.city)return;const o=out[id]||(out[id]={id,pics:[]}),fr=q.city.x<=1&&q.city.y<=1;o.x=Math.round(fr?q.city.x*640:q.city.x);o.y=Math.round(fr?q.city.y*360:q.city.y);if(q.title)o.name=q.title;if(q.month)o.month=q.month;o.road=!!(q.road||q.city.road);o.built=true;o.exits=q.exits||[];o.B=q.B||[]});
+ Object.keys(P).forEach(id=>{const q=P[id]||{};if(!q.city)return;const o=out[id]||(out[id]={id,pics:[]}),fr=q.city.x<=1&&q.city.y<=1;o.x=Math.round(fr?q.city.x*640:q.city.x);o.y=Math.round(fr?q.city.y*360:q.city.y);if(q.title)o.name=q.title;if(q.month)o.month=q.month;if(q.until)o.until=q.until;o.road=!!(q.road||q.city.road);o.built=true;o.exits=q.exits||[];o.B=q.B||[]});
  return out};
 const month=()=>TM().monthNow();
-CM.isOpen=pl=>(pl.month||1)<=month();
+CM.isOpen=pl=>(pl.month||1)<=month()&&!(pl.until&&month()>pl.until);   // Old Town closes in February (plans/story.md)
 // The City button shows once a second place is open.
 CM.available=()=>{const all=CM.places();return Object.keys(all).filter(id=>!all[id].road&&!all[id].far&&CM.isOpen(all[id])).length>1};
 CM.here=function(){const e=window.ET;return(window.Town&&Town.place)||(e&&e.G&&e.G.place)||'old-town'};

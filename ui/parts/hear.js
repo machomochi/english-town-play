@@ -10,12 +10,17 @@
    Hear.listen(opts) -> { stop() }      (the built-in recognizer when it is ready, else the browser's: see listenBuiltIn)
      opts.choices                -> optional: the phrases she could say on this screen; the built-in one scores them
      opts.thinking()             -> optional: she has finished and the model is working (built-in only)
+     opts.listening()            -> optional, once: the microphone is really on and hearing her. Show "Listening..." here,
+                                    not at the tap (Daniel, 18 Dec: opening the mic takes a moment, and a quick answer
+                                    lost its first word)
      opts.fits(guesses, final) -> true when what she said is good enough (guesses: every transcript so far, best first)
      opts.heard(text)          -> each time there is something new to show ("good night")
      opts.done(r)              -> once: r = { ok, text, guesses, error, choice, via } (error: 'not-allowed', 'network',
                                   'none', ...; choice: index into opts.choices she said, or -1; via: 'built-in' or 'browser')
    Hear.can() -> true when some recognizer can listen now (Hear.ok is the same). Hear.log() -> the mic diary as text.
-   Hear.sim(said, target) -> 0..1, a forgiving likeness of two short phrases. Hear.norm(text). Plain script, no network
+   Hear.decide(text, textLP, scores, choices) -> { at, margin, lead }: which answer the built-in recognizer heard.
+   Hear.sim(said, target, whole) -> 0..1, a forgiving likeness of two short phrases (whole: keep "please", "a", "the"...).
+   Hear.norm(text). Plain script, no network
    of its own; works wherever the browser has speech recognition. */
 (function () {
   'use strict';
@@ -33,8 +38,8 @@
   }
   function chars(a, b) { return 1 - lev(a, b) / Math.max(a.length, b.length, 1); }
   // how much "said" sounds like "target": whole phrase, without spaces, word by word, or the target inside a longer phrase
-  function sim(said, target) {
-    var a = norm(said).replace(FILL, ' ').replace(/\s+/g, ' ').trim(), b = norm(target).replace(FILL, ' ').replace(/\s+/g, ' ').trim();
+  function sim(said, target, whole) {
+    var a = whole ? norm(said) : norm(said).replace(FILL, ' ').replace(/\s+/g, ' ').trim(), b = whole ? norm(target) : norm(target).replace(FILL, ' ').replace(/\s+/g, ' ').trim();
     if (!b) { b = norm(target); } if (!a) { a = norm(said); }
     if (!a || !b) { return 0; }
     if (a === b) { return 1; }
@@ -97,7 +102,9 @@
       rec = new SR(); rec.lang = 'en-US'; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 8;
     } catch (e) { setTimeout(function () { finish({ ok: false, error: 'broken' }); }, 0); return api; }
     cur = api;
+    var on = false, live = function () { if (!on && !done) { on = true; if (o.listening) { try { o.listening(); } catch (e) {} } } };
     rec.onresult = function (ev) {
+      live();
       // every guess so far: each result's alternatives, and the whole phrase put together
       var all = [], whole = '';
       for (var i = 0; i < ev.results.length; i++) {
@@ -115,6 +122,7 @@
       // she stopped talking: don't wait for the phone to decide
       clearTimeout(timer); timer = setTimeout(function () { finish({ ok: !!(o.fits && o.fits(guesses, true)), text: whole }); }, 1200);
     };
+    rec.onaudiostart = live; rec.onstart = live;
     rec.onerror = function (ev) { var e = ev && ev.error; finish({ ok: false, error: e === 'no-speech' ? 'none' : (e || 'broken') }); };
     rec.onend = function () { finish({ ok: !!(guesses.length && o.fits && o.fits(guesses, true)), error: guesses.length ? '' : 'none' }); };
     cap = setTimeout(function () { finish({ ok: !!(guesses.length && o.fits && o.fits(guesses, true)), error: guesses.length ? '' : 'none' }); }, 8000);
@@ -149,7 +157,8 @@
     try { if (window.Snd && Snd.stop) { Snd.stop(); } } catch (e) {}
     session('play-and-record');
     var choices = (o.choices || []).map(function (c) { return String(c || '').trim(); }).filter(Boolean);
-    SpeechMic.record({ level: o.level }).then(function (rec) {
+    var live = function () { if (!done && o.listening) { try { o.listening(); } catch (e) {} } };
+    SpeechMic.record({ level: o.level, ready: live }).then(function (rec) {
       if (done) { return; }
       if (!rec.heard) { finish({ ok: false, error: 'none' }); return; }
       session('playback');
@@ -172,10 +181,30 @@
       var n = e && (e.name || e.message) || '';
       if (/NotAllowed|Security|Permission/i.test(n)) { finish({ ok: false, error: 'not-allowed' }); return; }
       if (/NotFound|no-mic/i.test(n)) { finish({ ok: false, error: 'audio-capture' }); return; }
+      if (/closed/.test(n)) { finish({ ok: false, error: 'none' }); return; }   // let go while opening (she left the page)
       done = true; if (cur === api) { cur = null; }
       cur = null; var b = listenBrowser(o); api.stop = b.stop;
     });
     return api;
+  }
+
+  /* Which answer she said, for the built-in recognizer (speech/speech.js and the speech test page). The model scores
+     every answer on the screen against her voice, and the best one wins: with three or four answers it only has to
+     beat the others. Its own free guess (text, its log-likelihood textLP) may overrule that only for something else
+     entirely (off-topic speech, a murmur); silence never reaches the model (speech/mic.js). Daniel (18 Dec): "Left,
+     please" was refused because the free guess "Laugh, please" was likelier, and the old guard (gap 4) dropped "please"
+     before comparing, so it read "laugh" against "left". Now the free guess must be far likelier (GAP 8, with each answer
+     scored one plain way, speech/engine.js) and must not read like the answer with "please" left in. Tuned on the mic
+     check (18 Dec): no right answer refused, about 4 of 111 off-topic phrases taken as an answer (the old guard: 1). */
+  var GAP = 8, ALIKE = 0.6;
+  function decide(text, textLP, scores, choices) {
+    var at = -1, best = -Infinity, second = -Infinity;
+    scores.forEach(function (s, i) { if (s > best) { second = best; best = s; at = i; } else if (s > second) { second = s; } });
+    var margin = textLP - best, lead = second === -Infinity ? 99 : best - second;
+    if (at < 0) { return { at: -1, margin: margin, lead: lead }; }
+    var alike = Math.max(sim(text, choices[at]), sim(text, choices[at], true));
+    if (margin > GAP && alike < ALIKE) { at = -1; }
+    return { at: at, margin: margin, lead: lead };
   }
 
   // one front door: the built-in recognizer when it is ready, else the browser's, else "tap it"
@@ -194,6 +223,6 @@
   }
 
   // Hear.ok stays for old callers (true when any recognizer can run now); Hear.can() is the same, asked at the moment
-  var H = window.Hear = { busy: function () { return !!cur; }, listen: listen, can: can, log: logText, which: which, builtIn: builtIn, sim: sim, norm: norm, why: why };
+  var H = window.Hear = { busy: function () { return !!cur; }, listen: listen, can: can, log: logText, which: which, decide: decide, builtIn: builtIn, sim: sim, norm: norm, why: why };
   try { Object.defineProperty(H, 'ok', { get: can, enumerable: true }); } catch (e) { H.ok = !!SR; }
 })();

@@ -127,7 +127,7 @@
   // running, and the café is the first stop 4 times. A place that isn't built yet (no D.SHOPS entry) is swapped for
   // one of the places that still teach its words, chosen so the no-repeat rule still holds; when its wave lands, the
   // table fills itself in. Day 1 is unchanged, and Lumi is last on day 25 (the Kucci glasses,
-  // plans/story.md: January's story "Rent is due" runs through the day-pinned rows of curriculum/lines.csv).
+  // plans/story.md: January's story "Two secrets" runs through the day-pinned rows of curriculum/lines.csv).
   var PLAN = [
     ['cafe', 'bus', 'clinic'], ['lumi', 'bakery', 'home'], ['clinic', 'mart', 'bus'], ['home', 'cafe', 'lumi'], ['street', 'noodles', 'mart'],
     ['bus', 'bakery', 'clinic'], ['home', 'farmhouse', 'cafe'], ['lumi', 'street', 'mart'], ['clinic', 'fong', 'home'], ['cafe', 'tailor', 'bus'],
@@ -169,7 +169,25 @@
   // The level's settings. objectiveLang 'zh': the lesson objective shows in Simplified Chinese after an English
   // "OBJECTIVE:" label (Daniel, 16 Dec: Chinese objectives for the easy early months, English later). The Chinese is in
   // curriculum/goals-zh.csv (built into levels/goals-zh.js). A later month leaves it out, or sets 'en'.
-  D.LEVEL = Object.assign({}, D.LEVEL, { month: 1, objectiveLang: 'zh' });
+  // recall: from day 2 she answers lesson questions from memory; the choices are only a hint (formats/recall.js)
+  D.LEVEL = Object.assign({}, D.LEVEL, { month: 1, objectiveLang: 'zh', recall: { from: 2 } });
+
+  // His evening (plans/pickup-plan.md, plans/story.md "His evening"): where he waits once her three visits are done.
+  // at: a `wait` point of the place file (game/places/old-town.js), else a building's door or a spot.
+  // with: the person standing with him (ben, coco, bo, lau, fong, wong). alone: she goes home without him.
+  // sad: after his closing line, the short sad picture (her alone under the street lamp). hold / prop: what he holds or
+  // sits by (code-drawn in ui/parts/pickup.js). sleep: he is asleep. The lines are the pickup-d<day> rows of lines.csv.
+  D.PICKUP = { month: 1,
+    1: { at: 'cafe', hold: 'tea' }, 2: { at: 'mailbox', hold: 'letter' }, 3: { at: 'bus-stop' }, 4: { at: 'lumi' },
+    5: { at: 'noodles', with: 'bo', inside: true, hold: 'takeaway' }, 6: { at: 'sea-view' }, 7: { at: 'barber', hold: 'phone' },
+    8: { at: 'wish-tree', hold: 'paper' }, 9: { at: 'fong', with: 'fong', hold: 'rice' }, 10: { at: 'chess', with: 'lau', prop: 'chess' },
+    11: { at: 'cafe', with: 'ben', inside: true },
+    12: { at: 'pier', alone: true, sad: true }, 13: { at: 'bus-stop', alone: true, sad: true }, 14: { at: 'home', alone: true, sad: true },
+    15: { at: 'noodles', with: 'bo', inside: true, prop: 'bowls', alone: true, sad: true }, 16: { at: 'lumi', with: 'coco', inside: true, alone: true, sad: true },
+    17: { at: 'bakery', hold: 'bag', alone: true, sad: true }, 18: { at: 'bus-stop', sleep: true, alone: true, sad: true },
+    19: { at: 'bench', sleep: true, alone: true, sad: true },
+    20: { at: 'home' }, 21: { at: 'mailbox', hold: 'letter' }, 22: { at: 'pier' }, 23: { at: 'bus-stop', with: 'wong', alone: true },
+    24: { at: 'chess', with: 'lau', prop: 'chess' }, 25: { at: 'home', hold: 'bowls' } };
 
   // Real-life missions: she says it to him, he presses K. One a day.
   D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I love you!', 'Pink, please.', 'Ouch! My back hurts!',
@@ -180,7 +198,7 @@
     ['A new toothbrush for you. Pink or purple?', 'Pink, please.', 'pink'], ['Back late. There is a cat at our door again.', 'Wow!', 'cat'], ['How is your back today?', 'Okay!', 'okay'],
     ["I'll be home at six. Wait for me?", 'Okay!', 'okay'], ['Night shift again. Dinner is in the fridge.', 'Okay!', 'okay'], ['Do you want to go to the park on Sunday?', 'Yes, please.', 'yes'],
     ['Come home early tonight? I love you.', 'I love you!', 'love'], ['Good morning! Look out of the window!', 'Wow!', 'window'], ['Making tea. Do you want some?', 'Yes, please.', 'yes'],
-    ['Last night shift! I am so tired. Good night!', 'Good night!', 'goodnight'], ["I'm sorry I said guest. Go and see Auntie Fong.", 'Thank you!', 'thankyou']]);
+    ['Last night shift! I am so tired. Good night!', 'Good night!', 'goodnight'], ['Four days are up. No more secrets. Go and see Coco first!', 'Okay!', 'okay']]);
 
   /* ---------- which new words a visit teaches ---------- */
   // 3, 3 and 2 new words for the day's first, second and third visit (8 a day). A place that is behind (fewer visits
@@ -191,10 +209,22 @@
     D.DAYS.forEach(function (d, i) { d.forEach(function (s, j) { if (s === shop && (i + 1 > day || (i + 1 === day && j >= visit))) { n++; } }); });
     return Math.max(1, n);
   }
+  var FIRST = ['hello', 'please', 'thankyou', 'yes', 'no', 'sorry', 'okay'];
   function newWords(shop, S, day, visit) {
     var W = D.WORDS, all = ((D.SHOPS[shop] || {}).words || []).filter(function (w) { return W[w] && !(S.known || {})[w]; });
     var ready = all.filter(function (w) { return W[w].pic !== false; });
-    var target = Math.min(5, Math.max(visit < 2 ? 3 : 2, Math.ceil(all.length / visitsLeft(shop, day, visit))));
+    // While reviews pile up (more than 25 due today) a visit teaches one or two fewer, never under one; a place that
+    // is behind still catches up (js/core/memory.js pace(), plans/research/words-per-day.md idea 1).
+    var cut = window.Memory && Memory.pace ? Memory.pace().cut : 0;
+    var target = Math.min(5, Math.max(Math.max(1, (visit < 2 ? 3 : 2) - cut), Math.ceil(all.length / visitsLeft(shop, day, visit))));
+    // The polite words come first, and on days 1 and 2 a visit may teach up to 5 to fit them in: the story and the talks
+    // ask for "Thank you!", "Sorry!" and "Yes, please!" from the first visit (January audit, 16 Dec; before, they came on
+    // days 4 to 15).
+    var first = FIRST.filter(function (w) { return ready.indexOf(w) >= 0; });
+    if (first.length) {
+      ready = first.concat(ready.filter(function (w) { return first.indexOf(w) < 0; }));
+      if (day <= 2) { target = Math.max(target, Math.min(5, first.length)); }
+    }
     var rows = (window.LINES ? LINES.lines : []).filter(function (r) { return r.month === 1 && r.shop === shop && r.format === 'intro' && r.new; });
     var out = [];
     ready.forEach(function (w) {

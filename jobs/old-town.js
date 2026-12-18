@@ -18,9 +18,9 @@ Jobs.add({id:'boxes',place:P,at:{person:'ho'},title:'Storeroom helper',boss:'Mr 
 Jobs.add({id:'fish-stall',place:P,at:{building:'fish'},title:'Fish stall helper',boss:'Uncle Chan',voice:'chan',game:'fishing',unit:['fish','fish'],
  words:['red','blue','green','yellow','pink','purple','black','white','grey','brown','big','small'],
  offer:"Customers want fresh fish, but I'm busy at the stall. Can you catch some off the pier for me?",later:'Okay! The fish will still be there tomorrow.'});
-Jobs.add({id:'bakery',place:P,at:{building:'bakery'},title:'Bakery helper',boss:'Mrs Lee',voice:'mrslee',game:'kitchen',unit:['order','orders'],
- words:['bread','cake','egg','apple','banana'],
- offer:"Good morning! The oven is full and the orders keep coming. The bread is flying off the shelves! Can you catch what people ask for?",later:'Okay, dear. Come back when you\'re hungry!'});
+Jobs.add({id:'bakery',place:P,at:{building:'bakery'},title:'Bakery helper',boss:'Mrs Lee',voice:'mrslee',game:'bakerybox',unit:['box','boxes'],
+ words:['bread','cake','cookie','sandwich','chocolate','toast','one','two','three'],
+ offer:"Good morning! There's a long line and the orders keep coming. Can you help me fill the boxes?",later:'Okay, dear. Come back when you\'re hungry!'});
 Jobs.add({id:'flowers',place:P,at:{building:'flowers'},title:'Flower seller',boss:'Lily',voice:'lily',game:'flowers',unit:['bunch','bunches'],
  words:['red','yellow','pink','white','purple','blue','one','two','three','four'],
  offer:"Hi! Everyone wants roses today and I can't keep up. Can you help me make the bunches?",later:'Okay! See you later.'});

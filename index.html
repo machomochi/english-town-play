@@ -2,7 +2,7 @@
 <!-- STOP: read HANDOFF.md before doing anything else. (For Francis and any AI working for him. HANDOFF.md is in the folder above this one. This file is read-only for you.) -->
 <html lang="en">
 <head>
-<script>/* phone link: load the newest version (added by checks/publish-phone.sh) */window.BUILD='7f36350';(function(){if(!/^https?:$/.test(location.protocol))return;try{var x=new XMLHttpRequest();x.open('GET','version.txt?t='+Date.now(),true);x.onload=function(){var v=(x.responseText||'').trim();if(x.status!==200||!/^[0-9a-f]{4,40}$/.test(v)||v===window.BUILD)return;var k='englishtown.reloaded.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}var u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.href)};x.send()}catch(e){}})();</script>
+<script>/* phone link: load the newest version (added by checks/publish-phone.sh) */window.BUILD='023109ad';(function(){if(!/^https?:$/.test(location.protocol))return;try{var x=new XMLHttpRequest();x.open('GET','version.txt?t='+Date.now(),true);x.onload=function(){var v=(x.responseText||'').trim();if(x.status!==200||!/^[0-9a-f]{4,40}$/.test(v)||v===window.BUILD)return;var k='englishtown.reloaded.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}var u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.href)};x.send()}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
@@ -10,22 +10,30 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="manifest.webmanifest?v=7f36350">
+<link rel="manifest" href="manifest.webmanifest?v=023109ad">
 <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="English Town">
 <title>English Town</title>
-<link rel="stylesheet" href="css/font.css?v=7f36350">
-<link rel="stylesheet" href="ui/ui.css?v=7f36350">
-<link rel="stylesheet" href="css/style.css?v=7f36350">
-<link rel="stylesheet" href="css/alive.css?v=7f36350">
-<link rel="stylesheet" href="css/world.css?v=7f36350">
-<link rel="stylesheet" href="ui/parts/townmap.css?v=7f36350">
-<link rel="stylesheet" href="ui/parts/speaker.css?v=7f36350">
-<link rel="stylesheet" href="formats/formats.css?v=7f36350">
-<link rel="stylesheet" href="ui/parts/diary.css?v=7f36350">
-<link rel="stylesheet" href="ui/parts/wordbar.css?v=7f36350">
-<link rel="stylesheet" href="css/phone.css?v=7f36350">
-<link rel="stylesheet" href="ui/parts/thumbs.css?v=7f36350">
+<link rel="stylesheet" href="css/font.css?v=023109ad">
+<link rel="stylesheet" href="ui/ui.css?v=023109ad">
+<link rel="stylesheet" href="css/style.css?v=023109ad">
+<link rel="stylesheet" href="css/alive.css?v=023109ad">
+<link rel="stylesheet" href="css/world.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/townmap.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/speaker.css?v=023109ad">
+<link rel="stylesheet" href="formats/formats.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/diary.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/sounds.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/aboutme.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/again.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/ican.css?v=023109ad">
+<link rel="stylesheet" href="life/calendar.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/story.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/pickup.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/wordbar.css?v=023109ad">
+<link rel="stylesheet" href="css/phone.css?v=023109ad">
+<link rel="stylesheet" href="ui/parts/thumbs.css?v=023109ad">
+<link rel="stylesheet" href="dress/wardrobe.css?v=023109ad">
 </head>
 <body>
 <div class="wrap">
@@ -41,9 +49,9 @@
   </div>
   <div class="foot"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>walk</span><span><kbd>E</kbd>go in, talk</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>pick</span><span><kbd>M</kbd>map</span><span>Click the game first.</span></div>
 </div>
-<script src="ui/icons.js?v=7f36350"></script>
-<script src="ui/kit.js?v=7f36350"></script>
-<script src="js/core/input.js?v=7f36350"></script>
+<script src="ui/icons.js?v=023109ad"></script>
+<script src="ui/kit.js?v=023109ad"></script>
+<script src="js/core/input.js?v=023109ad"></script>
 <script>
 /* Interface scale and pixel icons (game/ui). The game still runs if ui/ is missing. */
 if (window.UIKit) UIKit.fit(document.getElementById('stage'));
@@ -52,110 +60,187 @@ else { [['b-year','⭐'],['b-map','🗺️'],['b-snd','🔊'],['b-set','⚙️']
 /* My year: the twelve-month star grid (ET.showMap in main.js). The town map is the minimap (M). */
 document.getElementById('b-year').addEventListener('click', function (e) { e.stopPropagation(); if (window.ET && window.UI && !UI.isOpen) { ET.run(function () { return ET.showMap(); }); } });
 </script>
-<script src="config.js?v=7f36350"></script>
-<script src="js/voice-manifest.js?v=7f36350"></script>
-<script src="js/data.js?v=7f36350"></script>
+<script src="config.js?v=023109ad"></script>
+<!-- Mini-game practice (practice.html, or ?practice=1): its own save slot and the list of every mini-game. Does nothing without ?practice=1. Before anything reads the save. -->
+<script src="practice/practice.js?v=023109ad"></script>
+<script src="js/voice-manifest.js?v=023109ad"></script>
+<script src="js/data.js?v=023109ad"></script>
 <!-- January: 25 days, Home and Street (levels/01-january.js); its 200 words from curriculum/words.csv (levels/words.js, made by curriculum/build-words.js). -->
-<script src="levels/01-january.js?v=7f36350"></script>
+<script src="levels/01-january.js?v=023109ad"></script>
 <!-- Old Town's other stores: short visits with their own words (bakery, noodles, fish, shoes, tailor, flowers, farm, barber, school, boats). -->
-<script src="levels/january-stores.js?v=7f36350"></script>
-<script src="levels/words.js?v=7f36350"></script>
+<script src="levels/january-stores.js?v=023109ad"></script>
+<script src="levels/words.js?v=023109ad"></script>
 <!-- Months: which level is live and the switch to the next (levels/levels.js). Later months only register here and change nothing
-     until they are live: February (levels/02-february.js, closed until built) and its words (levels/words-02.js). -->
-<script src="levels/levels.js?v=7f36350"></script>
-<script src="levels/words-02.js?v=7f36350"></script>
-<script src="levels/02-february.js?v=7f36350"></script>
-<script src="js/audio.js?v=7f36350"></script>
-<script src="js/ai.js?v=7f36350"></script>
-<script src="js/games.js?v=7f36350"></script>
-<script src="minigames/minigames.js?v=7f36350" onerror="void 0"></script>
-<script src="ui/parts/speaker.js?v=7f36350"></script>
+     until they are live: February (levels/02-february.js, closed until built) and its words (levels/words-02.js);
+     March (levels/03-march.js, closed until built) and its words (levels/words-03.js). -->
+<script src="levels/levels.js?v=023109ad"></script>
+<script src="levels/words-02.js?v=023109ad"></script>
+<script src="levels/02-february.js?v=023109ad"></script>
+<script src="levels/words-03.js?v=023109ad"></script>
+<script src="levels/03-march.js?v=023109ad"></script>
+<script src="js/audio.js?v=023109ad"></script>
+<script src="js/ai.js?v=023109ad"></script>
+<script src="js/games.js?v=023109ad"></script>
+<script src="minigames/minigames.js?v=023109ad" onerror="void 0"></script>
+<script src="ui/parts/speaker.js?v=023109ad"></script>
 <!-- Lesson lines (built from curriculum/lines.csv) and the lesson formats (formats/, see CLAUDE.md). -->
-<script src="levels/lines.js?v=7f36350"></script>
-<script src="levels/goals-zh.js?v=7f36350" onerror="void 0"></script>
-<script src="formats/formats.js?v=7f36350"></script>
-<script src="formats/intro.js?v=7f36350"></script>
-<script src="formats/order.js?v=7f36350"></script>
-<script src="formats/teach.js?v=7f36350"></script>
-<script src="formats/say.js?v=7f36350"></script>
-<script src="formats/line.js?v=7f36350"></script>
-<script src="formats/reply.js?v=7f36350"></script>
-<script src="formats/oops.js?v=7f36350"></script>
-<script src="formats/text.js?v=7f36350"></script>
-<script src="formats/listen.js?v=7f36350"></script>
-<script src="formats/help.js?v=7f36350"></script>
-<script src="formats/quiz.js?v=7f36350"></script>
-<script src="formats/mic.js?v=7f36350"></script>
-<script src="formats/lessons.js?v=7f36350"></script>
+<script src="levels/lines.js?v=023109ad"></script>
+<script src="levels/goals-zh.js?v=023109ad" onerror="void 0"></script>
+<script src="ui/parts/helplang.js?v=023109ad"></script>
+<script src="formats/formats.js?v=023109ad"></script>
+<script src="formats/intro.js?v=023109ad"></script>
+<script src="formats/order.js?v=023109ad"></script>
+<script src="formats/teach.js?v=023109ad"></script>
+<script src="formats/say.js?v=023109ad"></script>
+<script src="formats/line.js?v=023109ad"></script>
+<script src="formats/reply.js?v=023109ad"></script>
+<script src="formats/oops.js?v=023109ad"></script>
+<script src="formats/text.js?v=023109ad"></script>
+<script src="formats/listen.js?v=023109ad"></script>
+<script src="formats/help.js?v=023109ad"></script>
+<script src="formats/quiz.js?v=023109ad"></script>
+<script src="formats/mic.js?v=023109ad"></script>
+<script src="formats/recall.js?v=023109ad"></script>
+<script src="formats/lessons.js?v=023109ad"></script>
 <!-- Word memory: what each game may ask, tricky wrong choices, mastered words retire (js/core/memory.js). -->
-<script src="js/core/memory.js?v=7f36350"></script>
-<script src="ui/parts/diary.js?v=7f36350"></script>
-<script src="minigames/barista.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/shelf.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/minibus.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/kitchen.js?v=7f36350" onerror="void 0"></script>
+<script src="js/core/memory.js?v=023109ad"></script>
+<script src="ui/parts/diary.js?v=023109ad"></script>
+<!-- Research ideas built 17 Dec (plans/research/README.md, ideas 4, 5, 9, 10): sound stickers, About me, the "I can" list and
+     "Say it again, quicker". Their content comes from curriculum/*.csv through curriculum/build-extras.js (levels/sounds.js,
+     aboutme.js, ican.js). After diary.js, which gets their pages, and lessons.js, which asks the About me questions. -->
+<script src="levels/sounds.js?v=023109ad"></script>
+<script src="ui/parts/sounds.js?v=023109ad"></script>
+<script src="levels/aboutme.js?v=023109ad"></script>
+<script src="formats/me.js?v=023109ad"></script>
+<script src="ui/parts/aboutme.js?v=023109ad"></script>
+<script src="levels/ican.js?v=023109ad"></script>
+<script src="levels/pairs.js?v=023109ad"></script>
+<script src="ui/parts/ican.js?v=023109ad"></script>
+<script src="ui/parts/again.js?v=023109ad"></script>
+<script src="ui/parts/sendpage.js?v=023109ad" onerror="void 0"></script>
+<!-- His evening: "Pick Daniel up", the night's snippet in English and Chinese (plans/pickup-plan.md) -->
+<script src="ui/parts/pickup.js?v=023109ad"></script>
+<script src="minigames/barista.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/shelf.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/minibus.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/kitchen.js?v=023109ad" onerror="void 0"></script>
 <!-- Old Town's mini-games (game/minigames/, world build): played from jobs and for fun. -->
-<script src="minigames/eggs.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/boxes.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/crossing.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/fishing.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/cats.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/flowers.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/pairs.js?v=7f36350" onerror="void 0"></script>
-<script src="minigames/hopscotch.js?v=7f36350" onerror="void 0"></script>
+<script src="minigames/eggs.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/boxes.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/crossing.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/fishing.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/cats.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/flowers.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/pairs.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/hopscotch.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/callkit.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/hurt.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/window.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/late.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/bakerybox.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/rail.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/fun.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/stones.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/bee.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/dash.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/xiangqi-engine.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/xiangqi-puzzles.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/xiangqi.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/barber.js?v=023109ad" onerror="void 0"></script>
+<!-- March's fun breaks in Central Square (plans/march-plan.md): Five in a Row with Old Mr Jin, Fountain Toss, Busker Beat with Finn;
+     April's Paddle Boat Race in Green Park (plans/april-plan.md). Where and when: jobs/breaks.js. -->
+<script src="minigames/fiverow.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/toss.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/beat.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/paddle.js?v=023109ad" onerror="void 0"></script>
+<!-- April's fun breaks in Green Park (plans/april-plan.md): Kite Flying on the picnic lawn, Frisbee with Max at the dog corner. -->
+<script src="minigames/kite.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/frisbee.js?v=023109ad" onerror="void 0"></script>
+<!-- Learning games for March and April, built ahead (plans/march-plan.md, plans/april-plan.md): Which Way?, Pick the Melon, Postcard Counter. -->
+<script src="minigames/whichway.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/melon.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/postcard.js?v=023109ad" onerror="void 0"></script>
+<!-- February's mini-games (plans/february-build.md, section D): Market Till at the stalls and the tea restaurant till. -->
+<script src="minigames/scale.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/haggle.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/icecream.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/lucky.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/ears.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/nails.js?v=023109ad" onerror="void 0"></script>
+<!-- Daniel's best (minigames/hisbest.js): points in every game, his runs to beat; his-best-data.js holds the runs he sent -->
+<script src="minigames/his-best-data.js?v=023109ad" onerror="void 0"></script>
+<script src="minigames/hisbest.js?v=023109ad" onerror="void 0"></script>
 <!-- The 3/4 world: view, things, street, rooms, people (js/core/, see CLAUDE.md). Generated pictures are listed in assets/world/art.js. -->
-<script src="assets/world/art.js?v=7f36350"></script>
-<script src="js/core/savecopy.js?v=7f36350"></script>
-<script src="js/core/view.js?v=7f36350"></script>
-<script src="js/core/props.js?v=7f36350"></script>
-<script src="js/core/town.js?v=7f36350"></script>
-<script src="js/core/rooms.js?v=7f36350"></script>
-<script src="js/core/actors.js?v=7f36350"></script>
-<script src="js/core/world.js?v=7f36350"></script>
-<script src="js/core/shadow.js?v=7f36350"></script>
-<script src="js/core/light.js?v=7f36350"></script>
-<script src="js/core/life.js?v=7f36350"></script>
+<script src="assets/world/art.js?v=023109ad"></script>
+<script src="js/core/savecopy.js?v=023109ad"></script>
+<script src="js/core/view.js?v=023109ad"></script>
+<script src="js/core/props.js?v=023109ad"></script>
+<script src="js/core/town.js?v=023109ad"></script>
+<script src="js/core/rooms.js?v=023109ad"></script>
+<script src="js/core/actors.js?v=023109ad"></script>
+<script src="js/core/world.js?v=023109ad"></script>
+<script src="js/core/shadow.js?v=023109ad"></script>
+<script src="js/core/light.js?v=023109ad"></script>
+<script src="js/core/life.js?v=023109ad"></script>
 <!-- Places (game/places/, see CLAUDE.md): how a place is loaded, its building kinds and props, Old Town, what happens at its doors. -->
-<script src="places/places.js?v=7f36350"></script>
-<script src="places/kinds.js?v=7f36350"></script>
-<script src="places/old-town.js?v=7f36350"></script>
-<script src="places/visits.js?v=7f36350"></script>
+<script src="places/places.js?v=023109ad"></script>
+<script src="places/kinds.js?v=023109ad"></script>
+<script src="places/old-town.js?v=023109ad"></script>
+<!-- February's place (closed in January): Market Lane, plans/february-build.md C1 -->
+<script src="places/market-lane.js?v=023109ad"></script>
+<script src="places/central-square.js?v=023109ad"></script>
+<script src="places/visits.js?v=023109ad"></script>
 <!-- Jobs and money (game/jobs/): shifts, pay and the payslip; Old Town's jobs; capsule machines; the wish tree. -->
-<script src="jobs/jobs.js?v=7f36350" onerror="void 0"></script>
-<script src="jobs/old-town.js?v=7f36350" onerror="void 0"></script>
-<script src="jobs/capsules.js?v=7f36350" onerror="void 0"></script>
-<script src="jobs/wish.js?v=7f36350" onerror="void 0"></script>
-<script src="jobs/buy.js?v=7f36350" onerror="void 0"></script>
-<script src="jobs/errand.js?v=7f36350" onerror="void 0"></script>
+<script src="jobs/jobs.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/old-town.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/market-lane.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/ears.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/capsules.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/wish.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/buy.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/errand.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/breaks.js?v=023109ad" onerror="void 0"></script>
 <!-- coming back, surprises and presents (game/life/): after jobs/, before main.js -->
-<script src="life/surprise.js?v=7f36350" onerror="void 0"></script>
-<script src="life/presents.js?v=7f36350" onerror="void 0"></script>
-<script src="life/welcome.js?v=7f36350" onerror="void 0"></script>
-<script src="life/rent.js?v=7f36350" onerror="void 0"></script>
+<script src="life/surprise.js?v=023109ad" onerror="void 0"></script>
+<script src="life/presents.js?v=023109ad" onerror="void 0"></script>
+<script src="life/welcome.js?v=023109ad" onerror="void 0"></script>
+<script src="life/rent.js?v=023109ad" onerror="void 0"></script>
+<script src="life/festival.js?v=023109ad" onerror="void 0"></script>
+<script src="life/calendar.js?v=023109ad" onerror="void 0"></script>
+<script src="jobs/cooking.js?v=023109ad" onerror="void 0"></script>
 <!-- Francis's work (LANES.md): his list (francis/list.js, his file), then the frame that plugs each line in (frame/francis.js).
      Anything of his that is missing or broken is skipped and the game keeps its own version. -->
-<script src="francis/list.js?v=7f36350" onerror="void 0"></script>
-<script src="frame/francis.js?v=7f36350" onerror="void 0"></script>
+<script src="francis/list.js?v=023109ad" onerror="void 0"></script>
+<script src="frame/francis.js?v=023109ad" onerror="void 0"></script>
 <!-- "Make the town feel alive" add-on goes here: js/alive.js (and css/alive.css in the head). -->
-<script src="js/alive.js?v=7f36350"></script>
+<script src="js/alive.js?v=023109ad"></script>
 <!-- Phone: touch controls, Tap to play, no typing (plans/phone-plan.md). Does nothing on the laptop. -->
-<script src="speech/mic.js?v=7f36350"></script>
-<script src="speech/speech.js?v=7f36350"></script>
-<script src="ui/parts/hear.js?v=7f36350"></script>
-<script src="ui/parts/touch.js?v=7f36350"></script>
-<script src="ui/parts/thumbs.js?v=7f36350"></script>
-<script src="ui/parts/pointer.js?v=7f36350"></script>
-<script src="ui/parts/install.js?v=7f36350"></script>
-<script src="ui/parts/offline.js?v=7f36350"></script>
-<script src="ui/parts/firstrun.js?v=7f36350"></script>
-<script src="js/main.js?v=7f36350"></script>
-<script src="ui/parts/mission.js?v=7f36350"></script>
+<script src="speech/mic.js?v=023109ad"></script>
+<script src="speech/speech.js?v=023109ad"></script>
+<script src="ui/parts/hear.js?v=023109ad"></script>
+<script src="ui/parts/touch.js?v=023109ad"></script>
+<script src="ui/parts/thumbs.js?v=023109ad"></script>
+<script src="ui/parts/pointer.js?v=023109ad"></script>
+<script src="ui/parts/install.js?v=023109ad"></script>
+<script src="ui/parts/offline.js?v=023109ad"></script>
+<script src="ui/parts/firstrun.js?v=023109ad"></script>
+<script src="ui/parts/update.js?v=023109ad"></script>
+<!-- The month story screens: the opening of each month and the ending of the last (plans/story.md). -->
+<script src="ui/parts/story.js?v=023109ad"></script>
+<script src="ui/parts/photo.js?v=023109ad"></script>
+<!-- Dress-up (plans/dress-up-plan.md): her parts, what she can wear, her dressed sprite; before main.js, which reads the save. -->
+<script src="dress/parts-her.js?v=023109ad"></script>
+<script src="dress/looks.js?v=023109ad"></script>
+<script src="dress/paperdoll.js?v=023109ad"></script>
+<script src="js/main.js?v=023109ad"></script>
+<script src="ui/parts/mission.js?v=023109ad"></script>
 <!-- The map: small pictures (tools/map_icons.py), the full-screen place map, the city page, then the round minimap. -->
-<script src="assets/map/map-art.js?v=7f36350"></script>
-<script src="ui/parts/townmap.js?v=7f36350"></script>
-<script src="ui/parts/citymap.js?v=7f36350"></script>
-<script src="ui/parts/minimap.js?v=7f36350"></script>
-<script src="ui/parts/belongings.js?v=7f36350"></script>
-<script src="ui/parts/wordbar.js?v=7f36350"></script>
+<script src="assets/map/map-art.js?v=023109ad"></script>
+<script src="ui/parts/townmap.js?v=023109ad"></script>
+<script src="ui/parts/citymap.js?v=023109ad"></script>
+<script src="ui/parts/minimap.js?v=023109ad"></script>
+<script src="ui/parts/belongings.js?v=023109ad"></script>
+<script src="dress/wardrobe.js?v=023109ad"></script>
+<script src="ui/parts/wordbar.js?v=023109ad"></script>
 </body>
 </html>

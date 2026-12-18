@@ -80,6 +80,8 @@ canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; 
 .stage:has(> .box.full[style*="flex"]) > :is(.hud, .mission-note, .prompt) { visibility: hidden; }
 /* the tools hide too, so they never cover a screen's bottom row (text check, 15 Dec) */
 .stage:has(> .box.full[style*="flex"]) > .tools { visibility: hidden; }
+/* and while Today's mission is open: on the laptop its OK button sat on the sound and settings buttons (text check, 17 Dec) */
+.stage:has(> .box.mission:not([style*="none"])) > .tools { visibility: hidden; }
 .box.full > .nm { margin-bottom: auto; }
 .box.full > :last-child { margin-bottom: auto; }
 .box::after { content: ""; display: block; clear: both; }

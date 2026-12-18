@@ -14,7 +14,10 @@
       cards.forEach(function (id) {
         var b = F.h('button', 'et-panel et-card ls-card show', null, wrap); b.type = 'button';
         F.picInto(id, F.h('span', 'et-pic', null, b));
-        var wd = F.h('span', 'et-word', null, b); F.h('span', null, W[id].t, wd);
+        // sound stickers (ui/parts/sounds.js): the letters pinyin reads wrongly are coloured, with a sticker that says
+        // words sharing the sound; the written word comes a beat after the voice (hear first, then see)
+        var wd = F.h('span', 'et-word', null, b);
+        if (!(window.Sounds && Sounds.word(wd, id, { late: true, voice: voice }))) { F.h('span', null, W[id].t, wd); }
         b.addEventListener('click', function () { if (window.Snd) { Snd.say(W[id].t, voice); } });
       });
     }

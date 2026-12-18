@@ -1,0 +1,27 @@
+/* Sound stickers (ui/parts/sounds.js): the pattern letters coloured inside a word, the small sticker that says words
+   sharing the sound, and the diary's Sounds page. Sizes in --u like the rest of the kit (plans/ui-spec.md). */
+.snd-mark { color: var(--et-red-d); font-weight: 700; text-decoration: underline; text-decoration-thickness: calc(var(--u) * 1); text-underline-offset: calc(var(--u) * 2); }
+.snd-word { white-space: nowrap; }
+.snd-late { animation: snd-in .35s ease-out .9s both; }
+@keyframes snd-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .snd-late { animation: none; } }
+.snd-sticker { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); vertical-align: middle; margin-left: calc(var(--u) * 4);
+  padding: calc(var(--u) * 2) calc(var(--u) * 4); min-height: calc(var(--u) * 14); background: var(--et-gold); color: var(--et-ink); cursor: pointer;
+  font-family: var(--et-f-px); font-size: var(--et-px-key); line-height: 1; box-shadow: 0 0 0 var(--u) var(--et-ink), 0 calc(var(--u) * 2) 0 0 #0003; }
+.snd-sticker.on, .snd-sticker:active { background: var(--et-teal-l); transform: translateY(var(--u)); }
+.snd-sticker:focus-visible { outline: var(--b) solid var(--et-teal); outline-offset: var(--b); }
+/* on a lesson card the sticker sits on the card's top left corner, so the word itself stays centred */
+.box.lesson .ls-card .et-word { position: static; }
+.box.lesson .ls-card .snd-sticker { position: absolute; left: calc(var(--u) * 4); top: calc(var(--u) * 4); margin: 0; }
+/* phones: a thumb needs a bigger target (44 real px, plans/ui-spec.md) */
+body.phone .box.lesson .ls-card .snd-sticker { min-height: 32px; min-width: 40px; justify-content: center; }
+/* the diary page */
+.snd-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+.snd-chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 8); align-content: flex-start; opacity: .5; }
+.snd-row { display: flex; align-items: center; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 22); }
+.snd-row.off { opacity: .45; }
+.snd-sticker.big, .snd-let.big { min-width: calc(var(--u) * 38); justify-content: center; font-size: var(--et-px-btn); margin: 0; }
+.snd-let.big { display: inline-flex; padding: calc(var(--u) * 2) calc(var(--u) * 4); box-shadow: 0 0 0 var(--u) var(--et-wood); font-family: var(--et-f-px); }
+.snd-ex { font-size: calc(var(--u) * 12); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.snd-w { cursor: pointer; }
+.snd-w.new { color: var(--et-wood); }

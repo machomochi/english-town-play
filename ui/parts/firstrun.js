@@ -1,10 +1,13 @@
 /* EnglishTown first launch (Daniel, 16 Dec): after her name, two quick questions, then she plays.
-   1. Language: two big buttons, 中文 and English. Saved in the save as S.lang ('zh' or 'en'); 'zh' shows each
-      objective's Chinese line under the English one (formats/formats.js, levels/goals-zh.js). Asked once.
-   2. Voice pack (phone link only, ui/parts/offline.js): "Load the voice pack?" with a big green Yes and a small grey No.
-      Yes starts the download in the background and the game starts at once; a small bar in the corner shows how far
-      it got. No: the game plays online as before, and the question comes back next time she opens it.
-   Window.FirstRun.lang(S) and FirstRun.pack() each return a promise that settles when she has answered
+   1. Language: no longer asked (18 Dec). S.lang starts as Chinese ('zh'), the help language (ui/parts/helplang.js);
+      Settings switches it. 'zh' shows Chinese under the objective and under what people say.
+   2. Voice pack: no longer asked (18 Dec). Every file, voices included, downloads on the start screen before Play
+      (ui/parts/offline.js); FirstRun.pack() settles at once.
+   0. Hello first (plans/research/first-ten-minutes.md idea 1, 17 Dec): before anything is asked, he greets her
+      ("Hello!") and she answers from three replies. Her first right answer comes seconds after Play, not after the
+      name, the story and the walk to the café (about 90 seconds when this was measured). Wrong picks wobble and stay
+      until she finds it: day 1 can't be failed. Shown once, on a fresh save (no name yet); never with ?test=1.
+   Window.FirstRun.hello(S), FirstRun.lang(S) and FirstRun.pack() each return a promise that settles when she has answered
    (at once when there is nothing to ask). main.js calls them in boot(), after the name box. */
 (function () {
   'use strict';
@@ -17,42 +20,33 @@
   function screen() { UI.open(false); var box = document.getElementById('box'); box.classList.add('fr'); var w = el('div', 'fr-wrap', null, box); return { box: box, w: w }; }
   function close(s) { s.box.classList.remove('fr'); UI.close(); }
 
+  function hello(S) {
+    var F = window.Formats;
+    if (!S || S.name || window.TEST || !F || !F.screen || !F.choose) { return Promise.resolve(); }
+    var sc = F.screen({ who: 'bf', voice: 'bf', title: 'Home', icon: 'house' });
+    var opts = F.shuffle([{ key: 'Hello!', text: 'Hello!', ok: true, word: 'hello' }, { key: 'Bye!', text: 'Bye!', ok: false, word: 'bye' },
+      { key: 'Sorry!', text: 'Sorry!', ok: false, word: 'sorry' }]);
+    // no microphone yet: its permission question waits for her first speaking turn (first-ten-minutes.md idea 1)
+    if (sc.mic && sc.mic.el) { sc.mic.el.style.display = 'none'; }
+    sc.say('Hello!');
+    return F.choose(sc, opts, { kind: 'reply', say: false, recall: false, ctx: {}, onWrong: function () { sc.react('oops'); return sc.say('Hello!', { keep: true }); } })
+      .then(function () { return sc.her('Hello!'); })
+      .then(function () { sc.react('happy', 'heart'); return new Promise(function (r) { setTimeout(r, 700); }); })
+      .then(function () { UI.close(); }, function () { UI.close(); });
+  }
+
+  // The help language is no longer asked (Daniel, 18 Dec: "Chinese is default"): a new save starts in Chinese, and
+  // Settings has the switch (ui/parts/helplang.js). A save that already chose keeps its choice.
   function lang(S) {
-    if (!S || S.lang === 'zh' || S.lang === 'en' || window.TEST) { apply(S && S.lang); return Promise.resolve(); }
-    return new Promise(function (res) {
-      var s = screen();
-      el('div', 'fr-q', 'Language  ·  语言', s.w);
-      var row = el('div', 'fr-row', null, s.w);
-      [['zh', '中文'], ['en', 'English']].forEach(function (o) {
-        var b = el('button', 'et-btn fr-big' + (o[0] === 'zh' ? ' fr-zh' : ''), o[1], row); b.type = 'button'; b.dataset.go = o[0] === 'zh' ? '1' : '';
-        if (o[0] === 'zh') { b.lang = 'zh-Hans'; }
-        b.onclick = function () { S.lang = o[0]; keep('lang', o[0]); apply(o[0]); close(s); res(); };
-      });
-      UI.onKey = function () { return true; };
-    });
+    var H = window.HelpLang, ok = H ? H.ids() : ['zh', 'en'], id = S && ok.indexOf(S.lang) >= 0 ? S.lang : (H ? H.DEFAULT : 'zh');
+    if (S && S.lang !== id) { S.lang = id; keep('lang', id); }
+    apply(id); return Promise.resolve();
   }
   function apply(l) { if (l) { document.documentElement.setAttribute('data-lang', l); } }
 
-  function pack() {
-    var O = window.Offline;
-    if (!O || !O.ready || window.TEST || O.state.done || O.wanted()) { return Promise.resolve(); }
-    return O.ready.then(function (need) {
-      if (!need || O.state.done) { return; }
-      return new Promise(function (res) {
-        var s = screen(), zh = document.documentElement.getAttribute('data-lang') === 'zh';
-        var pic = el('div', 'fr-pic', null, s.w); if (window.Icons) { pic.appendChild(Icons.el('speaker', 4)); }
-        el('div', 'fr-q', 'Load the voice pack?', s.w);
-        if (zh) { var z = el('div', 'fr-zh-line', '下载语音包？', s.w); z.lang = 'zh-Hans'; }
-        el('div', 'fr-note', 'Every voice in the game, about ' + O.megabytes() + ' MB. Then you can play without internet.', s.w);
-        var row = el('div', 'fr-row', null, s.w);
-        var yes = el('button', 'et-btn fr-big fr-yes', 'Yes', row); yes.type = 'button'; yes.dataset.go = '1';
-        var no = el('button', 'et-btn fr-no', 'No', row); no.type = 'button';
-        yes.onclick = function () { O.want(true); close(s); res(); };
-        no.onclick = function () { O.want(false); close(s); res(); };
-        UI.onKey = function () { return true; };
-      });
-    });
-  }
+  // The voice pack is no longer asked (Daniel, 18 Dec: "make sure they're downloaded in the beginning"): everything
+  // downloads on the start screen before Play (ui/parts/offline.js). Kept so main.js's call still works.
+  function pack() { return Promise.resolve(); }
 
-  window.FirstRun = { lang: lang, pack: pack, apply: apply };
+  window.FirstRun = { hello: hello, lang: lang, pack: pack, apply: apply };
 })();

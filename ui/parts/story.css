@@ -1,0 +1,47 @@
+/* The month story screens (game/ui/parts/story.js, plans/story.md). A code-drawn picture fills the stage (whole-pixel
+   scaling, no smoothing); a paper panel at the bottom holds the sentence being read, the Chinese line and Next. */
+.box.story { position: absolute !important; inset: 0 !important; left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important;
+  width: auto !important; height: auto !important; max-width: none !important; max-height: none !important; transform: none !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: #141428 !important; box-shadow: none !important;
+  overflow: hidden; display: block !important; z-index: 40; }
+.box.story > * { position: absolute; }
+.box.story .st-pic { inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* a painted story picture (story.js PAINT): smooth scaling, top kept in view since the text panel covers the bottom */
+.box.story .st-pic.st-paint { image-rendering: auto; object-position: 50% 0; }
+.box.story .st-tag { left: calc(var(--u) * 12); top: calc(var(--u) * 10); padding: calc(var(--u) * 4) calc(var(--u) * 10);
+  font-family: var(--et-f-px); font-size: var(--et-px-title); line-height: 1; color: var(--et-ink); background: var(--et-gold);
+  box-shadow: 0 0 0 var(--b) var(--et-ink), 0 calc(var(--u) * 3) 0 var(--b) #0006; }
+.box.story .st-skip { right: calc(var(--u) * 12); top: calc(var(--u) * 10); margin: 0; font-size: var(--et-px-key); min-height: 0; padding: calc(var(--u) * 4) calc(var(--u) * 10); }
+.box.story .st-panel { left: calc(var(--u) * 24); right: calc(var(--u) * 24); bottom: calc(var(--u) * 14);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 8); padding: calc(var(--u) * 12) calc(var(--u) * 16) calc(var(--u) * 10);
+  background: var(--et-paper); color: var(--et-ink); border-radius: calc(var(--u) * 6);
+  box-shadow: 0 0 0 var(--b) var(--et-ink), 0 calc(var(--u) * 5) 0 var(--b) #0007; }
+.box.story .st-en { font-family: var(--et-f-read); font-weight: 700; font-size: calc(var(--u) * 17); line-height: 1.3; min-height: 1.3em; overflow-wrap: anywhere; }
+.box.story .st-zh { font-family: "ET Pixel SC", var(--et-f-read); font-weight: 400; line-height: 1.2; color: var(--et-wood);
+  padding-top: calc(var(--u) * 6); border-top: var(--u) solid var(--et-paper-3); overflow-wrap: anywhere; }
+.box.story .st-foot { display: flex; align-items: center; gap: calc(var(--u) * 10); }
+.box.story .st-dots { display: flex; gap: calc(var(--u) * 4); flex: 1; flex-wrap: wrap; }
+.box.story .st-dots i { width: calc(var(--u) * 6); height: calc(var(--u) * 6); background: var(--et-paper-3); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+.box.story .st-dots i.was { background: var(--et-teal); }
+.box.story .st-dots i.now { background: var(--et-gold); }
+.box.story .st-next { margin: 0; min-width: calc(var(--u) * 90); }
+/* phones: the stage is a phone-sized 16:9 box; fixed px sizes keep the text readable (phone.css sets body.phone) */
+body.phone .box.story .st-en { font-size: 19px !important; text-align: left !important; }
+body.phone .box.story .st-next { font-size: 18px !important; min-width: 96px; min-height: 44px; padding: 6px 14px; }
+body.phone .box.story .st-skip { font-size: 15px !important; min-height: 36px; padding: 4px 12px; }
+body.phone .box.story .st-dots i { width: 8px; height: 8px; }
+body.phone .box.story .st-panel { left: 12px; right: 12px; bottom: 8px; gap: 6px; padding: 8px 12px 8px; }
+body.phone .box.story .st-tag { font-size: 18px; }
+/* text check, 16 Dec: wrap the sentence and the Chinese line evenly, never one word or character alone */
+.box.story .st-en, .box.story .st-zh { text-wrap: balance; }
+/* tablets are phone mode too (touch) but have a bigger interface unit: there the fixed phone sizes made the story smaller
+   than every other screen's text (19 px against 25 px dialogue at 1024x768). Take whichever is bigger. (text check, 16 Dec) */
+body.phone .box.story .st-en { font-size: max(19px, calc(var(--u) * 17)) !important; }
+body.phone .box.story .st-next { font-size: max(18px, var(--et-px-btn)) !important; }
+body.phone .box.story .st-skip { font-size: max(15px, var(--et-px-key)) !important; }
+body.phone .box.story .st-tag { font-size: max(18px, var(--et-px-title)); }
+body.phone .box.story .st-panel { left: max(12px, calc(var(--u) * 24)); right: max(12px, calc(var(--u) * 24)); bottom: max(8px, calc(var(--u) * 14)); padding: max(8px, calc(var(--u) * 10)) max(12px, calc(var(--u) * 16)); }
+/* Daniel, 18 Dec: one layout for every line. The English and its own Chinese both start at the left edge of the panel
+   (the Chinese used to be centred under a left-aligned sentence), and story.js keeps the panel one size for the whole
+   screen, so nothing moves between sentences. */
+.box.story .st-en, .box.story .st-zh { text-align: left !important; }

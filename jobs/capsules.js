@@ -72,7 +72,7 @@ Capsules.open=async function(setId){setId=setId||Capsules.current();const set=Ca
    else F().h('span','cap-q','?',c)})};
   sc.fill();
   const idle=document.createElement('canvas');idle.width=80;idle.height=128;idle.className='cap-ball';sc.stage.appendChild(idle);capsule(idle,CAPS[0],false);
-  const pre=()=>'You have '+s.coins+' coins';
+  const pre=()=>'You have '+(window.Levels&&Levels.money?Levels.money(s.coins):s.coins+' coins');
   if(s.coins<PRICE){const need=PRICE-s.coins;
    sc.say('It costs five coins. You need '+NUM[Math.min(need,8)]+' more.',{voice:'nar',pre:pre()});await sc.cont('OK');return}
   sc.say('Five coins for a surprise toy. There are eight to collect!',{voice:'nar',pre:pre()});

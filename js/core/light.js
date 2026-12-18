@@ -18,11 +18,14 @@ Light.phase=function(){const s=S(),A=window.Alive||{};if(!s)return'day';if(s.pha
  if(s.phase==='new')return'morning';if(s.phase==='tasks'&&s.visit>=2)return'afternoon';return'day'};
 // The grade: what white turns into, per phase. Warm by day, orange in the evening, blue at night; no pure grey.
 const GRADE={morning:[255,240,222],day:[255,248,234],afternoon:[255,232,200],evening:[236,170,140],night:[92,100,164]};
+// His evening (ui/parts/pickup.js): the pick-up nights are later than a plain evening, dusk going blue (player review, 17 Dec)
+const DUSK=[188,150,170],DUSK_HOME=[214,176,184];
+const pickNight=()=>!!(window.PickUp&&PickUp.on&&PickUp.on());
 const RAIN=[200,208,222];
 // Inside: shops keep their own light; her room follows the hour (its lamp decides the night).
-function ambient(sc){const ph=Light.phase(),A=window.Alive||{};let g=GRADE[ph];
+function ambient(sc){const ph=Light.phase(),A=window.Alive||{};let g=ph==='evening'&&sc==='out'&&pickNight()?DUSK:GRADE[ph];
  if(sc==='out'){if(Light.rain()&&ph!=='night'&&ph!=='evening')g=g.map((v,i)=>Math.round(v*RAIN[i]/255))}
- else if(sc==='home'){if(ph==='night')g=A.lampOn?[150,140,176]:[76,82,128];else if(ph==='evening')g=[244,196,170]}
+ else if(sc==='home'){if(ph==='night')g=A.lampOn?[150,140,176]:[76,82,128];else if(ph==='evening')g=pickNight()?DUSK_HOME:[244,196,170]}
  else g=[255,246,232];
  return g}
 const dark=sc=>{const ph=Light.phase();return ph==='evening'||ph==='night'||(sc==='out'&&Light.rain())};

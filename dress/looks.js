@@ -1,0 +1,134 @@
+/* EnglishTown: everything she can wear and how her look is saved (plans/dress-up-plan.md).
+   Hairstyles and hair colours (the barber), clothes (Lumi and the tailor), shoes and socks (the shoe shop),
+   make-up (Lumi), her face (free, hers from the start) and accessories (DATA.ITEMS, worn as before through S.worn).
+   Names use the month's words where they can ("Pink dress", "Red coat", "Short hair"). Prices: plans/economy.md.
+
+   Saves: S.look = {hair, hairCol, top, coat, bottom, shoes, socks, eyes, lips, cheeks, marks} (item ids, null = none)
+          S.looks = [ids she owns]. Both are added here when missing, so old saves keep working.
+   Looks.get(id), Looks.ITEMS, Looks.SLOTS, Looks.TABS
+   Looks.repair(S)        fixes S.look and S.looks (unknown ids, things she doesn't own)
+   Looks.owns(S, id), Looks.wear(S, id), Looks.buy(S, id) → true when paid
+   Looks.give(id)         the story or a surprise hands her something (owned, not worn)
+   Plain script, registers window.Looks. Accessory items are added to DATA.ITEMS here, before main.js reads saves. */
+(function(){
+'use strict';
+const Looks={};window.Looks=Looks;
+Looks.HAIR_BLACK=['#0e1213','#0e1213','#181e2e','#302321','#424532'];// her own hair, shade for shade
+Looks.TIE_RED=['#3a0c10','#5a191c','#861f21','#9e3b34','#b2191b'];
+// slot → what it is, in the order the wardrobe shows them
+Looks.SLOTS=['hair','hairCol','top','coat','bottom','socks','shoes','eyes','lips','cheeks','marks'];
+const NONE={coat:1,socks:1,lips:1,cheeks:1,marks:1};// slots that can be empty (tap the worn one again)
+// The wardrobe's tabs: icon grid name, the slots in it.
+Looks.TABS=[{id:'hair',name:'Hair',slots:['hair','hairCol']},{id:'clothes',name:'Clothes',slots:['top','coat']},
+ {id:'legs',name:'Skirts',slots:['bottom','socks','shoes']},{id:'face',name:'Face',slots:['eyes','lips','cheeks','marks']},{id:'things',name:'Things',slots:['things']}];
+// shop: where it is sold (building id). Price 0 = hers from the start.
+const I=[
+ // hairstyles (the barber, Mr Kwok)
+ {id:'pony',slot:'hair',name:'Ponytail',price:0,style:'pony',shop:'barber'},
+ {id:'hair-short',slot:'hair',name:'Short hair',price:60,style:'short',shop:'barber'},
+ {id:'hair-bob',slot:'hair',name:'Bob',price:80,style:'bob',shop:'barber'},
+ {id:'hair-long',slot:'hair',name:'Long hair',price:50,style:'loose',shop:'barber'},
+ {id:'hair-bun',slot:'hair',name:'Bun',price:50,style:'bun',shop:'barber',tie:'#e88fb4'},
+ {id:'hair-buns',slot:'hair',name:'Two buns',price:70,style:'buns',shop:'barber'},
+ {id:'hair-twin',slot:'hair',name:'Pigtails',price:60,style:'twin',shop:'barber',tie:'#f2b632'},
+ {id:'hair-braid',slot:'hair',name:'Braid',price:80,style:'braid',shop:'barber',tie:'#e88fb4'},
+ // hair colours (the barber)
+ {id:'black-hair',slot:'hairCol',name:'Black hair',price:0,col:Looks.HAIR_BLACK,shop:'barber'},
+ {id:'brown-hair',slot:'hairCol',name:'Brown hair',price:90,col:'#7a4a30',shop:'barber'},
+ {id:'red-hair',slot:'hairCol',name:'Red hair',price:150,col:'#b5452c',shop:'barber'},
+ {id:'yellow-hair',slot:'hairCol',name:'Blonde hair',price:150,col:'#e0b45a',shop:'barber'},
+ {id:'pink-hair',slot:'hairCol',name:'Pink hair',price:200,col:'#f08cb4',shop:'barber'},
+ {id:'purple-hair',slot:'hairCol',name:'Purple hair',price:200,col:'#9a6ad8',shop:'barber'},
+ {id:'blue-hair',slot:'hairCol',name:'Blue hair',price:200,col:'#4a86d8',shop:'barber'},
+ // tops and dresses (Lumi)
+ {id:'shirt',slot:'top',name:'White shirt',price:0,shop:'lumi'},
+ {id:'shirt-pink',slot:'top',name:'Pink shirt',price:60,col:'#f6a8c6',collar:'#fbf6ee',shop:'lumi'},
+ {id:'shirt-yellow',slot:'top',name:'Yellow shirt',price:60,col:'#f5d55a',collar:'#3c5687',shop:'lumi'},
+ {id:'shirt-blue',slot:'top',name:'Blue shirt',price:70,col:'#7aa8e0',collar:'#fbf6ee',shop:'lumi'},
+ {id:'shirt-black',slot:'top',name:'Black shirt',price:80,col:'#3a3a46',collar:'#d2483c',shop:'lumi'},
+ {id:'shirt-green',slot:'top',name:'Green shirt',price:70,col:'#6cbf7c',collar:'#f5d55a',shop:'lumi',sleeves:true},
+ {id:'dress-pink',slot:'top',kind:'dress',name:'Pink dress',price:180,col:'#f48fb1',collar:'#fbf6ee',skirt:'skirt',shop:'lumi'},
+ {id:'dress-yellow',slot:'top',kind:'dress',name:'Yellow dress',price:160,col:'#f5d55a',collar:'#f6f2e6',skirt:'skirt',shop:'lumi'},
+ {id:'dress-blue',slot:'top',kind:'dress',name:'Blue dress',price:180,col:'#5a8ee0',collar:'#fbf6ee',skirt:'skirt',shop:'lumi'},
+ {id:'dress-purple',slot:'top',kind:'dress',name:'Purple dress',price:220,col:'#9a6ad8',collar:'#f2b632',skirt:'long-skirt',shop:'lumi'},
+ {id:'dress-white',slot:'top',kind:'dress',name:'White dress',price:260,col:'#f6f2e6',collar:'#e88fb4',skirt:'long-skirt',shop:'lumi'},
+ {id:'dress-black',slot:'top',kind:'dress',name:'Black dress',price:300,col:'#2e2a36',collar:'#2e2a36',skirt:'long-skirt',shop:'lumi'},
+ // coats and jackets (the tailor, Mrs Yip): worn over the top
+ {id:'coat-red',slot:'coat',name:'Red coat',price:220,col:'#c83a32',lapel:'#8f2a26',hem:true,shop:'tailor'},
+ {id:'coat-grey',slot:'coat',name:'Grey coat',price:200,col:'#9a968e',lapel:'#5e5a54',hem:true,shop:'tailor'},
+ {id:'coat-pink',slot:'coat',name:'Pink coat',price:240,col:'#f0a0bc',lapel:'#fbf6ee',hem:true,shop:'tailor'},
+ {id:'coat-brown',slot:'coat',name:'Brown coat',price:230,col:'#a8744a',lapel:'#6b4428',hem:true,shop:'tailor'},
+ {id:'jacket-blue',slot:'coat',name:'Blue jacket',price:150,col:'#3c64a8',lapel:'#fbf6ee',shop:'tailor'},
+ {id:'jacket-green',slot:'coat',name:'Green jacket',price:150,col:'#3f8a5a',lapel:'#f5d55a',shop:'tailor'},
+ // skirts, shorts and pants (the tailor)
+ {id:'shorts',slot:'bottom',name:'Blue shorts',price:0,shop:'tailor'},
+ {id:'shorts-white',slot:'bottom',name:'White shorts',price:40,col:'#ece6d8',shop:'tailor'},
+ {id:'shorts-black',slot:'bottom',name:'Black shorts',price:40,col:'#34343e',shop:'tailor'},
+ {id:'skirt-red',slot:'bottom',name:'Red skirt',price:90,col:'#c8423a',skirt:'skirt',shop:'tailor'},
+ {id:'skirt-pink',slot:'bottom',name:'Pink skirt',price:90,col:'#f48fb1',skirt:'skirt',shop:'tailor'},
+ {id:'skirt-black',slot:'bottom',name:'Black skirt',price:100,col:'#34343e',skirt:'skirt',shop:'tailor'},
+ {id:'skirt-green',slot:'bottom',name:'Long green skirt',price:140,col:'#4f9a66',skirt:'long-skirt',shop:'tailor'},
+ {id:'pants-blue',slot:'bottom',name:'Blue pants',price:100,col:'#4a6ea8',legs:true,shop:'tailor'},
+ {id:'pants-black',slot:'bottom',name:'Black pants',price:100,col:'#34343e',legs:true,shop:'tailor'},
+ {id:'pants-brown',slot:'bottom',name:'Brown pants',price:110,col:'#8a6040',legs:true,shop:'tailor'},
+ // socks (the tailor) and shoes (the shoe shop, Uncle Ming)
+ {id:'socks-white',slot:'socks',name:'White socks',price:20,col:'#f4f1ea',shop:'tailor'},
+ {id:'socks-pink',slot:'socks',name:'Pink socks',price:20,col:'#f6a8c6',shop:'tailor'},
+ {id:'socks-black',slot:'socks',name:'Black socks',price:20,col:'#3a3a46',shop:'tailor'},
+ {id:'sneakers',slot:'shoes',name:'White shoes',price:0,shop:'shoes'},
+ {id:'shoes-black',slot:'shoes',name:'Black shoes',price:50,col:'#3a3a46',shop:'shoes'},
+ {id:'shoes-red',slot:'shoes',name:'Red shoes',price:60,col:'#d2483c',shop:'shoes'},
+ {id:'shoes-pink',slot:'shoes',name:'Pink shoes',price:60,col:'#f48fb1',shop:'shoes'},
+ {id:'shoes-brown',slot:'shoes',name:'Brown shoes',price:60,col:'#8a5a36',shop:'shoes'},
+ {id:'boots-black',slot:'shoes',name:'Black boots',price:140,col:'#2e2e38',boots:true,shop:'shoes'},
+ {id:'boots-brown',slot:'shoes',name:'Brown boots',price:140,col:'#7a4a2a',boots:true,shop:'shoes'},
+ // her face: free, hers from the start
+ {id:'eyes-dark',slot:'eyes',name:'Dark eyes',price:0},
+ {id:'eyes-brown',slot:'eyes',name:'Brown eyes',price:0,col:'#8a5a36'},
+ {id:'eyes-green',slot:'eyes',name:'Green eyes',price:0,col:'#3f9a62'},
+ {id:'eyes-blue',slot:'eyes',name:'Blue eyes',price:0,col:'#4a86d8'},
+ {id:'eyes-grey',slot:'eyes',name:'Grey eyes',price:0,col:'#8c8f96'},
+ {id:'freckles',slot:'marks',name:'Freckles',price:0,layer:'freckles',col:'#a8603a',alpha:.7},
+ {id:'mole',slot:'marks',name:'Beauty mark',price:0,layer:'mole',col:'#5a3020',alpha:.9},
+ // make-up (Lumi)
+ {id:'lips-pink',slot:'lips',name:'Pink lipstick',price:30,col:'#ea7aa0',shop:'lumi'},
+ {id:'lips-red',slot:'lips',name:'Red lipstick',price:40,col:'#d2343a',shop:'lumi'},
+ {id:'lips-purple',slot:'lips',name:'Purple lipstick',price:40,col:'#9a4a9a',shop:'lumi'},
+ {id:'blush-pink',slot:'cheeks',name:'Pink blush',price:30,col:'#f07a9a',shop:'lumi'},
+ {id:'blush-red',slot:'cheeks',name:'Red blush',price:30,col:'#e0504a',shop:'lumi'}];
+Looks.ITEMS=I;
+const BY={};I.forEach(it=>BY[it.id]=it);
+Looks.get=id=>BY[id]||null;
+Looks.DEFAULT={hair:'pony',hairCol:'black-hair',top:'shirt',coat:null,bottom:'shorts',socks:null,shoes:'sneakers',eyes:'eyes-dark',lips:null,cheeks:null,marks:null};
+Looks.isDefault=l=>!l||Looks.SLOTS.every(k=>(l[k]||null)===(Looks.DEFAULT[k]||null));
+Looks.free=it=>!it.price;
+Looks.owns=(S,id)=>{const it=BY[id];return!!it&&(Looks.free(it)||(S.looks||[]).includes(id))};
+Looks.inSlot=slot=>I.filter(it=>it.slot===slot);
+
+/* ---------- accessories: worn over her (js/core/actors.js and game/dress/wardrobe.js draw them) ---------- */
+// Added to DATA.ITEMS so the save keeps them and the make-up desk, hat stand and Lumi's rack show them too.
+Looks.THINGS=[{id:'cap',name:'Red cap',pic:'',price:60,furniture:'hat-stand',shop:'lumi'},
+ {id:'hat',name:'Yellow hat',pic:'',price:90,furniture:'hat-stand',shop:'lumi'},
+ {id:'bow',name:'Pink bow',pic:'',price:30,furniture:'makeup-desk',shop:'lumi'},
+ {id:'glasses',name:'Black glasses',pic:'',price:70,furniture:'makeup-desk',shop:'lumi'},
+ // February's prize (plans/story.md): she buys it at Mui's clothes stall on day 30 with her first pay; main.js prizeItem() finds it by prize.
+ {id:'bagr',name:'Red bag',pic:'',icon:'assets/outfits/icon-red-bag.png',price:0,prize:'February',furniture:'bag-hooks',gift:"Here's your red bag! It looks lovely on you."}];
+(function addThings(){const D=window.DATA;if(!D||!D.ITEMS)return;Looks.THINGS.forEach(t=>{if(!D.ITEMS.some(x=>x.id===t.id))D.ITEMS.push(t)})})();
+// The things that sit on her head: only one at a time.
+Looks.HEAD=['beret','cap','hat'];
+
+/* ---------- the save ---------- */
+Looks.repair=function(S){if(!S||typeof S!=='object')return;
+ const own=Array.isArray(S.looks)?S.looks.filter(id=>typeof id==='string'&&BY[id]&&!Looks.free(BY[id])):[];S.looks=[...new Set(own)];
+ const l=S.look&&typeof S.look==='object'&&!Array.isArray(S.look)?S.look:{};const out={};
+ for(const k of Looks.SLOTS){const id=l[k];out[k]=(typeof id==='string'&&BY[id]&&BY[id].slot===k&&Looks.owns(S,id))?id:(Looks.DEFAULT[k]||null)}
+ S.look=out;return S};
+Looks.wear=function(S,id){const it=BY[id];if(!it||!Looks.owns(S,id))return false;Looks.repair(S);
+ if(S.look[it.slot]===id&&NONE[it.slot])S.look[it.slot]=null;else S.look[it.slot]=id;return true};
+Looks.canTakeOff=slot=>!!NONE[slot];
+Looks.buy=function(S,id){const it=BY[id];if(!it||Looks.owns(S,id))return false;const c=S.coins|0;if(c<it.price)return false;
+ S.coins=c-it.price;Looks.repair(S);S.looks.push(id);return true};
+Looks.give=function(id){const S=window.ET&&ET.S&&ET.S();if(!S||!BY[id])return false;Looks.repair(S);if(!Looks.owns(S,id))S.looks.push(id);if(ET.save)ET.save();return true};
+// what a shop sells
+Looks.atShop=shop=>I.filter(it=>it.shop===shop&&it.price>0);
+})();

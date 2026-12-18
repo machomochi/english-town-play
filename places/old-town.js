@@ -191,7 +191,7 @@ const alive={
  cats:[[35,31,'sleep'],[22,27],[28,26,'right'],[36,30],[49,40,'sleep'],[56,9],[24,26,'sleep'],[37,29],[74,3],[10,31],[40,26,'right'],[34,33,'sleep']],
  fountain:null};
 
-Places.add({id:'old-town',title:'Old Town',month:1,W,H,ground:g,paved:'.arpt',areas,B,things:T,people,exits,spots,
+Places.add({id:'old-town',title:'Old Town',month:1,until:1,W,H,ground:g,paved:'.arpt',areas,B,things:T,people,exits,spots,
  start:{tx:6,ty:31},DRIVER:{tx:73,ty:20},BF:{tx:9,ty:31},LILY:{tx:33,ty:21},
  lost:[[8,20],[26,20],[37,17],[44,26],[55,23],[62,20],[14,31],[24,31],[48,33],[58,36]],
  crossings:[{x:11,y:21,w:2,h:2},{x:46,y:21,w:2,h:2},{x:64,y:21,w:2,h:2},{x:48,y:37,w:2,h:2}],
@@ -200,5 +200,10 @@ Places.add({id:'old-town',title:'Old Town',month:1,W,H,ground:g,paved:'.arpt',ar
   // Old Town's own building pictures (assets/world/building-<id>.png, art thread 848b779): door = the painted door's centre, px from the left
   school:{door:157,board:[116,83,80,16],text:'SCHOOL'},temple:{door:107},bakery:{door:158,board:[28,29,132,18],text:'BAKERY'},noodles:{door:102},laundromat:{door:132,board:[32,39,123,15],text:'LAUNDRY'},tailor:{door:140,board:[67,23,52,18],text:'TAILOR'},fish:{door:93,board:[46,4,94,21],text:'FRESH FISH'},boathut:{door:128},lau:{door:153},kwan:{door:123},stationery:{door:110,board:[31,19,94,16],text:'STATIONERY'},bookshop:{door:112},farmhouse:{door:44},barn:{door:78},fong:{door:76},shoes:{door:76},barber:{door:92},ho:{door:66},flowers:{door:66}},
  busStop:{tx:74,ty:20},
+ // His evening (ui/parts/pickup.js): where he waits for her at night, in tiles; with: where the person beside him stands.
+ // The day's place is D.PICKUP in the level file. A point that isn't free floor moves to the nearest one that is.
+ wait:{cafe:{where:'the café',tx:14,ty:21,with:{tx:11,ty:21}},lumi:{where:'Lumi',tx:21,ty:21,with:{tx:23,ty:21}},mailbox:{where:'the mailbox',tx:11,ty:30},'bus-stop':{where:'the bus stop',tx:71,ty:20,with:{tx:73,ty:20}},
+  'sea-view':{where:'the sea view',tx:55,ty:40},barber:{where:"the barber's",tx:30,ty:21},'wish-tree':{where:'the wish tree',tx:48,ty:8},fong:{where:"Auntie Fong's",tx:17,ty:31,with:{tx:15,ty:31}},chess:{where:'the chess tables',tx:40,ty:19,with:{tx:37,ty:19}},
+  bench:{where:'the bench',tx:38,ty:18},pier:{where:'the pier',tx:48,ty:44},home:{where:'your door',tx:8,ty:31},bakery:{where:'the bakery',tx:5,ty:21},noodles:{where:"Uncle Bo's",tx:59,ty:21,with:{tx:56,ty:21}}},
  city:{x:.125,y:.81}});
 })();

@@ -8,7 +8,7 @@
     var opts = F.shuffle([{ key: F.plain(t.answer), text: t.answer, ok: true }].concat((t.options || []).slice(0, 2).map(function (s) { return { key: F.plain(s), text: s, ok: false }; })));
     sc.say(line);
     return F.choose(sc, opts, {
-      kind: 'reply', hint: true, ctx: ctx,
+      kind: 'reply', hint: true, ctx: ctx, accept: t.accept, recall: !t.pick,
       onWrong: function () {
         sc.react('oops');
         return sc.say('Sorry?', { keep: true });

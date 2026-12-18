@@ -47,7 +47,7 @@ ROOM.mart=shop('mart','clerk',{solid:[[0,96,42,134],[268,96,320,124],[290,100,32
 // Decorate (js/alive.js; DATA.TOWN.decor items with a skin slot). A skin is a cut of his painting drawn back over the
 // plain room at the same place, so the two always line up. She is drawn a little bigger here, to fit the bed.
 ROOM.home={pic:'assets/world/room-home.png',scale:1.75,
- floor:[6,62,314,179],solid:[[8,38,128,131],[120,56,162,85],[166,56,212,84],[216,56,262,82],[262,56,286,84],[284,56,320,86],
+ floor:[6,62,314,179],solid:[[8,38,70,131],[60,56,84,88],[120,56,162,85],[166,56,212,84],[216,56,262,82],[262,56,286,84],[284,56,320,86],
   [80,142,124,180],[192,141,232,180],[0,140,32,180],[286,136,320,180]],
  skins:[{slot:'skin-bed',pic:'assets/world/home-bed-star.png',x:14,y:74},{slot:'skin-rug',pic:'assets/world/home-rug-flower.png',x:210,y:152}],
  // pillows (buffer px) for the two of them asleep, and the blanket drawn back over them
@@ -193,7 +193,8 @@ Rooms.queue=function(c,kind,t,P){const R=ROOM[kind];if(R.pic)return paintedQueue
 // A painted room: the painting, then (sorted with everyone) the counter strip over the shopkeeper's big portrait.
 const skinOn=k=>!!(window.Alive&&Alive.placed&&Alive.placed(k.slot));
 function painted(c,kind){const R=ROOM[kind],im=View.img(R.pic);View.screen(c);if(im)c.drawImage(im,0,0,View.W,View.H);else{c.fillStyle='#2a1c18';c.fillRect(0,0,View.W,View.H)}
- for(const k of R.skins||[]){const p=skinOn(k)&&View.img(k.pic);if(p)c.drawImage(p,k.x,k.y)}}
+ for(const k of R.skins||[]){const p=skinOn(k)&&View.img(k.pic);if(p)c.drawImage(p,k.x,k.y)}
+ if(R.draw)try{R.draw(c)}catch(e){}}// R.draw: small things another file hangs on the painting, in its pixels (her wall calendar, life/calendar.js)
 // Asleep: their heads on the pillows (eyes shut), then the blanket of whichever bed she has drawn back over them.
 function sleepers(c,R){const who=window.Props&&Props.sleepers;if(!who||!R.pillows)return;const S=R.scale||1;View.screen(c);
  who.forEach((w,i)=>{const pl=R.pillows[i],im=pl&&View.img('assets/characters/char-'+w+'-talk.png');if(!im)return;
