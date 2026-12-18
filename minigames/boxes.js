@@ -19,7 +19,7 @@ MiniGames.register('boxes',function(){
  /* goods you count in boxes (no corn or garlic: "these are corns" is not English) */
  const NOT={vegetable:1,corn:1,garlic:1};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,11,12,13][lv]};
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,31,31,33][lv]};
   return MiniGames.lib.takeWords(list,ctx,{takes:['fruit','vegetable'],n:lv+2,only:w=>!NOT[w.id]});};
  g.init=function(rt){this.rt=rt;const n=rt.words.length,gap=Math.floor(192/n);
   /* every pile inside the rail's reach (40 to 256) */

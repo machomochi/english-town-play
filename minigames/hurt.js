@@ -16,9 +16,21 @@ if(!window.MiniGames||!MiniGames.register)return;
 const {W,H,K,R,txt,wtxt,frame,glow,rnd,pick,shuffle,person,hopY,Sound}=MiniGames.lib;
 const CALL=MiniGames.call;
 /* where each place is in its view (game pixels), and which view shows it */
-const SPOT={front:{head:[180,43],neck:[180,64],shoulder:[205,69],arm:[151,86],hand:[153,110],finger:[208,112],leg:[171,117],knee:[190,131],foot:[169,154]},
+const SPOT0={front:{head:[180,43],neck:[180,64],shoulder:[205,69],arm:[151,86],hand:[153,110],finger:[208,112],leg:[171,117],knee:[190,131],foot:[169,154]},
  face:{eye:[155,78],ear:[128,97],nose:[180,104],mouth:[180,131],tooth:[180,131],face:[210,116]},
  back:{back:[180,88],head:[180,43],neck:[180,64],shoulder:[155,69],arm:[209,86],hand:[207,110],leg:[189,117],foot:[191,154]}};
+/* the painted patients (assets/characters/figure-patient-<m|w>[-back].png, 18 Dec; Daniel: no code-drawn people): the same places
+   measured on the paintings, drawn 126 high from y 31 and centred on x 180; the close-up is the top of the front painting */
+const SPOTP={front:{head:[180,44],neck:[180,80],shoulder:[198,88],arm:[156,104],hand:[148,119],finger:[215,119],leg:[170,124],knee:[190,138],foot:[169,153]},
+ face:{eye:[161,113],ear:[130,122],nose:[180,128],mouth:[180,141],tooth:[180,141],face:[211,131]},
+ back:{back:[180,97],head:[180,44],neck:[180,80],shoulder:[162,88],arm:[204,104],hand:[212,119],leg:[190,124],foot:[191,153]}};
+function patPic(pt,back){return MiniGames.lib.pic('assets/characters/figure-patient-'+(pt.long?'w':'m')+(back?'-back':'')+'.png');}
+function painted(){return !!(MiniGames.lib.pic('assets/characters/figure-patient-m.png')&&MiniGames.lib.pic('assets/characters/figure-patient-w.png')&&MiniGames.lib.pic('assets/characters/figure-patient-m-back.png')&&MiniGames.lib.pic('assets/characters/figure-patient-w-back.png'));}
+let SPOT=SPOT0;
+function drawPainted(c,pt){const v=pt.view,im=patPic(pt,v==='back');if(!im)return false;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ if(v==='face'){const fw=im.naturalWidth,fh=im.naturalHeight;c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.beginPath();c.rect(119,35,122,130);c.clip();{const z=MiniGames.lib.pic('assets/characters/zoom-patient-'+(pt.long?'w':'m')+'.png');/* the full-size face crop stays sharp */if(z)c.drawImage(z,118,40,124,121);else c.drawImage(im,fw*0.18,0,fw*0.64,fh*0.40,118,40,124,121);}c.restore();}
+ else{const h=126,w=Math.round(h*im.naturalWidth/im.naturalHeight);c.drawImage(im,180-w/2,31,w,h);}
+ c.imageSmoothingEnabled=false;return true;}
 const VIEW={eye:'face',ear:'face',nose:'face',mouth:'face',tooth:'face',face:'face',back:'back'};
 /* what each patient says (rulebook 10.5: whole natural sentences with the tested word inside) */
 const LINES={head:['My head really hurts.','I hit my head on the door!'],neck:["I can't turn my neck. It hurts!",'My neck hurts so much.'],
@@ -101,7 +113,7 @@ MiniGames.titles.hurt='Where does it hurt?';
 MiniGames.register('hurt',function(){
  const g={voice:'amy',rulebook:true,controls:'tap',clock:[0,15,14,13],cfg:{warm:2,rush:8},minWords:5,maxWords:9,title:'WHERE DOES IT HURT?',hintKey:true,
   card:{art:'nurse',face:'assets/characters/spring-nurse.png',host:'Nurse Amy',goal:'Help each patient where it hurts.'}};
- g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,8,9,10][lv]};this.n=[0,4,5,6][lv];
+ g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,13,14,15][lv]};this.n=[0,4,5,6][lv];
   return MiniGames.lib.takeWords(list,ctx,{takes:['body'],n:[0,7,8,9][lv],only:w=>!!LINES[w.id]});};
  g.init=function(rt){this.rt=rt;this.pt=null;this.wait=0.4;this.queue=[];this.arrive=1;this.auto={};this.sayT=0;this.amyHop=0;
   for(let i=0;i<3;i++)this.queue.push(this.newcomer());};
@@ -136,7 +148,7 @@ MiniGames.register('hurt',function(){
    if(pt.out>=0){pt.out-=dt;if(pt.out<0){this.pt=null;this.wait=0.35/this.sp();}}}
   if(!this.pt&&!rt.noMore){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t)this.newPatient(t);}}
   if(this.pt&&rt.isAuto()&&this.pt.out<0&&this.pt.in>=1)CALL.auto(rt,this.auto,dt,this.pt.word.id,this.pt.ids,id=>this.pick(id));};
- g.draw=function(c,t){const rt=this.rt,pt=this.pt;
+ g.draw=function(c,t){const rt=this.rt,pt=this.pt;if(!pt||pt.in<1)SPOT=painted()?SPOTP:SPOT0; /* switch only between patients */
   /* the clinic: pale tiles, a blue stripe, the red cross, an eye chart, the waiting room door */
   /* the painted clinic (the same room as Amy's lessons): medicine cabinets, the counter, the bed behind the curtain */
   if(!CALL.room(c,'room-clinic')){
@@ -150,7 +162,9 @@ MiniGames.register('hurt',function(){
   /* Nurse Amy */
   person(c,286,152,AMY,hopY(this.amyHop),true,true);
   if(pt){const slide=Math.round((1-pt.in)*-60+(pt.out>=0&&pt.out<0.5?(0.5-pt.out)*120:0));c.save();c.translate(slide,0);
-   if(pt.view==='face'){frame(c,118,34,124,132,'#e6f2ec');R(c,119,35,122,2,'#f6fbf8');drawFace(c,pt,pt.word.id==='tooth');}else drawBody(c,pt,pt.view==='back',180);
+   if(pt.view==='face'){frame(c,118,34,124,132,'#e6f2ec');R(c,119,35,122,2,'#f6fbf8');}
+   if(SPOT===SPOTP&&drawPainted(c,pt)){if(pt.view==='face'&&pt.word.id==='tooth'){/* the sore tooth: an open mouth on the painting */R(c,172,137,16,8,K);R(c,173,138,14,6,'#6a2a2a');R(c,174,138,12,2,'#fff');}}
+   else if(pt.view==='face')drawFace(c,pt,pt.word.id==='tooth');else drawBody(c,pt,pt.view==='back',180);
    const S=SPOT[pt.view];
    if(pt.aid)aid(c,pt.aid.kind,pt.aid.x,pt.aid.y);
    else if(rt.state==='play'&&pt.in>=1){pt.ids.forEach(id=>mark(c,S[id][0],S[id][1],t,!!pt.tried[id]));

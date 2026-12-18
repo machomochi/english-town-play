@@ -24,7 +24,7 @@ MiniGames.titles.fishing='Pier Fishing';
 MiniGames.register('fishing',function(){
  const g={voice:'chan',rulebook:true,clock:[0,24,26,28],cfg:{warm:2,rush:6},minWords:3,maxWords:6,title:'PIER FISHING',card:{host:'Uncle Chan',goal:'Catch the fish he asks for.'}};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,5,6,8][lv]};if(ctx&&ctx.voice==='tam')this.voice='tam';
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,8,9,12][lv]};if(ctx&&ctx.voice==='tam')this.voice='tam';
   /* Lily at the pier (Help out on Old Street, taking turns with her flower stand): her voice and her name on the card */
   if(ctx&&ctx.voice==='lily'){this.voice='lily';this.card=Object.assign({},this.card,{host:'Lily'});this.host={k:K,h:'#8a5a32',s:'#f0c9a0',p:'#f2cc8f',b:'#5a3a22',sheet:'passer-lily'};}
   /* colour words from the curriculum that fish come in (COLS is only how each one is painted) */
@@ -102,7 +102,13 @@ MiniGames.register('fishing',function(){
   if(!tgt)return[0,0];let dx=tgt.x-h.x,dy=tgt.y-h.y;
   for(const f of this.fish){if(f.state!=='swim'||this.matches(f)!==!!A.wrong)continue;if(Math.abs(f.x-h.x)<24&&Math.abs(f.y-h.y)<14){dy+=f.y>h.y?-30:30;}}
   return[Math.abs(dx)>2?Math.sign(dx):0,Math.abs(dy)>2?Math.sign(dy):0];};
- function fishPx(c,x,y,col,big,dir,t){const s=big?2:1,ox=Math.round(x),oy=Math.round(y),fl=dir>0;
+ /* the painted fish (assets/world/fish-<colour>.png, from the 18 Dec props sheet; Daniel: "the fish are weird"), facing right
+    in the picture; small 16x11, big 30x20, centred on x,y. The code-drawn fish below stays as the fallback. */
+ const NAME={};for(const k in COLS)NAME[COLS[k]]=k;
+ function fishPic(c,x,y,col,big,dir){const n=NAME[col],im=n&&MiniGames.lib.pic('assets/world/fish-'+n+'.png');if(!im)return false;
+  const w=big?30:16,h=Math.round(w*im.naturalHeight/im.naturalWidth);c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  c.translate(Math.round(x),Math.round(y));if(dir<0)c.scale(-1,1);c.drawImage(im,-w/2,-h/2,w,h);c.restore();c.imageSmoothingEnabled=false;return true;}
+ function fishPx(c,x,y,col,big,dir,t){if(fishPic(c,x,y,col,big,dir))return;const s=big?2:1,ox=Math.round(x),oy=Math.round(y),fl=dir>0;
   const m=["....kkkk.....","..kkcccckk..k",".kccwcccccckk","kcckkcccccck.","kcccccccccck.",".kccccccccckk","..kkcccckk..k","....kkkk....."];
   const p={k:K,c:col,w:'#fff'};if(col==='#2b2b2b')p.k='#5a606c';
   c.save();c.translate(ox,oy);c.scale(fl?-s:s,s);
@@ -121,7 +127,9 @@ MiniGames.register('fishing',function(){
   R(c,0,SAND,W,H-SAND,'#e8d49a');for(let x=4;x<W;x+=9)R(c,x,SAND+3+(x%3),2,1,'#d4bc7a');}
   if(!pic)for(const sx of [96,150,212,286]){const sw=Math.round(Math.sin(t*1.5+sx)*2);for(let k=0;k<4;k++)R(c,sx+(k%2?sw:0),SAND-6-k*5,2,6,'#2e7d4f');}
   /* rubbish on the sea bed */
-  for(const j of this.junk)drawIcon(c,{id:j.kind,t:j.kind},j.x-6,j.y-6,1);
+  for(const j of this.junk){const im=MiniGames.lib.pic('assets/world/junk-'+(j.kind==='shoes'?'boot':'bottle')+'.png');
+   if(im){const w=j.kind==='shoes'?16:18,h=Math.round(w*im.naturalHeight/im.naturalWidth);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,Math.round(j.x-w/2),Math.round(j.y+5-h),w,h);c.imageSmoothingEnabled=false;}
+   else drawIcon(c,{id:j.kind,t:j.kind},j.x-6,j.y-6,1);}
   /* fish */
   for(const f of this.fish)fishPx(c,f.x,f.y,f.w.col,f.big,f.dir,t);
   /* the pier, Uncle Chan and her with the rod */

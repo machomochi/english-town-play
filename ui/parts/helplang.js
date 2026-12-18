@@ -14,9 +14,11 @@
 (function () {
   'use strict';
   var LANGS = [
-    { id: 'zh', name: '中文', font: 'zh', table: function () { return window.GOALS_ZH; } },
-    { id: 'en', name: 'English only', table: function () { return null; } }
+    { id: 'zh', en: 'Chinese', font: 'zh', table: function () { return window.GOALS_ZH; } },
+    { id: 'en', en: 'English only', table: function () { return null; } }
   ];
+  // a language is named in its own words (Chinese only lives in curriculum/goals-zh.csv: the row "Chinese" gives its name)
+  LANGS.forEach(function (l) { Object.defineProperty(l, 'name', { get: function () { var Z = window.GOALS_ZH; return (Z && Z[l.en] && l.id !== 'en') ? Z[l.en] : l.en; } }); });
   var DEF = 'zh', SAVE = 'englishtown.save.v1';
   function byId(id) { for (var i = 0; i < LANGS.length; i++) { if (LANGS[i].id === id) { return LANGS[i]; } } return null; }
   function S() { return window.ET && ET.S ? ET.S() : null; }

@@ -24,7 +24,7 @@ MiniGames.titles.hopscotch='Hopscotch';
 MiniGames.register('hopscotch',function(){
  const g={rulebook:true,controls:'tap',clock:[0,12,11,10],cfg:{warm:2,rush:6},minWords:4,maxWords:10,title:'HOPSCOTCH',card:{host:'Miss Chen',goal:'Throw your stone on the number.'}};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,7,8,9][lv]};this.top=[0,6,8,10][lv];
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,9,10,11][lv]};this.top=[0,6,8,10][lv];
   const ws=MiniGames.lib.takeWords(list,ctx,{takes:['number'],n:this.top,only:w=>{const n=NUMS.indexOf(w.id);return n>=0&&n<this.top;}});
   ws.forEach(w=>{w.n=NUMS.indexOf(w.id)+1;});return ws;};
  g.init=function(rt){this.rt=rt;this.p={x:START,y:MY+8,hop:0,face:1};this.stone=null;this.call=null;this.wait=0.6;

@@ -90,7 +90,7 @@ const TABLE_POS=[{x:118,y:104},{x:206,y:104},{x:118,y:150},{x:206,y:150}];
 const QUEUE=[{x:30,y:92},{x:30,y:118},{x:30,y:144}];
 
 MiniGames.register('barista',function(){
- const g={cfg:{warm:2,rush:5},minWords:3,maxWords:10,title:'BARISTA RUSH',card:{art:'barista',face:'assets/characters/spring-barista.png',host:'Ben',goal:'Pick a drink. Serve the customers.',zh:'选饮品，服务客人。'},accepts:w=>!!DRINK[w.id],concurrent:true};
+ const g={cfg:{warm:2,rush:5},minWords:3,maxWords:10,title:'BARISTA RUSH',card:{art:'barista',face:'assets/characters/spring-barista.png',host:'Ben',goal:'Pick a drink. Serve the customers.'},accepts:w=>!!DRINK[w.id],concurrent:true};
  /* the drinks on her menu become the round's words; the newest level's drinks count as new */
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(MAXLVL,(ctx&&ctx.baristaLevel)|0||readLevel()));g.level=lv;
@@ -428,6 +428,8 @@ MiniGames.register('barista',function(){
  };
  /* a 3-star round moves her up a level: more drinks next time */
  g.onResult=function(res){if(this.rt.auto)return;if(res.stars>=3&&!res.failed&&this.level<MAXLVL){saveLevel(this.level+1);this.rt.caption('Level '+(this.level+1)+': new drinks!',5);}};
+ /* every line the customers say, for the voice builder (tools/minigame-lines.js) */
+ g.allLines=function(){const out=DRINKS.map(d=>['nar',say1(d)]);[1,2,3,4].forEach(n=>out.push(['nar','Table '+NUM[n]+', please.']));out.push(['nar','The bill, please.']);return out;};
  return g;
 });
 })();

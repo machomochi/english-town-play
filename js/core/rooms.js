@@ -42,19 +42,22 @@ ROOM.lumi=shop('lumi','boutique-owner',{solid:[[0,96,50,172],[282,96,320,154],[5
 // The mart: fruit crates on the left, vegetables, a sack and a basket on the right. Mrs Lee picks fruit; a man the carrots.
 ROOM.mart=shop('mart','clerk',{solid:[[0,96,42,134],[268,96,320,124],[290,100,320,136],[296,130,320,172],[46,134,62,146],[254,122,270,134]],
  people:[{who:'grandma',x:54,y:146,dir:'left',turn:'down',seed:7},{who:'office-man',x:262,y:134,dir:'right',turn:'down',seed:3}]});
+// Blocked: only the furniture (18 Dec, Daniel hit an invisible wall: the bed's box ran across open floor and a box sat
+// on the sunny floor under the window, both left from an older layout). The things along the front edge (shoe rack,
+// bag hooks, the two plants) block only their lower part, so she can walk right up to them (Daniel: "it should reach the bag"). Check: checks/room-floor.js (plans/known-bugs.md #13).
 // Her room (Daniel, 16 Dec): Francis's bedroom with his layout, floorboards and decorations, the walls made pink.
 // She starts with a plain bed and a bare floor; the starry bed and the flower rug are skins bought with coins in
 // Decorate (js/alive.js; DATA.TOWN.decor items with a skin slot). A skin is a cut of his painting drawn back over the
 // plain room at the same place, so the two always line up. She is drawn a little bigger here, to fit the bed.
 ROOM.home={pic:'assets/world/room-home.png',scale:1.75,
- floor:[6,62,314,179],solid:[[8,38,70,131],[60,56,84,88],[120,56,162,85],[166,56,212,84],[216,56,262,82],[262,56,286,84],[284,56,320,86],
-  [80,142,124,180],[192,141,232,180],[0,140,32,180],[286,136,320,180]],
+ floor:[6,62,314,179],solid:[[8,38,70,131],[60,56,84,88],[166,56,212,84],[216,56,262,82],[262,56,286,84],[284,56,320,86],
+  [80,160,124,180],[192,160,232,180],[0,156,32,180],[286,156,320,180]],
  skins:[{slot:'skin-bed',pic:'assets/world/home-bed-star.png',x:14,y:74},{slot:'skin-rug',pic:'assets/world/home-rug-flower.png',x:210,y:152}],
  // pillows (buffer px) for the two of them asleep, and the blanket drawn back over them
  pillows:[[54,112],[92,112]],blanket:[18,128,108,122],marks:{bed:[68,58]},
  things:[{p:'lamp',x:4,y:2.96,w:.6,h:.6}],// the bedside lamp, for the night glow (js/core/light.js)
  uses:[{use:'bed',x:140,y:104,r:18},{use:'bed',x:68,y:142,r:18},{use:'makeup-desk',x:189,y:92,r:16},{use:'wardrobe',x:239,y:90,r:18},
-  {use:'hat-stand',x:274,y:92,r:12},{use:'shoe-rack',x:102,y:136,r:14},{use:'bag-hooks',x:212,y:135,r:14}]};
+  {use:'hat-stand',x:274,y:92,r:12},{use:'shoe-rack',x:102,y:148,r:18},{use:'bag-hooks',x:212,y:148,r:18}]};
 Rooms.mark=(kind,name,def)=>((ROOM[kind]||{}).marks||{})[name]||def;
 Rooms.paints=kind=>!!(ROOM[kind]&&ROOM[kind].pic);
 // Ask for the paintings at start, so walking in never shows a dark room while the picture is on its way (phones).
@@ -157,9 +160,12 @@ Rooms.thing=(kind,p)=>(ROOM[kind].things||[]).find(t=>t.p===p);
 const BIG={x0:0,x1:19,y0:3,wall:96};
 Rooms.box=kind=>(ROOM[kind]&&ROOM[kind].box)||BIG;
 // For a small room: the part of the 1x picture to show, [x, y, zoom], following her up and down. null = no zoom.
-Rooms.view=function(kind,P){const R=ROOM[kind];if(!R||!R.zoom)return null;const b=Rooms.box(kind),z=Math.min(R.zoom,Rooms.zoomCap||R.zoom),w=View.W/z,h=View.H/z;// phones cap the zoom (ui/parts/touch.js)
+// Rooms.zoomCap: the most a small room is zoomed, the same on every device (Daniel, 16 and 18 Dec): 1.5x = 3 buffer pixels per art pixel, still crisp.
+// It lives here, not in ui/parts/touch.js, because that file only runs on phones (plans/known-bugs.md #14).
+Rooms.zoomCap=1.5;
+Rooms.view=function(kind,P){const R=ROOM[kind];if(!R||!R.zoom)return null;const b=Rooms.box(kind),z=Math.min(R.zoom,Rooms.zoomCap||R.zoom),w=View.W/z,h=View.H/z;
  const left=b.x0*TS,right=(b.x1+1)*TS,top=b.y0*TS-b.wall-8,bottom=View.H;
- const x=Math.round(w>=right-left+16?(left+right)/2-w/2:Math.max(left-8,Math.min(right+8-w,(left+right)/2-w/2)));// wider than the room (phones): the room sits in the middle
+ const x=Math.round(w>=right-left+16?(left+right)/2-w/2:Math.max(left-8,Math.min(right+8-w,(left+right)/2-w/2)));// wider than the room: the room sits in the middle
  // Up and down: at the back wall the whole wall shows; at the door the doorway shows; in between it slides evenly.
  const s0=R.slide||b.y0*T+4,k=Math.max(0,Math.min(1,(P.y-s0)/(10.7*T-s0)));// shops: the whole wall stays in view while she is at the counter
  const y=Math.round(top+(Math.max(top,bottom-h)-top)*k);return[x,y,z]};

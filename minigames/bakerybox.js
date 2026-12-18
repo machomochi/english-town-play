@@ -30,7 +30,7 @@ MiniGames.titles.bakerybox='Bakery Box';
 MiniGames.register('bakerybox',function(){
  const g={voice:'mrslee',rulebook:true,controls:'tap',clock:[0,15,17,19],cfg:{warm:2,rush:8},minWords:4,maxWords:9,title:'BAKERY BOX',hintKey:true,
   card:{host:'Mrs Lee',goal:'Fill the box with what they order.'}};
- g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,8,8,9][lv]};this.n=[0,4,5,6][lv];
+ g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,13,12,13][lv]};this.n=[0,4,5,6][lv];
   const T=MiniGames.lib.takeWords;this.foods=T(list,ctx,{takes:['food'],n:6,only:w=>CASE.has(w.id)});
   this.nums=lv>1?T(list,ctx,{takes:['number'],n:lv>2?3:3,only:w=>{const i=NUM.indexOf(w.id);return i>=1&&i<=(lv>2?3:3);}}):[];
   return this.foods.concat(this.nums);};
@@ -75,13 +75,14 @@ MiniGames.register('bakerybox',function(){
  g.draw=function(c,t){const rt=this.rt,o=this.ord;
   /* the bakery: warm walls, shelves of loaves, the counter with the glass case, the door on the right */
   /* the painted shop (wall shelves, lamps, the sea in the windows, a wooden floor), with her loaves on a rack and a cake stand */
-  const painted=CALL.room(c,'barista-cafe');
+  /* Mrs Lee's own painted bakery (assets/world/bg-bakery.png, 18 Dec: her bread rack, lamps, the door); Ben's café painting before it */
+  const own=CALL.room(c,'bg-bakery'),painted=own||CALL.room(c,'barista-cafe');
   if(!painted){
   R(c,0,0,W,H,'#f6e7cf');R(c,0,140,W,40,'#b8844e');for(let x=0;x<W;x+=20)R(c,x,140,1,40,'#a87444');
   frame(c,70,30,66,6,'#8e1c22');wtxt(c,'BAKERY',103,33,'#fff',9);
   for(const y of [48,72]){R(c,6,y,140,3,'#8a5a32');for(let x=10;x<140;x+=14){R(c,x,y-7,11,7,K);R(c,x+1,y-6,9,6,'#d9a05b');R(c,x+3,y-5,4,1,'#f2d27a');}}
   frame(c,280,50,36,90,'#a0522d','#5e3a24');R(c,284,54,28,40,'#cfe6f0');}
-  else{/* the bread rack against the wall behind her: three shelves of loaves */
+  else if(!own){/* the bread rack against the wall behind her: three shelves of loaves */
    R(c,10,58,124,38,'#6b4528');R(c,10,58,124,1,K);R(c,9,58,1,38,K);R(c,134,58,1,38,K);
    for(const y of [68,80,92]){R(c,12,y,120,2,'#8a5a32');for(let x=14;x<128;x+=13){R(c,x,y-8,11,8,K);R(c,x+1,y-7,9,7,(x+y)%3?'#d9a05b':'#c4803e');R(c,x+3,y-6,4,1,'#f2d27a');R(c,x+2,y-3,7,1,'#b87436');}}
    CALL.prop(c,'plant-tall',306,98);CALL.prop(c,'mat',290,154);}

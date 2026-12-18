@@ -40,7 +40,7 @@ MiniGames.titles.ears='Hearing Check';
 MiniGames.register('ears',function(){
  const g={voice:'amy',rulebook:true,controls:'tap',clock:[0,9,8,7],cfg:{warm:2,rush:14},minWords:4,maxWords:12,title:'HEARING CHECK',hintKey:true,
   card:{art:'nurse',face:'assets/characters/spring-nurse.png',host:'Nurse Amy',goal:'Listen. Tap the word you hear.'}};
- g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.nC=[0,2,3,4][lv];this.cfg={warm:2,rush:[0,14,15,16][lv]};
+ g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.nC=[0,2,3,4][lv];this.cfg={warm:2,rush:[0,20,21,23][lv]};
   const C=contrasts(),s=window.ET&&ET.S&&ET.S(),gs=s&&s.games&&s.games.ears,played=gs?(gs.n|0):0;
   const open=Math.max(1,Math.min(C.length,2+Math.floor(played/2))),newest=C[open-1],on=C.slice(0,open);
   this.on=on;

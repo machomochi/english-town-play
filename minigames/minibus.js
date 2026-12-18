@@ -27,7 +27,7 @@ function tile(c,id,x,y,w,h,oy){const im=art(id);if(!im)return;const tw=im.natura
  const y0=y-((((y-oy)%th)+th)%th);for(let ty=half(y0);ty<y+h;ty+=th)for(let tx=x;tx<x+w;tx+=tw)c.drawImage(im,tx,ty,tw,th);c.restore();}
 MiniGames.register('minibus',function(){
  const g={voice:'wong',rulebook:true,clock:[0,6,5,4.5],cfg:{warm:3,rush:6},minWords:4,maxWords:4,title:'MINIBUS RUN',card:{art:'driver',face:'assets/characters/spring-driver.png',host:'Uncle Wong',goal:'Listen and drive.'},accepts:w=>!!cmdOf(w),hearHint:true,outro:true};
- g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:3,rush:[0,6,7,8][lv]};
+ g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:3,rush:[0,15,17,19][lv]};
   const ws=MiniGames.lib.takeWords(list,ctx,{takes:['direction','action'],n:4,only:w=>['go','stop','left','right'].indexOf(w.id)>=0});
   return ws.length>=4?ws:['go','stop','left','right'].map(id=>({id,t:id,key:id}));};
  const JH=40,BUSY=134,LINE=BUSY-20,BX=172;
@@ -218,6 +218,8 @@ MiniGames.register('minibus',function(){
   if(this.state!=='arrive')this.drawKeys(c,190,132,t);
   if(this.fade>0){c.globalAlpha=Math.min(1,this.fade<0.3?this.fade/0.3:(0.6-this.fade)/0.3);R(c,0,0,W,H,'#14161c');c.globalAlpha=1;}
  };
+ /* every line Uncle Wong can say, for the voice builder (tools/minigame-lines.js) */
+ g.allLines=function(){return ['Go straight on!','Go, go, go!','Keep going!','Stop here, please!','Stop at the bus stop!','Turn left here!','Turn left, please!','Turn right here!','Turn right, please!'].map(s=>['wong',s]);};
  return g;
 });
 

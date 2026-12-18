@@ -19,12 +19,14 @@ const LAU={k:K,h:'#d9d9d9',s:'#e8c4a0',p:'#6b4a8a',b:'#3d3d3d',sheet:'passer-lee
 const BCOL=[['#f2e6c8','#3d6895'],['#fbeed6','#ce2e32'],['#e6eef6','#2f8f73'],['#f6e2c6','#8a4a32'],['#efe3d0','#5e3a24']];
 
 MiniGames.titles.crossing='Paper Round';
+/* places with no door to post a letter through ("Can you take this to the road?" makes no sense): never on a letter */
+const NOMAIL={home:1,street:1,road:1,bridge:1,park:1,sea:1,beach:1};
 MiniGames.register('crossing',function(){
  const g={voice:'lau',rulebook:true,clock:[0,26,24,22],cfg:{warm:1,rush:4},minWords:3,maxWords:5,title:'PAPER ROUND',card:{host:'Grandpa Lau',goal:'Cross safely. Post each letter.'}};
  g.makeWords=function(list,ctx,opts){
   const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:1,rush:[0,4,4,5][lv]};
   /* level 3 signs show the word, so it has to fit over a door at a readable size */
-  return MiniGames.lib.takeWords(list,ctx,{takes:['place'],n:lv===1?4:5,only:w=>String(w.t).length<=7});};
+  return MiniGames.lib.takeWords(list,ctx,{takes:['place'],n:lv===1?4:5,only:w=>String(w.t).length<=7&&!NOMAIL[w.id]});};
  g.init=function(rt){this.rt=rt;const n=rt.words.length,span=184/n;
   this.bw=Math.min(52,Math.floor(span)-2);this.doors=shuffle(rt.words).map((w,i)=>({w,x:Math.round(72+span*(i+0.5)),col:BCOL[i%BCOL.length],shake:0,ok:0}));
   this.p={x:NX,y:162,hop:0,step:0,face:1,safe:0};this.letter=null;this.cars=[];this.spawn=[0.2,0.9,0.5,1.3];

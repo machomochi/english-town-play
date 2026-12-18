@@ -92,7 +92,8 @@
     return Promise.all([caches.open(CORE), caches.open(VOICE)]).then(function (cs) {
       var cc = cs[0], vc = cs[1], C = { 'et-core': cc, 'et-voice': vc }, copied = 0;
       return plan(L, cc, vc).then(function (pl) {
-        var rec = pl.rec, extraLeft = 0;
+        var rec = pl.rec, extraLeft = 0, lastDone = Date.now();
+        function alive() { lastDone = Date.now(); }
         pl.get.forEach(function (it) { p.totalBytes += it.size; if (it.cache === VOICE && !/^audio\/voice\//.test(it.p)) { extraLeft++; } });
         p.totalFiles = pl.get.length; tell();
         // unchanged scripts: copied from the old version's name (no internet needed)
@@ -105,21 +106,26 @@
             pl.get = pl.get.filter(function (it) { return it.p !== LIST; });
             return cc.put(keyOf(L.v, LIST), new Response(opts.listText, { headers: { 'Content-Type': 'application/javascript' } }));
           }
-        }).then(function () { p.totalFiles = pl.get.length; p.totalBytes = pl.get.reduce(function (a, it) { return a + it.size; }, 0); tell(); return run(pl.get); });
+        }).then(function () { return packed(L, cc, pl.get); }).then(function (list) {
+          p.totalFiles = list.length; p.totalBytes = list.reduce(function (a, it) { return a + it.size; }, 0); tell();
+          // the voice packs, three at a time (16 MB each in memory), beside everything else, eight at a time
+          var big = list.filter(function (it) { return it.pack; }), small = list.filter(function (it) { return !it.pack; });
+          var stall = setInterval(function () { var s = Date.now() - lastDone > STALL_MS; if (s !== p.stalled) { p.stalled = s; tell(); } }, 2000);
+          return Promise.all([run(small, PARALLEL), run(big, 3)]).then(function () { clearInterval(stall); return writeRec(cc, rec); });
+        });
 
-        function run(list) {
+        function run(list, parallel) {
           return new Promise(function (res) {
-            var i = 0, running = 0, since = 0, lastDone = Date.now();
-            var stall = setInterval(function () { var s = Date.now() - lastDone > STALL_MS; if (s !== p.stalled) { p.stalled = s; tell(); } }, 2000);
-            function finish() { clearInterval(stall); writeRec(cc, rec).then(function () { res(); }); }
+            var i = 0, running = 0, since = 0;
+            function finish() { res(); }
             function next() {
               if (i >= list.length) { if (!running) { finish(); } return; }
               if (document.hidden) { setTimeout(next, 1500); return; }   // the phone stops pages in the background anyway
               var it = list[i++]; running++;
-              one(it, 0).then(function (ok) {
-                running--; lastDone = Date.now();
+              (it.pack ? pack(it, 0) : one(it, 0)).then(function (ok) {
+                running--; alive();
                 if (ok) {
-                  p.files++; p.bytes += it.size;
+                  p.files++; if (!it.pack) { p.bytes += it.size; }
                   if (it.hash) { rec.hash[it.p] = it.hash; }
                   if (VERSIONED.test(it.p)) { rec.at[it.p] = L.v; }
                   if (it.cache === VOICE && !/^audio\/voice\//.test(it.p) && --extraLeft === 0 && window.Speech && Speech.check) { Speech.check(); }
@@ -129,7 +135,34 @@
               });
             }
             if (!list.length) { finish(); return; }
-            for (var k = 0; k < PARALLEL; k++) { next(); }
+            for (var k = 0; k < parallel; k++) { next(); }
+          });
+        }
+        // a whole voice pack: streamed (the bar moves as it comes), then cut into one kept file per line
+        function pack(it, tries) {
+          var got = 0;
+          return fetch(abs('packs/' + it.id + '.bin') + '?t=' + L.v, { cache: 'no-cache' }).then(function (r) {
+            if (!r.ok || r.status !== 200) { throw new Error('http ' + r.status); }
+            if (!r.body || !r.body.getReader) { return r.arrayBuffer().then(function (b) { got = b.byteLength; p.bytes += got; tell(); return new Uint8Array(b); }); }
+            var rd = r.body.getReader(), parts = [], n = 0;
+            return (function pump() {
+              return rd.read().then(function (x) {
+                if (x.done) { var u = new Uint8Array(n), o = 0; parts.forEach(function (q) { u.set(q, o); o += q.length; }); return u; }
+                parts.push(x.value); n += x.value.length; got += x.value.length; p.bytes += x.value.length; alive(); tell(); return pump();
+              });
+            })();
+          }).then(function (u) {
+            var es = it.entries, k = 0;
+            return (function batch() {
+              var part = es.slice(k, k + 40); k += 40; if (!part.length) { return true; }
+              return Promise.all(part.map(function (e) {
+                return vc.put(abs(e[0]), new Response(u.slice(e[1], e[1] + e[2]), { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(e[2]) } }));
+              })).then(batch);
+            })();
+          }).then(function () { return true; }, function () {
+            p.bytes -= got; tell();
+            if (tries >= 2 || !navigator.onLine) { return false; }
+            return new Promise(function (r) { setTimeout(r, 2000 * (tries + 1)); }).then(function () { return pack(it, tries + 1); });
           });
         }
         // one file, up to three tries. A changed file is asked for under a new name (?fp=) so no cache answers with the
@@ -138,6 +171,20 @@
           var c = C[it.cache], u = VERSIONED.test(it.p) ? it.key : abs(it.p);
           var pre = Promise.resolve();
           if (it.changed && it.cache === VOICE) { pre = c.delete(it.key); } else if (it.changed || (it.cache === CORE && !VERSIONED.test(it.p) && it.hash)) { u = abs(it.p) + '?fp=' + (it.hash || Date.now()); }
+          if (it.range) {   // one voice line: its bytes from its pack
+            var e = it.range;
+            return fetch(abs('packs/' + e.id + '.bin') + '?t=' + L.v, { headers: { Range: 'bytes=' + e.off + '-' + (e.off + e.len - 1) } }).then(function (r) {
+              if (!r.ok) { throw new Error('http ' + r.status); }
+              return r.arrayBuffer().then(function (b) {
+                var u = new Uint8Array(b); if (r.status === 200) { u = u.slice(e.off, e.off + e.len); }
+                if (u.length !== e.len) { throw new Error('short'); }
+                return c.put(it.key, new Response(u, { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(e.len) } }));
+              });
+            }).then(function () { return true; }, function () {
+              if (tries >= 2 || !navigator.onLine) { return false; }
+              return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)); }).then(function () { return one(it, tries + 1); });
+            });
+          }
           return pre.then(function () { return fetch(u, { cache: 'no-cache' }); }).then(function (r) {
             if (!r.ok || r.status !== 200) { throw new Error('http ' + r.status); }
             return c.put(it.key, r);
@@ -155,6 +202,33 @@
         }).then(function () { if (L.v === B) { tidy(L, cc); } return { ok: true, failed: 0 }; });
       });
     });
+  }
+  // The voices come in packs (checks/publish-phone.sh): packs/index.json says which pack holds each line. A pack with
+  // a quarter or more of its bytes missing is downloaded whole; a line or two missing comes as a byte range of its pack.
+  // The index is kept too, for sw.js. A copy with no packs (an older publish) keeps one request per line.
+  function packed(L, cc, list) {
+    var voices = list.filter(function (it) { return /^audio\/voice\//.test(it.p); });
+    if (!voices.length) { return Promise.resolve(list); }
+    return fetch(abs('packs/index.json') + '?t=' + L.v, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) { throw new Error('no packs'); }
+      return r.clone().json().then(function (ix) { return cc.put(abs('packs/index.json'), r).then(function () { return ix; }); });
+    }).then(function (ix) {
+      var where = {}, want = {}, out = list.filter(function (it) { return !/^audio\/voice\//.test(it.p); });
+      ix.packs.forEach(function (pk) { pk.e.forEach(function (e) { where[e[0]] = { pk: pk, e: e }; }); });
+      voices.forEach(function (it) {
+        var w = where[it.p]; if (!w) { out.push(it); return; }
+        var g = want[w.pk.id] || (want[w.pk.id] = { pk: w.pk, items: [], bytes: 0 }); g.items.push({ it: it, e: w.e }); g.bytes += w.e[2];
+      });
+      Object.keys(want).forEach(function (id) {
+        var g = want[id];
+        if (g.bytes >= g.pk.bytes / 4 || g.items.length > 40) {
+          out.push({ pack: true, id: id, p: 'packs/' + id + '.bin', size: g.pk.bytes, entries: g.items.map(function (x) { return x.e; }) });
+        } else {
+          g.items.forEach(function (x) { x.it.range = { id: id, off: x.e[1], len: x.e[2] }; x.it.size = x.e[2]; out.push(x.it); });
+        }
+      });
+      return out;
+    }).catch(function () { return list; });
   }
   // the page of that version, kept so the game opens with no internet
   function keepPage(L, cc) {

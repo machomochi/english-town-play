@@ -16,6 +16,10 @@ function kitchenPic(){if(!kitImg){kitImg=new Image();kitImg.onerror=()=>{kitImg.
 const NUM=['zero','one','two','three','four'];
 /* food that can fly over a pass and land on a tray: no soup, ice cream or a spoon of salt */
 const NOT={soup:1,ice:1,icecream:1,salt:1,sugar:1,butter:1,cone:1};
+/* food you don't count one by one is counted by the piece or the bowl ("Two pieces of bread", never "two breads") */
+const UNIT={bread:['piece of bread','pieces of bread'],toast:['slice of toast','slices of toast'],rice:['bowl of rice','bowls of rice'],noodles:['bowl of noodles','bowls of noodles'],
+ cheese:['piece of cheese','pieces of cheese'],chicken:['piece of chicken','pieces of chicken'],meat:['piece of meat','pieces of meat'],fish:['fish','fish']};
+const count=(w,n)=>UNIT[w.id]?UNIT[w.id][n===1?0:1]:MiniGames.lib.plural(w,n);
 MiniGames.titles.kitchen='Kitchen Catch';
 MiniGames.register('kitchen',function(){
  const g={rulebook:true,controls:'slide',clock:[0,15,20,26],cfg:{warm:2,rush:8},minWords:4,maxWords:6,title:'KITCHEN CATCH',hintKey:true};
@@ -32,7 +36,7 @@ MiniGames.register('kitchen',function(){
  g.drawHelp=function(c,t){const ws=this.rt.words;drawIcon(c,ws[0],110,64,2);drawIcon(c,ws[1]||ws[0],150,70,1);txt(c,'↓',122,92,K);
   frame(c,104,98,26,4,'#c0c4cc');keycap(c,170,84,'A',false,false,t);keycap(c,188,84,'D',false,false,t);};
  g.begin=function(){this.wait=0.3;};
- g.line=function(wv){const pl=MiniGames.lib.plural(wv.word,wv.need),n=NUM[wv.need]||String(wv.need),N=n.charAt(0).toUpperCase()+n.slice(1);
+ g.line=function(wv){const pl=count(wv.word,wv.need),n=NUM[wv.need]||String(wv.need),N=n.charAt(0).toUpperCase()+n.slice(1);
   return pick([N+' '+pl+', coming up!','Catch '+n+' '+pl+'!',N+' '+pl+' for table four!']);};
  g.onHear=function(){if(this.wave)this.rt.say(this.wave.said,this.rt.dir.slow);};
  g.onHint=function(){const wv=this.wave;if(!wv)return;this.rt.hint();wv.picT=3;};
@@ -93,6 +97,8 @@ MiniGames.register('kitchen',function(){
   for(let y=56;y<H;y+=10)for(let x=0;x<W;x+=10)R(c,x,y,10,10,((x/10|0)+((y-56)/10|0))%2?'#f4ecd8':'#d9cbb0');
   const ch=hopY(this.chefHop),cp=this.chefPal||PAL.chef;person(c,CX,46,cp,ch,false,true);if(!MiniGames.lib.walkSheet(cp)){R(c,CX-7,8-ch,14,9,'#f7f7f5');R(c,CX-8,16-ch,16,2,K);}
   R(c,0,46,W,8,K);R(c,0,47,W,6,'#c0c4cc');}
+  /* the flying food first, so the order bubble always reads on top of it */
+  for(const it of this.items)drawIcon(c,it.w,it.x,it.y,IS);
   /* the order, beside the cook and under the top frame (rulebook 11): written while rt.written says so, the picture only
      in Watch, a hint or after a miss (the flying food is the picture: never like with like) */
   if(wv&&turn){const showPic=turn.demo||turn.hint||wv.picT>0,showText=rt.written(turn),lab=wv.said,
@@ -102,13 +108,18 @@ MiniGames.register('kitchen',function(){
    if(showText)wtxt(c,lab,bx+(showPic?18:0)+(bw-(showPic?18:0))/2,by+10,K,9);else listenIcon(c,bx+(showPic?18:0)+8,by+1,rt.speaking>0,rt.t);
    if(turn.special)heart(c,bx+bw-5,by-3);
    const kind=showPic?'pic':showText?'text':'listen';rt.bubbles[kind]=(rt.bubbles[kind]|0)+1;}
-  for(const it of this.items)drawIcon(c,it.w,it.x,it.y,IS);
   /* her with the tray */
   const hy=hopY(p.hop);person(c,p.x,177,PAL.me,hy+(Math.floor(p.step)%2),p.face<0,true);
   R(c,p.x-20,TRAY-hy,40,4,K);R(c,p.x-19,TRAY+1-hy,38,2,'#c0c4cc');R(c,p.x-9,TRAY+4-hy,2,6,K);R(c,p.x+7,TRAY+4-hy,2,6,K);
   this.stack.slice(-4).forEach((w,i)=>drawIcon(c,w,p.x-20+i*10,TRAY-12-hy,1));
   if(wv){for(let i=0;i<wv.need;i++){const x=W-14-(wv.need-i)*10;R(c,x,166,8,8,K);R(c,x+1,167,6,6,i<wv.got?'#ffd43b':'#c9c4b6');}}
  };
+ /* every line Uncle Bo can call in January, for the voice builder (tools/minigame-lines.js) */
+ g.allLines=function(D){const out=[],ids=['noodles','rice','egg','bread','chicken','fish','meat'];
+  /* any January food or fruit she may know: the game fills a short list from what she knows (takeWords) */
+  Object.values(D||{}).forEach(w=>{if((w.month||1)===1&&['food','fruit'].includes(w.group)&&!NOT[w.id]&&w.pic!==false&&!ids.includes(w.id))ids.push(w.id);});
+  ids.forEach(id=>{const w=D&&D[id];if(!w)return;[1,2,3,4].forEach(n=>{
+  const pl=count(w,n),N=NUM[n].charAt(0).toUpperCase()+NUM[n].slice(1);[N+' '+pl+', coming up!','Catch '+NUM[n]+' '+pl+'!',N+' '+pl+' for table four!'].forEach(s=>out.push(['unclebo',s]));});});return out;};
  return g;
 });
 })();

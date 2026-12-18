@@ -22,7 +22,7 @@ MiniGames.register('eggs',function(){
  const TRAY=142,GROUND=170;
  /* egg always; fruit she has met first, then any farm fruit */
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,8,9,10][lv]};
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,12,12,13][lv]};
   /* the hens' eggs, and fruit from the curriculum (3, 4 or 5 kinds to choose between) */
   const L=MiniGames.lib,egg=L.takeWords(['egg'],{},{takes:['food'],only:w=>w.id==='egg',n:1}),known=new Set((ctx&&ctx.known||[]).map(String));
   const ws=egg.concat(L.takeWords(list,ctx,{takes:['fruit'],n:lv+1}));

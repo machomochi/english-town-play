@@ -18,6 +18,16 @@ const {W,H,K,R,txt,wtxt,frame,glow,rnd,pick,shuffle,person,hopY,Sound}=MiniGames
 const CALL=MiniGames.call;
 /* where each place is on the customer (side view, facing the mirror on the left); head and hair share a spot and are never shown together */
 const SPOT={hair:[172,40],head:[172,40],face:[146,66],neck:[172,88],shoulder:[200,94],back:[212,124]};
+/* the painted shop and customer (18 Dec; Daniel: no code-drawn people or rooms): assets/world/bg-barber.png and
+   assets/characters/figure-barber-customer.png (facing right in the picture, turned to face the mirror), drawn 140 high from
+   x 119, y 18; the places measured on the painting. The tools are the painted tool-<id>.png. Code drawing is the fallback. */
+const SPOTP={hair:[172,30],head:[172,30],face:[158,59],neck:[180,64],shoulder:[189,82],back:[190,105]};
+const BIT0={neck:[[170,82],[174,87]],shoulder:[[194,95],[202,98],[197,102]],back:[[208,114],[214,121],[206,127]]};
+const BITP={neck:[[176,68],[182,71]],shoulder:[[185,80],[192,84],[188,88]],back:[[186,102],[193,108],[188,113]]};
+let BIT=BIT0;
+function pics(){const L=MiniGames.lib;return {bg:L.pic('assets/world/bg-barber.png'),man:L.pic('assets/characters/figure-barber-customer.png')};}
+function toolPic(c,id,x,y,w,h){const im=MiniGames.lib.pic('assets/world/tool-'+id+'.png');if(!im)return false;const k=Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,Math.round(x+(w-dw)/2),Math.round(y+(h-dh)/2),dw,dh);c.imageSmoothingEnabled=false;return true;}
 /* every step: what Mr Kwok asks (a phrase to join into a sentence), the place and the tool */
 const STEP={
  'wash-hair':{p:'hair',tool:'wash',s:'wash his hair'},'dry-hair':{p:'hair',tool:'towel',s:'dry his hair'},'comb-hair':{p:'hair',tool:'comb',s:'comb his hair'},
@@ -91,6 +101,12 @@ MiniGames.register('barber',function(){
   if(j&&!j.done&&rt.isAuto()){const st=this.step();if(this.sel!==st.tool)CALL.auto(rt,this.auto,dt,'t-'+st.tool,['t-'+st.tool],id=>this.pick(id));
    else CALL.auto(rt,this.auto,dt,st.p,j.spots,id=>this.pick(id));}};
  g.draw=function(c,t){const rt=this.rt,j=this.job,m=this.man;
+  const P=pics();if(P.bg&&P.man&&BIT!==BITP&&!(j&&!j.done)){Object.assign(SPOT,SPOTP);BIT=BITP;}
+  if(BIT===BITP&&P.bg&&P.man){c.imageSmoothingEnabled=false;c.drawImage(P.bg,0,0,W,H);
+   c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.translate(119+97,18);c.scale(-1,1);c.drawImage(P.man,0,0,97,140);c.restore();c.imageSmoothingEnabled=false;
+   if(this.wet){[[160,22],[172,18],[184,26],[188,40],[156,34]].forEach(([x,y])=>R(c,x,y+Math.round(Math.sin(t*4+x)),2,3,'#9fd3f0'));}
+   if(this.towel>0){R(c,149,16,44,13,K);R(c,150,17,42,11,'#f3f5f6');R(c,150,22,42,1,'#c8ccd0');R(c,189,26,5,14,K);R(c,190,27,3,12,'#f3f5f6');}}
+  else{
   /* the barber's: striped wallpaper, a big mirror, the counter, a barber pole, the tiled floor */
   R(c,0,0,W,H,'#e9e2cf');for(let x=0;x<W;x+=12)R(c,x,0,5,120,'#e0d6bd');
   if(!CALL.tile(c,'floor-tile',0,120,W,60)){R(c,0,120,W,60,'#cfc4ac');for(let x=0;x<W;x+=16)for(let y=120;y<H;y+=16)R(c,x+((y/16)%2)*8,y,8,8,'#bfb39a');}
@@ -122,15 +138,16 @@ MiniGames.register('barber',function(){
   if(this.wet){[[156,40],[170,37],[182,46],[184,60]].forEach(([x,y])=>R(c,x,y+Math.round(Math.sin(t*4+x)),2,3,'#9fd3f0'));}
   oval(c,175,60,4,5,K);oval(c,175,60,3,4,m.s);R(c,155,56,3,3,K);R(c,156,56,1,1,'#fff');R(c,155,71,6,1,'#a8484a');R(c,152,66,3,2,'#d9a080');
   if(this.towel>0){R(c,151,34,36,11,K);R(c,152,35,34,9,'#f3f5f6');R(c,152,39,34,1,'#c8ccd0');R(c,184,42,4,12,K);R(c,185,43,2,10,'#f3f5f6');}
+  }
   /* hair clippings where he has been cutting */
-  const bit=(x,y)=>{R(c,x,y,3,1,m.h);R(c,x+1,y+1,2,1,m.h);};
-  if(this.bits.neck){bit(170,82);bit(174,87);}if(this.bits.shoulder){bit(194,95);bit(202,98);bit(197,102);}if(this.bits.back){bit(208,114);bit(214,121);bit(206,127);}
+  const bit=(x,y)=>{R(c,x,y,3,1,BIT===BITP?'#1e1a1e':m.h);R(c,x+1,y+1,2,1,BIT===BITP?'#1e1a1e':m.h);};
+  for(const k of ['neck','shoulder','back'])if(this.bits[k])BIT[k].forEach(([x,y])=>bit(x,y));
   /* Mr Kwok with his scissors */
   person(c,252,150,KWOK,hopY(this.kwokHop),true,true);const sn=Math.sin(t*10)>0?1:0;R(c,236,128,7,1,'#aab');R(c,236,130-sn,7,1,'#aab');R(c,243,127,3,4,K);
   /* the tray: the tools she can pick */
-  frame(c,100,136,126,32,'#8a5a32','#5e3a24');TOOLS.forEach((id,i)=>{const x=104+i*30,on=this.sel===id;frame(c,x,140,28,26,on?'#ffe9a8':'#f4ecd8');tool(c,id,x+2,141,2);
+  frame(c,100,136,126,32,'#8a5a32','#5e3a24');TOOLS.forEach((id,i)=>{const x=104+i*30,on=this.sel===id;frame(c,x,140,28,26,on?'#ffe9a8':'#f4ecd8');if(!toolPic(c,id,x+2,142,24,22))tool(c,id,x+2,141,2);
    if(j&&j.glow>0&&this.step()&&this.step().tool===id)glow(c,x,140,28,26,t*2);});
-  if(this.fx){const f=this.fx;tool(c,f.tool,f.x-6+Math.round(Math.sin(f.t*20)*3),f.y-14,1);}
+  if(this.fx){const f=this.fx,fx=f.x-6+Math.round(Math.sin(f.t*20)*3);if(!toolPic(c,f.tool,fx-2,f.y-18,16,16))tool(c,f.tool,fx,f.y-14,1);}
   /* the places, the hint glow, how many things he asked for (done ones ticked) */
   if(j&&!j.done&&rt.state==='play'){j.spots.forEach(p=>mark(c,SPOT[p][0],SPOT[p][1],t,!!j.tried[p]));
    if(j.glow>0&&this.step()){const p=SPOT[this.step().p];glow(c,p[0]-12,p[1]-12,25,25,t*2);}}

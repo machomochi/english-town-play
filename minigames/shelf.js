@@ -49,7 +49,7 @@ MiniGames.register('shelf',function(){
  const g={rulebook:true,clock:[0,16,15,14],cfg:{warm:2,rush:8},minWords:4,maxWords:6,title:'STOCK THE SHELF'};
  const CLOTHES_SHOP={tailor:1,lumi:1,clothes:1,boutique:1};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,8,9,10][lv]};
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,15,17,19][lv]};
   const pl=ctx&&ctx.place,clothes=!!CLOTHES_SHOP[pl]||((ctx&&ctx.shopWords)||[]).some(x=>{const D=window.DATA&&DATA.WORDS,w=D&&D[String(x&&x.id||x)];return w&&w.group==='clothes';});
   this.boutique=pl==='tailor'?'tailor':clothes?'boutique':null;
   if(!this.boutique){this.voice='may';this.card={art:'clerk',face:'assets/characters/spring-clerk.png',host:'May',goal:'Listen. Put it on the right shelf.'};}
@@ -132,6 +132,8 @@ MiniGames.register('shelf',function(){
    if(b.state==='wait'&&this.counterNear()&&!rt.isAuto())keycap(c,b.x+14,96,'E',false,true,t);}
   if(p.carry&&!rt.isAuto()){const s=this.stationNear();if(s)keycap(c,s.x+16,46,'E',false,true,t);}
  };
+ /* every line May can say, for the voice builder (tools/minigame-lines.js): the corner shop's goods (the boutique boxes have no recorded voice yet) */
+ g.allLines=function(D){const out=[];Object.values(D||{}).forEach(w=>{if(['food','fruit','vegetable'].includes(w.group)&&(w.month||1)<=2)['Here is the '+w.t+' box.','This is the '+w.t+' box.','Can you put the '+w.t+' box away?'].forEach(s=>out.push(['may',s]));});return out;};
  return g;
 });
 })();

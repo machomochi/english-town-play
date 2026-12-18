@@ -21,7 +21,7 @@ MiniGames.titles.window='Window Dresser';
 MiniGames.register('window',function(){
  const g={voice:'coco',rulebook:true,controls:'tap',clock:[0,15,15,14],cfg:{warm:2,rush:8},minWords:4,maxWords:10,title:'WINDOW DRESSER',hintKey:true,
   card:{art:'boutique-owner',host:'Coco',goal:'Dress the shop window.'}};
- g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,8,9,10][lv]};this.n=[0,4,5,6][lv];
+ g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,10,11,12][lv]};this.n=[0,4,5,6][lv];
   const T=MiniGames.lib.takeWords,items=T(list,ctx,{takes:['clothes'],n:lv>1?5:6,only:w=>!!SLOT[w.id]});
   this.items=items;this.cols=T(list,ctx,{takes:['colour'],n:4,only:w=>!!PAINT[w.id]});
   return lv>1?items.concat(this.cols):items;};

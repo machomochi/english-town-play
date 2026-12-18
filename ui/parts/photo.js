@@ -15,10 +15,10 @@
   var ART = null; try { ART = new Image(); ART.src = 'assets/world/home-photo.png'; } catch (e) { ART = null; }
   function frame(c) {
     if (ART && ART.complete && ART.naturalWidth) {
-      var w = 13, h = Math.round(w * ART.naturalHeight / ART.naturalWidth);
+      var w = 16, h = Math.round(w * ART.naturalHeight / ART.naturalWidth);   // a landscape frame, like the painting
       c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      c.fillStyle = 'rgba(42,26,18,0.35)'; c.fillRect(X + 2, Y + 15, w, 1);
-      c.drawImage(ART, X, Y + 15 - h, w, h); c.restore(); return;
+      c.fillStyle = 'rgba(42,26,18,0.35)'; c.fillRect(X + 1, Y + 15, w, 1);
+      c.drawImage(ART, X - 2, Y + 15 - h, w, h); c.restore(); return;
     }
     px(c, 0, 0, 12, 15, '#2a1a12');                                   // outline
     px(c, 1, 1, 10, 13, '#b07a3e'); px(c, 1, 1, 10, 1, '#d8a460'); px(c, 1, 1, 1, 13, '#d8a460'); px(c, 10, 2, 1, 12, '#7a4e24');

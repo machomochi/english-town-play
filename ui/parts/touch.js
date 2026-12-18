@@ -79,10 +79,8 @@
   window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
 
   /* ---------- see more of the world ----------
-     The laptop zooms the street and small rooms in 2x. On a phone screen that leaves too little to see (Daniel, 16 Dec),
-     so phones show the street and rooms at 1.5x (3 buffer pixels per art pixel, still crisp). */
-  if (window.World) { World.ZOOM = 1; }   // Daniel (16 Dec, after Francis's version): the street wider, the whole 20 x 11 tile view
-  if (window.Rooms) { Rooms.zoomCap = 1.5; }
+     The street and room zoom (World.ZOOM, Rooms.zoomCap) are set in js/core/world.js and js/core/rooms.js, the same on
+     every device. Don't set them here: this file only runs on phones, so the laptop would miss it (plans/known-bugs.md #14). */
 
   /* ---------- sound: phones only play sound after a tap ---------- */
   function unlock() {

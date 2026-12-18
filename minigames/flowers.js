@@ -19,7 +19,7 @@ MiniGames.titles.flowers='Flower Stall';
 MiniGames.register('flowers',function(){
  const g={rulebook:true,clock:[0,16,20,22],cfg:{warm:2,rush:6},minWords:3,maxWords:6,title:'FLOWER STALL',card:{host:'Lily',goal:'Make the bunch they ask for.'}};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,5,6,7][lv]};
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,9,10,11][lv]};
   /* colour words from the curriculum that roses come in (COLS is only how each one is painted) */
   const ws=MiniGames.lib.takeWords(list,ctx,{takes:['colour'],n:[0,4,5,6][lv],only:w=>!!COLS[w.id]});
   ws.forEach(w=>{const col=COLS[w.id];w.col=col;w.draw=(c,x,y,s)=>{c.save();c.translate(x,y);c.scale(s,s);rose(c,3,0,col);rose(c,7,1,col);c.restore();};});

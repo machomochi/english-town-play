@@ -24,7 +24,7 @@ MiniGames.titles.cats='Cat Alley';
 MiniGames.register('cats',function(){
  const g={rulebook:true,controls:'walk',voice:'fong',clock:[0,24,24,24],cfg:{warm:2,rush:4},minWords:3,maxWords:4,title:'CAT ALLEY',card:{host:'Auntie Fong',goal:'Find the cat. Bring it back.'}};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,7,8,9][lv]};
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,11,11,11][lv]};
   const ws=MiniGames.lib.takeWords(list,ctx,{takes:['colour'],n:lv===1?3:4,only:w=>!!COLS[w.id]});
   ws.forEach(w=>{const col=COLS[w.id];w.col=col;w.draw=(c,x,y,s)=>{c.save();c.translate(x,y);c.scale(s,s);catPx(c,6,11,col,true,1,false);c.restore();};});return ws;};
  /* a maze with a few loops, so there is more than one way round */

@@ -33,7 +33,8 @@ MiniGames.register('stones',function(){
   this.over=0;this.step=0;this.splash=null;this.msg='';this.msgT=0;this.done=false;this.auto=0;};
  g.begin=function(){};
  g.drawHelp=function(){};
- g.sx=function(x){const X0=this.x0;return x<0?X0-16:x>=this.cols?X0+this.cols*CW+16:X0+x*CW+CW/2;};
+ /* on the painted harbour (assets/world/bg-stones.png, 18 Dec) the quays are fixed: she starts at x 36 and lands at x 282 */
+ g.sx=function(x){const X0=this.x0,pt=this.painted;return x<0?(pt?36:X0-16):x>=this.cols?(pt?282:X0+this.cols*CW+16):X0+x*CW+CW/2;};
  g.sy=function(y){return this.y0+y*RH+RH/2;};
  g.left=function(){return this.stones.filter(s=>!s.sunk).length;};
  g.stoneAt=function(x,y){return this.stones.find(s=>s.x===x&&s.y===y&&!s.sunk);};
@@ -77,8 +78,11 @@ MiniGames.register('stones',function(){
    let dx=next[0]-this.at.x,dy=next[1]-this.at.y;if(rt.err&&Math.random()<rt.err*0.5){dx=0;dy=this.at.y>0?-1:1;}this.move(dx,dy);}}};
  g.draw=function(c,t){
   /* the harbour by the boat hut: two banks of stone, water between */
-  R(c,0,0,W,H,'#3d7fb8');for(let y=40;y<H;y+=8)for(let x=((y/8)%2)*12;x<W;x+=24){const k=Math.sin(t*2+x*0.1+y)*2;R(c,x+k,y,10,1,'#5c9bd0');}
   const X0=this.x0,fx=X0+this.cols*CW+8;
+  this.painted=MiniGames.lib.paint(c,'assets/world/bg-stones.png');
+  if(this.painted)person(c,294,104,TAM,0,true,true);
+  else{
+  R(c,0,0,W,H,'#3d7fb8');for(let y=40;y<H;y+=8)for(let x=((y/8)%2)*12;x<W;x+=24){const k=Math.sin(t*2+x*0.1+y)*2;R(c,x+k,y,10,1,'#5c9bd0');}
   R(c,0,0,W,36,'#cdd9e0');R(c,0,30,W,4,'#9fb4c2');R(c,0,34,W,3,'#8aa0ae');
   /* the far shore behind: hills and the boat hut's roof line */
   for(let x=0;x<W;x+=40){R(c,x,22-((x/40)%3)*3,40,10,'#b5c8a8');}
@@ -91,9 +95,12 @@ MiniGames.register('stones',function(){
   /* a rowing boat tied up in the corner of the water, and a gull */
   const by=40+Math.round(Math.sin(t*1.5));R(c,X0+4,by,28,6,K);R(c,X0+5,by+1,26,4,'#c0504d');R(c,X0+8,by+1,20,1,'#e8d8b0');
   R(c,fx+8,44+Math.round(Math.sin(t*3)),5,3,'#fff');R(c,fx+12,43+Math.round(Math.sin(t*3)),2,2,'#fff');
-  person(c,fx+20,104,TAM,0,true,true);
+  person(c,fx+20,104,TAM,0,true,true);}
   /* stones */
   this.stones.forEach(s=>{if(s.sunk>=1)return;const x=this.sx(s.x),y=this.sy(s.y),d=Math.round(s.sunk*8),wb=s.wob>0?1:0;c.globalAlpha=1-s.sunk*0.7;
+   if(this.painted){/* a smooth stepping stone with a wet rim and a lit top, to sit in the painted water */
+    const yy=y+d+wb,el=(cx,cy,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(cx,cy,Math.max(0.5,rx),Math.max(0.5,ry),0,0,7);c.fill();};
+    el(x,yy+5,15,6,'rgba(20,70,90,0.45)');el(x,yy+1,14,8-d/2,'#5d5a55');el(x,yy,13,7-d/2,'#9a948a');el(x-3,yy-2,8,3.5-d/4,'#bdb7ab');el(x-5,yy-3,3,1.5,'#d8d2c6');c.globalAlpha=1;return;}
    R(c,x-14,y-8+d+wb,28,16-d,K);R(c,x-13,y-7+d+wb,26,14-d,'#9a948a');R(c,x-11,y-6+d+wb,14,4,'#b9b3a8');R(c,x-13,y+5,26,2,'#2f6a9e');c.globalAlpha=1;});
   this.drawTargets&&0;
   /* her */

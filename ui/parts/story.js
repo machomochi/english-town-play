@@ -264,7 +264,7 @@
   }
   // Painted pictures (Gemini, tools/gen/jan-father-2026-12-18.json; Daniel, 18 Dec: no code-drawn pictures in January).
   // A screen whose painting has loaded shows it; until then (or if the file is missing) the code drawing above stands.
-  var PAINT = { '1-before': 'assets/story/m1-before.png', frame: 'assets/story/photo.png' }, PIMG = {};
+  var PAINT = { '1-before': 'assets/story/m1-before.jpg', frame: 'assets/story/photo.jpg' }, PIMG = {};
   Object.keys(PAINT).forEach(function (k) { try { var im = new Image(); im.src = PAINT[k]; PIMG[k] = im; } catch (e) {} });
   function painted(key) { var im = PIMG[key]; return im && im.complete && im.naturalWidth ? im : null; }
   ST.painted = painted;

@@ -92,6 +92,10 @@ MiniGames.register('bee',function(){
   R(c,x+3,y+1,4,2,a);R(c,x+2,y+3,6,7,a);R(c,x+1,y+10,8,1,a);R(c,x+3,y+4,1,4,'#fff6c0');R(c,x+7,y+4,1,6,d);R(c,x+4,y+12,2,2,K);}
  g.draw=function(c,t){const rt=this.rt;
   /* the school playground: a brick wall with a chalkboard, the yard, a bench of children */
+  /* the painted classroom (assets/world/bg-classroom.png, 18 Dec; Daniel: no code-drawn rooms): its own board, desk and bench */
+  const pc=MiniGames.lib.paint(c,'assets/world/bg-classroom.png');
+  if(pc){[[258,CUST[0]],[277,CUST[5]],[296,CUST[4]]].forEach(([x,p],i)=>{const hop=this.cheer>0?Math.abs(Math.sin(t*10+i))*4:0;person(c,x,120,p,hop,i===2,false);});person(c,34,126,CHEN,0,false,true);}
+  else{
   R(c,0,0,W,96,'#c9765a');for(let y=2;y<96;y+=6)for(let x=(y/6%2)*8-8;x<W;x+=16)R(c,x,y,15,5,'#b5654c');
   R(c,0,92,W,4,'#8a5a42');R(c,0,96,W,H-96,'#d9cdb3');for(let x=0;x<W;x+=22)R(c,x,96,1,H-96,'#cbbd9e');
   frame(c,110,18,100,52,'#2f5d4a','#5e3a24');R(c,112,20,96,48,'#2f5d4a');
@@ -99,11 +103,11 @@ MiniGames.register('bee',function(){
   /* the bench of children: they cheer when she gets a word */
   R(c,250,96,66,4,'#8a5a32');R(c,252,100,2,8,'#5e3a24');R(c,310,100,2,8,'#5e3a24');
   [[262,CUST[0]],[282,CUST[5]],[302,CUST[4]]].forEach(([x,p],i)=>{const hop=this.cheer>0?Math.abs(Math.sin(t*10+i))*4:0;person(c,x,98,p,hop,i===2,false);});
-  person(c,30,106,CHEN,0,false,true);
+  person(c,30,106,CHEN,0,false,true);}
   if(!this.word&&!this.show)return;
   const w=this.word;
   /* the picture, on the board: never the word */
-  if(w){frame(c,150,24,40,40,'#fff');drawIcon(c,w,152,26,3);}
+  if(w){const bx=pc?145:150,by=pc?25:24;frame(c,bx,by,40,40,'#fff');drawIcon(c,w,bx+2,by+2,3);}
   /* the bubble: who asks, and the ear to hear it again (her tap) */
   if(w&&!this.show){const kid=this.who==='girl';/* 112 wide (was 96: the words touched its left edge and the ear stuck out on the right; text check 16 Dec) */
    frame(c,34,58,112,25,'#fff');if(kid){R(c,145,66,4,4,K);R(c,145,67,3,2,'#fff');}else{R(c,32,70,3,4,K);R(c,33,71,2,2,'#fff');}

@@ -30,7 +30,7 @@ MiniGames.register('late',function(){
   card:{art:'him',host:'Daniel',goal:'Find his things before the bus goes.'}};
  /* his name on the card, as set in config.js (title case) */
  {const n=String((window.CONFIG&&CONFIG.boyfriendName)||'Daniel');g.card.host=n.charAt(0).toUpperCase()+n.slice(1).toLowerCase();}
- g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,8,9,10][lv]};this.n=[0,4,5,6][lv];
+ g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,12,13,14][lv]};this.n=[0,4,5,6][lv];
   return MiniGames.lib.takeWords(list,ctx,{takes:['home','clothes','tableware'],n:[0,6,7,8][lv],only:w=>LOST.has(w.id)});};
  g.init=function(rt){this.rt=rt;this.out=[];this.ask=null;this.wait=0.6;this.auto={};this.sayT=0;this.hop=0;this.clockT=0;
   const free=shuffle(SPOTS.map((p,i)=>i));rt.words.slice(0,this.n).forEach((w,i)=>this.out.push({w,spot:free[i],shake:0,drop:0}));};

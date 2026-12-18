@@ -100,7 +100,7 @@ function iconCanvas(word){
 /* draws a word's picture at x,y with size s*12; falls back to the emoji from DATA */
 function drawIcon(c,word,x,y,s){
  s=s||1;if(word.draw){word.draw(c,Math.round(x),Math.round(y),s);return;} /* a game's own pixel picture (Barista Rush drinks) */const card=cardImg(word);
- if(card){c.imageSmoothingEnabled=s<2;c.imageSmoothingQuality='high';c.drawImage(card,Math.round(x),Math.round(y),12*s,12*s);c.imageSmoothingEnabled=false;return;} /* below 2 the 48-pixel card is shrunk: smoothed, never every other pixel dropped */
+ if(card){c.imageSmoothingEnabled=s%2!==0;c.imageSmoothingQuality='high';c.drawImage(card,Math.round(x),Math.round(y),12*s,12*s);c.imageSmoothingEnabled=false;return;} /* the 48-pixel card is crisp at even sizes (2 = its own pixels, 4 = doubled); at other sizes it is smoothed, never uneven pixels */
  const ic=iconCanvas(word);
  if(ic){c.imageSmoothingEnabled=false;c.drawImage(ic,Math.round(x),Math.round(y),12*s,12*s);return;}
  if(word.p){c.font=(11*s)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';c.fillText(word.p,Math.round(x+6*s),Math.round(y+6.5*s));return;}
@@ -513,7 +513,10 @@ const HEAD_TOP={'passer-bo':14};   /* the child is shorter: his head starts lowe
    assets/characters/face-<id>.png or spring-<art>.png: a painted head and shoulders, drawn smoothly into the 74x74 frame.
    A host missing here keeps the old fallbacks below. */
 const FACES={'Nurse Amy':'spring-nurse','Ben':'spring-barista','May':'spring-clerk','Uncle Wong':'spring-driver','Daniel':'spring-him',
- 'Coco':'face-coco','Mrs Lee':'face-mrslee'};
+ 'Coco':'face-coco','Mrs Lee':'face-mrslee',
+ /* painted on 18 Dec (references/gen-2026-12-18/cast-a and cast-b, cut by tools/cut_gen.py) */
+ 'Mr Kwok':'face-kwok','Mr Wu':'face-wu','Mrs Yip':'face-yip','Grandpa Lau':'face-lau','Auntie Fong':'face-fong','Uncle Chan':'face-chan',
+ 'Mr Ho':'face-ho','Farmer Jo':'face-jo','Uncle Bo':'face-bo','Lily':'face-lily','Miss Chen':'face-chen','Mr Tam':'face-tam'};
 Runner.prototype.drawCard=function(c){
  const g=this.game,cd=g.card,t=this.t;
  if(cd.face===undefined&&FACES[cd.host])cd.face='assets/characters/'+FACES[cd.host]+'.png';

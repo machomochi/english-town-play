@@ -43,6 +43,31 @@ function ranged(req, res) {
   });
 }
 
+// A voice line from its pack (checks/publish-phone.sh): packs/index.json, kept by the downloader, says where it sits.
+var packIndex = null;
+function fromPack(path, key) {
+  var scope = new URL(self.registration.scope).pathname, rel = path.indexOf(scope) === 0 ? path.slice(scope.length) : path;
+  rel = decodeURIComponent(rel);
+  var ix = packIndex ? Promise.resolve(packIndex) : caches.open(CORE).then(function (c) { return c.match(url('packs/index.json')); })
+    .then(function (r) { return r || fetch(url('packs/index.json') + '?t=' + Date.now()); })
+    .then(function (r) { return r && r.ok ? r.json() : null; }).then(function (j) { if (j) { packIndex = j; } return j; });
+  return ix.then(function (j) {
+    if (!j) { return null; }
+    var hit = null;
+    j.packs.some(function (pk) { return pk.e.some(function (e) { if (e[0] === rel) { hit = { id: pk.id, off: e[1], len: e[2] }; return true; } return false; }); });
+    if (!hit) { return null; }
+    return fetch(url('packs/' + hit.id + '.bin') + '?t=1', { headers: { Range: 'bytes=' + hit.off + '-' + (hit.off + hit.len - 1) } }).then(function (r) {
+      if (!r.ok) { return null; }
+      return r.arrayBuffer().then(function (b) {
+        var u = new Uint8Array(b); if (r.status === 200) { u = u.slice(hit.off, hit.off + hit.len); }
+        var head = { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(u.length) } };
+        caches.open(VOICE).then(function (c) { c.put(key, new Response(u.slice(), head)); });
+        return new Response(u, head);
+      });
+    });
+  }).catch(function () { return null; });
+}
+
 function fromNet(req, cacheName, key) {
   // ask for the whole file (no Range), keep it, then answer
   return fetch(key, { cache: 'no-cache' }).then(function (r) {
@@ -58,6 +83,7 @@ self.addEventListener('fetch', function (ev) {
 
   if (/\/version\.txt$/.test(path)) { return; }   // always the network: it says whether a new version is out
   if (u.searchParams.has('fp') || u.searchParams.has('t')) { return; }   // the downloader asking for a fresh copy: the network
+  if (/\/packs\//.test(path)) { return; }   // the voice packs: only the downloader asks for them
 
   // the game's page (the site's root or index.html): fresh when online (up to 4 s), else the kept copy of the last
   // version that was fully downloaded.
@@ -92,7 +118,10 @@ self.addEventListener('fetch', function (ev) {
   if (/\/audio\/voice\/|\/models\//.test(path)) {   // (models/: a speech model, when there is one)
     var key = u.origin + path;
     ev.respondWith(caches.open(VOICE).then(function (c) { return c.match(key); }).then(function (hit) {
-      return hit ? ranged(req, hit) : fromNet(req, VOICE, key).then(function (r) { return req.headers.get('range') && r.status === 200 ? ranged(req, r) : r; });
+      if (hit) { return ranged(req, hit); }
+      // not kept yet ("Play now" before the download finished): the line's bytes from its voice pack, else the file
+      return fromPack(path, key).then(function (r) { return r || fromNet(req, VOICE, key); })
+        .then(function (r) { return req.headers.get('range') && r.status === 200 ? ranged(req, r) : r; });
     }).catch(function () { return fetch(req); }));
     return;
   }

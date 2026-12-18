@@ -75,6 +75,9 @@ MiniGames.register('rail',function(){
   if(lit)glow(c,sx-w/2-3,RY+6,w+6,w+12,t*2);};
  g.draw=function(c,t){const rt=this.rt,o=this.ord;
   /* the tailor's: striped wallpaper, the rail along the top, the counter, the door */
+  /* Mrs Yip's painted shop (assets/world/bg-tailor.png, 18 Dec: wallpaper, panelling, cloth shelf, mirror, hat stand, door); code room as fallback */
+  const own=CALL.room(c,'bg-tailor');
+  if(!own){
   R(c,0,0,W,H,'#efe6d6');for(let x=0;x<W;x+=12)R(c,x,0,4,140,'#e6dbc6');R(c,0,140,W,40,'#a87444');for(let x=0;x<W;x+=22)R(c,x,140,1,40,'#986a3e');
   /* wood panelling under the wallpaper, the painted floor, a skirting board */
   R(c,0,96,W,44,'#b98a5a');for(let x=0;x<W;x+=40){R(c,x+4,100,32,34,'#a87444');R(c,x+4,100,32,1,'#8a5a32');R(c,x+4,133,32,1,'#d0a578');}R(c,0,95,W,2,'#7a4e2c');
@@ -82,7 +85,7 @@ MiniGames.register('rail',function(){
   /* bolts of cloth on a shelf behind her, a full-length mirror, a hat stand and a plant (the game's own props) */
   R(c,96,104,124,3,'#5e3a24');[['#d8343a',102],['#2f6fd0',116],['#f2c230',130],['#2e9b57',144],['#ef8fb4',158],['#8e5ac8',172],['#f3f5f6',186],['#2b2b2b',200]].forEach(([col,x])=>{
    R(c,x,86,12,18,K);R(c,x+1,87,10,16,col);R(c,x+1,87,3,16,'rgba(255,255,255,0.25)');R(c,x+5,86,2,18,'rgba(0,0,0,0.15)');});
-  CALL.prop(c,'mirror',250,138);CALL.prop(c,'hat-stand',230,138);CALL.prop(c,'plant-tall',12,140);
+  CALL.prop(c,'mirror',250,138);CALL.prop(c,'hat-stand',230,138);CALL.prop(c,'plant-tall',12,140);}
   R(c,0,RY-3,W,3,K);R(c,0,RY-2,W,1,'#c9ced6');for(let x=8;x<W;x+=60){R(c,x,30,2,8,'#9aa3ad');}
   this.rail.forEach((r,i)=>{const x=this.pos(r,i);if(x<-30||x>350)return;this.drawPiece(c,r,x,r.shake,t,o&&o.glow>0&&r.item===o.item.id&&(!o.ask||r.big===o.big));});
   /* the piece she chose comes down to the counter */
@@ -94,7 +97,7 @@ MiniGames.register('rail',function(){
   R(c,184,113,14,5,K);R(c,185,114,12,3,'#f2c230');for(let x=186;x<196;x+=2)R(c,x,114,1,2,K);R(c,196,116,22,2,'#f2c230');
   R(c,30,114,8,4,'#9aa3ad');R(c,36,112,3,3,K);R(c,38,115,3,3,K);R(c,40,113,10,1,'#c9ced6');
   R(c,206,111,9,7,K);R(c,207,112,7,5,'#d8343a');R(c,209,110,1,2,'#c9ced6');R(c,212,110,1,2,'#c9ced6');
-  frame(c,282,64,34,76,'#a0522d','#5e3a24');R(c,286,68,26,30,'#cfe6f0');
+  if(!own){frame(c,282,64,34,76,'#a0522d','#5e3a24');R(c,286,68,26,30,'#cfe6f0');}
   if(o){const lx=o.done?o.x+Math.min(1,o.leave)*80:o.x;person(c,lx,152,o.pal,0,true,true);}
   if(o&&!o.done)CALL.bubble(c,rt,o.said,o.item,{right:250,y:96,tail:'right'});
   CALL.sayDraw(c,this);};

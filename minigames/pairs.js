@@ -23,12 +23,22 @@ const SKIN={square:{title:'CARD TABLE',who:WU,voice:'wu',takes:['outdoors','tran
 let clinicImg=null;
 function clinicPic(){if(!clinicImg){clinicImg=new Image();clinicImg.onerror=()=>{clinicImg.bad=1;};clinicImg.src='assets/world/clinic-room.png';}return clinicImg.complete&&clinicImg.naturalWidth&&!clinicImg.bad?clinicImg:null;}
 const CW=34,CH=44;
+/* painted card back and front (assets/world/card-back.png, card-front.png, 18 Dec; Daniel: "the cards are weird"), smoothed to size */
+function cardPic(c,side,x,y,w,h){const im=MiniGames.lib.pic('assets/world/card-'+side+'.png');if(!im)return false;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.drawImage(im,Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.round(h));c.imageSmoothingEnabled=false;return true;}
 
 MiniGames.titles.pairs='Card Table';
+/* Mr Wu's calls (and the clinic's and the barber's): "Where are the shoes?" for the words that are plural */
+function wuLines(w){const are=/^(shoes|noodles|socks|pants|glasses)$/.test(w.id);
+ return [(are?'Where are the ':'Where is the ')+w.t+'?','Can you find the '+w.t+'?',(are?'Now, where are the ':"Now, where's the ")+w.t+'?'];}
+/* Auntie Fong's calls: her relatives are "my mother"; the other people in the photos are "the baby" (never "my man") */
+function fongLines(w){if(w.id==='family')return ['Where is my whole family?','Can you find my family?'];if(w.id==='friend')return ['Where is my friend?','Can you find my old friend?'];
+ if(/^(mother|father|sister|brother)$/.test(w.id))return ['Where is my '+w.t+'?','Can you find my '+w.t+'?','Which one is my '+w.t+'?'];
+ return ['Where is the '+w.t+'?','Can you find the '+w.t+'?','Which one is the '+w.t+'?'];}
 MiniGames.register('pairs',function(){
  const g={cfg:{warm:2,rush:7},rulebook:true,controls:'tap',clock:[0,14,13,13],minWords:6,maxWords:10,title:'CARD TABLE',hintKey:true};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,9,10,11][lv]};this.n=[0,6,8,10][lv];
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,13,14,15][lv]};this.n=[0,6,8,10][lv];
   const pl=ctx&&ctx.place,sk=SKIN[pl]?pl:'square';this.skin=sk;this.title=SKIN[sk].title;this.voice=SKIN[sk].voice;
   this.card=Object.assign({goal:'Find the card you hear.'},SKIN[sk].card);if(sk==='clinic')clinicPic();
   /* level 3 cards show the word, so it has to fit on a card at a readable size */
@@ -36,14 +46,17 @@ MiniGames.register('pairs',function(){
  g.init=function(rt){this.rt=rt;const n=rt.words.length,cols=Math.ceil(n/2),x0=Math.round((W-cols*(CW+6)+6)/2);
   this.cards=shuffle(rt.words).map((w,i)=>({id:'c'+i,w,x:x0+(i%cols)*(CW+6),y:60+Math.floor(i/cols)*(CH+6),up:0,flip:0,shake:0}));
   this.cols=cols;this.call=null;this.wait=0.6;this.peek=0;this.say='';this.sayT=0;this.wuHop=0;this.pile=0;this.won=[];this.auto={seen:{}};};
- g.drawHelp=function(c,t){const w=this.rt.words[0];frame(c,118,64,22,28,'#3d6895');frame(c,150,64,22,28,'#fdf8ec');drawIcon(c,w,155,70,1);txt(c,'?',190,78,K,11);};
+ g.drawHelp=function(c,t){const w=this.rt.words[0];if(!cardPic(c,'back',118,64,22,28))frame(c,118,64,22,28,'#3d6895');if(!cardPic(c,'front',150,64,22,28))frame(c,150,64,22,28,'#fdf8ec');drawIcon(c,w,155,70,1);txt(c,'?',190,78,K,11);};
  /* something visible speeds up (rulebook 5): the look at the start, the gap between calls and how long a card stays up */
  g.sp=function(){return Math.max(0.6,this.rt.speed());};
  g.begin=function(){/* a look at every card first, then they are turned over */this.peek=[0,5,4.5,4][this.level]/this.sp();this.cards.forEach(k=>{k.up=1;k.flip=0.15;});this.wait=0;this.talk('Look carefully!',this.peek);
   this.cards.forEach((k,i)=>{if(Math.random()<0.75)this.auto.seen[k.w.id]=k.id;});};
- g.line=function(w){if(this.skin==='fong')return w.id==='family'?pick(['Where is my whole family?','Can you find my family?']):w.id==='friend'?pick(['Where is my friend?','Can you find my old friend?']):
-  pick(['Where is my '+w.t+'?','Can you find my '+w.t+'?','Which one is my '+w.t+'?']);
-  return pick(['Where is the '+w.t+'?','Can you find the '+w.t+'?','Find me the '+w.t+'.']);};
+ g.line=function(w){if(this.skin==='fong')return pick(fongLines(w));
+  return pick(wuLines(w));};
+ /* every line Auntie Fong and Mr Wu can say, for the voice builder (tools/minigame-lines.js) */
+ g.allLines=function(D){const out=[],sq=SKIN.square.takes;Object.values(D||{}).forEach(w=>{if(SKIN.fong.only(w))fongLines(w).forEach(s=>out.push(['fong',s]));
+  /* Mr Wu's calls for every January picture word he can lay down (recorded in the narrator's voice, like tools/world-lines.js) */
+  if((w.month||1)===1&&sq.includes(w.group)&&w.pic!==false)wuLines(w).forEach(s=>out.push(['nar',s]));});return out;};
  g.onHear=function(){if(this.call)this.rt.say(this.call.said,this.rt.dir.slow);};
  g.talk=function(s,t){this.say=s;this.sayT=t||1.4;};
  g.onHint=function(){const cl=this.call;if(!cl)return;this.rt.hint();const k=this.cards.find(k=>k.w.id===cl.word.id);if(k)k.shake=1.2;};
@@ -89,10 +102,12 @@ MiniGames.register('pairs',function(){
    R(c,0,0,W,H,'#eef3f6');for(let y=0;y<H;y+=10)for(let x=0;x<W;x+=10)R(c,x,y,1,10,'#dde6ec');R(c,0,30,W,4,'#4f7cc9');
    frame(c,6,64,22,22,'#fff');R(c,14,68,6,14,'#d2483c');R(c,10,72,14,6,'#d2483c');
    frame(c,4,96,26,44,'#fdf8ec');R(c,15,100,5,5,'#e8c4a0');R(c,14,106,7,13,'#4f7cc9');R(c,11,106,2,10,'#e8c4a0');R(c,22,106,2,10,'#e8c4a0');R(c,14,119,3,15,'#3a3f4a');R(c,18,119,3,15,'#3a3f4a');}
+  else if(this.skin==='barber'&&MiniGames.lib.paint(c,'assets/world/bg-barber.png')){/* Mr Kwok's painted shop (18 Dec) */}
   else if(this.skin==='barber'){/* the barber: checked floor, a long mirror, the striped pole */
    for(let y=0;y<H;y+=10)for(let x=0;x<W;x+=10)R(c,x,y,10,10,((x+y)/10)%2?'#f4f1ea':'#3a3f4a');R(c,0,0,W,36,'#e6dccb');R(c,0,36,W,2,K);
    frame(c,60,4,140,26,'#cfe6f0');c.globalAlpha=0.5;R(c,70,8,4,18,'#fff');R(c,150,8,3,18,'#fff');c.globalAlpha=1;
    R(c,10,60,12,44,K);R(c,11,61,10,42,'#fff');for(let i=0;i<7;i++){R(c,11,62+i*6,10,3,i%2?'#4f7cc9':'#d2483c');}R(c,8,58,16,3,'#c9ced6');R(c,8,103,16,3,'#c9ced6');}
+  else if(this.skin==='fong'&&MiniGames.lib.paint(c,'assets/world/bg-cats.png')){/* Auntie Fong's painted courtyard, the same one as her cats game (18 Dec) */}
   else if(this.skin==='fong'){/* Auntie Fong's doorstep on Home Lane: brick wall, her green door, pot plants, a folding table */
    R(c,0,0,W,H,'#c9b79a');for(let y=0;y<44;y+=6)for(let x=(y/6)%2?0:8;x<W;x+=16)R(c,x,y,15,5,'#b5523f');R(c,0,44,W,2,K);
    frame(c,250,4,34,40,'#2f7a5a');R(c,256,10,22,14,'#3f8a6a');R(c,276,26,3,3,'#f2c230');
@@ -103,20 +118,21 @@ MiniGames.register('pairs',function(){
   R(c,0,0,W,H,'#d9cfbd');for(let y=0;y<H;y+=12)for(let x=(y/12)%2?0:12;x<W;x+=24){R(c,x,y,23,11,'#e3dac8');}
   c.globalAlpha=0.18;c.fillStyle='#2e5a3a';c.beginPath();c.ellipse(70,20,110,40,0,0,7);c.fill();c.globalAlpha=1;
   R(c,0,0,W,10,'#3f8a52');for(let x=0;x<W;x+=14){c.fillStyle='#57a865';c.beginPath();c.arc(x+7,9,8,0,7);c.fill();}}
-  const tx=Math.min(...this.cards.map(k=>k.x))-10,tw=this.cols*(CW+6)+14;{const cl=this.skin==='clinic';frame(c,tx,52,tw,2*(CH+6)+10,cl?'#cfe0d6':'#a8a398',cl?'#5d7f73':'#5f5b54');R(c,tx+2,54,tw-4,2,cl?'#e6f0ea':'#bfbab0');}
+  const tx=Math.min(...this.cards.map(k=>k.x))-10,tw=this.cols*(CW+6)+14;{const cl=this.skin==='clinic',th=2*(CH+6)+10,rr=(x,y,w,h,r,col)=>{c.fillStyle=col;c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();};/* a smooth tray (wood edge, felt or clinic mat) so it sits with the painted rooms */
+   rr(tx+2,55,tw,th,6,'rgba(40,25,15,0.35)');rr(tx,52,tw,th,6,cl?'#7fa596':'#7a4e2f');rr(tx+3,55,tw-6,th-6,4,cl?'#dcebe3':'#2f6b4f');c.fillStyle=cl?'rgba(255,255,255,0.35)':'rgba(255,255,255,0.08)';c.fillRect(tx+5,57,tw-10,3);}
   /* Mr Wu behind the table; her pile of won cards at the right, clear of the jar and the pause button */
   const wh=hopY(this.wuHop);const onPaint=this.skin==='square'&&MiniGames.lib.pic('assets/world/bg-pairs.png');
   /* on the painting he stands in front of the banyan's stone ring, not inside the trunk */
   const fg=this.skin==='fong';person(c,onPaint?30:fg?26:24,onPaint?107:fg?106:46,SKIN[this.skin].who,wh,false,true);
   const px=W-34,py=118;
-  frame(c,px,py,22,28,'#3d6895');for(let i=0;i<Math.min(this.pile,5);i++)R(c,px+1,py-1-i*2,20,2,'#2c4f78');txt(c,String(this.pile),px+11,py+14,'#fff',9);
+  for(let i=Math.min(this.pile,5);i>=0;i--)if(!cardPic(c,'back',px,py-i*2,22,28)){frame(c,px,py,22,28,'#3d6895');for(let i=0;i<Math.min(this.pile,5);i++)R(c,px+1,py-1-i*2,20,2,'#2c4f78');break;}txt(c,String(this.pile),px+11,py+14-Math.min(this.pile,5)*2,'#fff',9);
   /* the cards: pictures at levels 1 and 2 (the call is written), words at level 3 (the call is voice only) */
   this.cards.forEach(k=>{const sx=k.x+(k.shake>0?(Math.floor(k.shake*30)%2?1:-1):0),squash=k.flip>0?Math.max(2,Math.round(CW*Math.abs(1-k.flip/0.075))):CW,off=(CW-squash)/2,y=k.y;
-   if(!k.up||k.flip>0.075){frame(c,sx+off,y,squash,CH,'#3d6895');if(squash>10){R(c,sx+off+3,y+3,squash-6,CH-6,'#2c4f78');R(c,sx+CW/2-3,y+CH/2-3,6,6,'#f2c230');}}
-   else{frame(c,sx,y,CW,CH,'#fdf8ec');if(lv<3)drawIcon(c,k.w,sx+5,y+10,2);else wtxt(c,k.w.t,sx+CW/2,y+CH/2,K,k.w.t.length>6?9:10);}
+   if(!k.up||k.flip>0.075){if(!cardPic(c,'back',sx+off,y,squash,CH)){frame(c,sx+off,y,squash,CH,'#3d6895');if(squash>10){R(c,sx+off+3,y+3,squash-6,CH-6,'#2c4f78');R(c,sx+CW/2-3,y+CH/2-3,6,6,'#f2c230');}}}
+   else{if(!cardPic(c,'front',sx,y,CW,CH))frame(c,sx,y,CW,CH,'#fdf8ec');if(lv<3)drawIcon(c,k.w,sx+5,y+10,2);else wtxt(c,k.w.t,sx+CW/2,y+CH/2,K,k.w.t.length>6?9:10);}
    if(cl&&cl.show>0&&k.w.id===cl.word.id&&!k.up)glow(c,sx,y,CW,CH,t*2);});
   /* won cards flying to her pile */
-  for(const f of this.won){const e=Math.min(1,f.t/0.6),x=f.x+(px-f.x)*e,y=f.y+(py-f.y)*e-Math.sin(e*Math.PI)*16;c.globalAlpha=1-e*0.3;frame(c,x,y,CW*(1-e*0.35),CH*(1-e*0.35),'#fdf8ec');c.globalAlpha=1;}
+  for(const f of this.won){const e=Math.min(1,f.t/0.6),x=f.x+(px-f.x)*e,y=f.y+(py-f.y)*e-Math.sin(e*Math.PI)*16;c.globalAlpha=1-e*0.3;if(!cardPic(c,'front',x,y,CW*(1-e*0.35),CH*(1-e*0.35)))frame(c,x,y,CW*(1-e*0.35),CH*(1-e*0.35),'#fdf8ec');c.globalAlpha=1;}
   /* the call, top centre under the clock (rulebook 11): written at level 1, in the first half at level 2, a hint shows the picture */
   if(cl&&turn){const showText=rt.written(turn),showPic=turn.hint||cl.show>0||turn.demo,lab=cl.said,
     bw=(showText?Math.ceil(txtW(c,lab,9,true))+14:36)+(showPic?18:0),bx=Math.round(W/2-bw/2),by=31;

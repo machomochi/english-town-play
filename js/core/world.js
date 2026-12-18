@@ -12,9 +12,11 @@ const T=16;
 World.blocked=(scene,tx,ty)=>scene==='out'?Town.blocked(tx,ty):Rooms.blocked(scene,tx,ty);
 // Her feet are a small box (8 by 6 map units) at P; only that box has to be on free floor.
 World.free=function(scene,x,y){if(scene!=='out'&&Rooms.paints&&Rooms.paints(scene))return Rooms.free(scene,x,y)||Rooms.atExit(x,y);const s=(px,py)=>World.blocked(scene,Math.floor(px/T),Math.floor(py/T));return!s(x-4,y-6)&&!s(x+4,y-6)&&!s(x-4,y)&&!s(x+4,y)};
-// The street is shown zoomed in 2x like her room: the 320x180 pixels around her (whole pixels, no smoothing).
-// World.camera stays in map units for the 1x picture; this crop follows her inside it and stops at the map's edges.
-World.ZOOM=2;
+// Street zoom, the same on every device (Daniel, 16 and 18 Dec): 1 = the whole 20 x 11 tile view, no extra zoom.
+// It lives here, not in ui/parts/touch.js, because that file only runs on phones (plans/known-bugs.md #14).
+// Above 1, World.streetView crops the part around her and shows it zoomed (whole pixels, no smoothing).
+// World.camera stays in map units for the 1x picture; that crop follows her inside it and stops at the map's edges.
+World.ZOOM=1;
 World.streetView=function(P){if(!P||!World.ZOOM||World.ZOOM<=1)return null;const z=World.ZOOM,w=View.W/z,h=View.H/z,c=View.cam;
  const x=Math.round(Math.max(0,Math.min(View.W-w,(P.x-c[0])*2-w/2))),y=Math.round(Math.max(0,Math.min(View.H-h,(P.y-16-c[1])*2-h/2)));return[x,y,z]};
 World.camera=function(scene,P){if(scene!=='out')return[0,0];/* small rooms zoom instead: Rooms.view */return[Math.max(0,Math.min(((Town.OW||40)*T)-View.UW,Math.round(P.x-View.UW/2))),Math.max(0,Math.min(((Town.OH||22)*T)-View.UH,Math.round(P.y-View.UH/2)))]};
@@ -56,7 +58,7 @@ World.draw=function(c,o){const sc=o.scene,P=o.P,t=o.t||performance.now()/1000,ou
  // Light (js/core/light.js): the hour's colour, lamps, windows and sunbeams, on the world only. Without it, the older glows.
  if(window.Light){Light.apply(c,sc,t);View.world(c);if(o.over)o.over(c)}
  else{View.world(c);if(o.over)o.over(c);if(out)Town.lights(c,t,o.dark);else Rooms.lights(c,sc,t,o.dark,true)}
- // The street and a small room are drawn at 1x, then the part around her is shown zoomed in 2x; then darker corners.
+ // The street and a small room are drawn at 1x, then the part around her is shown zoomed (World.ZOOM, Rooms.view); then darker corners.
  const zz=out?World.streetView(P):zv;if(zz){View.zoom(c,zz[0],zz[1],zz[2])}
  View.screen(c);View.vignette(c,o.dark?.36:out?.18:.2);
  if(o.alive!==false&&window.Alive&&Alive.drawTop){View.half(c);try{Alive.drawTop(c)}catch(e){View.err(e)}}
