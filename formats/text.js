@@ -19,7 +19,10 @@
     function msg(text, me) {
       var row = F.h('div', 'et-msg' + (me ? ' me' : ''), null, chat);
       var b = F.h('span', 'et-bub', null, row);
-      if (window.UIKit) { UIKit.rich(b, text); } else { b.textContent = F.plain(text); }
+      var bt = me ? b : F.h('span', 'ls-msg-t', null, b);
+      if (window.UIKit) { UIKit.rich(bt, text); } else { bt.textContent = F.plain(text); }
+      // his texts get the help language under them, like everyone who talks to her; her own never do (player review, 18 Dec)
+      if (!me && window.HelpLang) { HelpLang.under(bt, typeof text === 'string' ? text : ''); }
       chat.scrollTop = 1e6;
       if (!me) { // his text: if it is taller than the chat, show its start, not its end
         var cr = chat.getBoundingClientRect(), rr = row.getBoundingClientRect(), k = cr.height ? chat.offsetHeight / cr.height : 1;

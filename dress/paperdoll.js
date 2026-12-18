@@ -45,16 +45,20 @@ const rampCache={};const R=x=>x==null?null:(rampCache[String(x)]||(rampCache[Str
 
 /* ---------- what each part gets, from a look ---------- */
 // Returns {part name: ramp or null, ...} and the extra layers in drawing order [[layer, ramp, {alpha, over:[parts it may cover]}]].
+// Her own white shirt keeps its sailor kerchief; every other top and dress is plain cloth with a round neckline in its
+// collar colour, and a coat or jacket is its own shaped layer with lapels over whatever she wears (realism review #7).
 PD.plan=function(look){const L=window.Looks;const it=id=>L&&L.get(id)||null;look=look||{};
  const pr={},lay=[];const set=(p,r)=>{if(r)pr[p]=r};
  const top=it(look.top),coat=it(look.coat),bot=it(look.bottom),sh=it(look.shoes),so=it(look.socks);
- const dress=top&&top.kind==='dress';
- if(top){set('top',R(top.col));set('collar',R(top.collar===undefined?top.col:top.collar));if(top.sleeves){set('arm-up',R(top.col));set('arm-low',R(top.col))}}
+ const dress=top&&top.kind==='dress',pants=!dress&&bot&&bot.legs;
+ if(top){set('top',R(top.col));set('collar',R(top.collar===undefined?top.col:top.collar));if(top.sleeves){set('arm-up',R(top.col));set('arm-low',R(top.col))}
+  if(top.col){lay.push(['tee',R(top.col),{}]);lay.push(['tee-trim',R(top.collar===undefined?top.col:top.collar),{}])}}
  if(dress){set('bottom',R(top.col));if(top.skirt)lay.push([top.skirt,R(top.col),{cover:'legs'}])}
  else if(bot){set('bottom',R(bot.col));if(bot.legs){set('thigh',R(bot.col));set('shin',R(bot.col));set('ankle',R(bot.col))}if(bot.skirt)lay.push([bot.skirt,R(bot.col),{cover:'legs'}])}
- if(so&&!(bot&&bot.legs&&!dress))set('ankle',R(so.col));
+ if(pants){lay.push(['pants',R(bot.col),{}]);if(!(sh&&sh.boots))lay.push(['pants-ankle',R(bot.col),{}])}
+ if(so&&!pants)set('ankle',R(so.col));
  if(sh){set('shoes',R(sh.col));if(sh.boots){set('ankle',R(sh.col));set('shin',R(sh.col))}}
- if(coat){set('top',R(coat.col));set('collar',R(coat.lapel||coat.col));set('arm-up',R(coat.col));set('arm-low',R(coat.col));if(coat.hem)lay.push(['coat-hem',R(coat.col),{cover:'coat'}])}
+ if(coat){set('arm-up',R(coat.col));set('arm-low',R(coat.col));lay.push(['coat-body',R(coat.col),{}]);lay.push(['coat-lapel',R(coat.lapel||coat.col),{}]);if(coat.hem)lay.push(['coat-hem',R(coat.col),{cover:'coat'}])}
  const hs=it(look.hair),hc=it(look.hairCol);const style=hs&&hs.style||'pony';
  lay.push(['hair-'+style,R(hc&&hc.col||Looks.HAIR_BLACK),{}]);
  lay.push(['tie-'+style,R(hs&&hs.tie||Looks.TIE_RED),{}]);

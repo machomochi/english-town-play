@@ -102,7 +102,7 @@
       for (var i = 0; i < B.length; i++) {
         var b = B[i], doorX = b.dx * T + 8;
         var onWall = x >= b.x * T && x < (b.x + b.w) * T && y >= b.y * T && y < (b.y + b.h) * T;
-        var onDoor = Math.abs(x - doorX) < 14 && y >= b.dy * T - 6 && y < b.dy * T + 22;
+        var onDoor = Math.abs(x - doorX) < 12 && y >= b.dy * T - 6 && y < b.dy * T + 12;   // the door step only, never the street in front (player review, 18 Dec: she walked into Lumi twice)
         if (onWall || onDoor) {
           return { goal: { x: doorX, y: b.dy * T + 8 }, mark: { x: doorX, y: b.dy * T + 10 }, arrive: true,
             want: (function (b) { return function (P) { return row(P) === b.dy && Math.abs(P.x - (b.dx * T + 8)) < 12; }; })(b) };
@@ -150,6 +150,10 @@
     var P = e.P, it = plain ? { goal: p, mark: p } : intentAt(scene, p.x, p.y);
     // a tap on herself, or right beside her, with something to use there: use it, like the action button
     if (!plain && Math.hypot(p.x - P.x, p.y - (P.y - 12)) < 18 && e.target && e.target()) { use(); return; }
+    walkIt(scene, it);
+  }
+  function walkIt(scene, it) {
+    var e = ET(), P = e.P;
     if (it.want && it.want(P)) { use(); return; }
     var r = route(scene, P, it.goal, !!it.exit);
     if (!r || !r.pts.length) { stop(); return; }
@@ -160,8 +164,25 @@
     mark.classList.add('on');
   }
   function pathLeft(w, P) { var d = 0, a = P; for (var i = w.i; i < w.pts.length; i++) { d += Math.hypot(w.pts[i].x - a.x, w.pts[i].y - a.y); a = w.pts[i]; } return d; }
+  // The town map's "Take me there" (player review, 18 Dec: the map showed the way but couldn't take her): a point in street
+  // map units. In a room she walks out of the door first; once she is outside she walks on and uses what is there.
+  var pend = null;
+  function goTo(x, y) { pend = { x: x, y: y, t: performance.now() }; }
+  function pendFrame(now) {
+    if (!pend || W) { return; }
+    if (now - pend.t > 20000) { pend = null; return; }
+    var e = ET(); if (!e || !walking()) { return; }
+    if (e.G.scene !== 'out') {
+      if (pend.left) { return; }
+      pend.left = true; var d = { x: 10 * T, y: Rooms.EXIT_Y + 2 }; walkIt(e.G.scene, { goal: d, mark: d, exit: true });
+      return;
+    }
+    var g = pend; pend = null; walkIt('out', intentAt('out', g.x, g.y));
+    if (W) { W.limit = Math.max(W.limit, 40000); }
+  }
   function walkFrame(now) {
     var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    pendFrame(now);
     if (!W) { return; }
     var e = ET();
     if (!e || !walking() || e.G.scene !== W.scene) { stop(); return; }
@@ -193,7 +214,7 @@
   var stick = wrap.querySelector('.ph-stick');
   var F = null;   // the finger that may turn out to be a tap
   wrap.addEventListener('pointerdown', function (e) {
-    if (e.target && e.target.closest && e.target.closest('.ph-stick')) { stop(); }   // the joystick takes over at once
+    if (e.target && e.target.closest && e.target.closest('.ph-stick')) { stop(); pend = null; }   // the joystick takes over at once
     if (onControl(e.target) || inBox(e.target)) { return; }
     if (e.pointerType === 'mouse' && e.button !== 0) { return; }
     if (!PH && !stage.contains(e.target)) { return; }   // laptop: only a click on the picture walks her
@@ -219,8 +240,8 @@
   wrap.addEventListener('pointercancel', lift, true);
   // any walking key cancels a tap walk at once (the keys then drive her as always)
   window.addEventListener('keydown', function (e) {
-    if (!W || !e.isTrusted || !window.Input) { return; }
-    if (Input.is(e, 'up') || Input.is(e, 'down') || Input.is(e, 'left') || Input.is(e, 'right')) { stop(); }
+    if (!(W || pend) || !e.isTrusted || !window.Input) { return; }
+    if (Input.is(e, 'up') || Input.is(e, 'down') || Input.is(e, 'left') || Input.is(e, 'right')) { stop(); pend = null; }
   }, true);
   // a word tag: its word bar opens (wordbar.js), and she walks up to it
   document.addEventListener('click', function (e) {
@@ -273,5 +294,5 @@
   function frame(now) { try { lay(); walkFrame(now); markFrame(); railFrame(); } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); } } requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
 
-  window.TapWalk = { go: go, stop: stop, route: route, active: function () { return !!W; } };
+  window.TapWalk = { go: go, goTo: goTo, stop: stop, route: route, active: function () { return !!W; } };
 })();

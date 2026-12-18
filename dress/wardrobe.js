@@ -31,23 +31,7 @@ const GROUPS=[['beret','cap','hat'],['kucci','shades','glasses'],['bagb','bagr']
 W.wearThing=function(S,id){S.worn=Array.isArray(S.worn)?S.worn:[];if(S.worn.includes(id)){S.worn=S.worn.filter(x=>x!==id);return false}
  const g=GROUPS.find(g=>g.includes(id));if(g)S.worn=S.worn.filter(x=>!g.includes(x));S.worn.push(id);return true};
 
-/* ---------- drawing the new accessories on her (frame coordinates as in js/core/actors.js) ---------- */
-const HEAD={down:[24,3],up:[23,3],left:[21,3],right:[26,3]},K='#2a1a12';
-function drawThings(c,worn,dir,step,moving){if(!worn||!worn.length||!window.Pix)return;const R=(x,y,w,h,col)=>Pix.r(c,x,y,w,h,col);dir=dir||'down';
- const[hx,ht]=HEAD[dir]||HEAD.down,bob=moving&&(Math.floor(step||0)%2)?1:0,X=hx-24,Y=ht-63+bob,has=id=>worn.includes(id);
- if(has('glasses')&&dir!=='up'){const ey=Y+13,rim=(x,y,w,h)=>{R(x,y,w,1,K);R(x,y+h-1,w,1,K);R(x,y,1,h,K);R(x+w-1,y,1,h,K);R(x+1,y+1,w-2,h-2,'rgba(220,236,255,.28)')};
-  if(dir==='down'){rim(X,ey+1,5,4);rim(X+6,ey+1,5,4);R(X+5,ey+2,1,1,K)}else{const sx=dir==='left'?X-11:X+3;rim(sx+(dir==='left'?0:2),ey+1,7,5);R(dir==='left'?sx+8:sx-6,ey+1,7,1,K)}}
- if(has('bagr')){const sx=dir==='left'?X-12:X+9,Rd='#c8323a';// February's red bag, the same shape as the blue bag in js/core/actors.js
-  R(sx+3,Y+26,2,14,'#8a1f26');R(sx-1,Y+38,11,10,K);R(sx,Y+39,9,8,Rd);R(sx,Y+39,9,2,'#e8636a');R(sx+3,Y+42,3,2,'#f1d413')}
- if(has('bow')){const bx=dir==='right'?X-8:dir==='left'?X+4:dir==='up'?X-4:X+7,by=Y+1,P='#f07aa8',D='#b0406e';
-  R(bx-5,by,5,6,K);R(bx+2,by,5,6,K);R(bx-4,by+1,3,4,P);R(bx+3,by+1,3,4,P);R(bx-4,by+1,1,1,'#ffc4dc');R(bx+3,by+1,1,1,'#ffc4dc');R(bx-1,by+1,3,4,K);R(bx,by+2,1,2,D)}
- if(has('cap')){const cx=X+(dir==='left'?-1:dir==='right'?1:0),cy=Y-3,C='#d2483c',Dk='#8f2a26';
-  R(cx-11,cy+1,22,8,K);R(cx-9,cy-1,18,3,K);R(cx-10,cy+1,20,7,C);R(cx-8,cy,16,2,C);R(cx-6,cy+1,6,2,'#ec7a6a');R(cx-1,cy-2,2,2,K);
-  if(dir==='down'){R(cx-8,cy+8,16,3,K);R(cx-7,cy+8,14,2,Dk)}else if(dir==='left'){R(cx-16,cy+6,9,3,K);R(cx-15,cy+7,8,1,Dk)}else if(dir==='right'){R(cx+7,cy+6,9,3,K);R(cx+7,cy+7,8,1,Dk)}else{R(cx-6,cy+8,12,2,K)}}
- if(has('hat')){const cx=X+(dir==='left'?-1:dir==='right'?1:0),cy=Y-4,Y1='#f5d55a',Y2='#c9a232';
-  R(cx-16,cy+7,32,4,K);R(cx-15,cy+8,30,2,Y1);R(cx-15,cy+9,30,1,Y2);R(cx-9,cy-1,18,9,K);R(cx-8,cy,16,8,Y1);R(cx-6,cy+1,6,2,'#fff1b8');R(cx-8,cy+5,16,2,'#d2483c')}}
-function wrapWorn(){const A=window.Actors;if(!A||A.__dressWorn||!A.worn)return;A.__dressWorn=true;const orig=A.worn;
- A.worn=function(c,worn,dir,step,moving){orig.apply(this,arguments);try{drawThings(c,worn,dir,step,moving)}catch(e){}}}
+/* The things she wears (cap, hat, bow, glasses, bags...) are all drawn in js/core/actors.js Actors.worn (realism review, 18 Dec). */
 
 /* ---------- small helpers ---------- */
 function el(tag,cls,parent,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
@@ -175,7 +159,11 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
   const look=lookNow(),f=st.dir==='down'?Paperdoll.frame(look,'down','talk'):Paperdoll.frame(look,st.dir,0);
   c.fillStyle='rgba(40,24,30,.28)';c.fillRect(18,69,28,3);if(f){c.save();c.translate(32,71);c.drawImage(f,-24,-63,48,64);if(window.Actors)Actors.worn(c,wornNow(),st.dir,0,false);c.restore()}}
   raf=requestAnimationFrame(loop)};
- build();loop();
+ build();
+ // opened from a piece of furniture whose things share a tab (the bag hooks and the hat stand both open Things): start at
+ // that furniture's first card and scroll to it (text check, 18 Dec: the bag hooks opened at the glasses, the bags below)
+ if(o.furniture){const fi=list.findIndex(x=>x.it&&x.it.furniture===o.furniture);if(fi>0){st.sel=fi;refresh();requestAnimationFrame(()=>{const b=cards[fi];if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest'});more()})}}
+ loop();
  if(SH){nm.textContent=SH.hi;if(window.Snd)Snd.say(SH.hi,SH.voice)}
  if(TEST)box.dataset.dress='open'})};
 
@@ -197,6 +185,6 @@ function wrapCounter(){const V=window.Visits;if(!V||V.__dress||!V.counter)return
   const e=ET(),S=e&&e.S&&e.S(),day=S?S.day:0;if(offered[id]===day)return;offered[id]=day;
   if(await ask(SH))await W.open({shop:id})}}
 
-function boot(){wrapWorn();addButton();wrapCounter();const e=ET(),S=e&&e.S&&e.S();if(S&&L())L().repair(S)}
+function boot(){addButton();wrapCounter();const e=ET(),S=e&&e.S&&e.S();if(S&&L())L().repair(S)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0));else setTimeout(boot,0);
 })();

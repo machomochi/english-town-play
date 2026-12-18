@@ -63,10 +63,10 @@
     }
     return '';
   }
-  // the pixel font is drawn 12 px tall: a whole number of screen pixels per font pixel, near 80% of the English line,
+  // the pixel font is drawn 12 px tall: a whole number of screen pixels per font pixel, near 90% of the English line and at least 16 px where the screen allows (text check, 18 Dec: 12 px was too small on phones),
   // never under 12 px (the same rule as the objective and the pick-up)
   function px(ref) {
-    var dpr = window.devicePixelRatio || 1, f = ref ? parseFloat(getComputedStyle(ref).fontSize) || 16 : 16, want = Math.max(13, f * 0.8), best = 12, off = 9;
+    var dpr = window.devicePixelRatio || 1, f = ref ? parseFloat(getComputedStyle(ref).fontSize) || 16 : 16, want = Math.max(16, f * 0.9), best = 12, off = 9;
     for (var k = 1; k <= 8; k++) { var p = k * 12 / dpr, o = Math.abs(p - want) / want; if (p >= 11.9 && o < off) { off = o; best = p; } }
     return best;
   }

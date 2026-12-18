@@ -25,7 +25,7 @@
           sc.show(like(id), 'You');
           sc.react('happy', 'heart');
           return sc.say(A.reply(slot, id));
-        }).then(function () { return sc.cont(like(id)); })
+        }).then(function () { return sc.cont('OK!'); })
           .then(function () { return { ok: true, missed: [] }; });
       });
     }
@@ -43,7 +43,7 @@
       return sc.her(like(fav)).then(function () {
         sc.react('happy', r.first ? 'heart' : null);
         return sc.say(A.reply(slot, fav));
-      }).then(function () { return sc.cont(like(fav)); })
+      }).then(function () { return sc.cont('OK!'); })
         .then(function () { return { ok: r.first, missed: r.first || !t.review ? [] : [fav] }; });
     });
   });

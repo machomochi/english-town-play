@@ -30,10 +30,19 @@ Town.art=b=>BART[b.id]&&View.art('bld-'+b.id);
 const PRIVATE={house:1,farmhouse:1,tong:1,barn:1};// people's homes: a shut door, never a padlock
 // The picture's left edge in screen px, and the tiles it covers [first, last].
 function span(b){const im=Town.art(b);if(!im)return null;const left=Math.round((b.dx+.5)*TS-BART[b.id].door),right=left+im.naturalWidth;
- let a=b.x+b.w,z=b.x-1;for(let x=b.x-1;x<=b.x+b.w;x++){const c=(x+.5)*TS;if(c>=left&&c<=right){a=Math.min(a,x);z=Math.max(z,x)}}return{left,right,im,a,z}}
+ let a=b.x+b.w,z=b.x-1;for(let x=b.x-1;x<=b.x+b.w;x++){const ov=Math.min(right,(x+1)*TS)-Math.max(left,x*TS);if(ov>=TS*.3){a=Math.min(a,x);z=Math.max(z,x)}}return{left,right,im,a,z}}   // a tile counts when the picture covers a third of it, so she never stands half inside a wall
 // Which building stands on this tile (picture width when there is one, else the footprint).
 function bAt(x,y){return B.find(b=>{if(y<b.y||y>=b.y+b.h)return false;const s=span(b);return s?(x>=s.a&&x<=s.z):(x>=b.x&&x<b.x+b.w)})}
 Town.buildingAt=bAt;
+/* What a building blocks: the tiles its picture covers (its own width, from the ground up), all but the top row of the
+   roof. So she can't walk through a house from any side (Daniel, 18 Dec: "make sure I can't walk through buildings"), she
+   can step up behind the roof's edge and be hidden by it (everything is drawn sorted by feet), and the open ground above a
+   low roof is never a wall ("a lot of invisible walls in this game": the footprint was taller than the picture).
+   A building with no picture blocks its footprint but the top row. Check: checks/town-walls.js. */
+function solidRows(b){const s=span(b);if(!s)return Math.max(2,b.h-1);const rows=Math.ceil(s.im.naturalHeight/TS-0.3);return Math.max(2,Math.min(b.h,rows-1))}
+function bSolid(x,y){const b=bAt(x,y);return !!b&&y>=b.y+b.h-solidRows(b)}
+Town.solidRows=solidRows;
+Town.buildingSolid=bSolid;
 Town.DRIVER={tx:14,ty:10};Town.BF={tx:2,ty:20};
 
 /* ---------- ground ----------
@@ -68,10 +77,11 @@ for(let y=0;y<3;y++)for(let x=0;x<40;x++)OS.add(x+','+y);
 THINGS.forEach(t=>{const d=Props.defs[t.p];if(!d||!d.solid||t.noBlock)return;const[fw,fh]=Props.foot(t);for(let i=0;i<fw;i++)for(let j=0;j<fh;j++)OS.add((t.x+i)+','+(t.y+j))});
 // The driver and him block their tile only while they are drawn there (main.js sets Town.npcVisible), so no invisible wall is left behind.
 Town.npcVisible=()=>true;
-const npcAt=(tx,ty)=>Town.npcVisible()&&((tx===Town.DRIVER.tx&&ty===Town.DRIVER.ty)||(tx===Town.BF.tx&&ty===Town.BF.ty));
+// People standing in town take up their tile, like the driver and him (realism review #10: she walked through Mr Ho).
+const npcAt=(tx,ty)=>Town.npcVisible()&&((tx===Town.DRIVER.tx&&ty===Town.DRIVER.ty)||(tx===Town.BF.tx&&ty===Town.BF.ty)||(Town.people||[]).some(q=>q.x===tx&&q.y===ty));
 // Ground that can't be walked on in a place: sea, stream, hedge, wall, rock, field crops.
 Town.BLOCK_TILES=new Set(['W','w','h','x','f']);
-Town.blocked=(tx,ty)=>tx<0||ty<0||tx>=Town.OW||ty>=Town.OH||OS.has(tx+','+ty)||(TILE&&Town.BLOCK_TILES.has(tile(tx,ty)))||!!bAt(tx,ty)||npcAt(tx,ty);
+Town.blocked=(tx,ty)=>tx<0||ty<0||tx>=Town.OW||ty>=Town.OH||OS.has(tx+','+ty)||(TILE&&Town.BLOCK_TILES.has(tile(tx,ty)))||bSolid(tx,ty)||npcAt(tx,ty);
 
 /* ---------- ground picture (drawn once) ---------- */
 let G=null;

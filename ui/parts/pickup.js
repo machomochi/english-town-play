@@ -160,7 +160,12 @@
     var b = G && G.bf; if (!b || b.scene !== G.scene || !window.View) { return; }
     var e = PU.entry(b.day) || {}, x = b.x, y = b.y;
     if (e.prop) { View.queue(y + 3, function (cc) { table2(cc, x + (b.keeper && b.keeper.x < x ? -14 : 14), y + 3, e.prop); }); }
-    if (e.hold && HOLD[e.hold]) { View.queue(y + 1, function (cc) { HOLD[e.hold](cc, x - 1, y - 16); }); }
+    // what he holds is in the hand on the side he faces, at half size (realism review #18: a big box on his back, and
+    // on day 8 a red one over the back of his head). He faces her (main.js draws him 'left' when she is to his left).
+    if (e.hold && HOLD[e.hold]) {
+      var P = window.ET && ET.P, side = P && P.x < x ? -1 : 1;
+      View.queue(y + 1, function (cc) { cc.save(); cc.translate(Math.round(x + side * 6) - (side < 0 ? 3 : 0), y - 11); cc.scale(0.5, 0.5); HOLD[e.hold](cc, 0, 0); cc.restore(); });
+    }
     if (e.sleep) { var t = Math.floor(performance.now() / 500) % 3; View.queue(y + 2, function (cc) { cc.fillStyle = '#fafafa'; cc.font = '8px "Press Start 2P",monospace'; cc.textAlign = 'left'; cc.textBaseline = 'alphabetic'; cc.fillText('z', x + 7, y - 44 - t * 3); if (t) { cc.fillText('z', x + 12, y - 52 - t * 2); } }); }
   };
 

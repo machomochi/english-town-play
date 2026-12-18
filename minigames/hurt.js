@@ -46,6 +46,9 @@ const PAT=[{s:'#f0c9a0',h:'#2b2018',p:'#d2483c',b:'#3d4f7a',long:1},{s:'#e8b88a'
  {s:'#d9a77c',h:'#3b2418',p:'#5aa0d8',b:'#2b3e5c'},{s:'#f0c9a0',h:'#9a9a9a',p:'#9b8ec4',b:'#3a3a3a',long:1},{s:'#e8c4a0',h:'#555',p:'#e07a5f',b:'#333'}];
 const AMY={k:K,h:'#2b2b2b',s:'#f0c8a0',p:'#ffffff',b:'#4f7cc9',sheet:'nurse'};
 const CUSTW=MiniGames.lib.CUST;
+/* a person from the walking sheet at 1:1 (48x64), feet at (x, y); row 0 faces her, 1 faces left. False until it has loaded. */
+function tall(c,x,y,pal,row,hop){const im=MiniGames.lib.walkSheet&&MiniGames.lib.walkSheet(pal);if(!im||!im.complete||!im.naturalWidth)return false;
+ c.imageSmoothingEnabled=false;c.drawImage(im,0,(row||0)*64,48,64,Math.round(x)-24,Math.round(y)-62-(hop||0),48,64);return true;}
 function box(c,x,y,w,h,col){R(c,x-1,y-1,w+2,h+2,K);R(c,x,y,w,h,col);}
 /* a pixel ellipse filled row by row (crisp, no smoothing) */
 function oval(c,cx,cy,rx,ry,col){for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));if(w>0)R(c,cx-w,cy+y,w*2,1,col);}}
@@ -158,9 +161,10 @@ MiniGames.register('hurt',function(){
   frame(c,32,62,46,78,'#c9d6de');R(c,34,64,42,76,'#a9bccb');R(c,70,100,3,4,'#f2c230');}
   else if(pt){/* a soft shadow under the patient */c.globalAlpha=0.2;oval(c,180+Math.round((1-pt.in)*-60),158,32,4,K);c.globalAlpha=1;}
   /* the waiting room queue, by the door */
-  this.queue.slice(0,4).forEach((q,i)=>person(c,q.x+4,150+(i%2),q.pal,0,false,true));
-  /* Nurse Amy */
-  person(c,286,152,AMY,hopY(this.amyHop),true,true);
+  /* the waiting room queue and Nurse Amy at the walking sheets' own size (48x64, twice the street's), so beside the
+     painted patient they read as people a step further back, not tiny dolls (text check, 18 Dec: the patient was 4x them) */
+  this.queue.slice(0,3).forEach((q,i)=>{if(!tall(c,q.x*1.6+6,152+(i%2)*2,q.pal,0,0))person(c,q.x+4,150+(i%2),q.pal,0,false,true)});
+  if(!tall(c,284,156,AMY,1,hopY(this.amyHop)))person(c,286,152,AMY,hopY(this.amyHop),true,true);
   if(pt){const slide=Math.round((1-pt.in)*-60+(pt.out>=0&&pt.out<0.5?(0.5-pt.out)*120:0));c.save();c.translate(slide,0);
    if(pt.view==='face'){frame(c,118,34,124,132,'#e6f2ec');R(c,119,35,122,2,'#f6fbf8');}
    if(SPOT===SPOTP&&drawPainted(c,pt)){if(pt.view==='face'&&pt.word.id==='tooth'){/* the sore tooth: an open mouth on the painting */R(c,172,137,16,8,K);R(c,173,138,14,6,'#6a2a2a');R(c,174,138,12,2,'#fff');}}

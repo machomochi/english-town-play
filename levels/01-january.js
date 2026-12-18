@@ -189,6 +189,21 @@
     20: { at: 'home' }, 21: { at: 'mailbox', hold: 'letter' }, 22: { at: 'pier' }, 23: { at: 'bus-stop', with: 'wong', alone: true },
     24: { at: 'chess', with: 'lau', prop: 'chess' }, 25: { at: 'home', hold: 'bowls' } };
 
+  // Snippets (plans/snippets-plan.md; Daniel, 18 Dec): a painted moment with one line, English and the Chinese under it,
+  // that plays once, right after she finishes a job at that place (ui/parts/snippets.js). at: the D.SHOPS id. from: not
+  // before this day (the story beats of the second half). The lines are the snip-* rows of curriculum/lines.csv, the
+  // paintings game/assets/snippets/<id>.jpg; a snippet whose painting is missing waits until it is there. soon: its painting
+  // is not made yet, so the game skips it and loads nothing (take it off when the .jpg is committed).
+  D.SNIPPETS = { month: 1, list: [
+    { id: 'snip-cafe', at: 'cafe' }, { id: 'snip-bus', at: 'bus' }, { id: 'snip-clinic', at: 'clinic' },
+    { id: 'snip-lumi', at: 'lumi' }, { id: 'snip-bakery', at: 'bakery' }, { id: 'snip-home', at: 'home' },
+    { id: 'snip-mart', at: 'mart' }, { id: 'snip-street', at: 'street' }, { id: 'snip-noodles', at: 'noodles' },
+    { id: 'snip-farmhouse', at: 'farmhouse' }, { id: 'snip-fong', at: 'fong' }, { id: 'snip-tailor', at: 'tailor' },
+    { id: 'snip-barber', at: 'barber' }, { id: 'snip-lau', at: 'lau' }, { id: 'snip-school', at: 'school' },
+    { id: 'snip-cafe-2', at: 'cafe', from: 15 }, { id: 'snip-lumi-2', at: 'lumi', from: 17 },
+    { id: 'snip-home-2', at: 'home', from: 18 }, { id: 'snip-home-3', at: 'home', from: 21 },
+    { id: 'snip-tailor-2', at: 'tailor', from: 25 } ] };
+
   // Real-life missions: she says it to him, he presses K. One a day.
   D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I love you!', 'Pink, please.', 'Ouch! My back hurts!',
     'Wait for me!', 'Come here, please!', 'The park, please.', 'Sorry!', 'Look! The moon!', 'More, please.', 'Good night!', 'Thank you! I love you!']);

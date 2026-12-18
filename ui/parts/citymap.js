@@ -109,7 +109,7 @@ CM.show=function(mode){mode=mode||'look';return new Promise(done=>{const UI=wind
  function pos(el,x,y){el.style.left=(x/640*100)+'%';el.style.top=(y/360*100)+'%'}
  const frame=()=>{if(closed)return;if(!cv.isConnected){res();return}raf=requestAnimationFrame(frame);const P=paint(),t=performance.now()/1000;
   const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,dev=(r.width||640)*dpr,n=Math.max(1,Math.ceil(dev/640-0.02));if(cv.width!==640*n){cv.width=640*n;cv.height=360*n}cv.style.imageRendering=Math.abs(dev-640*n)<1.5?'pixelated':'auto';
-  c.setTransform(n,0,0,n,0,0);c.imageSmoothingEnabled=false;c.drawImage(P.cv,0,0);
+  c.setTransform(n,0,0,n,0,0);c.imageSmoothingEnabled=false;c.drawImage(P.cv,0,0);if(T.shade)T.shade(c,0,0,640,360);
   const still=View.still&&View.still(),up=!still&&Math.floor(t*2.5)%2===1;
   if(mode==='bus'){const im=T.pic('building-stop',4);stops.forEach(p=>{if(im)c.drawImage(im,p.x-(im.width>>1),p.y-30-im.height-(up?2:0))})}
   if(hereP)T.pin(c,hereP.x-2,hereP.y+14,1)};

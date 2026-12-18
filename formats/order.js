@@ -33,7 +33,7 @@
       return sc.her(right).then(function () {
         sc.react('happy', r.first ? 'heart' : null);
         return t.then ? sc.say(F.fill(t.then, { w: w })) : null;
-      }).then(function () { return sc.cont(F.plain(right)); })
+      }).then(function () { return sc.cont(t.then ? 'OK!' : F.plain(right)); })
         .then(function () { return { ok: r.first, missed: r.first || !w ? [] : [w] }; });
     });
   });

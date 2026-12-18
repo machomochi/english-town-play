@@ -49,6 +49,10 @@ const keys={};let target=null;
 /* ---------- markers over the world (map units) ---------- */
 const pulse=()=>Math.floor(performance.now()/400)%2;
 function bubble(x,y,col){y-=pulse();R(x-5,y-6,10,11,K);R(x-4,y-5,8,9,col||'#ffd43b');R(x-1,y-4,2,4,K);R(x-1,y+1,2,2,K)}
+// The quest arrow just above a person's head, at the size they are drawn here (painted rooms draw people 1.6x or 1.75x:
+// at y-36 it sat on his eyes at home, realism review #9). The door arrow hides while she stands on the doormat under it.
+function overHead(fy){const sc=G.scene==='out'?1:(Rooms.scaleOf?Rooms.scaleOf(G.scene):1);return fy-Math.round(32*sc)-4}
+function exitArrow(){if(Math.abs(P.x-160)<28&&P.y>Rooms.EXIT_Y-34)return;arrow(160,Rooms.EXIT_Y-6)}
 function arrow(x,y){y+=pulse()*2;R(x-3,y-12,6,7,K);R(x-2,y-11,4,6,'#ffd43b');for(let i=0;i<5;i++){R(x-5+i,y-5+i,10-2*i,1,K)}for(let i=0;i<4;i++)R(x-3+i,y-5+i,6-2*i,1,'#ffd43b')}
 
 /* ---------- outdoor world (js/core/town.js draws it) ---------- */
@@ -66,7 +70,7 @@ const FURN_NAME={'wardrobe':'Wardrobe','makeup-desk':'Make-up desk','hat-stand':
 
 /* ---------- quest and HUD ---------- */
 // target: where the arrow points; stop: today's lesson place. They differ only while today's errand is on (jobs/errand.js).
-function quest(){if(S.phase==='tasks'){const id=D.DAYS[S.day-1][S.visit],sh=D.SHOPS[id],er=window.Errand&&Errand.quest(id);if(er)return Object.assign({stop:id},er);return{text:sh.go,pic:sh.goPic,target:id,stop:id}}
+function quest(){if(S.phase==='tasks'){const id=dayList()[S.visit],sh=D.SHOPS[id],er=window.Errand&&Errand.quest(id);if(er)return Object.assign({stop:id},er);return{text:sh.go,pic:sh.goPic,target:id,stop:id}}
  if(S.phase==='nap'){const pq=window.PickUp&&PickUp.quest(S);if(pq)return pq}// his evening: "Pick Daniel up", or home alone (ui/parts/pickup.js)
  if(S.phase==='nap')return S.carry?{text:"Let's go home. Time to sleep!",pic:'🏠',target:'home',say:"Let's go home."}:{text:"Find him. Let's go home together!",pic:'❤️',target:'bf',say:"Let's go home."};
  if(S.phase==='asleep')return S.finished?{text:monthName()+': clear!',pic:'🏆'}:{text:'See you tomorrow!',pic:'🌙'};return{text:'Good morning!',pic:'🌞'}}
@@ -126,7 +130,7 @@ async function playGame(name,pool,ctx,st){const r=await startGame(name,pool,ctx)
 async function lessonReward(r,st){miss(r.missed);S.coins+=r.coins||0;const rate=r.total?r.score/r.total:1;
  if(rate>=1)S.coins+=3;else if(rate>=.7)S.coins+=2;else{S.coins+=1;if(!st.lost)S.hp--;st.lost=true}
  hud();if(S.hp<=0){await UI.say('','Oh no!','nar','😵');S.hp=2;hud()}return rate}
-async function visit(id){const sh=D.SHOPS[id],n=S.vis[id]||0,ctx={known:known(),shopWords:sh.words,hints:0},st={lost:false};Snd.voice=sh.voice;
+async function visit(id){bringForward(id);const sh=D.SHOPS[id],n=S.vis[id]||0,ctx={known:known(),shopWords:sh.words,hints:0},st={lost:false};Snd.voice=sh.voice;
  await Alive.greetSay(sh,id);
  // 3, 3 and 2 new words a day, only words with a picture card (levels/01-january.js); the memory meets them now.
  const newW=window.Levels?Levels.newWords(id,S,S.day,S.visit):D.January?D.January.newWords(id,S,S.day,S.visit):sh.words.filter(w=>!S.known[w]).slice(0,n?2:3);
@@ -145,6 +149,7 @@ async function visit(id){const sh=D.SHOPS[id],n=S.vis[id]||0,ctx={known:known(),
  const last=S.visit===2;if(last)await talk(sh,ctx,newW,D.GIFT?S.day===D.GIFT.day&&id===D.GIFT.shop:S.day===12&&id==='lumi');
  newW.forEach(w=>{S.known[w]=1;S.todayWords.push(w)});S.vis[id]=n+1;const stars=1+(st.lost?0:1)+(ctx.hints?0:1);S.stars+=stars;S.todayStars+=stars;
  S.visit++;if(S.visit>=3)S.phase='nap';save();Snd.beep('star');await UI.say(({cafe:'Café'})[id]||sh.name,stars3(stars),'','⭐');if(window.Errand&&S.visit===2)await Errand.offer(sh);if(window.Surprise)await Surprise.after(sh,id);if(window.Cooking)await Cooking.after(id);if(window.Jobs&&Jobs.after)await Jobs.after(id);await UI.say(sh.npc,'Bye! See you!',sh.voice,'👋');
+ if(window.Snippets)await Snippets.after(id);// the place's snippet, once (ui/parts/snippets.js)
  if(S.textDone<S.day){await phoneText();S.textDone=S.day;save()}UI.close();placeBF();tellQuest()}
 // A tap on someone who is not today's job asks first, so a tap by mistake never locks her into questions (QA 15 Dec).
 async function askFirst(sh,line){if(!window.Formats)return true;const F=Formats,sc=F.screen({who:sh.voice,voice:sh.voice,title:UI.nice(sh.name)});sc.say(line,{voice:sh.voice});
@@ -224,7 +229,7 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
  if(window.Hear?Hear.can():SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Pick your answer.';return}er.textContent='...';// ui/parts/hear.js: stops by itself when she stops talking; "Listening..." once her sound really flows
   // the replies on offer are the choices: a spoken reply counts exactly like tapping it (a wrong one stays wrong)
   const ch=reps&&reps.children.length?[...reps.children].map(b=>b.dataset.w):chs.slice(),n0=next();
-  Hear.listen({choices:ch,listening:()=>{er.textContent='Listening...'},thinking:()=>{er.textContent='...'},heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.choice>=0&&ch[r.choice]&&n0&&n0===next())send(ch[r.choice],n0);else if(r.text)send(r.text.trim());else{er.textContent=Hear.why(r.error);if(/allowed|network|audio|unsupported|broken/.test(r.error||''))tries=2}}})}}
+  Hear.listen({choices:ch,listening:()=>{er.textContent='Listening...'},thinking:()=>{er.textContent='...'},heard:t=>{er.textContent='"'+t+'"'},done:r=>{if(r.choice>=0&&ch[r.choice]&&n0&&n0===next())send(ch[r.choice],n0);else if(r.text)send(r.text.trim());else{er.textContent=Hear.why(r.error);if(/allowed|network|audio|unsupported|broken|none/.test(r.error||''))tries=2/* heard nothing at all: the next tap picks, as in formats/mic.js */}}})}}
  if(!PH){const sb=UI.el('button','Say it','',UI.el('div','','more',right));sb.dataset.send=1;UI.cap(sb,'Enter');sb.onclick=()=>send(inp.value.trim())}// a button with an Enter cap (ui-spec, Controls 19)
 draw();offer();npc(next().ask);setTimeout(focus,30)})}
 
@@ -312,7 +317,8 @@ function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.
  // the mic diary (ui/parts/hear.js): what the mic heard on this device, to paste into the project
  if(window.Hear&&Hear.log)UI.el('button','Copy mic log','',row).onclick=()=>{const t=Hear.log(),n=t.split('\n').length-4;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{out.textContent='Mic log copied ('+Math.max(0,n)+' tries).'},()=>{out.textContent='';const a=UI.el('textarea','','',out);a.value=t;a.rows=6;a.select()})};
  const nd=UI.el('button','Start the next day now','',row);nd.id='next-day';nd.disabled=!(S.phase==='asleep'&&!S.finished);nd.onclick=()=>{S.napDate='';save();res('next')};
- let armed=false;const rs=UI.el('button','Erase the saved game','',row);rs.onclick=()=>{if(!armed){armed=true;rs.textContent='Erase everything?';return}localStorage.removeItem(SAVE);(window.SaveCopy?SaveCopy.erase():Promise.resolve()).then(()=>location.reload(),()=>location.reload())};
+ // erasing takes a second, deliberate tap 1.5 to 8 s after the first (break test, 18 Dec: two taps 0.7 s apart wiped day 9)
+ let armed=0;const rs=UI.el('button','Erase the saved game','',row);rs.onclick=()=>{const n=performance.now();if(!armed||n-armed>8000){armed=n;rs.textContent='Erase everything?';return}if(n-armed<1500)return;localStorage.removeItem(SAVE);(window.SaveCopy?SaveCopy.erase():Promise.resolve()).then(()=>location.reload(),()=>location.reload())};
  UI.el('div','The next day normally opens on the next real day, after the nap. With the AI off, shop people use built-in replies and no internet is needed.','small');
  const c=UI.el('div','','center');const snd=UI.el('button',Snd.muted?'Sound: off':'Sound: on','',c);snd.id='set-snd';snd.onclick=()=>{$('b-snd').click();snd.textContent=Snd.muted?'Sound: off':'Sound: on'};
  const x=UI.el('button','OK','',c);x.dataset.go=1;x.onclick=()=>{res()};UI.onKey=k=>{if(k==='escape'||k==='e'){res();return true}}})}
@@ -324,7 +330,7 @@ function leave(){let b=B.find(b=>b.id===G.scene);// March: home is in Market Lan
 // January's first shops have their own extras here; every other building (lesson place or not) uses places/visits.js:
 // the day's store visit, food to buy, its job.
 const OWN_COUNTER={cafe:1,mart:1,lumi:1,clinic:1,bus:1,home:1};
-async function counter(id){if(S.phase==='tasks'&&quest().stop===id)return visit(id);
+async function counter(id){if(lessonHere(id))return visit(id);
  if(window.Visits&&!OWN_COUNTER[id])return Visits.counter(id);
  if(id==='clinic')return heal();
  if(window.Jobs&&Jobs.forShop&&!night()){const jid=Jobs.forShop(id);if(jid){const r=await Jobs.offer(jid,null,{extra:'I just want to practise.'});if(r!=='extra')return}}
@@ -332,7 +338,18 @@ async function counter(id){if(S.phase==='tasks'&&quest().stop===id)return visit(
  return practice(id)}
 async function lostItem(l){const r=window.Lessons?(await Lessons.find(l.w,{known:known()})).ok:await Games.pickRound({title:'Look!',word:l.w,mode:'read',ctx:{known:known()}});if(r){S.lost=S.lost.filter(x=>x!==l);S.mistakes=S.mistakes.filter(w=>w!==l.w);S.coins+=2;Snd.beep('star')}}
 /* ---------- January's Home and Street lessons: him in her room, Lily outside, only while that visit is the mission ---------- */
-const lessonHere=id=>S.phase==='tasks'&&quest().stop===id;
+/* Today's stops in any order (Daniel, 18 Dec: he helped Uncle Bo first, got 2 stars, and the list didn't tick it, because
+   Lily was first). A stop still to come today counts as here: walking into it starts its lesson, and visit() moves it up to
+   now (bringForward), so the list ticks it and the stop she skipped comes next. The order is saved in S.order for the day. */
+let ordKey='',ordDays=null;
+function dayList(){const k=S.day+'|'+JSON.stringify(S.order||0);
+ if(k!==ordKey||ordDays!==D.DAYS){ordKey=k;ordDays=D.DAYS;const o=S.order;
+  D.DAYS.forEach((L,i)=>{if(!L._base)L._base=L.slice();const mine=i===S.day-1&&o&&o.day===S.day&&Array.isArray(o.list)&&o.list.length===L._base.length&&o.list.slice().sort().join()===L._base.slice().sort().join();
+   const want=mine?o.list:L._base;if(L.join()!==want.join())L.splice(0,L.length,...want)})}
+ return D.DAYS[S.day-1]||[]}
+const due=id=>{if(S.phase!=='tasks')return false;const L=dayList();return L.indexOf(id,S.visit)>=S.visit};
+function bringForward(id){if(S.phase!=='tasks')return;const L=dayList(),j=L.indexOf(id,S.visit);if(j<=S.visit)return;L.splice(j,1);L.splice(S.visit,0,id);S.order={day:S.day,list:L.slice()};save();hud()}
+const lessonHere=due;
 // A lesson place that is a person outdoors (Grandpa Lau, Auntie Fong; plans/january-polish.md 1a): the D.SHOPS id is the
 // person's id in the place file, or the person's shop field. Talking to them starts the lesson; the arrow is over them.
 const lessonOf=q=>q&&(lessonHere(q.id)?q.id:q.shop&&lessonHere(q.shop)?q.shop:null);
@@ -348,7 +365,10 @@ const LILY_SPOTS=[{id:'pocket-park',w:['tree','grass','ball','bird','dog']},{id:
  {id:'mailbox',w:['letter'],at:[11,30]},{id:'stand',w:['flower','sun','rain']},{id:'banyan',w:['moon','star','people','cat','bike'],at:[39,24]}];
 let lilyKey='',lilySpot=null;
 // The chosen spot is kept in S.alive.lily {key,id}, so a reload keeps it and the next visit avoids it.
-function lilyAt(){const k=S.day+'|'+S.visit+'|'+(Town.place||'');if(k!==lilyKey||!lilySpot){lilyKey=k;lilySpot=pickLily(k)}return lilySpot}
+// Daniel, 18 Dec (day 5, "Go outside. Lily wants to say hi."): he looked for her at her flower stall and she was in the pocket
+// park. She now always waits in front of her stall, where the mission sends her; the spots above stay for later months.
+const LILY_AT_STALL=true;
+function lilyAt(){const k=S.day+'|'+S.visit+'|'+(Town.place||'');if(k!==lilyKey||!lilySpot){lilyKey=k;const def=Town.LILY;lilySpot=LILY_AT_STALL&&def?freeNear('out',def.tx*T+8,def.ty*T+12):pickLily(k)}return lilySpot}
 function pickLily(k){const A=(S.alive&&typeof S.alive==='object')?S.alive:(S.alive={}),mem=A.lily&&typeof A.lily==='object'?A.lily:{},def=Town.LILY||{tx:BF.tx+3,ty:BF.ty},sp=id=>{if(id==='stand')return def;const o=(Town.spots||[]).find(s=>s.id===id);return o?{tx:Math.floor(o.x+o.w/2),ty:Math.floor(o.y+o.h/2)}:null};
  let ws=[];try{ws=window.Levels?Levels.newWords('street',S,S.day,S.visit):D.January?D.January.newWords('street',S,S.day,S.visit):[]}catch(e){}
  const opts=LILY_SPOTS.map((o,i)=>({o,i,at:o.at?{tx:o.at[0],ty:o.at[1]}:sp(o.id),n:ws.filter(w=>o.w.includes(w)).length})).filter(x=>x.at&&(x.o.id==='stand'||(Town.spots||[]).some(s=>s.id===x.o.id)));
@@ -394,16 +414,20 @@ $('b-set').onclick=()=>{if(!G.busy)run(async()=>{if(await settings()==='next')aw
 
 /* ---------- loop ---------- */
 let last=0;
-const free=(x,y)=>World.free(G.scene,x,y),camera=()=>World.camera(G.scene,P);
+// He takes up room at home like anyone else: she stops beside him, not on top of him (realism review #10).
+const free=(x,y)=>World.free(G.scene,x,y)&&!(G.scene==='home'&&lessonHere('home')&&(h=>Math.abs(x-h.x)<11&&y>h.y-5&&y<h.y+8)(himAtHome())),camera=()=>World.camera(G.scene,P);
 // One bad frame must not freeze the town: report the error once and keep the loop going.
 function frame(t){try{tick(t)}catch(e){if(!frame.err){frame.err=1;console.error(e)}}requestAnimationFrame(frame)}
 function tick(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
- if(!UI.isOpen&&!G.busy){let dx=(keys.r?1:0)-(keys.l?1:0),dy=(keys.d?1:0)-(keys.u?1:0);if(dx&&dy){dx*=.707;dy*=.707}const sp=78*dt*(window.PickUp&&PickUp.slow(S)?.65:1);
-  if(dx){const nx=P.x+dx*sp;if(free(nx,P.y))P.x=nx}if(dy){const ny=P.y+dy*sp;if(free(P.x,ny))P.y=ny}if(dx||dy){P.step+=dt*8;G.inBed=false}
+ if(!UI.isOpen&&!G.busy){let dx=(keys.r?1:0)-(keys.l?1:0),dy=(keys.d?1:0)-(keys.u?1:0);if(dx&&dy){dx*=.707;dy*=.707}const sp=66*dt*(window.PickUp&&PickUp.slow(S)?.65:1),ox=P.x,oy=P.y;
+  if(dx){const nx=P.x+dx*sp;if(free(nx,P.y))P.x=nx}if(dy){const ny=P.y+dy*sp;if(free(P.x,ny))P.y=ny}if(dx||dy)G.inBed=false;
+  // Her feet keep pace with the ground: one walk frame for every 6 units she really moved (realism review #16:
+  // she skated, and walked on the spot against a wall). Diagonally she faces sideways, the way she is going.
+  const mx=P.x-ox,my=P.y-oy,md=Math.hypot(mx,my);if(md>0.01)P.step+=md/6;
   // Standing still uses the idle look; the walk plays only while she moves. She faces the way she walks.
   // Never stuck: if she is somewhere she can't walk out of, she moves to the nearest free floor (js/core/world.js).
   World.unstick(G.scene,P);
-  P.moving=!!(dx||dy);if(dx||dy)P.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+  P.moving=md>0.01;if(md>0.01)P.dir=Math.abs(mx)>0.01?(mx>0?'right':'left'):(my>0?'down':'up');else if(dx||dy)P.dir=dx?(dx>0?'right':'left'):(dy>0?'down':'up');
   // Walking down through a room's doorway takes her outside, with no key.
   if(G.scene!=='out'&&Rooms.atExit(P.x,P.y)){leave();return draw()}
   target=findTarget();if(target){prompt.textContent='';UI.cap(prompt,'E');/* the label keeps its emoji (touch.js picks the action button's icon from it); the prompt shows the pixel icon (text check, 17 Dec) */const em=/\s*(❤️|❤|🔒)$/.exec(target.label);UI.el('span',em?target.label.slice(0,em.index):target.label,'',prompt);if(em&&window.Icons)prompt.appendChild(Icons.el(em[1]==='🔒'?'lock':'heart',1.5));prompt.style.display='flex'}else prompt.style.display='none';}
@@ -426,11 +450,11 @@ function draw(){const q=quest(),out=G.scene==='out',people=[],inBed=G.inBed&&G.s
    B.forEach(b=>{if(q.target===b.id&&!pq)arrow(b.dx*T+8,b.dy*T-20)})/* on the door itself, below the shop sign (it covered "CAFE" and the clinic's cross) */
    // in another place (March: Market Lane and Central Square): the arrow on the way out that leads there
    if(!pq&&q.target&&window.Places&&Places.wayTo&&!B.some(b=>b.id===q.target)){const w=Places.wayTo(q.target==='bf'&&G.bf&&G.bf.place?G.bf.place:q.target);if(w)arrow((w.x+(w.w>>1))*T+8,(w.y+(w.h>>1))*T-12)}}
-  else if(G.scene==='home'){if(q.target==='home'&&S.phase==='tasks'){const h=himAtHome();arrow(h.x,h.y-36)}else if(q.target==='home'){const b=Rooms.mark('home','bed',[98,86]);arrow(b[0],b[1])}else if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}
+  else if(G.scene==='home'){if(q.target==='home'&&S.phase==='tasks'){const h=himAtHome();arrow(h.x,overHead(h.y+2))}else if(q.target==='home'){if(!G.inBed){const b=Rooms.mark('home','bed',[98,86]);arrow(b[0],b[1])}}else if(q.target&&!G.busy)exitArrow()}
   // A mark over a shopkeeper means there is something to do here: today's job (arrow), or the nurse when she has lost hearts.
   // With the job somewhere else, the arrow shows the way out.
-  else if(Rooms.npcOf(G.scene)){if(q.target===G.scene){const a=Rooms.arrowAt(G.scene);arrow(a[0],a[1])}else{if(G.scene==='clinic'&&S.hp<5&&!night())bubble(Rooms.arrowAt(G.scene)[0],Rooms.arrowAt(G.scene)[1]-2,'#7fe0b0');if(q.target&&!G.busy)arrow(160,Rooms.EXIT_Y-6)}}
-  if(G.bf&&G.bf.scene===G.scene)arrow(G.bf.x,G.bf.y-36);
+  else if(Rooms.npcOf(G.scene)){if(q.target===G.scene){const a=Rooms.arrowAt(G.scene);arrow(a[0],a[1])}else{if(G.scene==='clinic'&&S.hp<5&&!night())bubble(Rooms.arrowAt(G.scene)[0],Rooms.arrowAt(G.scene)[1]-2,'#7fe0b0');if(q.target&&!G.busy)exitArrow()}}
+  if(G.bf&&G.bf.scene===G.scene)arrow(G.bf.x,overHead(G.bf.y));
 }});}
 
 /* ---------- who is speaking (talk frames in js/core/actors.js) ---------- */

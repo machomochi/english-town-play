@@ -13,6 +13,9 @@ const DIRS={down:0,left:1,right:2,up:3};
 const WHO={her:{walk:1,talk:1},him:{walk:1,talk:1},companion:{walk:1,talk:1,small:1},barista:{walk:1,talk:1},clerk:{walk:1,talk:1},driver:{walk:1,talk:1},nurse:{walk:1,talk:1},waiter:{walk:1,talk:1},'boutique-owner':{walk:1,talk:1}};
 // Townspeople with walk and talk sheets (alive.js and places/visits.js also register them; listed here so they load at start).
 ['grandma','office-man','student','passer-bo','passer-lee','passer-lily'].forEach(id=>{WHO[id]={walk:1,talk:1}});
+// The same people in other clothes (tools/looks.py: char-look-<n>-walk/talk.png, recoloured from the sheets above), so no two
+// people in town look the same (Daniel, 18 Dec: "THERE ARE 2 OLD GUYS HERE") and random people can walk the streets.
+for(let n=1;n<=12;n++)WHO['look-'+n]={walk:1,talk:1};
 // She carries him piggyback (art thread, 16 Dec): one sheet of the pair, frames 48x72 (fh), feet on the bottom line.
 WHO['her-carry']={walk:1,fh:72};
 Actors.WHO=WHO;
@@ -65,19 +68,62 @@ function fallback(c,who,o){const small=WHO[who]&&WHO[who].small;if(small){Pix.el
  Pix.r(c,-8,-60,16,16,'#3b2418');Pix.r(c,-6,-54,12,12,'#f5d2b8');Pix.r(c,-9,-42,18,22,o.col||'#ce2e32');Pix.r(c,-8,-20,7,19,'#3d6895');Pix.r(c,1,-20,7,19,'#3d6895')}
 
 /* ---------- what she wears, drawn over her sprite ----------
-   Head top is row 3 of the frame, face centre about x 24. Side views shift the face. */
+   Everything here is placed in frame pixels (her 48x64 frame: head top about row 4, eyes row 18, neck rows 24 to 27,
+   hips row 39), measured on her sheet for each way she faces, and moves down 1 px on the walk's lower steps.
+   Realism review (Daniel, 18 Dec: "not only the hair but all the accessories"): hats sit down on the head instead of
+   floating above it, glasses sit on the eyes with their arm back to the ear, the scarf wraps the neck (under long
+   hair from behind), bags hang at the hip on a strap across the body, the bow is tied where the hair is tied. */
 const HEAD={down:[24,3],up:[23,3],left:[21,3],right:[26,3]};
-Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length)return;const K=Pix.K,R=Pix.r;dir=dir||'down';const[hx,ht]=HEAD[dir];const bob=moving&&(Math.floor(step||0)%2)?1:0;
- const X=hx-24,Y=ht-63+bob;// frame row 3 → this y
- const has=id=>worn.includes(id);
- if(has('scarf')){const sy=Y+23,cx=X+(dir==='left'?-1:dir==='right'?1:0);R(c,cx-8,sy,16,4,K);R(c,cx-7,sy+1,14,2,'#f1d413');R(c,cx-7,sy+1,14,1,'#faeb66');if(dir!=='up'){const tx=dir==='left'?cx-6:cx+1;R(c,tx,sy+3,5,7,K);R(c,tx+1,sy+3,3,6,'#f1d413');R(c,tx+1,sy+8,3,1,'#c0861a')}}
- if(has('bagb')){const sx=dir==='left'?X-12:X+9;R(c,sx+3,Y+26,2,14,'#1d4a94');R(c,sx-1,Y+38,11,10,K);R(c,sx,Y+39,9,8,'#2f6fd0');R(c,sx,Y+39,9,2,'#5a8fe0');R(c,sx+3,Y+42,3,2,'#f1d413')}
- if(has('shades')&&!has('kucci')&&dir!=='up'){const ey=Y+13;if(dir==='down'){R(c,X-10,ey,20,2,K);R(c,X-9,ey+1,8,5,K);R(c,X+1,ey+1,8,5,K);R(c,X-8,ey+2,6,3,'#3a3a40');R(c,X+2,ey+2,6,3,'#3a3a40');R(c,X-7,ey+2,2,1,'#8c8f92');R(c,X+3,ey+2,2,1,'#8c8f92')}
-  else{const sx=dir==='left'?X-11:X+3;R(c,sx,ey,9,2,K);R(c,sx+(dir==='left'?0:2),ey+1,7,5,K);R(c,sx+(dir==='left'?1:3),ey+2,5,3,'#3a3a40');R(c,dir==='left'?sx+8:sx-6,ey,7,1,K)}}
- if(has('kucci')&&dir!=='up'){const ey=Y+13,T='#8a4a2a',L='rgba(255,214,224,.22)',rim=(x,y,w,h)=>{R(c,x,y,w,1,K);R(c,x,y+h-1,w,1,K);R(c,x,y,1,h,K);R(c,x+w-1,y,1,h,K);R(c,x+1,y+1,w-2,h-2,L)};// January's prize, the Kucci glasses: thin frames as wide as her face, near-clear lenses so her eyes show
-  if(dir==='down'){rim(X,ey+1,5,4);rim(X+6,ey+1,5,4);R(c,X,ey+1,5,1,T);R(c,X+6,ey+1,5,1,T);R(c,X+5,ey+2,1,1,K)}// over her face, which sits right of X in her front frames
-  else{const sx=dir==='left'?X-11:X+3;R(c,sx,ey,9,2,K);R(c,sx+1,ey,7,1,T);rim(sx+(dir==='left'?0:2),ey+1,7,5);R(c,dir==='left'?sx+8:sx-6,ey,7,1,T)}}
- if(has('flower')){const fx=dir==='right'?X-9:dir==='left'?X+5:X+8,fy=Y+4;R(c,fx-1,fy,5,6,'#ff8fc7');R(c,fx-2,fy+1,7,4,'#ff8fc7');R(c,fx,fy+2,3,2,'#f1d413');R(c,fx-2,fy+1,1,1,'#d65a98')}
- if(has('beret')){const bx=X+(dir==='left'?-2:dir==='right'?2:0),by=Y-2;// a soft round beret on the top of her head, tilted a little
-  R(c,bx-12,by+2,24,6,K);R(c,bx-10,by,20,2,K);R(c,bx-11,by+1,22,6,'#c62a2f');R(c,bx-9,by+1,12,2,'#e05a50');R(c,bx-12,by+7,24,3,K);R(c,bx-11,by+7,22,2,'#a3202c');R(c,bx+1,by-3,3,3,K);R(c,bx+2,by-2,1,2,'#c62a2f')}};
+// One letter per pixel; '.' is see-through.
+function pic(c,x,y,rows,pal){rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){const col=pal[row[i]];if(col)Pix.r(c,x+i,y+j,1,1,col)}})}
+const FLOWER={K:'#5a1f3e',P:'#ffc2df',p:'#ff8fc7',d:'#d65a98',y:'#f1d413'},SCARF={K:'#4a3410',y:'#f1d413',Y:'#faeb66',d:'#c0861a'},
+ BERET={K:'#2a0c10',r:'#c62a2f',L:'#e05a50',d:'#a3202c'},BOW={K:'#5a1f3e',P:'#ffc4dc',p:'#f07aa8',d:'#b0406e'},
+ CAP={K:'#2a1a12',C:'#d2483c',L:'#ec7a6a',D:'#8f2a26',W:'#fbf6ee'},HAT={K:'#3a2a10',Y:'#f5d55a',L:'#fff1b8',D:'#c9a232',R:'#d2483c',r:'#9a2a26'},
+ BAGS={bagb:{K:'#1a2238',C:'#2f6fd0',L:'#5a8fe0',D:'#1d4a94',Y:'#f1d413'},bagr:{K:'#2a1014',C:'#c8323a',L:'#e8636a',D:'#8a1f26',Y:'#f1d413'}};
+// where things go, per way she faces (frame pixels)
+const SKULL={down:{cx:24.5,w:23,top:3},up:{cx:23.5,w:21,top:3},left:{cx:22.5,w:23,top:3},right:{cx:25.5,w:23,top:3}};
+const EYES={down:[[22,17],[29,17]],left:[[14,17]],right:[[29,17]]};// top-left of each lens
+const TIE={down:[15,5],up:[19,4],left:[25,4],right:[15,4]};// the bow, on the hair's tie
+const NECK={down:[20,24,13],up:[17,24,13],left:[14,24,11],right:[22,24,11]};// x, y, width of the scarf's wrap
+const BAG={down:{s:[21,28],b:[29,38]},up:{s:[29,28],b:[11,38]},left:{s:[20,28],b:[19,38]},right:{s:[27,28],b:[21,38]}};
+// a dome (cap or hat crown): rows top..bot, as wide as w at the bottom, outlined, lit on the upper left
+function dome(c,o,cx,w,top,bot,col,lit,dark,K){for(let y=top;y<=bot;y++){const k=(y-top+1)/(bot-top+1),hw=Math.max(2,Math.round(w/2*Math.sqrt(1-(1-k)*(1-k)))),x0=Math.round(cx-hw),x1=Math.round(cx+hw)-1;
+  for(let x=x0;x<=x1;x++){const edge=y===top||x===x0||x===x1;let p=edge?K:(y===bot?dark:col);if(!edge&&y<top+3&&x<cx-1&&x>x0+1)p=lit;Pix.r(c,o[0]+x,o[1]+y,1,1,p)}}}
+function line(c,o,a,b,col){let[x0,y0]=a;const[x1,y1]=b,n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let i=0;i<=n;i++)Pix.r(c,o[0]+Math.round(x0+(x1-x0)*i/n),o[1]+Math.round(y0+(y1-y0)*i/n),1,1,col)}
+const LONG_BACK=['pony','hair-long','hair-braid'];// hair that hangs over the back of her neck
+Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length)return;dir=dir||'down';if(!SKULL[dir])dir='down';const bob=moving&&(Math.floor(step||0)%2)?1:0;
+ const o=[-24,-63+bob],X=HEAD[dir][0]-24,Y=HEAD[dir][1]-63+bob,has=id=>worn.includes(id),side=dir==='left'?-1:dir==='right'?1:0;
+ const S=window.ET&&ET.S&&ET.S(),hair=(S&&S.look&&S.look.hair)||'pony';
+ // bags first: the strap goes over her shoulder and across her body, the bag hangs at her hip
+ for(const id of['bagb','bagr'])if(has(id)){const P=BAGS[id],g=BAG[dir];line(c,o,g.s,[g.b[0]+(dir==='up'?6:2),g.b[1]],P.D);line(c,o,[g.s[0]+1,g.s[1]],[g.b[0]+(dir==='up'?7:3),g.b[1]],P.K);
+  pic(c,o[0]+g.b[0],o[1]+g.b[1],['.KKKKKK.','KLLLLLLK','KCCCCCCK','KDDDDDDK','KCCYYCCK','KCCCCCCK','.KKKKKK.'],P)}
+ if(has('scarf')){const[nx,ny,nw]=NECK[dir],P=SCARF,back=dir==='up'&&LONG_BACK.includes(hair);
+  for(let j=0;j<4;j++)for(let i=0;i<nw;i++){if((j===0||j===3)&&(i===0||i===nw-1))continue;const mid=i>3&&i<nw-4;if(back&&mid&&j<3)continue;
+   const edge=j===0||j===3||i===0||i===nw-1;Pix.r(c,o[0]+nx+i,o[1]+ny+j,1,1,edge?P.K:(j===2?P.d:((i+j)%3?P.y:P.Y)))}
+  if(dir!=='up'){const tx=dir==='down'?nx+nw-6:dir==='left'?nx+1:nx+nw-6;pic(c,o[0]+tx,o[1]+ny+3,['KyyyK','KyYyK','KyyyK','KyYyK','KdddK','.d.d.'],P)}}
+ // glasses on the eyes: two lenses from the front, one from the side with its arm back to the ear
+ const specs=(lens,rim,frame,big)=>{if(dir==='up')return;const w=big?6:5,h=big?5:4;EYES[dir].forEach(([ex,ey])=>{const x=o[0]+ex-(big?1:0),y=o[1]+ey;
+   Pix.r(c,x,y,w,1,frame);Pix.r(c,x,y+h-1,w,1,rim);Pix.r(c,x,y,1,h,rim);Pix.r(c,x+w-1,y,1,h,rim);Pix.r(c,x+1,y+1,w-2,h-2,lens);if(big)Pix.r(c,x+1,y+1,2,1,'#8c8f92')});
+  if(dir==='down')Pix.r(c,o[0]+27,o[1]+18,2,1,rim);else if(dir==='left')Pix.r(c,o[0]+19+(big?0:0),o[1]+18,4,1,frame);else Pix.r(c,o[0]+25,o[1]+18,4,1,frame)};
+ if(has('kucci'))specs('rgba(255,214,224,.22)','#2a1a12','#8a4a2a');
+ else if(has('shades'))specs('#2e2e36','#111114','#111114',true);
+ else if(has('glasses'))specs('rgba(220,236,255,.28)','#2a1a12','#2a1a12');
+ if(has('flower')){// a pink flower tucked in her hair over one ear; it shows from behind too
+  const fx=dir==='right'?X-10:dir==='left'?X+4:dir==='up'?X+5:X+6,fy=Y+3;
+  pic(c,fx,fy,['.KK.KK.','KPpKPpK','KpyyypK','.KyyyK.','KPpKpdK','.KK.KK.'],FLOWER)}
+ if(has('bow')&&!has('cap')&&!has('hat')&&!has('beret')){const[bx,by]=TIE[dir];/* hidden under a hat */pic(c,o[0]+bx,o[1]+by,['.KK...KK.','KPpK.KpPK','KppKdKppK','KpdK.KdpK','.KK.K.KK.','...K.K...'],BOW)}
+ if(has('beret')){// a soft round red beret on the top of her head, a dome tilted a little, with its stalk
+  const bx=X+(dir==='left'?-2:dir==='right'?2:0)-12,by=Y-1;
+  pic(c,bx,by,['...........KK...........','...........Kr...........','.......KKKKKKKKKK.......','....KKKrrLLLLrrrrrKKK...','..KKrrrLLLLrrrrrrrrrrKK.',
+   '.KrrrrrrrrrrrrrrrrrrrrrK','KrrrrrrrrrrrrrrrrrrrrrrK','KdrrrrrrrrrrrrrrrrrrrddK','.KddddddddddddddddddddK.','..KKKKKKKKKKKKKKKKKKKK..'],BERET)}
+ if(has('cap')){// a red cap pulled down on her head: the crown down to her brow, the peak out over her face
+  const k=SKULL[dir],P=CAP;
+  dome(c,o,k.cx,k.w,k.top-1,11,P.C,P.L,P.D,P.K);
+  if(dir==='down')pic(c,o[0]+Math.round(k.cx)-6,o[1]+11,['KKKKKKKKKKKKKKKKK.','.KDDDDDDDDDDDDDDDDK','..KKKKKKKKKKKKKKKKK'],P);Pix.r(c,o[0]+Math.round(k.cx)-1,o[1]+k.top-2,2,1,P.K);
+  if(side){const fx=side<0?Math.round(k.cx-k.w/2)-7:Math.round(k.cx+k.w/2)-1;pic(c,o[0]+fx,o[1]+10,side<0?['.KKKKKKK','KDDDDDDD','.KKKKKKK']:['KKKKKKK.','DDDDDDDK','KKKKKKK.'],P)}
+  if(dir==='up'){Pix.r(c,o[0]+Math.round(k.cx)-2,o[1]+9,4,2,P.K);Pix.r(c,o[0]+Math.round(k.cx)-1,o[1]+9,2,1,P.W)}}
+ if(has('hat')){// a yellow sun hat: a round brim all the way round her head (seen from above), the crown on it, a red band
+  const k=SKULL[dir],P=HAT,cx=k.cx,by=9;
+  for(let y=-3;y<=3;y++){const hw=Math.round(16*Math.sqrt(1-(y/3.6)*(y/3.6)));for(let x=-hw;x<hw;x++){const edge=x===-hw||x===hw-1||Math.abs(y)===3||(Math.abs(y)===2&&Math.abs(x)>=hw-3);Pix.r(c,o[0]+Math.round(cx)+x,o[1]+by+y,1,1,edge?P.K:(y>0?P.D:P.Y))}}
+  dome(c,o,cx,16,k.top-1,by,P.Y,P.L,P.R,P.K);for(let x=-7;x<7;x++)Pix.r(c,o[0]+Math.round(cx)+x,o[1]+by-1,1,1,x===-7||x===6?P.K:P.R)}};
 })();

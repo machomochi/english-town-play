@@ -48,6 +48,11 @@ body.phone .tools .et-btn, body.phone .mission-note { min-width: 44px; min-heigh
 .ph-act.on { display: grid; }
 .ph-act:active { transform: translateY(3px); }
 .ph-act-ico { display: grid; place-items: center; image-rendering: pixelated; }
+/* the round buttons keep a fixed size, but the pixel icons grow with the stage (--u): on tablets the icon outgrew its circle
+   and hid it (QA 18 Dec, iPad sizes). The icons keep their shape inside these caps (the SVG's viewBox). */
+.ph-act .et-ic { max-width: 42px; max-height: 42px; }
+.ph-mact .et-ic { max-width: 50px; max-height: 50px; }
+.ph-mhear .et-ic, .ph-mhint .et-ic { max-width: 32px; max-height: 32px; }
 body.phone .prompt { bottom: 12px; padding: 6px 12px; }
 
 /* ---------- mini-games ---------- */
@@ -179,6 +184,9 @@ body.phone .box.lesson > .ls-area:has(> .cap-wrap) > .cap-wrap { margin: 0; }
   box-shadow: 0 0 0 3px #2b2b2b, 0 5px 0 0 #0007; cursor: pointer; }
 .ph-dl-b.small { min-width: 0; min-height: 44px; font-size: 15px; background: none; color: #efe6d6; box-shadow: none; text-decoration: underline; }
 .ph-start.dl-wait .ph-dl-bar { width: min(320px, 60vw); height: 14px; }
+/* Tablets and the laptop's https copy: the start screen's title, bar and buttons grow with the screen (text check, 18 Dec:
+   at 1024x768 they kept the phone's sizes, a small box in the middle of a big moving town). Phones in landscape are under 600 px tall. */
+@media (min-width: 900px) and (min-height: 600px) { .ph-start > :not(.ph-scene) { zoom: 1.5; } }
 .in-strip { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 14px; background: #2b2520; box-shadow: 0 0 0 2px #5a4e42; }
 .in-head { font-family: var(--et-f-read, sans-serif); font-size: 15px; font-weight: 700; }
 .in-row { display: flex; align-items: center; gap: 10px; }

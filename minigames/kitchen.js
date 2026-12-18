@@ -101,11 +101,14 @@ MiniGames.register('kitchen',function(){
   for(const it of this.items)drawIcon(c,it.w,it.x,it.y,IS);
   /* the order, beside the cook and under the top frame (rulebook 11): written while rt.written says so, the picture only
      in Watch, a hint or after a miss (the flying food is the picture: never like with like) */
-  if(wv&&turn){const showPic=turn.demo||turn.hint||wv.picT>0,showText=rt.written(turn),lab=wv.said,
-    bw=(showText?Math.ceil(txtW(c,lab,9,true))+12:36)+(showPic?18:0),bx=Math.min(262-bw,CX+20),by=32;
-   frame(c,bx,by,bw,20,'#fff');R(c,bx-3,by+12,4,3,K);R(c,bx-1,by+13,2,1,'#fff');
-   if(showPic)drawIcon(c,wv.word,bx+3,by+3,1.2);
-   if(showText)wtxt(c,lab,bx+(showPic?18:0)+(bw-(showPic?18:0))/2,by+10,K,9);else listenIcon(c,bx+(showPic?18:0)+8,by+1,rt.speaking>0,rt.t);
+  /* the bubble stands LEFT of the cook, its tail pointing at him, and a long call wraps onto two lines: a one-line bubble
+     ran across the cook and hid him (Daniel, 18 Dec: "the guy is speaking over it") */
+  if(wv&&turn){const showPic=turn.demo||turn.hint||wv.picT>0,showText=rt.written(turn),lab=wv.said,pw=showPic?18:0,maxT=118-pw;
+    let lines=[lab];if(showText&&txtW(c,lab,9,true)>maxT){const ws=lab.split(' ');let best=null;for(let i=1;i<ws.length;i++){const a=ws.slice(0,i).join(' '),b=ws.slice(i).join(' '),m=Math.max(txtW(c,a,9,true),txtW(c,b,9,true));if(!best||m<best.m)best={a,b,m};}if(best)lines=[best.a,best.b];}
+    const tw=showText?Math.ceil(Math.max(...lines.map(l=>txtW(c,l,9,true))))+12:36,bw=tw+pw,bh=lines.length>1&&showText?30:20,bx=Math.max(6,CX-18-bw),by=lines.length>1&&showText?26:32;
+   frame(c,bx,by,bw,bh,'#fff');R(c,bx+bw-1,by+8,4,3,K);R(c,bx+bw-1,by+9,2,1,'#fff');
+   if(showPic)drawIcon(c,wv.word,bx+3,by+(bh-14)/2,1.2);
+   if(showText)lines.forEach((l,i)=>wtxt(c,l,bx+pw+(bw-pw)/2,by+10+i*10,K,9));else listenIcon(c,bx+pw+8,by+1,rt.speaking>0,rt.t);
    if(turn.special)heart(c,bx+bw-5,by-3);
    const kind=showPic?'pic':showText?'text':'listen';rt.bubbles[kind]=(rt.bubbles[kind]|0)+1;}
   /* her with the tray */

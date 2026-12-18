@@ -79,7 +79,7 @@ const B=[
  {id:'lau',name:'Lau',kind:'tong',x:58,y:24,w:6,h:6,dx:62,wall:'#e6d2b0',band:'#5e3a24',roof:'#6f6a5e'},
  {id:'kwan',name:'Kwan',kind:'tong',x:65,y:24,w:5,h:6,dx:68,wall:'#d6dfe6',band:'#3d4f6e',roof:'#6f6a5e'},
  // Harbour Road
- {id:'fish',name:'Fish',kind:'stall',x:27,y:32,w:6,h:4,dx:30,wall:'#d9eef6',band:'#2f6cb8',roof:'#85aacc',open:1,npc:'driver',who:'Uncle Chan',say:'Fresh fish! Caught this morning!'},
+ {id:'fish',name:'Fish',kind:'stall',x:27,y:32,w:6,h:4,dx:30,wall:'#d9eef6',band:'#2f6cb8',roof:'#85aacc',open:1,npc:'look-11',who:'Uncle Chan',say:'Fresh fish! Caught this morning!'},
  {id:'shoes',name:'Shoes',kind:'shop',x:40,y:31,w:5,h:5,dx:42,wall:'#efe3d0',band:'#5e3a24',roof:'#8a4a32',open:1,npc:'office-man',who:'Uncle Ming',say:'Hello! Are your shoes all right?'},
  {id:'boathut',name:'Boats',kind:'hut',x:70,y:33,w:6,h:4,dx:74,wall:'#c08a4e',band:'#2f6cb8',roof:'#3d5a9a',open:1,npc:'passer-bo',who:'Mr Tam',say:'Hi! Do you want to go fishing off the pier?'}
 ];
@@ -160,14 +160,16 @@ const spots=[
  {id:'lookout',name:'Lookout',x:70,y:1,w:9,h:4},
  {id:'sitting-out',name:'Sitting-out garden',x:71,y:27,w:7,h:6}];
 
-/* ---------- people standing outdoors ---------- */
+/* ---------- people standing outdoors ----------
+   Each stands on open ground, never just north of a tree, the minibus or a building, where only a head would show
+   (realism review #5, 18 Dec: Grandpa Lau and Mr Wu were behind the banyan, Farmer Jo behind a farm tree). */
 const people=[
- {id:'lau',who:'passer-lee',x:38,y:19,dir:'down',name:'Grandpa Lau',say:["Hello! Have you read the news today?","The old tree is older than me!","Lovely day for sitting outside."]},
+ {id:'lau',who:'passer-lee',x:36,y:18,dir:'down',name:'Grandpa Lau',say:["Hello! Have you read the news today?","The old tree is older than me!","Lovely day for sitting outside."]},
  {id:'fong',who:'grandma',x:15,y:31,dir:'down',name:'Auntie Fong',say:["Good morning, neighbour!","Have you eaten yet?","Come and play cards with me later."]},
- {id:'chen',who:'passer-lily',x:13,y:11,dir:'down',name:'Miss Chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
- {id:'jo',who:'waiter',x:58,y:11,dir:'down',name:'Farmer Jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
- {id:'ho',who:'driver',x:54,y:20,dir:'down',name:'Mr Ho',say:["These boxes are heavy!","I bring fruit to the corner shop every morning."]},
- {id:'wu',who:'office-man',x:43,y:20,dir:'down',name:'Mr Wu',say:["Hello! Do you play cards?","I sit under this tree every afternoon."]}];
+ {id:'chen',who:'look-8',x:13,y:11,dir:'down',name:'Miss Chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
+ {id:'jo',who:'waiter',x:60,y:10,dir:'down',name:'Farmer Jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
+ {id:'ho',who:'look-10',x:54,y:20,dir:'down',name:'Mr Ho',say:["These boxes are heavy!","I bring fruit to the corner shop every morning."]},
+ {id:'wu',who:'office-man',x:43,y:18,dir:'down',name:'Mr Wu',say:["Hello! Do you play cards?","I sit under this tree every afternoon."]}];
 
 /* ---------- town life (js/alive.js) ---------- */
 const alive={
@@ -184,15 +186,26 @@ const alive={
   {id:'bench',x:38,y:17,r:18,word:'sit'},
   {id:'board',x:41,y:16,r:18},
   {id:'cat',r:18}],
- walkers:{
-  lily:[[33,20,6,'in'],[30,20],[26,23],[19,23],[13,23],[12,27],[13,30],[24,30],[28,27],[28,23],[33,20]],
-  lee:[[42,17,30,'sit'],[44,19],[46,23],[50,23],[50,20,10,'in'],[46,20],[40,19]],
-  bo:[[4,13],[10,13,4],[14,12],[14,10],[8,10,4],[4,11]]},
+ // The named walkers (Lily, Mr Lee, the boy Bo) don't walk here: their sheets are Lily at her stall, Grandpa Lau and Mr Tam,
+ // so each showed up twice (Daniel, 18 Dec: "THERE ARE 2 OLD GUYS HERE"). Strangers walk instead.
+ walkers:{},
+ // Strangers in the street (Daniel, 18 Dec: "make random NPCs here walking. it doesn't have to be interactable"): townspeople
+ // in their own clothes (char-look-<n>, tools/looks.py), no lines, no chats. path: [tile x, tile y, seconds to wait].
+ strangers:[
+  {id:'s1',art:'look-1',quiet:true,speed:24,path:[[3,20],[18,20,2],[34,20,3],[18,20]]},
+  {id:'s2',art:'look-2',quiet:true,speed:22,path:[[78,20],[62,20,2],[48,20,4],[66,20]]},
+  {id:'s3',art:'look-3',quiet:true,speed:26,path:[[34,23],[17,23,2],[3,23,3],[24,23]]},
+  {id:'s4',art:'look-5',quiet:true,speed:14,path:[[37,16,6],[44,16],[44,28,5],[37,28]]},
+  {id:'s5',art:'look-7',quiet:true,speed:22,path:[[30,30],[50,30,2],[70,30,3],[50,30]]},
+  {id:'s6',art:'look-9',quiet:true,speed:24,path:[[12,24],[12,30],[30,30,2],[40,29],[46,23,2],[24,23]]},
+  {id:'s7',art:'look-4',quiet:true,speed:24,path:[[2,10],[24,10,2],[48,10,3],[30,10]]},
+  {id:'s8',art:'look-6',quiet:true,speed:16,path:[[52,39,3],[70,39],[78,36,4],[60,38]]},
+  {id:'s9',art:'look-12',quiet:true,speed:15,path:[[48,36],[49,40,8],[47,36,4],[30,38]]}],
  cats:[[35,31,'sleep'],[22,27],[28,26,'right'],[36,30],[49,40,'sleep'],[56,9],[24,26,'sleep'],[37,29],[74,3],[10,31],[40,26,'right'],[34,33,'sleep']],
  fountain:null};
 
 Places.add({id:'old-town',title:'Old Town',month:1,until:1,W,H,ground:g,paved:'.arpt',areas,B,things:T,people,exits,spots,
- start:{tx:6,ty:31},DRIVER:{tx:73,ty:20},BF:{tx:9,ty:31},LILY:{tx:33,ty:21},
+ start:{tx:6,ty:31},DRIVER:{tx:73,ty:20},BF:{tx:9,ty:31},LILY:{tx:32,ty:20},
  lost:[[8,20],[26,20],[37,17],[44,26],[55,23],[62,20],[14,31],[24,31],[48,33],[58,36]],
  crossings:[{x:11,y:21,w:2,h:2},{x:46,y:21,w:2,h:2},{x:64,y:21,w:2,h:2},{x:48,y:37,w:2,h:2}],
  alive,
@@ -202,7 +215,7 @@ Places.add({id:'old-town',title:'Old Town',month:1,until:1,W,H,ground:g,paved:'.
  busStop:{tx:74,ty:20},
  // His evening (ui/parts/pickup.js): where he waits for her at night, in tiles; with: where the person beside him stands.
  // The day's place is D.PICKUP in the level file. A point that isn't free floor moves to the nearest one that is.
- wait:{cafe:{where:'the café',tx:14,ty:21,with:{tx:11,ty:21}},lumi:{where:'Lumi',tx:21,ty:21,with:{tx:23,ty:21}},mailbox:{where:'the mailbox',tx:11,ty:30},'bus-stop':{where:'the bus stop',tx:71,ty:20,with:{tx:73,ty:20}},
+ wait:{cafe:{where:'the café',tx:14,ty:20,with:{tx:11,ty:20}},lumi:{where:'Lumi',tx:21,ty:20,with:{tx:23,ty:20}},mailbox:{where:'the mailbox',tx:11,ty:30},'bus-stop':{where:'the bus stop',tx:75,ty:20,with:{tx:73,ty:20}},
   'sea-view':{where:'the sea view',tx:55,ty:40},barber:{where:"the barber's",tx:30,ty:21},'wish-tree':{where:'the wish tree',tx:48,ty:8},fong:{where:"Auntie Fong's",tx:17,ty:31,with:{tx:15,ty:31}},chess:{where:'the chess tables',tx:40,ty:19,with:{tx:37,ty:19}},
   bench:{where:'the bench',tx:38,ty:18},pier:{where:'the pier',tx:48,ty:44},home:{where:'your door',tx:8,ty:31},bakery:{where:'the bakery',tx:5,ty:21},noodles:{where:"Uncle Bo's",tx:59,ty:21,with:{tx:56,ty:21}}},
  city:{x:.125,y:.81}});

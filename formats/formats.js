@@ -259,7 +259,8 @@
       sc.pre.textContent = pre || '';
       sc.pre.style.display = pre ? '' : 'none';
       // the help language under what they say (ui/parts/helplang.js); none under a line with a gap to fill
-      if (window.HelpLang) { HelpLang.under(sc.lineEl, typeof line === 'string' ? line : ''); }
+      // not in his evening (ui/parts/pickup.js): it shows the line's Chinese itself, bigger (QA 18 Dec: the Chinese showed twice)
+      if (window.HelpLang && !sc.puZh) { HelpLang.under(sc.lineEl, typeof line === 'string' ? line : ''); }
     };
     sc.pic = function (id) { sc.picbox.textContent = ''; if (id) { picInto(id, sc.picbox); } sc.picbox.style.display = id ? '' : 'none'; };
     // Say a line out loud (mouth moving) and show it. spoken: what is heard if it differs from what is shown.
@@ -412,6 +413,9 @@
         btns.forEach(function (x) { x.disabled = true; });
         if (o.kind !== 'reply') { wrap.querySelectorAll('.et-card').forEach(function (c) { c.classList.add('show'); }); }
         UI.answer = null;
+        // her reply list goes once her pick has shown its tick, so it never stays over the next line, its name tag or the
+        // OK under it (player review, 18 Dec: the bakery's five choices hid "You only have zero" and the OK)
+        if (list) { setTimeout(function () { if (wrap.parentNode) { wrap.remove(); } if (!box.querySelector('.ls-list')) { box.classList.remove('ls-has-list'); } }, TEST ? 0 : 450); }
         res({ first: first, picked: op });
       }
       function pick(op, b) {
@@ -425,6 +429,13 @@
         // a short pause after a wrong pick, so mashing through the answers is slow (January thread, 15 Dec)
         Promise.all([o.onWrong ? o.onWrong(op, wrong) : null, wait(1000)]).then(function () {
           busy = false;
+          // a wrong pick teaches (player review, 18 Dec): the right answer glows, and her reply is said once in her voice,
+          // so she hears and sees what to pick; the first-try star is already gone, so nothing is given away
+          var rb0 = btns[opts.indexOf(right)];
+          if (!over && rb0 && !(left === 0 || wrong >= 2)) {
+            rb0.classList.add('teach'); setTimeout(function () { rb0.classList.remove('teach'); }, 2400);
+            if (o.kind === 'reply' && o.say !== false && window.Speaker) { Speaker.say(null, plain(right.text || wt(right.word)), 'her'); }
+          }
           if (left === 0 || wrong >= 2) {
             var rb = btns[opts.indexOf(right)];
             mark(rb, 'ok');

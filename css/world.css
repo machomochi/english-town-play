@@ -9,8 +9,9 @@
   border-radius: 50%; image-rendering: pixelated; cursor: pointer; z-index: 2; display: none; filter: drop-shadow(0 calc(var(--u) * 3) 0 #0007); }
 .minimap-key { position: absolute; right: calc(var(--u) * 6); bottom: calc(var(--u) * 6); z-index: 3; pointer-events: none; }
 .minimap-key .et-key { font-size: var(--et-px-key); }
-/* the tools (sound, settings, album) move left so they sit beside the circle */
-.stage > .tools { right: calc(var(--u) * 98); }
+/* the tools (dress, stars, diary, sound, settings) sit at the top, left of the mission note, as on phones: at the bottom
+   they covered the bag hooks in her room on the laptop (text check, 18 Dec) */
+.stage > .tools { top: calc(var(--u) * 12); bottom: auto; right: calc(var(--u) * 72); }
 .stage.et-panel-open > .minimap, .stage.et-panel-open > .minimap-key { display: none !important; }
 
 

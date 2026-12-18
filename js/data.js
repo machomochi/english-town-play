@@ -150,7 +150,7 @@ window.DATA.TOWN={
   {id:'lily',voice:'lily',pal:{h:'#7a3b12',s:'#f5d2b8',p:'#ffd43b',b:'#3f6fa8'},umbrella:'#e84a5f',speed:26,lines:['Hi! Nice day, isn\'t it?','Good morning! I love your hat.','Hello! Are you going to the café?','See you later!'],
    path:[[6,9,6,'in'],[10,10],[19,10],[21,13],[24,14],[27,16,6],[33,14],[34,9,8,'in'],[33,10],[19,10],[8,10]]},
   {id:'lee',voice:'lee',pal:{h:'#d9d9d9',s:'#e8b88a',p:'#8a5a32',b:'#4b5160'},cane:true,umbrella:'#2b3e5c',speed:15,lines:['Hello there!','Lovely morning, isn\'t it?','Come and sit with me for a while.'],
-   path:[[25,16,30,'sit'],[26,14],[19,14],[19,20],[14,20,10,'in'],[19,20],[19,14],[25,14]]},
+   path:[[25,17,30,'sit'],[26,14],[19,14],[19,20],[14,20,10,'in'],[19,20],[19,14],[25,14]]},
   {id:'bo',voice:'bo',kid:true,balloon:true,pal:{h:'#1e1e1e',s:'#f0c9a0',p:'#e84a5f',b:'#2b3e5c'},speed:38,lines:['Hi! Look at my balloon!','Do you want to play later?','Hello! I like your bag!'],
    path:[[26,15],[27,20],[32,20],[35,17],[33,15],[31,16,3],[26,15]]}],
  chats:[['Good morning! How are you?',"I'm good, thanks! And you?"],["Coffee later, at Ben's?",'Yes, that sounds nice!'],['Look at that cat!','So cute!'],['Is it going to rain today?','I hope not!'],['Where are you going?','To the shop. See you!'],['I love this street.',"Me too. It's so pretty."],['Nice hat!',"Thank you! It's new."],['See you tomorrow!','Bye! Take care!']],

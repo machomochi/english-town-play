@@ -11,7 +11,10 @@ const T=16;
 /* ---------- walking ---------- */
 World.blocked=(scene,tx,ty)=>scene==='out'?Town.blocked(tx,ty):Rooms.blocked(scene,tx,ty);
 // Her feet are a small box (8 by 6 map units) at P; only that box has to be on free floor.
-World.free=function(scene,x,y){if(scene!=='out'&&Rooms.paints&&Rooms.paints(scene))return Rooms.free(scene,x,y)||Rooms.atExit(x,y);const s=(px,py)=>World.blocked(scene,Math.floor(px/T),Math.floor(py/T));return!s(x-4,y-6)&&!s(x+4,y-6)&&!s(x-4,y)&&!s(x+4,y)};
+World.free=function(scene,x,y){if(scene!=='out'&&Rooms.paints&&Rooms.paints(scene))return Rooms.free(scene,x,y)||Rooms.atExit(x,y);const s=(px,py)=>World.blocked(scene,Math.floor(px/T),Math.floor(py/T));
+ // Small rooms: her body (not only her feet) stays clear of the dark side walls, 7 units thick (realism review #3).
+ if(scene!=='out'&&Rooms.ROOM&&Rooms.ROOM[scene]&&Rooms.ROOM[scene].zoom){const b=Rooms.box(scene);if(x-13<b.x0*T||x+13>(b.x1+1)*T)return false}
+ return!s(x-4,y-6)&&!s(x+4,y-6)&&!s(x-4,y)&&!s(x+4,y)};
 // Street zoom, the same on every device (Daniel, 16 and 18 Dec): 1 = the whole 20 x 11 tile view, no extra zoom.
 // It lives here, not in ui/parts/touch.js, because that file only runs on phones (plans/known-bugs.md #14).
 // Above 1, World.streetView crops the part around her and shows it zoomed (whole pixels, no smoothing).
@@ -46,14 +49,18 @@ World.draw=function(c,o){const sc=o.scene,P=o.P,t=o.t||performance.now()/1000,ou
  const cam=World.camera(sc,P);View.setCam(cam[0],cam[1]);View.zoomed=null;View.actorScale=out||!Rooms.scaleOf?1:Rooms.scaleOf(sc);/* painted rooms: people at the painting's size */const zv=out?null:Rooms.view(sc,P);View.screen(c);c.fillStyle='#000';c.fillRect(0,0,View.W,View.H);
  if(out){Town.drawGround(c,t);Town.queue(c,t,o.glow)}else{Rooms.drawGround(c,sc,t);Rooms.queue(c,sc,t,P);
   const npc=Rooms.npcOf(sc);if(npc&&!(Rooms.paints&&Rooms.paints(sc))){const q=Rooms.npcAt?Rooms.npcAt(sc,t,P):{x:Rooms.NPC.x,y:Rooms.NPC.y,dir:'down'};person(npc,q.x,q.y,{dir:q.dir,moving:q.moving,step:q.step,seed:3})}
-  if(Rooms.people)Rooms.people(sc,t).forEach(p=>person(p.who,p.x,p.y,p))}
+  if(Rooms.people)Rooms.people(sc,t,P).forEach(p=>person(p.who,p.x,p.y,p))}
  (o.people||[]).forEach(p=>person(p.who,p.x,p.y,p));
  if(P&&!o.hideMe)person(o.meWho||'her',P.x,P.y,{dir:P.dir,moving:P.moving,step:P.step,talk:o.meTalk,after:c2=>Actors.worn(c2,o.worn,P.dir,P.step,P.moving)});
  View.world(c);if(o.under)o.under(c);
  // js/core/life.js: grass bending under her feet, a bird sorted with everyone, then smoke, steam and leaves after.
  if(window.Life){try{Life.ground(c,sc,t);Life.queue(c,sc,t)}catch(e){View.err(e)}View.world(c)}
  if(o.alive!==false&&window.Alive&&Alive.drawWorld){View.world(c);try{Alive.drawWorld(c,sc)}catch(e){View.err(e)}}
- View.flush(c);View.actorScale=1;
+ View.flush(c);
+ // Behind a house or a tree she stays findable: a faint copy of her drawn over everything (where nothing covers her it
+ // lands on her own pixels and changes nothing). Daniel, 18 Dec: walk behind houses and trees; the player review: hidden under the banyan.
+ if(P&&!o.hideMe&&window.Actors){c.save();c.globalAlpha=.38;try{Actors.draw(c,o.meWho||'her',P.x,P.y,{dir:P.dir,moving:P.moving,step:P.step,talk:o.meTalk,noShadow:true,after:c2=>Actors.worn(c2,o.worn,P.dir,P.step,P.moving)})}catch(e){}c.restore();View.world(c)}
+ View.actorScale=1;
  if(window.Life){try{Life.air(c,sc,t)}catch(e){View.err(e)}View.world(c)}
  // Light (js/core/light.js): the hour's colour, lamps, windows and sunbeams, on the world only. Without it, the older glows.
  if(window.Light){Light.apply(c,sc,t);View.world(c);if(o.over)o.over(c)}

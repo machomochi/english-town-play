@@ -13,7 +13,8 @@
      open()       main.js beginDay: the live month's opening, then its "before" screen if it has one, each once -> Promise
      photo()      the framed photo of her and her dad (ui/parts/photo.js): today's line, English and Chinese -> Promise
      end()        main.js after the month is clear: the month's ending, once -> Promise
-     play(id)     shows one screen whatever it has seen (builders, the diary) -> Promise
+     play(id, o)  shows one screen whatever it has seen (builders, the diary) -> Promise; o.art: the painting's path
+                  (a snippet, ui/parts/snippets.js: its snip-* row shows whole, like the photo, with Close)
      text(id)     {en, sentences[], zhs[] (each sentence's Chinese, '' if missing)} of a row, or null
    Saves: S.story = {<row id>: 1}; added here when missing (main.js fresh() has story: {}).
    Plain script, textContent only, no network, no emoji. ?test=1: no sound, waits at most 20 ms, buttons carry data-go. */
@@ -37,7 +38,7 @@
   ST.text = function (id) {
     var r = row(id); if (!r) { return null; }
     var Z = window.GOALS_ZH || {}, ss = split(r.line);
-    var kind = /^frame-/.test(id) ? 'frame' : /-end$/.test(id) ? 'end' : /-before$/.test(id) ? 'before' : '';
+    var kind = /^frame-/.test(id) ? 'frame' : /^snip-/.test(id) ? 'snip' : /-end$/.test(id) ? 'end' : /-before$/.test(id) ? 'before' : '';
     return { en: r.line, sentences: ss, zhs: ss.map(function (x) { return Z[x] || ''; }), month: r.month || 1, end: kind === 'end', kind: kind };
   };
 
@@ -268,6 +269,19 @@
   Object.keys(PAINT).forEach(function (k) { try { var im = new Image(); im.src = PAINT[k]; PIMG[k] = im; } catch (e) {} });
   function painted(key) { var im = PIMG[key]; return im && im.complete && im.naturalWidth ? im : null; }
   ST.painted = painted;
+  // One painting for every sentence (Daniel, 18 Dec: "the background needs to match the words ... one for every slide").
+  // STEPS[screen][k] is the painting for sentence k+1; a screen not listed keeps its one painting. January's opening and
+  // ending paintings come from tools/gen/jan-fixes-2026-12-18.json (cut into assets/story/m1-<n>.jpg and m1-end-<n>.jpg):
+  // add '1' and '1-end' to READY once those files are in, so a missing file never shows a broken picture.
+  var READY = { '1-before': 1 };
+  var STEPS = {
+    '1-before': ['m1-before', 'm1-before', 'm1-before', 'm1-before', 'photo'],   // "a small photo of the two of them": the photo
+    '1': [1, 2, 3, 4, 5, 6].map(function (n) { return 'm1-' + n; }),
+    '1-end': [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return 'm1-end-' + n; })
+  }, SIMG = {};
+  Object.keys(STEPS).forEach(function (k) { if (!READY[k]) { return; } STEPS[k].forEach(function (f) { if (!SIMG[f]) { try { var im = new Image(); im.src = 'assets/story/' + f + '.jpg'; SIMG[f] = im; } catch (e) {} } }); });
+  function stepPainted(key, k) { var L = READY[key] && STEPS[key], f = L && L[Math.min(k, L.length - 1)], im = f && SIMG[f]; return im && im.complete && im.naturalWidth ? im : null; }
+  ST.stepPainted = stepPainted;
   function scene(m, kind) {
     return SCENES[m + (kind ? '-' + kind : '')] || SCENES[m] || function (c, t) { sky(c, [['#22284a', 60], ['#2f3a66', 60], ['#3f4f80', 60]]); stars(c, t, 20, m, 120); };
   }
@@ -277,14 +291,14 @@
   ST.play = function (id, opts) {
     var tx = ST.text(id); if (!tx || !window.UI) { return Promise.resolve(false); }
     opts = opts || {};
-    var s = S() || {}, showZh = s.lang !== 'en' && tx.zhs.some(Boolean), photo = tx.kind === 'frame';
+    var s = S() || {}, showZh = s.lang !== 'en' && tx.zhs.some(Boolean), photo = tx.kind === 'frame' || tx.kind === 'snip';   // a snippet (ui/parts/snippets.js) shows like the photo
     // the photo's line is short and shows whole, its Chinese under it; a story screen shows one sentence at a time
     var steps = photo ? [{ en: tx.en, zh: tx.zhs.join(''), say: tx.sentences }]
       : tx.sentences.map(function (t, j) { return { en: t, zh: tx.zhs[j], say: [t] }; });
     return new Promise(function (res) {
       UI.open(true);
       var bx = document.getElementById('box'); bx.classList.add('story');
-      var pk = photo ? 'frame' : tx.month + (tx.kind ? '-' + tx.kind : ''), art = painted(pk), raf = 0, t0 = Date.now();
+      var pk = photo ? 'frame' : tx.month + (tx.kind ? '-' + tx.kind : ''), art = opts.art ? { src: opts.art } : (!photo && stepPainted(pk, 0)) || painted(pk), raf = 0, t0 = Date.now();
       if (art) {   // a painting: smooth scaling, cropped to fill like the drawings
         var pic = h('img', 'st-pic st-paint', null, bx); pic.src = art.src; pic.alt = ''; pic.setAttribute('aria-hidden', 'true');
       } else {
@@ -344,6 +358,8 @@
       }
       function show(k) {
         i = k; en.textContent = steps[k].en; if (zh) { zh.textContent = steps[k].zh; }
+        // the sentence's own painting, when the screen has one per sentence
+        var sp = !photo && !opts.art && pic && stepPainted(pk, k); if (sp && pic.src !== sp.src) { pic.src = sp.src; }
         [].forEach.call(dots.children, function (d, j) { d.className = j < k ? 'was' : j === k ? 'now' : ''; });
         next.textContent = k === steps.length - 1 ? (photo ? 'Close' : tx.end ? 'Continue' : opts.more ? 'Next' : 'Start') : 'Next';
         speak(steps[k].say);

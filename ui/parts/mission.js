@@ -68,7 +68,9 @@
       // what to do now, big
       var now = UI.el('div', '', 'now');
       pic(q.pic || '', now, 'big', q.word || (q.stop && (D().SHOPS[q.stop] || {}).goWord));
-      UI.el('span', q.text || '', '', now);
+      // the help language under the mission, as under what people say (player review, 18 Dec: the list was English only)
+      var nt = UI.el('div', '', 'now-t', now), ns = UI.el('span', q.text || '', '', nt);
+      if (window.HelpLang) { HelpLang.under(ns, q.text || ''); }
       // the day's tick list
       if (S.phase === 'tasks' || S.phase === 'nap' || S.phase === 'asleep') {
         var d = dayList(S), ul = UI.el('div', '', 'list');
@@ -79,7 +81,8 @@
           var bx = UI.el('span', '', 'et-box', row);
           if (t.done) { if (window.Icons) { bx.appendChild(Icons.el('tick', 1)); } else { bx.textContent = '✓'; } }
           pic(t.pic, row, '', t.word);
-          UI.el('span', t.label, '', row);
+          var rt = UI.el('div', '', 'et-task-t', row), rs = UI.el('span', t.label, '', rt);
+          if (window.HelpLang) { HelpLang.under(rs, t.label); }
         });
       }
       var foot = UI.el('div', '', 'more');

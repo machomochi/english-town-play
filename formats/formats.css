@@ -30,6 +30,8 @@
 .box.lesson button.ls-reply { position: relative; display: flex; align-items: center; gap: calc(var(--u) * 8); min-height: 0; padding: 0; margin: 0; background: none; box-shadow: none; font: inherit; color: var(--et-ink); transform: none; cursor: pointer; }
 .ls-reply > .et-bub { display: flex; align-items: center; gap: calc(var(--u) * 6); max-width: none; white-space: nowrap; background: var(--et-me); font-size: calc(var(--u) * 15); font-weight: 700; }
 .box.lesson button.ls-reply:hover:not(:disabled) > .et-bub, .box.lesson button.ls-reply:focus-visible > .et-bub { outline: var(--b) solid var(--et-gold); outline-offset: var(--b); }
+.box.lesson button.ls-card.teach, .box.lesson button.ls-reply.teach > .et-bub { animation: ls-teach .6s ease-in-out 4; outline: var(--b) solid var(--et-teal); outline-offset: var(--b); }
+@keyframes ls-teach { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .box.lesson button.ls-reply.ok > .et-bub { background: var(--et-teal-l); outline: var(--b) solid var(--et-teal); outline-offset: var(--b); }
 .box.lesson button.ls-reply.no > .et-bub, .box.lesson button.ls-reply.dim > .et-bub { opacity: .55; }
 .box.lesson button.ls-reply:disabled { cursor: default; }
@@ -169,6 +171,10 @@ body.phone .box.lesson { --snd: 40px; }
 .box.lesson > .ls-panel.no-who:not(:has(.ls-mic.on)) { padding-right: calc(var(--u) * 18); }
 .ls-under { position: absolute; top: calc(var(--u) * 6); bottom: 0; right: calc(var(--u) * 10 + var(--sp-bust) / 2); transform: translateX(50%); display: flex; align-items: center; z-index: 2; }
 .ls-panel.no-who > .ls-under { right: calc(var(--u) * 14); transform: none; }
+/* the holder itself never takes a tap: once the mic hides, the OK under it must be tappable (player review, 18 Dec: stuck on OK on a phone) */
+.ls-under { pointer-events: none; }
+.ls-under > * { pointer-events: auto; }
+.ls-under > .ls-mic:not(.on) { pointer-events: none; }
 /* hear-again and slow: small, side by side, above the speaker's head (Daniel, 16 Dec), clear of the mic and the panel */
 .box.lesson { --snd: calc(var(--u) * 20); }
 body.phone .box.lesson { --snd: 36px; }
@@ -186,7 +192,8 @@ body.phone .box.lesson .ls-panel > .ls-snd > .et-btn { width: 36px; min-width: 3
 .box.lesson button.ls-mic.think { opacity: .75; }
 .box.lesson button.ls-mic.rec { background: var(--et-teal); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 0 0 calc(var(--u) * 5) var(--et-gold), inset 0 calc(var(--u) * -5) 0 0 #1f6350; animation: none; }
 .ls-mic > .ls-mic-ic { width: auto !important; height: 56% !important; filter: brightness(0) invert(1); image-rendering: pixelated; }
-.ls-mic > .ls-mic-key { position: absolute; left: calc(100% + var(--u) * 6); top: 50%; transform: translateY(-50%); }
+/* the Space cap sits on the mic's left: on its right it ran off the game's right edge ("Spa...", Daniel's laptop, 18 Dec) */
+.ls-mic > .ls-mic-key { position: absolute; right: calc(100% + var(--u) * 6); left: auto; top: 50%; transform: translateY(-50%); }
 @keyframes ls-mic { 0%, 70%, 100% { transform: scale(1); } 85% { transform: scale(1.07); } }
 @media (prefers-reduced-motion: reduce) { .box.lesson button.ls-mic.on { animation: none; } }
 /* what the mic heard, in her pale blue, just above the panel over the speaker */
@@ -271,6 +278,7 @@ body.phone #box .talk-turn > button { min-height: 44px; font-size: 18px; }
 /* The help language under what people say (ui/parts/helplang.js; Daniel, 18 Dec: Chinese by default). Pixel font, whole pixels. */
 .help-line { margin-top: calc(var(--u) * 4); line-height: 1.25; color: #6b5a44; font-weight: 400; letter-spacing: 0; text-align: left; overflow-wrap: anywhere;
   -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
+.et-msg .ls-msg-t, .et-msg .et-bub > .help-line { display: block; }
 .help-line[data-font="zh"] { font-family: "ET Pixel SC", monospace; }
 .help-langs { align-items: center; }
 .help-langs > span { font-weight: 700; margin-right: calc(var(--u) * 6); }

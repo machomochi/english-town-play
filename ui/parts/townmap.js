@@ -2,6 +2,8 @@
    Everything comes from the place data (window.Town mirrors the place she is in: W, H, tile, B, things,
    exits, spots, title), so a new street or a new place gets its map for free.
    - The ground is drawn by code in the game palette, 8 px per tile (16 px for a place small enough to fit).
+   - A place with a painted map (assets/map/painted.js, Gemini, made from this code map by tools/map_paint.py) shows
+     that picture instead, with the same pins, badges, way and names on top. Evening and night darken the map (Daniel, 18 Dec).
    - Building fronts and trees are the world's own pictures, shrunk once by tools/map_icons.py into
      game/assets/map/ (window.MAPART). The map never scales a picture by an uneven amount.
    - The picture is made on the game's 640x360 grid and enlarged by a whole number with hard pixels.
@@ -44,7 +46,8 @@ function picPath(name,f){const m=(window.MAPART||{})[name];return m&&m[f]}
 // Which world picture a building uses (the same slot the street draws), by its file name.
 TM.bldPic=function(b){const A=window.ART||{};return A['bld-'+b.id]?base(A['bld-'+b.id]):null};
 // Ask for the small pictures early, so they are ready when the map opens.
-TM.preload=function(){[2,4,8].forEach(f=>{const M=window.MAPART||{};Object.keys(M).forEach(n=>TM.pic(n,f))})};
+TM.preload=function(){[2,4,8].forEach(f=>{const M=window.MAPART||{};Object.keys(M).forEach(n=>TM.pic(n,f))});
+ const PM=window.MAPPAINT||{};Object.keys(PM).forEach(id=>['day','night'].forEach(w=>{if(PM[id][w]&&window.View)View.img(PM[id][w])}))};
 setTimeout(()=>{try{TM.preload()}catch(err){}},1500);
 
 /* ---------- the ground, in the game palette ---------- */
@@ -114,6 +117,29 @@ function disc(c,cx,cy,rx,ry,col){c.fillStyle=col;for(let y=-ry;y<=ry;y++){const 
 TM.disc=disc;
 const foot=t=>window.Props&&Props.foot?Props.foot(t):[t.w||1,t.h||1];
 
+/* ---------- the hour on the map (Daniel, 18 Dec: a little darker in the evening and at night) ---------- */
+// The phase of the day from js/core/light.js; TownMap.phase overrides it for checks and screenshots.
+TM.phaseNow=function(){if(TM.phase)return TM.phase;try{return window.Light&&Light.phase?Light.phase():'day'}catch(err){return'day'}};
+// What white turns into on the map: gentler than the street's own light, so roads, pins and names stay easy to read.
+const MAPGRADE={evening:[240,202,178],dusk:[212,192,212],night:[136,150,208],rain:[226,230,240]};
+TM.grade=function(){const ph=TM.phaseNow();if(ph==='evening')return window.PickUp&&PickUp.on&&PickUp.on()?MAPGRADE.dusk:MAPGRADE.evening;if(ph==='night')return MAPGRADE.night;
+ try{if(!TM.phase&&window.Light&&Light.rain&&Light.rain())return MAPGRADE.rain}catch(err){}return null};
+// Darkens the map picture already drawn in the rectangle (canvas units), before the pins and names go on top.
+TM.shade=function(c,x,y,w,h,g){g=g===undefined?TM.grade():g;if(!g)return;c.save();c.globalCompositeOperation='multiply';c.fillStyle='rgb('+g.join(',')+')';c.fillRect(x,y,w,h);c.restore()};
+
+/* ---------- painted maps (assets/map/painted.js, made by tools/map_paint.py) ---------- */
+// The painted day and night pictures of a place once they have loaded, or null (then the code-drawn map shows).
+TM.painted=function(p){const M=(window.MAPPAINT||{})[p.id];if(!M||!M.day||!window.View)return null;const d=View.img(M.day);if(!d)return null;
+ return{day:d,night:M.night?View.img(M.night):null}};
+// Draws the part (sx, sy, w, h) of the place, in map pixels, at (dx, dy): the painted picture when there is one, then the hour's shade.
+TM.ground=function(c,P,sx,sy,w,h,dx,dy){const pt=TM.painted(P.p),ph=TM.phaseNow(),PW=P.cv.width,PH=P.cv.height;
+ if(!pt){c.drawImage(P.cv,sx,sy,w,h,dx,dy,w,h);TM.shade(c,dx,dy,w,h);return}
+ const night=ph==='night'&&pt.night,im=night?pt.night:pt.day,fx=im.width/PW,fy=im.height/PH;
+ c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,sx*fx,sy*fy,w*fx,h*fy,dx,dy,w,h);
+ // the evening: a little of the night picture (its lit windows) shows through the day
+ if(ph==='evening'&&pt.night){c.globalAlpha=.3;c.drawImage(pt.night,sx*fx,sy*fy,w*fx,h*fy,dx,dy,w,h)}c.restore();
+ if(!night)TM.shade(c,dx,dy,w,h)};
+
 /* ---------- the whole place as one picture, k px per tile (drawn once) ---------- */
 // Returns {cv, k, hit:[{b, rect}]}: hit rectangles for pointing at buildings.
 TM.paint=function(k){const p=TM.place(),f=32/k,cv=document.createElement('canvas');cv.width=p.W*k;cv.height=p.H*k;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
@@ -135,7 +161,8 @@ TM.paint=function(k){const p=TM.place(),f=32/k,cv=document.createElement('canvas
  const ownBar=p.things.some(t=>t.p==='barrier');
  p.exits.forEach((x,i)=>{if(TM.exitOpen(x))return;const w=x.w||1,h=x.h||1;if(!ownBar)barrier(c,x.x,x.y,w,h,k);
   const cx=(x.x+w/2)*k,cy=(x.y+h/2)*k,o=3*k,cw=Math.max(6*k,Math.max(w,h)*k*2);
-  const at={n:[cx,cy-o],s:[cx,cy+o],w:[cx-o,cy],e:[cx+o,cy]}[x.side]||[cx,cy];cloud(c,at[0],at[1],cw,i+7)});
+  // the cloud only peeks in from the map's edge, so a place by a closed road (the bus stop) stays in sight (player review, 18 Dec)
+  const PW=p.W*k,PH=p.H*k,m=cw*.3,at={n:[cx,Math.min(cy-o,-m)],s:[cx,Math.max(cy+o,PH+m)],w:[Math.min(cx-o,-m),cy],e:[Math.max(cx+o,PW+m),cy]}[x.side]||[cx,cy];cloud(c,at[0],at[1],cw,i+7)});
  return{cv,k,hit,p}};
 function boat(c,cx,by,k){const u=Math.max(1,k>>3);c.fillStyle=INK;c.fillRect(cx-7*u,by-4*u,14*u,4*u);c.fillStyle='#fafafa';c.fillRect(cx-6*u,by-3*u,12*u,2*u);c.fillStyle=INK;c.fillRect(cx-3*u,by-7*u,6*u,4*u);c.fillStyle=RED;c.fillRect(cx-2*u,by-6*u,4*u,2*u)}
 
@@ -239,8 +266,10 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
  const cityOn=!!(window.CityMap&&CityMap.available());
  if(cityOn){const cb=UI.el('button','City','et-btn',bar);cb.onclick=ev=>{ev.stopPropagation();res('city')}}
  const mo=UI.el('button','My year','et-btn',bar);mo.onclick=ev=>{ev.stopPropagation();res('months')};
- const ok=UI.el('button','OK','et-btn red',bar);ok.dataset.go=1;ok.onclick=ev=>{ev.stopPropagation();res()};
  const g=TM.goal(),way=TM.way(),me=TM.me(),stops=TM.stops();
+ // "Go there": the map closes and she walks to today's goal herself (ui/parts/thumbs.js TapWalk.goTo; player review, 18 Dec)
+ if(g&&window.TapWalk&&TapWalk.goTo&&!opts.look){const gb=UI.el('button','Go there','et-btn teal tm-goto',bar);gb.onclick=ev=>{ev.stopPropagation();TapWalk.goTo(g.x*16+8,g.y*16+8);res()}}
+ const ok=UI.el('button','OK','et-btn red',bar);ok.dataset.go=1;ok.onclick=ev=>{ev.stopPropagation();res()};
  const key=UI.el('div','','tm-key et-px',wrap);UI.el('span','You','tm-me',key);if(g)UI.el('span','Go here','tm-go',key);if(stops.length)UI.el('span','Today','tm-today',key);
  // the camera: the whole place when it fits, else 640x360 of it around her (drag to look around)
  const VW=640,VH=360;let cx=Math.max(0,Math.min(PW-VW,Math.round((me?me[0]*k:PW/2)-VW/2))),cy=Math.max(0,Math.min(PH-VH,Math.round((me?me[1]*k:PH/2)-VH/2)));
@@ -289,7 +318,7 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
  const frame=()=>{if(closed)return;if(!cv.isConnected){res();return}raf=requestAnimationFrame(frame);const n=fit(),t=performance.now()/1000,P=plan(k);
   c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.fillStyle='#74b257';c.fillRect(0,0,cv.width,cv.height);
   c.setTransform(n,0,0,n,0,0);c.imageSmoothingEnabled=false;
-  c.drawImage(P.cv,cx,cy,Math.min(VW,PW),Math.min(VH,PH),ox,oy,Math.min(VW,PW),Math.min(VH,PH));
+  TM.ground(c,P,cx,cy,Math.min(VW,PW),Math.min(VH,PH),ox,oy);
   // the way: a soft see-through yellow band, with a gentle light running along it toward the goal
   if(way.length>1){if(!wayCv)wayCv=wayPic(way,k,p.W,p.H);c.globalAlpha=.5;c.drawImage(wayCv,cx,cy,Math.min(VW,PW),Math.min(VH,PH),ox,oy,Math.min(VW,PW),Math.min(VH,PH));
    if(!(View.still&&View.still())){const L=way.length,head=Math.floor((t*6)%(L+8));c.globalAlpha=.35;c.fillStyle='#ffffff';

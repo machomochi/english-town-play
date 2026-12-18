@@ -44,7 +44,7 @@
       // the word is not said again after her pick (ui-spec "Sound and pace in games"); his reply carries on
       return F.wait(650).then(function () {
         return t.then ? sc.say(F.fill(t.then, { w: w })) : null;
-      }).then(function () { return sc.cont(F.plain(full)); })
+      }).then(function () { return sc.cont(t.then ? 'OK!' : F.plain(full)); })
         .then(function () { return { ok: r.first, missed: r.first ? [] : [w] }; });
     });
   });

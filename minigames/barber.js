@@ -25,7 +25,7 @@ const SPOTP={hair:[172,30],head:[172,30],face:[158,59],neck:[180,64],shoulder:[1
 const BIT0={neck:[[170,82],[174,87]],shoulder:[[194,95],[202,98],[197,102]],back:[[208,114],[214,121],[206,127]]};
 const BITP={neck:[[176,68],[182,71]],shoulder:[[185,80],[192,84],[188,88]],back:[[186,102],[193,108],[188,113]]};
 let BIT=BIT0;
-function pics(){const L=MiniGames.lib;return {bg:L.pic('assets/world/bg-barber.png'),man:L.pic('assets/characters/figure-barber-customer.png')};}
+function pics(){const L=MiniGames.lib;return {bg:L.pic('assets/world/bg-barber.png'),man:L.pic('assets/characters/figure-barber-customer.png'),kwok:L.pic('assets/characters/figure-kwok.png')};}
 function toolPic(c,id,x,y,w,h){const im=MiniGames.lib.pic('assets/world/tool-'+id+'.png');if(!im)return false;const k=Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,Math.round(x+(w-dw)/2),Math.round(y+(h-dh)/2),dw,dh);c.imageSmoothingEnabled=false;return true;}
 /* every step: what Mr Kwok asks (a phrase to join into a sentence), the place and the tool */
@@ -143,7 +143,10 @@ MiniGames.register('barber',function(){
   const bit=(x,y)=>{R(c,x,y,3,1,BIT===BITP?'#1e1a1e':m.h);R(c,x+1,y+1,2,1,BIT===BITP?'#1e1a1e':m.h);};
   for(const k of ['neck','shoulder','back'])if(this.bits[k])BIT[k].forEach(([x,y])=>bit(x,y));
   /* Mr Kwok with his scissors */
-  person(c,252,150,KWOK,hopY(this.kwokHop),true,true);const sn=Math.sin(t*10)>0?1:0;R(c,236,128,7,1,'#aab');R(c,236,130-sn,7,1,'#aab');R(c,243,127,3,4,K);
+  /* in the painted shop he is his painted figure, the customer's size (text check, 18 Dec: the customer was 4x him) */
+  const kw=BIT===BITP&&P.kwok&&P.kwok.complete&&P.kwok.naturalWidth?P.kwok:null;
+  if(kw){const kh=150,kwW=Math.round(kh*kw.naturalWidth/kw.naturalHeight);c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(kw,268-kwW/2,174-kh-hopY(this.kwokHop),kwW,kh);c.restore();c.imageSmoothingEnabled=false;}
+  else{person(c,252,150,KWOK,hopY(this.kwokHop),true,true);const sn=Math.sin(t*10)>0?1:0;R(c,236,128,7,1,'#aab');R(c,236,130-sn,7,1,'#aab');R(c,243,127,3,4,K);}
   /* the tray: the tools she can pick */
   frame(c,100,136,126,32,'#8a5a32','#5e3a24');TOOLS.forEach((id,i)=>{const x=104+i*30,on=this.sel===id;frame(c,x,140,28,26,on?'#ffe9a8':'#f4ecd8');if(!toolPic(c,id,x+2,142,24,22))tool(c,id,x+2,141,2);
    if(j&&j.glow>0&&this.step()&&this.step().tool===id)glow(c,x,140,28,26,t*2);});

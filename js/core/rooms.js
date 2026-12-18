@@ -11,7 +11,7 @@ const Rooms={};window.Rooms=Rooms;
 // Where she stands to use a thing: spots are map-unit points; use = the id main.js acts on.
 const ROOM={};
 // The January shops are painted rooms (below). Rooms.small's insides are real-sized boxes of 10 tiles zoomed 2x: the
-// counter at tiles 8-11 in row 4, the shopkeeper behind it at (160, 60), her talk spot in row 5; doorway at tiles 9-10.
+// counter at tiles 8-11 in row 4, the shopkeeper behind it at (160, 72), her talk spot in row 5; doorway at tiles 9-10.
 // Small things on the counter use on:'counter' to stand on its top. Wall boards that came blank get text in pixel letters.
 Rooms.ROOM=ROOM;
 /* ---------- painted rooms (Daniel, 16 Dec: Francis's café wins outright) ----------
@@ -23,7 +23,7 @@ Rooms.ROOM=ROOM;
    talk is where she stands to talk to them; arrow is the map point for the quest arrow over their head. */
 // All four January shops share Francis's layout: the counter across the middle (its front at y 111), the shopkeeper
 // behind it, the doormat at the bottom; only the furniture at the sides and the customers differ.
-const shop=(kind,npc,o)=>Object.assign({pic:'assets/world/room-'+kind+'.png',scale:1.6,npc,host:{x:160,y:100,bust:npc,size:56,base:146},roam:[150,200],
+const shop=(kind,npc,o)=>Object.assign({pic:'assets/world/room-'+kind+'.png',scale:1.6,npc,host:{x:160,y:100,bust:npc,size:40,base:146},roam:[150,200],
  floor:[8,112,312,179],talk:[116,112,204,140],arrow:[160,36],front:[104,146,432,82,111]},o);
 ROOM.cafe=shop('cafe','barista',{
  solid:[[0,96,50,169],[270,96,320,169],[248,136,266,146],[66,114,90,128],[50,142,66,156],[232,114,250,128]],talk:[116,112,204,140],arrow:[160,36],
@@ -52,11 +52,15 @@ ROOM.mart=shop('mart','clerk',{solid:[[0,96,42,134],[268,96,320,124],[290,100,32
 ROOM.home={pic:'assets/world/room-home.png',scale:1.75,
  floor:[6,62,314,179],solid:[[8,38,70,131],[60,56,84,88],[166,56,212,84],[216,56,262,82],[262,56,286,84],[284,56,320,86],
   [80,160,124,180],[192,160,232,180],[0,156,32,180],[286,156,320,180]],
+ // the things along the front edge, drawn again over her when she stands behind them (realism review #19: her feet
+ // were drawn on top of the shoe rack and the bag hooks): [x, y, w, h] in painting pixels, then the map y they sort at
+ fronts:[[160,276,90,82,160],[386,278,76,78,160],[4,284,62,74,156],[574,274,66,86,156]],
  skins:[{slot:'skin-bed',pic:'assets/world/home-bed-star.png',x:14,y:74},{slot:'skin-rug',pic:'assets/world/home-rug-flower.png',x:210,y:152}],
  // pillows (buffer px) for the two of them asleep, and the blanket drawn back over them
  pillows:[[54,112],[92,112]],blanket:[18,128,108,122],marks:{bed:[68,58]},
  things:[{p:'lamp',x:4,y:2.96,w:.6,h:.6}],// the bedside lamp, for the night glow (js/core/light.js)
- uses:[{use:'bed',x:140,y:104,r:18},{use:'bed',x:68,y:142,r:18},{use:'makeup-desk',x:189,y:92,r:16},{use:'wardrobe',x:239,y:90,r:18},
+ // the make-up desk's spot is at the desk's left end, beside the stool, not on it (realism review #19)
+ uses:[{use:'bed',x:140,y:104,r:18},{use:'bed',x:68,y:142,r:18},{use:'makeup-desk',x:166,y:90,r:18},{use:'wardrobe',x:239,y:90,r:18},
   {use:'hat-stand',x:274,y:92,r:12},{use:'shoe-rack',x:102,y:148,r:18},{use:'bag-hooks',x:212,y:148,r:18}]};
 Rooms.mark=(kind,name,def)=>((ROOM[kind]||{}).marks||{})[name]||def;
 Rooms.paints=kind=>!!(ROOM[kind]&&ROOM[kind].pic);
@@ -65,14 +69,17 @@ setTimeout(()=>{for(const k in ROOM){const R=ROOM[k];if(R.pic){View.img(R.pic);(
 Rooms.scaleOf=kind=>(ROOM[kind]&&ROOM[kind].scale)||1;
 const inR=(r,x,y)=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3];
 // Her feet box (8 by 6 map units, like World.free) must be on the floor and touch no furniture.
+// The people standing in a painted room block a small box round their own feet, so she stops beside them instead of
+// standing inside them (realism review #10: the old boxes sat behind their feet).
 Rooms.free=function(kind,x,y){const R=ROOM[kind],f=R.floor;if(x-4<f[0]||x+4>f[2]||y-6<f[1]||y>f[3])return false;
- for(const s of R.solid||[])if(x+4>s[0]&&x-4<s[2]&&y>s[1]&&y-6<s[3])return false;return true};
+ for(const s of R.solid||[])if(x+4>s[0]&&x-4<s[2]&&y>s[1]&&y-6<s[3])return false;
+ for(const p of R.people||[])if(Math.abs(x-p.x)<12&&y>p.y-6&&y<p.y+8)return false;return true};
 // She is at the counter: in the room's talk box, or (tile rooms) on row 5 at tiles 8-11.
 Rooms.atCounter=function(kind,x,y){const R=ROOM[kind];if(R&&R.talk)return inR(R.talk,x,y);const tx=Math.floor(x/T),ty=Math.floor((y-2)/T);return ty===5&&tx>=8&&tx<=11};
 Rooms.arrowAt=kind=>(ROOM[kind]&&ROOM[kind].arrow)||[160,22];
 /* ---------- real-sized insides for the other buildings (Old Town and later places) ----------
    Rooms.small(b) makes a layout like the January shops: a 10-tile box zoomed 2x, the counter at tiles 8-11 with the
-   person behind it at (160, 60) and her talk spot in row 5, the doorway at 9-10. What stands inside follows the
+   person behind it at (160, 72) and her talk spot in row 5, the doorway at 9-10. What stands inside follows the
    building (b.id first, then b.kind); colours come from the building's own wall and band. */
 const C2=[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1}],REG={p:'register',x:10.9,y:4,w:.5,h:1,on:'counter',dy:1},MAT={p:'mat',x:9.3,y:10.2,w:1.4,h:.6};
 const shelf=(x,y)=>({p:'shop-shelf',x,y,w:1.4,h:.8}),plant=(x,y)=>({p:'plant-tall',x,y,w:.7,h:.5}),chair=(x,y)=>({p:'chair',x,y,w:.5,h:.6}),
@@ -137,18 +144,27 @@ Rooms.blocked=function(kind,tx,ty){if(Rooms.paints(kind))return ty===11&&(tx===9
 Rooms.EXIT_Y=11*T-4;
 Rooms.atExit=(x,y)=>y>=Rooms.EXIT_Y&&x>=9*T&&x<11*T;
 // The person behind the counter: feet point in map units.
-Rooms.NPC={x:160,y:60};
+// Feet at y 72: behind the counter's front (it is drawn after him, sorted at y 80), so it hides him below the waist.
+// At y 60 his shoes stood on the counter's back edge, as if he were standing on a box (realism review #3).
+Rooms.NPC={x:160,y:72};
 /* Where the shopkeeper is now. In a room with roam [x1, x2] they walk along behind the counter to the machine and back,
-   on their own slow beat, and come back to the middle when she is at the counter or anyone is talking. */
+   on their own slow beat, and come back to the middle (their host x) when she is at the counter or anyone is talking, so
+   they face her across the counter and never talk past her (realism review #6). Without roam they stand in the middle
+   and turn their head her way when she is off to one side of the shop. */
 const roam={x:160,t:0};
-Rooms.npcAt=function(kind,t,P){const R=ROOM[kind]||{},H=R.host||Rooms.NPC,near=!!P&&(R.talk?Rooms.atCounter(kind,P.x,P.y):P.y<104&&Math.abs(P.x-160)<40),home={x:H.x,y:H.y,dir:'down',near};if(!R.roam||View.still())return home;
+Rooms.npcAt=function(kind,t,P){const R=ROOM[kind]||{},H=R.host||Rooms.NPC,near=!!P&&(R.talk?Rooms.atCounter(kind,P.x,P.y):P.y<104&&Math.abs(P.x-160)<40),home={x:H.x,y:H.y,dir:!R.host&&P&&!near&&Math.abs(P.x-H.x)>56?(P.x<H.x?'left':'right'):'down',near};if(!R.roam||View.still())return home;
  const dt=Math.min(.1,Math.max(0,t-roam.t));roam.t=t;const busy=(window.UI&&UI.isOpen)||(window.Actors&&Actors.isTalking(R.npc));
- const ph=t%16,away=!near&&!busy&&ph>6&&ph<11,target=away?R.roam[0]:R.roam[1],d=target-roam.x;
+ const ph=t%16,away=!near&&!busy&&ph>6&&ph<11,target=away?R.roam[0]:(near||busy?H.x:R.roam[1]),d=target-roam.x;
  if(Math.abs(d)>.5){roam.x+=Math.sign(d)*Math.min(Math.abs(d),34*dt);return{x:Math.round(roam.x),y:home.y,dir:d<0?'left':'right',moving:true,step:t*7}}
  roam.x=target;return{x:target,y:home.y,dir:away?'up':'down',near}};
-// People who are just there (a customer at a table): they turn now and then, and breathe.
-Rooms.people=function(kind,t){const R=ROOM[kind];if(!R||!R.people)return[];
- return R.people.filter(p=>window.Actors&&Actors.WHO[p.who]).map(p=>Object.assign({},p,{dir:!View.still()&&p.turn&&((t+p.seed*2)%9)<2.5?p.turn:p.dir}))};
+// People who are just there (a customer at a table): they breathe, look round now and then, each on their own beat
+// (it was one 9 second beat for all), and look at her while she stands close by (realism review #20).
+Rooms.people=function(kind,t,P){const R=ROOM[kind];if(!R||!R.people)return[];
+ return R.people.filter(p=>window.Actors&&Actors.WHO[p.who]).map(p=>{let dir=p.dir;
+  const dx=P?P.x-p.x:999,dy=P?P.y-p.y:999;
+  if(Math.hypot(dx,dy)<40)dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+  else if(!View.still()&&p.turn){const per=7+(p.seed%5)*1.7,look=1.8+(p.seed%3)*.8;if((t+p.seed*3.1)%per<look)dir=p.turn}
+  return Object.assign({},p,{dir})})};
 Rooms.npcOf=kind=>(ROOM[kind]||{}).npc;
 // The furniture she is standing at, or null.
 Rooms.use=function(kind,x,y){const R=ROOM[kind];if(!R||!R.uses)return null;let best=null,bd=1e9;for(const u of R.uses){const d=Math.hypot(x-u.x,y-u.y);if(d<u.r&&d<bd){bd=d;best=u}}return best&&best.use};
@@ -203,18 +219,23 @@ function painted(c,kind){const R=ROOM[kind],im=View.img(R.pic);View.screen(c);if
  if(R.draw)try{R.draw(c)}catch(e){}}// R.draw: small things another file hangs on the painting, in its pixels (her wall calendar, life/calendar.js)
 // Asleep: their heads on the pillows (eyes shut), then the blanket of whichever bed she has drawn back over them.
 function sleepers(c,R){const who=window.Props&&Props.sleepers;if(!who||!R.pillows)return;const S=R.scale||1;View.screen(c);
- who.forEach((w,i)=>{const pl=R.pillows[i],im=pl&&View.img('assets/characters/char-'+w+'-talk.png');if(!im)return;
-  c.drawImage(im,48,0,48,30,Math.round(pl[0]-24*S),Math.round(pl[1]-14*S),Math.round(48*S),Math.round(30*S))});
+ // her and him: sleep-heads.png (tools/sleep_heads.py), eyes shut, facing each other, her ponytail on the pillow
+ const SLEEP={her:0,him:48},sh=View.img('assets/characters/sleep-heads.png');
+ who.forEach((w,i)=>{const pl=R.pillows[i],own=sh&&w in SLEEP,im=pl&&(own?sh:View.img('assets/characters/char-'+w+'-talk.png'));if(!im)return;
+  c.drawImage(im,own?SLEEP[w]:48,0,48,30,Math.round(pl[0]-24*S),Math.round(pl[1]-14*S),Math.round(48*S),Math.round(30*S))});
  const[bx,by,bw,bh]=R.blanket,k=(R.skins||[]).find(k=>k.slot==='skin-bed'),fancy=k&&skinOn(k)&&View.img(k.pic),base=View.img(R.pic);
  if(fancy)c.drawImage(fancy,bx-k.x,by-k.y,bw,bh,bx,by,bw,bh);else if(base)c.drawImage(base,bx,by,bw,bh,bx,by,bw,bh)}
-function paintedQueue(c,kind,t,P){const R=ROOM[kind],im=View.img(R.pic);if(!im)return;if(R.pillows&&window.Props&&Props.sleepers)View.queue(R.blanket[1]/2+60,cc=>sleepers(cc,R));if(!R.front)return;const[x,y,w,h,sy]=R.front;
+function paintedQueue(c,kind,t,P){const R=ROOM[kind],im=View.img(R.pic);if(!im)return;if(R.pillows&&window.Props&&Props.sleepers)View.queue(R.blanket[1]/2+60,cc=>sleepers(cc,R));
+ // fronts: more strips like front, for things along the front edge she can stand behind (her room's shoe rack, bag hooks, plants)
+ for(const[x,y,w,h,sy]of R.fronts||[])View.queue(sy,cc=>{View.screen(cc);cc.drawImage(im,x,y,w,h,x,y,w,h)});
+ if(!R.front)return;const[x,y,w,h,sy]=R.front;
  View.queue(sy,cc=>{View.screen(cc);cc.drawImage(im,x,y,w,h,x,y,w,h)});
  if(R.host&&R.host.bust){const q=Rooms.npcAt(kind,t,P);View.queue(q.y,cc=>bust(cc,R,q,t))}}
 /* The shopkeeper behind the counter: one frame of the talk portrait (neutral, blink, half, open, happy, oops).
-   Mouth moves while their line plays, a smile while she is at the counter, a blink now and then, a slow breath,
+   Drawn at 40 (it was 56, a head twice hers). Mouth moves while their line plays, a smile now and then while she is at the counter, a blink now and then, a slow breath,
    a little bob while walking to the machine and back. */
 function bust(c,R,q,t){const H=R.host,im=View.img('assets/characters/soft-'+H.bust+'.png');if(!im)return;const still=View.still();
- const talk=window.Actors&&Actors.isTalking(R.npc);let f=0;if(talk)f=[2,3,2,0][Math.floor(t*7)%4];else if(q.near)f=4;else if(!still&&(t%4.2)<.14)f=1;
+ const talk=window.Actors&&Actors.isTalking(R.npc);let f=0;if(talk)f=[2,3,2,0][Math.floor(t*7)%4];else if(q.near&&(t%5)<1.8)f=4;else if(!still&&(t%4.2)<.14)f=1;
  const s=H.size,bob=still?0:q.moving?Math.round(Math.abs(Math.sin(t*8))*2):((t%3.4)<1.5?1:0),x=Math.round(q.x*2-s/2),y=H.base-s+bob;
  View.screen(c);c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,f*256,0,256,256,x,y,s,s);c.restore()}
 // Sun through the windows: flat, warm, four-pane patches leaning right, only by day. Hanging lamps glow, more at night.

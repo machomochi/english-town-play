@@ -13,11 +13,12 @@
         sc.react('oops');
         return sc.say('Sorry?', { keep: true });
       }
+    // after his reply, the button answers him, not her own line again (player review, 18 Dec: "Sorry!" after "Tomorrow you'll know more")
     }).then(function (r) {
       return sc.her(t.answer).then(function () {
         sc.react('happy', r.first ? 'heart' : null);
         return t.then ? sc.say(F.fill(t.then, {})) : null;
-      }).then(function () { return sc.cont(F.plain(t.answer)); })
+      }).then(function () { return sc.cont(t.then ? 'OK!' : F.plain(t.answer)); })
         .then(function () { return { ok: r.first, missed: r.first ? [] : F.wordsIn(t.answer) }; });
     });
   });

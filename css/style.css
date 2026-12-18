@@ -55,6 +55,8 @@ canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; 
 .box.mission > .now > .ico { font-size: calc(var(--u) * 30); line-height: 1; flex: none; }
 .box.mission > .list { display: flex; flex-direction: column; gap: calc(var(--u) * 2); padding: calc(var(--u) * 8) 0 calc(var(--u) * 2); border-top: calc(var(--u) * 2) dashed var(--et-paper-3); }
 .box.mission > .list .et-task { margin: 0; text-align: left; }   /* a long task that wraps (day 7: "Go up Hill Road to the farm ...") reads like the others */
+.box.mission .now-t, .box.mission .et-task-t { display: flex; flex-direction: column; min-width: 0; }   /* the help-language line under each goal (ui/parts/mission.js) */
+.box.mission .help-line { margin-top: calc(var(--u) * 1); }
 .box.mission > .list .ico { font-size: calc(var(--u) * 16); }
 .box.mission > .more { justify-content: space-between; margin-top: calc(var(--u) * 8); }
 .box.mission > .more > button { margin: 0; }
@@ -207,6 +209,12 @@ canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; 
 .box.full:has(> .cols) > .nm { margin-bottom: calc(var(--u) * 6); }
 .cols > div:first-child { display: flex; flex-direction: column; min-height: 0; }
 .cols .log { flex: 1 1 auto; height: auto; min-height: calc(var(--u) * 120); }
+/* Laptop: the closing talk's replies in a column like the phone's, the speaker boxed at the left, so a click on the middle
+   of a reply picks it (break test, 18 Dec: the middle was the speaker, which only said the line). */
+body:not(.phone) .replies { display: flex; flex-direction: column; gap: calc(var(--u) * 4); }
+body:not(.phone) .replies .reply { display: flex; align-items: center; gap: calc(var(--u) * 8); width: 100%; text-align: left; }
+body:not(.phone) .replies .ear { display: inline-grid; place-items: center; flex: none; min-width: calc(var(--u) * 22); min-height: calc(var(--u) * 22); background: #f4ecd8; box-shadow: 0 0 0 calc(var(--u) * 1) var(--et-ink, #2b2b2b); }
+body:not(.phone) .cols .log { min-height: calc(var(--u) * 60); }
 .cols .task { margin: 0; }
 .log { background: var(--et-paper-2); box-shadow: inset 0 0 0 var(--u) var(--et-paper-3); padding: calc(var(--u) * 8); height: calc(var(--u) * 150); overflow: auto; display: flex; flex-direction: column; gap: calc(var(--u) * 8); }
 .log > div { align-self: flex-start; max-width: 85%; padding: calc(var(--u) * 4) calc(var(--u) * 9); background: var(--et-white); color: var(--et-ink); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); margin: calc(var(--u) * 2); overflow-wrap: anywhere; }

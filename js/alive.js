@@ -263,13 +263,16 @@ function board(){const b=pl('board',[BOARD.tx,BOARD.ty]);return b&&{tx:b[0],ty:b
 function drawDaily(t){const d=today(),m=mem();
  // notice board with today's poster
  {const BD=board();if(BD)at(BD.ty*T+18,()=>{View&&V34()&&View.world(c);const bx=BD.tx*T+1,by=BD.ty*T-2;R(bx+2,by+12,2,8,'#7a4a24');R(bx+11,by+12,2,8,'#7a4a24');R(bx,by,15,14,K);R(bx+1,by+1,13,12,'#c08a4e');
- if(d.poster&&D().WORDS[d.poster]){R(bx+2,by+2,11,10,'#fdf8ec');const w=D().WORDS[d.poster];if(w.col)R(bx+4,by+4,7,6,w.col);else emoji(w.p,bx+7.5,by+7.5,8)}})}
+ // today's plan pinned up: three paper notes with red pins and lines of writing (no picture on it: the poster word's emoji
+ // looked like an eye painting on a stand, Daniel, 18 Dec; the plan itself opens with E, boardScreen)
+ [[2,2,6,5,'#fdf8ec'],[8,3,5,4,'#fff3c4'],[3,8,5,4,'#e8f4fb']].forEach(([x,y,w,h,col])=>{R(bx+x,by+y,w,h,col);R(bx+x+1,by+y+2,w-2,1,'#b8ae9e');if(h>4)R(bx+x+1,by+y+3,w-3,1,'#b8ae9e');R(bx+x+(w>>1),by+y,1,1,'#d2483c')});
+ R(bx+9,by+8,4,3,'#fdf8ec');R(bx+9,by+9,3,1,'#b8ae9e')})}
  // café window: today's special
  const cf=bld('cafe');if(cf&&d.window&&!V34()){const w=D().WORDS[d.window];if(w){const X=cf.x*T+65,Y=cf.y*T+33;R(X+3,Y+12,16,2,'#c08a4e');if(w.col)R(X+7,Y+5,8,7,w.col);else emoji(w.p,X+11,Y+8,11)}}
  // steam from the café cup in the window
  if(cf&&!V34())steam(cf.x*T+19,cf.y*T+39,t,3);
  // the town cat
- const cs=catSpot(d);if(cs&&V34()){const poked=A.catPoke&&t-A.catPoke<1.2,ux=cs[0]*T+8,uy=cs[1]*T+14,sleep=cs[2]==='sleep'&&!poked;at(uy,()=>{const hop=poked?Math.abs(Math.sin((t-A.catPoke)*9))*4:0;townCat(ux,uy-hop,sleep,t);if(sleep&&Math.floor(t)%3!==2)popZ(ux,uy,t)})}
+ const cs=catSpot(d);if(cs&&V34()){const poked=A.catPoke&&t-A.catPoke<1.2,ux=cs[0]*T+8,uy=cs[1]*T+14,sleep=cs[2]==='sleep'&&!poked;at(uy,()=>{const hop=poked?Math.abs(Math.sin((t-A.catPoke)*9))*4:0;const me=ET().P,near=me&&Math.abs(me.x-ux)<70&&Math.abs(me.y-uy)<50;townCat(ux,uy-hop,sleep,t,sleep?null:near&&Math.abs(me.x-ux)>6?(me.x<ux?'left':'right'):cs[2]==='right'?'right':((t+(ST().day||1)*1.3)%9<2.2?((ST().day||1)%2?'left':'right'):null));if(sleep&&Math.floor(t)%3!==2)popZ(ux,uy,t)})}
  else if(cs){const x=cs[0]*T+3,y=cs[1]*T+2;const poked=A.catPoke&&t-A.catPoke<1.2;
   if(cs[2]==='sleep'&&!poked){spr(TCAT_SLEEP,x,y+5,CATPAL);if(Math.floor(t)%3===0){c.globalAlpha=.8;R(x+10,y-1-(t%1)*3,3,1,'#fff');R(x+12,y-3-(t%1)*3,1,1,'#fff');c.globalAlpha=1}}
   else{const hop=poked?Math.abs(Math.sin((t-A.catPoke)*9))*3:0;spr(TCAT,x,y-hop,CATPAL,cs[2]==='right');if(!poked&&Math.floor(t*1.3)%6===0)R(x+(cs[2]==='right'?6:3),y+3,3,1,'#c8741e')}}}
@@ -436,15 +439,15 @@ let passerPlace=null;
 function walkPath(p,i){const a=PL();if(!a)return p.path;const w=a.walkers;if(!w)return null;if(!Array.isArray(w))return w[p.id]||null;if(!w.length)return null;
  const k=(i*Math.max(1,Math.floor(w.length/3)))%w.length;return w.slice(k).concat(w.slice(0,k))}
 function initPassers(){const pk=placeKey();if(passerPlace!==pk){passers.length=0;passerPlace=pk;convs.forEach(cv=>cv.el&&cv.el.remove());convs.length=0}
- if(passers.length||!TOWN().passers)return;TOWN().passers.forEach((p0,i)=>{const path=walkPath(p0,i);if(!path||!path.length)return;const p=Object.assign({},p0,{path});passers.push({def:p,i:0,x:p.path[0][0]*T+8,y:p.path[0][1]*T+12,wait:rnd(0,3),hidden:false,f:0,talk:null,lastTalk:0})})}
+ if(passers.length||!TOWN().passers)return;TOWN().passers.concat((PL()&&PL().strangers)||[]).forEach((p0,i)=>{const path=p0.quiet?p0.path:walkPath(p0,i);if(!path||!path.length)return;const p=Object.assign({},p0,{path});passers.push({def:p,i:0,x:p.path[0][0]*T+8,y:p.path[0][1]*T+12,wait:rnd(0,3),hidden:false,f:0,talk:null,lastTalk:0})})}
 function passerStep(p,dt){const path=p.def.path,pt=path[p.i];if(p.talk)return;
- if(p.wait>0){p.wait-=dt;if(p.wait<=0){p.hidden=false;p.i=(p.i+1)%path.length;p.route=null}return}
+ if(p.wait>0){p.wait-=dt;if(p.wait<=0){p.wait=0;p.hidden=false;p.i=(p.i+1)%path.length;p.route=null}return}
  // walk tile by tile along a route that goes around fences, walls and buildings, like she has to
  if(!p.route){p.route=route(Math.floor(p.x/T),Math.floor(p.y/T),pt[0],pt[1]);if(!p.route){p.route=null;p.i=(p.i+1)%path.length;return}}
  const nx=p.route.length?p.route[0]:[pt[0],pt[1]],tx=nx[0]*T+8,ty=nx[1]*T+12,dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),sp=(p.def.speed||28)*dt;
  if(d<=sp){p.x=tx;p.y=ty;if(p.route.length){p.route.shift();if(p.route.length)return}
   p.route=null;const w=pt[2]||0;if(w){p.wait=w;p.hidden=pt[3]==='in';p.sit=pt[3]==='sit';if(p.hidden)sfx('door')}else{p.i=(p.i+1)%path.length};return}
- p.sit=false;p.vx=dx;p.vy=dy;p.x+=dx/d*sp;p.y+=dy/d*sp;p.f+=dt*7;p.dir=dx<0?-1:1}
+ p.sit=false;p.vx=dx;p.vy=dy;p.x+=dx/d*sp;p.y+=dy/d*sp;p.f+=sp/6;p.dir=dx<0?-1:1}// one walk frame per 6 units, like her
 // Shortest walk on free tiles from (fx,fy) to (tx,ty). The goal may be a door tile (they go inside);
 // every tile on the way must be free. No way through: they stay where they are.
 function route(fx,fy,tx,ty){const W=OWn(),H=OHn(),blk=(x,y)=>window.Town&&Town.blocked?Town.blocked(x,y):false;if(fx===tx&&fy===ty)return[];
@@ -454,18 +457,27 @@ function route(fx,fy,tx,ty){const W=OWn(),H=OHn(),blk=(x,y)=>window.Town&&Town.b
  return null}
 // the townspeople's sheets (assets/characters/char-passer-<id>-walk/talk.png)
 function regPassers(){const W=window.Actors&&Actors.WHO;if(!W)return;['lily','lee','bo'].forEach(id=>{if(!W['passer-'+id])W['passer-'+id]={walk:1,talk:1}})}
-function passerArt(p){regPassers();const w=window.Actors&&Actors.WHO,id='passer-'+p.def.id;return w&&w[id]&&w[id].walk?id:null}
+function passerArt(p){regPassers();const w=window.Actors&&Actors.WHO,id=p.def.art||'passer-'+p.def.id;return w&&w[id]&&w[id].walk?id:null}
 // While Lily's street lesson is waiting, she stands at her flowers stall (main.js), so the walking Lily stays home.
 function lilyBusy(p){try{const e=ET();return p.def.id==='lily'&&!!e&&e.S().phase==='tasks'&&e.quest().stop==='street'}catch(_){return false}}
 function gone(p){return p.hidden||(V34()&&!passerArt(p))||lilyBusy(p)}
+// Held things, drawn in pixels from the hand (hx, hy) up (realism review #11: the umbrella's stick ran through Lily's
+// face under a big flat half-circle, and Bo's balloon was a red box on a thick pole).
+function umbrella(hx,hy,col){const top=hy-36,r=19,h=9,cx=hx;
+ R(hx,top+h,1,hy-top-h,'#3a2a22');R(hx-1,hy-1,3,3,'#e8b890');// the stick to her hand, and the hand
+ for(let j=0;j<=h;j++){const w=Math.round(r*Math.sqrt(1-Math.pow((h-j)/h,2)));if(w<1)continue;R(cx-w,top+j,w*2+1,1,K);if(w>1)R(cx-w+1,top+j,w*2-1,1,j===h?Pix.shade(col,-.25):col)}
+ for(let k=-2;k<=2;k++)R(cx+k*7,top+h,1,1,K);R(cx-r+3,top+3,5,1,Pix.shade(col,.3));R(cx,top-2,1,2,K)}
+function balloon(hx,hy,t){const bx=hx+2+Math.round(Math.sin(t*1.6)*1),by=hy-40+Math.round(Math.sin(t*2)*1.5);
+ for(let y=by+6;y<hy;y++)R(hx+Math.round((bx-hx)*(hy-y)/(hy-by-6)),y,1,1,'#7a7a7a');// the string
+ const rows=[3,5,6,6,6,6,5,4,2];rows.forEach((w,j)=>{R(bx-w-1,by-4+j,w*2+3,1,K)});rows.forEach((w,j)=>{if(j<rows.length-1)R(bx-w,by-4+j,w*2+1,1,'#e84a5f')});
+ R(bx-3,by-2,2,2,'#ffb3bd');R(bx,by+5,1,2,K)}
 function drawPassers(t,dt){initPassers();const S=ST(),rain=!!today().rain&&S.phase!=='asleep';if(S.phase==='asleep')return;
  // 3/4 view: a passer-by only walks the street once they have a real 48x64 walk sheet (Actors.WHO['passer-'+id]),
  // so every person on screen is in the same art style. Until then they stay home, and so do their chats.
- if(V34()){passers.forEach(p=>{if(!(window.UI&&UI.isOpen))passerStep(p,dt);if(gone(p))return;const who=passerArt(p),moving=!p.sit&&!p.talk&&!p.wait;
+ if(V34()){passers.forEach(p=>{if(!(window.UI&&UI.isOpen))passerStep(p,dt);if(gone(p))return;const who=passerArt(p),moving=!p.sit&&!p.talk&&!(p.wait>0);// a wait that ran out a hair below zero is not a wait (realism review #2: everyone slid)
    const dir=moving?(Math.abs(p.vy||0)>Math.abs(p.vx||0)?(p.vy<0?'up':'down'):(p.dir<0?'left':'right')):'down';
    at(p.y,cc=>{Actors.draw(cc,who,p.x,p.y,{dir,moving,step:p.f,seed:p.i+3,talk:!!(p.talk&&p.talk.sp===p)});View.at(cc,p.x,p.y);
-    if(p.def.balloon){R(14,-70,2,40,'#888');R(8,-92+Math.sin(t*2)*2,16,20,K);R(10,-90+Math.sin(t*2)*2,12,16,'#e84a5f');R(12,-88+Math.sin(t*2)*2,3,3,'#fff')}
-    else if(rain){cc.fillStyle=p.def.umbrella||'#3f6fa8';cc.beginPath();cc.arc(0,-66,28,Math.PI,0);cc.fill();R(-1,-66,3,26,K)}View.world(cc)})});chatTick(t);return}
+    if(p.def.balloon)balloon(12,-30,t);else if(rain)umbrella(11,-30,p.def.umbrella||'#3f6fa8');View.world(cc)})});chatTick(t);return}
  passers.forEach(p=>{if(!(window.UI&&UI.isOpen))passerStep(p,dt);if(p.hidden)return;const pal=Object.assign({k:K},p.def.pal);const bob=p.sit||p.talk?0:Math.floor(p.f)%2;const x=p.x-5,y=p.y-14;
   if(p.def.kid){spr(Math.floor(p.f)%2?KID:KID,x+1,y+4-bob,pal);if(p.def.balloon){R(x+9,y-6-bob,1,10,'#888');R(x+7,y-12-bob+Math.sin(t*2)*1,5,6,'#e84a5f');R(x+8,y-11-bob,1,1,'#fff')}}
   else if(p.sit)spr(SITTER,x,y+2,pal);else spr(Math.floor(p.f)%2?PERSON_B:PERSON,x,y-bob,pal);
@@ -474,7 +486,7 @@ function drawPassers(t,dt){initPassers();const S=ST(),rain=!!today().rain&&S.pha
  chatTick(t)}
 // Two passers-by who meet swap a short line. She hears it when she is close.
 function chatTick(t){const pairs=TOWN().chats||[];if(!pairs.length)return;
- for(let a=0;a<passers.length;a++)for(let b=a+1;b<passers.length;b++){const p=passers[a],q=passers[b];if(gone(p)||gone(q)||p.talk||q.talk)continue;
+ for(let a=0;a<passers.length;a++)for(let b=a+1;b<passers.length;b++){const p=passers[a],q=passers[b];if(gone(p)||gone(q)||p.talk||q.talk||p.def.quiet||q.def.quiet)continue;
   if(Math.hypot(p.x-q.x,p.y-q.y)<30&&t-p.lastTalk>25&&t-q.lastTalk>25){const ok=pairs.filter(l=>l.every(canSay));if(!ok.length)continue;const lines=pick(ok);
    const conv={lines,who:[p,q],k:0,next:t+.3};p.talk=q.talk=conv;p.lastTalk=q.lastTalk=t;convs.push(conv)}}}
 const convs=[];
@@ -486,7 +498,7 @@ function updateBubbles(t){const P=ET().P,G=ET().G;for(let i=convs.length-1;i>=0;
   if(cv.el&&cv.sp)placeTag(cv.el,cv.sp.x,cv.sp.y-20);if(cv.el&&G.scene!=='out'){cv.el.remove();cv.el=null}}
  // a passer-by she talks to
  if(A.pbub){if(t>A.pbub.until||G.scene!=='out'){A.pbub.el.remove();A.pbub=null}else placeTag(A.pbub.el,A.pbub.p.x,A.pbub.p.y-20)}}
-function nearPasser(){const P=ET().P;for(const p of passers){if(gone(p))continue;if(Math.hypot(P.x-p.x,P.y-p.y)<20)return p}return null}
+function nearPasser(){const P=ET().P;for(const p of passers){if(gone(p)||p.def.quiet)continue;if(Math.hypot(P.x-p.x,P.y-p.y)<20)return p}return null}
 function talkToPasser(p){const t=now();const lines=(p.def.lines||['Hello!']).filter(canSay);const line=lines.length?pick(lines):'Hello!';
  if(A.pbub)A.pbub.el.remove();A.pbub={p,el:tag('alive-bub',line),until:t+2.6};placeTag(A.pbub.el,p.x,p.y-20);p.wait=Math.max(p.wait,2.5);window.Snd&&Snd.say(line,p.def.voice);heart(p.x,p.y-18)}
 
@@ -568,8 +580,10 @@ function petSpot(P,x,y,scene){if(!inHerBox(P,x,y))return[x,y];
 const tints={};
 function tinted(im,col){const k=im.src+col;if(tints[k])return tints[k];const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const x=cv.getContext('2d');
  x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return tints[k]=cv}
-function townCat(ux,uy,sleep,t){const im=View.img('assets/characters/char-companion-talk.png');View.at(c,ux,uy);View.oval(c,0,-1,11,3,.38);
- if(im){const ph=(t*.7)%4.6;c.drawImage(tinted(im,'#f2a65a'),(sleep||ph<.15?1:0)*48,0,48,64,-24,-63,48,64)}View.world(c)}
+// face: 'left' or 'right' turns her to the side (the walk sheet's standing frame): towards Chloe when she comes close,
+// 'right' on days the cat sits that way, and now and then a look round; otherwise she sits facing front (realism review #20).
+function townCat(ux,uy,sleep,t,face){const im=View.img('assets/characters/char-companion-talk.png'),side=face&&View.img('assets/characters/char-companion-walk.png');View.at(c,ux,uy);View.oval(c,0,-1,11,3,.38);
+ if(side){c.drawImage(tinted(side,'#f2a65a'),0,(face==='left'?1:2)*64,48,64,-24,-63,48,64)}else if(im){const ph=(t*.7)%4.6;c.drawImage(tinted(im,'#f2a65a'),(sleep||ph<.15?1:0)*48,0,48,64,-24,-63,48,64)}View.world(c)}
 function popZ(ux,uy,t){View.at(c,ux,uy);const k=t%1;c.globalAlpha=.85*(1-k);c.fillStyle='#fff';c.font='bold 10px sans-serif';c.fillText('z',8,-34-k*8);View.world(c);c.globalAlpha=1}
 /* The clinic check-up moment: a picture of the nurse looking in her mouth, the nurse's line, tap or a key to go on
    (or it goes on by itself after a few seconds). Called from heal() in main.js before the nurse's questions. */

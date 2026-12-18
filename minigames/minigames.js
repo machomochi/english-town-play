@@ -117,6 +117,9 @@ const PAL={me:{k:K,h:'#3b2418',s:'#f5d2b8',m:'#d46a72',g:'#1e1e1e',w:'#f7f7f5',r
  driver:{k:K,h:'#666',s:'#e8b88a',p:'#2e8b57',b:'#333'}};
 const CUST=[{k:K,h:'#3b2418',s:'#f5d2b8',p:'#e07a5f',b:'#3d405b',sheet:'student'},{k:K,h:'#1e1e1e',s:'#e8b88a',p:'#81b29a',b:'#333',sheet:'office-man'},{k:K,h:'#8a5a32',s:'#f0c9a0',p:'#f2cc8f',b:'#5a3a22',sheet:'passer-lily'},
  {k:K,h:'#555',s:'#f5d2b8',p:'#9b8ec4',b:'#2b2b2b',sheet:'grandma'},{k:K,h:'#c08a4e',s:'#f5d2b8',p:'#5aa0d8',b:'#2b3e5c',sheet:'passer-lee'},{k:K,h:'#1e1e1e',s:'#d9a77c',p:'#ef8fb4',b:'#444',sheet:'passer-bo'}];
+/* twelve more townspeople in other clothes (assets/characters/char-look-<n>, made by tools/looks.py), so a queue of
+   customers is never a row of twins (Daniel, 18 Dec); the first six keep their places, games pick some by number */
+for(let n=1;n<=12;n++)CUST.push({k:K,h:'#2b2b2b',s:'#f0c9a0',p:['#5aa0d8','#81b29a','#e07a5f','#9b8ec4'][n%4],b:'#3d405b',sheet:'look-'+n});
 /* People at the world's size (look consistency, 16 Dec): a big person is drawn from the real walking sheet
    assets/characters/char-<who>-walk.png (48x64 frames, row 0 = facing her), front frame, at 24x32 here = one sheet pixel
    per screen pixel of the 640x360 picture, the same size and look as in the street. Her own sheet for PAL.me; anyone else

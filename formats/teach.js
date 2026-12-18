@@ -23,7 +23,7 @@
       return sc.her(right).then(function () {
         sc.react('happy', r.first ? 'heart' : null);
         return sc.say(t.then || (r.first ? "That's right!" : 'Good. Remember that one!'));
-      }).then(function () { return sc.cont(F.plain(right)); })
+      }).then(function () { return sc.cont('OK!'); })
         .then(function () { return { ok: r.first, missed: r.first ? [] : (w ? [w] : F.wordsIn(t.answer)) }; });
     });
   });
