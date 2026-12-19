@@ -44,15 +44,20 @@ body.phone .tools .et-btn, body.phone .mission-note { min-width: 44px; min-heigh
 .ph-stick.on { display: block; }
 .ph-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; background: #ffd43bdd; box-shadow: 0 0 0 3px #2b2b2b; transform: translate(-50%, -50%); }
 
-/* ---------- action button (walking) ---------- */
-.ph-act { position: absolute; right: calc(var(--u) * 78 + 22px); bottom: 10px; width: 62px; height: 62px; border-radius: 50%; border: 0; padding: 0; z-index: 6; display: none; place-items: center;
-  background: #ffd43b; box-shadow: 0 0 0 4px #2b2b2b, 0 6px 0 0 #0007, inset 0 -6px 0 0 #f2a91a; cursor: pointer; }
+/* ---------- action button (walking) ----------
+   Inside the picture, bottom right, level with the joystick's middle (Daniel, 19 Dec: inside the game and a little bigger;
+   it used to sit in the dark strip outside the picture). On the street the round minimap has the corner, so it stands just
+   left of it (touch.js sets .by-map). The bottom offset is in thumbs.css (kept clear of the swipe-home edge). */
+.ph-act { position: absolute; right: 14px; bottom: 28px; width: 80px; height: 80px; border-radius: 50%; border: 0; padding: 0; z-index: 6; display: none; place-items: center;
+  background: #ffd43b; box-shadow: 0 0 0 4px #2b2b2b, 0 6px 0 0 #0007, inset 0 -7px 0 0 #f2a91a; cursor: pointer; }
+.ph-act.by-map { right: calc(var(--u) * 88 + 12px); }
 .ph-act.on { display: grid; }
 .ph-act:active { transform: translateY(3px); }
 .ph-act-ico { display: grid; place-items: center; image-rendering: pixelated; }
 /* the round buttons keep a fixed size, but the pixel icons grow with the stage (--u): on tablets the icon outgrew its circle
    and hid it (QA 18 Dec, iPad sizes). The icons keep their shape inside these caps (the SVG's viewBox). */
-.ph-act .et-ic { max-width: 42px; max-height: 42px; }
+.ph-act .et-ic { max-width: 52px; max-height: 52px; }
+@media (min-width: 600px) and (min-height: 600px) { .ph-act { width: 96px; height: 96px; } .ph-act .et-ic { max-width: 62px; max-height: 62px; } }
 .ph-mact .et-ic { max-width: 50px; max-height: 50px; }
 .ph-mhear .et-ic, .ph-mhint .et-ic { max-width: 32px; max-height: 32px; }
 body.phone .prompt { bottom: 12px; padding: 6px 12px; }
@@ -172,8 +177,9 @@ body.phone .box.lesson > .ls-area:has(> .cap-wrap) > .cap-wrap { margin: 0; }
    its first still shows on phones and tablets before any script loads; the film fades in over it; never takes a tap */
 .lf { display: none; position: fixed; inset: 0; z-index: 99; background: #1c1917; overflow: hidden; pointer-events: none; }
 @media (pointer: coarse) { .lf { display: block; } .lf[data-film="off"] { display: none; } }
-.ph-start > .lf { position: absolute; z-index: 0; background: transparent; }
-.lf > img, .lf > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* the couple stay in the middle 60% */
+.ph-start > .lf { position: absolute; z-index: 0; background: #1c1917; }
+.lf > img, .lf > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 50%; transform-origin: 50% 50%; }   /* the whole picture always shows (Daniel, 19 Dec: "i want the user to see everything"): a screen wider or taller than 16:9 gets dark bars at the sides or top and bottom, never a cut */
+.lf > canvas.lf-bg { position: absolute; inset: -8%; width: 116%; height: 116%; filter: blur(14px) brightness(.62) saturate(1.1); }   /* the blurred copy in the strips (startscene.js) */
 .lf-film { opacity: 0; transition: opacity .8s; }
 .lf.film-on .lf-film { opacity: 1; }
 .lf.sliding .lf-still { opacity: 0; transition: opacity .6s; }
@@ -184,7 +190,11 @@ body.phone .box.lesson > .ls-area:has(> .cap-wrap) > .cap-wrap { margin: 0; }
 /* with the film: the name at the top, Play or the bar at the bottom (24 px clear), the middle left to the film */
 .ph-start.has-film { justify-content: flex-end; gap: 8px; padding: max(12px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: hidden; }
 .ph-start.has-film > :not(.lf) { position: relative; z-index: 1; }
-.ph-start.has-film .ph-title { margin-bottom: auto; font-size: 32px; text-shadow: 3px 3px 0 #2b2b2b, -2px -2px 0 #2b2b2b, 2px -2px 0 #2b2b2b, -2px 2px 0 #2b2b2b; }
+.ph-start.intro > .ph-title, .ph-start.intro > .ph-play, .ph-start.intro > .ph-sub { opacity: 0; visibility: hidden; pointer-events: none; }   /* first launch: the film once, only the download bar at the bottom (startscene.js) */
+.ph-start.reveal > .ph-title { animation: ph-pop .55s cubic-bezier(.2, 1.5, .4, 1) both; }
+.ph-start.reveal > .ph-play, .ph-start.reveal > .ph-sub { animation: ph-pop .55s cubic-bezier(.2, 1.5, .4, 1) .9s both; }
+@keyframes ph-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.ph-start.has-film .ph-title { margin-bottom: auto; align-self: flex-start; font-size: clamp(28px, 4.6vw, 54px); text-shadow: 3px 3px 0 #2b2b2b, -2px -2px 0 #2b2b2b, 2px -2px 0 #2b2b2b, -2px 2px 0 #2b2b2b; }  /* top left and smaller: the film keeps the couple in the middle (19 Dec: the title covered his face) */
 .ph-start.has-film .ph-dl, .ph-start.has-film .ph-sub { background: #1c1917d9; padding: 6px 14px; box-shadow: 0 0 0 2px #2b2520; }
 .ph-start.has-film .ph-sub { color: #efe6d6; font-size: 14px; }
 .ph-start.has-film .ph-play { min-height: 60px; font-size: 30px !important; }

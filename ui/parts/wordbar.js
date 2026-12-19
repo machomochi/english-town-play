@@ -57,7 +57,18 @@
     else { e.style.left = (s[0] / View.W * 100) + '%'; e.style.top = (s[1] / View.H * 100) + '%'; }
     return s;
   }
-  function onScreen(s) { return s[0] > 30 && s[1] > 24 && s[0] < View.W - 30 && s[1] < View.H - 8; }  // whole tag inside the picture
+  // whole tag inside the stage (on the wide phone street the canvas reaches past it, under the notch: touch.js),
+  // and never over the hearts or the buttons at the top (they are always on top of the world)
+  function onScreen(s, e) {
+    var cv = $('cv'), st = $('stage');
+    if (!cv || !cv.offsetWidth || !st) { return s[0] > 30 && s[1] > 24 && s[0] < View.W - 30 && s[1] < View.H - 8; }
+    var k = cv.offsetWidth / View.W, x = cv.offsetLeft + s[0] * k, y = cv.offsetTop + s[1] * k;
+    if (x < 30 * k || y < 24 * k || x > st.clientWidth - 30 * k || y > st.clientHeight - 8 * k) { return false; }
+    if (!e) { return true; }
+    e.style.display = ''; var r = e.getBoundingClientRect();
+    return ![].some.call(st.querySelectorAll(':scope > .hud, :scope > .tools, :scope > .mission-note'), function (b) {
+      var q = b.getBoundingClientRect(); return q.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top; });
+  }
 
   function tagFor(w) {
     if (tags[w] && tags[w].isConnected) { return tags[w]; }
@@ -111,7 +122,7 @@
       if (n >= MAX || on[o.t.w]) { return; }  // one tag a word: the nearest spot
       var e = tagFor(o.t.w); if (!e) { return; }
       var s = place(e, o.t.x, o.t.y);
-      if (!onScreen(s)) { return; }
+      if (!onScreen(s, e)) { e.style.display = 'none'; return; }
       n++; on[o.t.w] = 1;
       e.style.display = '';
       e.classList.toggle('near', o.d < NEAR);

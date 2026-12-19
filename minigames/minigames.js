@@ -471,14 +471,34 @@ Runner.prototype.present=function(){const cv=this.cv,dc=this.dc;if(!dc)return;
   const n=Math.max(1,Math.ceil(dev/(W*S)-0.02));if(cv.width!==W*S*n){cv.width=W*S*n;cv.height=H*S*n;}cv.style.imageRendering=Math.abs(dev-W*S*n)<1.5?'pixelated':'auto';this.fitN=n;}
  dc.setTransform(1,0,0,1,0,0);dc.imageSmoothingEnabled=false;dc.drawImage(this.buf,0,0,cv.width,cv.height);};
 Runner.prototype.drawJar=function(c){
- const x=294,y=4,b=this.jarBump>0?1:0;
- R(c,x+3,y-b,16,3,K);R(c,x+4,y+1-b,14,1,'#c08a4e');
- frame(c,x,y+3-b,22,24,'#d8eef7');
- const fill=Math.min(20,Math.round(this.jar*2));
- if(fill>0){R(c,x+2,y+25-b-fill,18,fill,'#ffd43b');for(let i=0;i<fill;i+=3)R(c,x+3+(i%9),y+25-b-fill+i,3,1,'#f2a91a');}
- R(c,x+3,y+6-b,2,10,'#fff');
+ /* a smooth glass jar (Daniel, 19 Dec: "the jar still looks pixelated"): drawn with soft paths, not pixel blocks; it fills with
+    round coins as she earns them. Same place and size as before (x 294-316, y 4-28), so the pause button under it stays put. */
+ const x=294,y=4,b=this.jarBump>0?1:0,top=y+3-b,bot=y+27-b,L=x+1,Rt=x+21;
+ c.save();
+ const body=()=>{c.beginPath();c.moveTo(L+3,top+3);c.lineTo(Rt-3,top+3);c.quadraticCurveTo(Rt,top+4,Rt,top+8);c.lineTo(Rt,bot-3);c.quadraticCurveTo(Rt,bot,Rt-3,bot);
+  c.lineTo(L+3,bot);c.quadraticCurveTo(L,bot,L,bot-3);c.lineTo(L,top+8);c.quadraticCurveTo(L,top+4,L+3,top+3);c.closePath();};
+ /* the glass */
+ const g=c.createLinearGradient(L,0,Rt,0);g.addColorStop(0,'rgba(205,232,244,0.95)');g.addColorStop(0.5,'rgba(236,247,252,0.9)');g.addColorStop(1,'rgba(184,216,232,0.95)');
+ body();c.fillStyle=g;c.fill();
+ /* coins inside, from the bottom up */
+ const n=Math.min(10,Math.max(0,this.jar|0));
+ if(n>0){c.save();body();c.clip();
+  for(let i=0;i<n;i++){const row=Math.floor(i/2),col=i%2,cx=L+6+col*8+(row%2?2:0),cy=bot-3-row*4.2;
+   c.fillStyle='#c98a12';c.beginPath();c.ellipse(cx,cy+0.7,4,2.2,0,0,Math.PI*2);c.fill();
+   c.fillStyle='#ffd43b';c.beginPath();c.ellipse(cx,cy,4,2.2,0,0,Math.PI*2);c.fill();
+   c.fillStyle='rgba(255,250,210,0.9)';c.beginPath();c.ellipse(cx-1.2,cy-0.6,1.5,0.7,0,0,Math.PI*2);c.fill();}
+  c.restore();}
+ /* outline, shine and the lid */
+ body();c.lineWidth=1.2;c.strokeStyle='#3a4a56';c.stroke();
+ c.fillStyle='rgba(255,255,255,0.75)';c.beginPath();c.moveTo(L+3,top+7);c.quadraticCurveTo(L+2.2,top+13,L+3,bot-5);c.lineTo(L+5,bot-5);c.quadraticCurveTo(L+4.2,top+13,L+5,top+7);c.closePath();c.fill();
+ const lg=c.createLinearGradient(0,top-3,0,top+3);lg.addColorStop(0,'#d9a15c');lg.addColorStop(1,'#a8702f');
+ c.fillStyle=lg;c.beginPath();c.moveTo(L+2,top-2);c.lineTo(Rt-2,top-2);c.quadraticCurveTo(Rt-1,top-2,Rt-1,top);c.lineTo(Rt-1,top+2);c.quadraticCurveTo(Rt-1,top+3.5,Rt-2.5,top+3.5);
+ c.lineTo(L+2.5,top+3.5);c.quadraticCurveTo(L+1,top+3.5,L+1,top+2);c.lineTo(L+1,top);c.quadraticCurveTo(L+1,top-2,L+2,top-2);c.closePath();c.fill();c.lineWidth=1;c.strokeStyle='#5a3a1a';c.stroke();
+ c.restore();
  /* the jar holds coins, not points: a coin beside the number */
- const nw=txtW(c,String(this.jar),13.5);{const px=Math.floor(x-18-nw);frame(c,px,y+6,x-1-px,17,'#14161c','#14161c');}txt(c,String(this.jar),x-4,y+15,'#ffd43b',13.5,'right');{const cx=x-11-nw,cy=y+14;R(c,cx-3,cy-4,7,9,K);R(c,cx-4,cy-3,9,7,K);R(c,cx-2,cy-3,5,7,'#ffd43b');R(c,cx-3,cy-2,7,5,'#ffd43b');R(c,cx-1,cy-2,2,3,'#fff6c0');R(c,cx+1,cy+1,1,2,'#f2a91a');}
+ const nw=txtW(c,String(this.jar),13.5);{const px=Math.floor(x-18-nw);frame(c,px,y+6,x-1-px,17,'#14161c','#14161c');}txt(c,String(this.jar),x-4,y+15,'#ffd43b',13.5,'right');
+ {const cx=x-11-nw,cy=y+14.5;c.save();c.fillStyle='#c98a12';c.beginPath();c.arc(cx,cy+0.6,4.4,0,Math.PI*2);c.fill();c.fillStyle='#ffd43b';c.beginPath();c.arc(cx,cy,4.2,0,Math.PI*2);c.fill();
+  c.strokeStyle='#e9a81c';c.lineWidth=0.8;c.beginPath();c.arc(cx,cy,2.6,0,Math.PI*2);c.stroke();c.fillStyle='rgba(255,250,210,0.9)';c.beginPath();c.arc(cx-1.4,cy-1.4,1.1,0,Math.PI*2);c.fill();c.restore();}
  /* the round's length: "4 of 12" under the jar (hidden while the first one is shown) */
  if(this.state==='play'&&!(this.turn&&this.turn.demo&&!this.dir.total)){const pl=this.plan(),k=this.game.concurrent?pl.done:Math.min(pl.n,pl.done+Math.min(1,pl.open));
   if(pl.n>0){const s=k+' of '+pl.n,w=Math.ceil(txtW(c,s,9,true))+16,bx=W-4-w,by=y+29;frame(c,bx,by,w,12,'#fdf8ec');
@@ -526,14 +546,14 @@ const HEAD_TOP={'passer-bo':14};   /* the child is shorter: his head starts lowe
 /* every host's painted face for the title card, by name (Daniel, 18 Dec: one look on every card, no blown-up town sprites).
    assets/characters/face-<id>.png or spring-<art>.png: a painted head and shoulders, drawn smoothly into the 74x74 frame.
    A host missing here keeps the old fallbacks below. */
-const FACES={'Nurse Amy':'spring-nurse','Ben':'spring-barista','May':'spring-clerk','Uncle Wong':'spring-driver','Daniel':'spring-him',
+const FACES={'Nurse Amy':'spring-nurse','Ben':'spring-barista','May':'face-may','Uncle Wong':'spring-driver','Daniel':'spring-him',
  'Coco':'face-coco','Mrs Lee':'face-mrslee',
  /* painted on 18 Dec (references/gen-2026-12-18/cast-a and cast-b, cut by tools/cut_gen.py) */
  'Mr Kwok':'face-kwok','Mr Wu':'face-wu','Mrs Yip':'face-yip','Grandpa Lau':'face-lau','Auntie Fong':'face-fong','Uncle Chan':'face-chan',
  'Mr Ho':'face-ho','Farmer Jo':'face-jo','Uncle Bo':'face-bo','Lily':'face-lily','Miss Chen':'face-chen','Mr Tam':'face-tam'};
 Runner.prototype.drawCard=function(c){
  const g=this.game,cd=g.card,t=this.t;
- if(cd.face===undefined&&FACES[cd.host])cd.face='assets/characters/'+FACES[cd.host]+'.png';
+ if(FACES[cd.host])cd.face='assets/characters/'+FACES[cd.host]+'.png';// one painted face per person, whatever the game passed (May's card was still the old man's, 18 Dec)
  if(cd.who===undefined)cd.who=(!cd.face&&!cd.art&&hostWho(cd.host))||null;
  c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;
  frame(c,26,22,268,136,'#e9b949');frame(c,29,25,262,130,'#fdf8ec');

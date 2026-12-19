@@ -33,33 +33,40 @@
     var cs = getComputedStyle(probe), n = function (v) { return parseFloat(v) || 0; };
     return { l: n(cs.paddingLeft), r: n(cs.paddingRight), t: n(cs.paddingTop), b: n(cs.paddingBottom) };
   }
-  var RAILW = 64, MINH = 372;   // thumbs.js needs at least 60 px of strip
-  function notchRight() {
-    var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
-    return a === 270 || a === -90;
+  var MINH = 372;
+  /* The street, edge to edge (Daniel, 19 Dec: "can't it be full immersive experience?"). On a phone wider than 16:9,
+     while she is on the street and no mini-game runs, the world canvas spans the whole screen, under the notch too,
+     and simply shows more street left and right (View.resize: nothing is stretched). The stage, which holds every
+     button and panel, fills the safe area, so nothing she taps sits under the notch. Rooms and mini-games keep the
+     16:9 picture with the wooden frame, because their paintings end at the walls. */
+  function wideWanted() {
+    var e = window.ET; if (!e || !e.G || e.G.scene !== 'out') { return false; }
+    var a = window.MiniGames && MiniGames.active && MiniGames.active(); return !(a && !a.dead);
   }
+  var wideOn = false, wideFit = false;
   function layout() {
     var sw = wrap.clientWidth || window.innerWidth, sh = wrap.clientHeight || window.innerHeight; if (!sw || !sh) { return; }
     var s = safe(), aw = Math.max(160, sw - s.l - s.r), ah = Math.max(90, sh - s.t);
-    var w = Math.floor(Math.min(aw, ah * 16 / 9)), hh = Math.round(w * 9 / 16), left = s.l + (aw - w) / 2;
-    // iPhones report the notch inset on BOTH sides in landscape. The side strip for the thumb buttons (thumbs.js) must sit
-    // inside the safe area, so when the free width is too narrow for it, the picture gives up a little width (at most 8%)
-    // and moves against the notch side; the whole spare width then becomes the strip on the other side.
-    if (s.l + s.r > 0 && aw - w < RAILW) {
-      var w2 = Math.floor(aw - RAILW);
-      if (w2 >= w * 0.92) { w = w2; hh = Math.round(w * 9 / 16); }
-      if (aw - w >= RAILW) { left = notchRight() ? sw - s.r - w : s.l; }
-    }
+    var w = Math.floor(Math.min(aw, ah * 16 / 9)), hh = Math.round(w * 9 / 16), left = s.l + (aw - w) / 2;   // centred on the phone (Daniel, 19 Dec)
+    wideFit = sw > ah * 16 / 9 + 8;
+    var wide = wideWanted() && wideFit;
+    if (wide) { w = Math.floor(aw); hh = Math.floor(ah); left = s.l; }
+    wideOn = wide; document.body.classList.toggle('ph-wide', wide);
     stage.style.left = Math.round(left) + 'px'; stage.style.top = Math.round(s.t + (ah - hh) / 2) + 'px';
     // Short screens (an Android 360 px tall, or a browser with its bars showing): the interface needs about 372 px of
     // height with its phone-size buttons and text, so the stage is laid out at that height and the whole picture is
     // scaled down to fit (QA, 16 Dec: below that the mission's OK button and the Chinese objective were hidden).
     var K = hh < MINH ? hh / MINH : 1, lw = Math.round(w / K), lh = Math.round(hh / K);
     stage.style.width = lw + 'px'; stage.style.height = lh + 'px';
+    // wide: the canvas reaches past the stage to both edges of the screen; its buffer gets the screen's shape
+    if (wide) { cv.style.left = Math.round(-left / K) + 'px'; cv.style.width = Math.round(sw / K) + 'px'; cv.style.right = 'auto'; }
+    else { cv.style.left = cv.style.width = cv.style.right = ''; }
+    if (window.View && View.resize) { View.resize(wide ? 360 * sw / hh : 640); }
     stage.style.transformOrigin = '0 0'; stage.style.transform = K < 1 ? 'scale(' + K + ')' : '';
-    var dpr = window.devicePixelRatio || 1, k = Math.floor(lw * dpr / 640 + 0.001), u = k >= 1 ? k / dpr : lw / 640;
+    var uw = Math.min(lw, lh * 16 / 9);   // the interface keeps the size it has in the 16:9 picture, wide or not
+    var dpr = window.devicePixelRatio || 1, k = Math.floor(uw * dpr / 640 + 0.001), u = k >= 1 ? k / dpr : uw / 640;
     // whole screen pixels keep the pixel text crisp, but never at the price of text a quarter smaller than it should be
-    if (u < 0.85 * lw / 640) { u = lw / 640; }
+    if (u < 0.85 * uw / 640) { u = uw / 640; }
     stage.style.setProperty('--u', u + 'px');
     if (window.UIKit && UIKit.jersey) {
       stage.style.setProperty('--et-px-key', UIKit.jersey(u * 13, dpr) + 'px');
@@ -376,7 +383,8 @@
     }).sort(function (x, y) { return y.s - x.s; });
     if (!sc.length) { return null; }
     // a tie with a wrong answer goes to the right one ("I like the dog", Daniel's playtest, 18 Dec; formats/mic.js)
-    if (rb && rs >= top - 1e-9 && rs >= (final ? 0.6 : 0.9)) { return rb; }
+    // only a clear fit wins a tie (0.88): "It is..." alone ties "It is hot." and "It is big." by chance (QA, 19 Dec)
+    if (rb && rs >= top - 1e-9 && rs >= 0.88) { return rb; }
     var gap = sc[0].s - (sc[1] ? sc[1].s : 0);
     return final ? (sc[0].s >= 0.6 && gap >= 0.05 ? sc[0].b : null) : (sc[0].s >= 0.9 && gap >= 0.12 ? sc[0].b : null);
   }
@@ -407,10 +415,6 @@
   function placeMic() {
     var p = box.querySelector('.ls-panel'), comp = box.querySelector('.ls-comp'), r;
     var chat = !!(comp && comp.offsetParent !== null) && !(p && p.offsetParent !== null);
-    // The phone chat sits mid-picture, so there the mic leaves the side strip (thumbs.js) for a spot beside the reply
-    // area, and goes back to the strip afterwards. With the dialogue box, the strip already has it low by the box's end.
-    if (chat && mic.parentNode !== stage && mic.parentNode.classList.contains('tw-rail')) { placeMic.rail = mic.parentNode; stage.appendChild(mic); }
-    if (!chat && placeMic.rail && mic.parentNode === stage) { if (document.body.classList.contains('tw-rail-on')) { placeMic.rail.appendChild(mic); } placeMic.rail = null; }
     var clear = function () { mic.style.left = mic.style.top = mic.style.right = micFb.style.left = micFb.style.top = micFb.style.right = ''; };
     if (mic.parentNode !== stage) { clear(); return; }
     // screen rectangles, turned into the stage's own units (a short screen scales the stage down, see layout)
@@ -442,12 +446,14 @@
 
   /* ---------- every frame: show what fits the moment ---------- */
   function frame() {
+    if ((wideFit && wideWanted()) !== wideOn) { layout(); }
     var e = ET(), rt = mini(), walk = walking();
     if (S.id !== null && ((S.mode === 'walk' && !walk) || (S.mode === 'mini' && !rt))) { stickEnd(); }
     if (drag.id !== null && !rt) { drag.id = null; drag.x = null; hold(''); }
     // walking: the action button appears when there is something to use
     var t = walk && e && e.target ? e.target() : null;
     act.classList.toggle('on', !!t);
+    act.classList.toggle('by-map', !!(e && e.G.scene === 'out'));   // on the street the round minimap has the corner
     var sw = stickWanted() || S.id !== null; stick.classList.toggle('on', sw); if (sw) { stickShow(); }
     if (t) { var ic = iconFor(t.label); if (ic !== actLast) { actLast = ic; actIco.innerHTML = '';
       // a closed door: the same hanging Closed sign as the prompt, not a lock (Daniel, 18 Dec)
@@ -455,7 +461,7 @@
     stage.classList.toggle('ph-open', !!(window.UI && UI.isOpen));
     lookHere();
     mic.classList.toggle('on', answers().length >= 2 || !!rec);
-    if (mic.classList.contains('on') || placeMic.rail) { placeMic(); }
+    if (mic.classList.contains('on')) { placeMic(); }
     // mini-games
     var playing = !!rt && rt.state === 'play';
     mg.classList.toggle('on', !!rt);

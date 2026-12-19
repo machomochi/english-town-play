@@ -133,5 +133,20 @@
    "oops"
   ],
   "source": "references/soft/soft-companion.jpg"
+ },
+ "may": {
+  "file": "assets/characters/soft-may.png",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 6,
+  "order": [
+   "neutral",
+   "blink",
+   "half",
+   "open",
+   "happy",
+   "oops"
+  ],
+  "source": "references/soft/soft-may.jpg"
  }
 }

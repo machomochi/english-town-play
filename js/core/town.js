@@ -214,10 +214,10 @@ const GLYPH={A:['010','101','111','101','101'],B:['110','101','110','101','110']
  D:['110','101','101','101','110'],G:['011','100','101','101','011'],K:['101','101','110','101','101'],R:['110','101','110','101','101'],W:['10001','10001','10101','11011','10001'],Y:['101','101','010','010','010'],' ':['00'],'É':['111','100','110','100','111']};
 /* The Closed sign on a shut shop door: just a small board with CLOSED on it, centred on the painted door (Daniel, 18 Dec: no string), painted (assets/world/sign-closed.png,
    tools/cut_shop_props.py) when that picture is there, else drawn here. (x, y) = the board's top centre. */
-const PAINTED_SIGN=false;// true once tools/cut_shop_props.py has put assets/world/sign-closed.png in the folder (no missing-file error before)
+const PAINTED_SIGN=true;// assets/world/sign-closed.png is in the folder (tools/cut_shop_props.py, 19 Dec); false draws the board in code
 function closedSign(c,x,y){const w=34,h=14,im=PAINTED_SIGN&&View.img('assets/world/sign-closed.png');x=Math.round(x);
- if(im&&im.naturalWidth)c.drawImage(im,x-w/2,y,w,h);else{r(c,x-w/2,y,w,h,K);r(c,x-w/2+1,y+1,w-2,h-2,'#8a4a2a');r(c,x-w/2+2,y+2,w-4,h-4,'#f4e4c4')}
- View.pixText(c,'CLOSED',x,y+h/2,1,'#8a2a1e')}
+ if(im&&im.naturalWidth){const ph=Math.round(w*im.naturalHeight/im.naturalWidth);c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,x-w/2,y,w,ph);c.restore();View.pixText(c,'CLOSED',x,y+ph/2,1,'#8a2a1e');return}
+ r(c,x-w/2,y,w,h,K);r(c,x-w/2+1,y+1,w-2,h-2,'#8a4a2a');r(c,x-w/2+2,y+2,w-4,h-4,'#f4e4c4');View.pixText(c,'CLOSED',x,y+h/2,1,'#8a2a1e')}
 function letter(c,b,L,top){const A=BART[b.id];if(!A||!A.board)return;const[bx,by,bw,bh]=A.board,txt=A.text;let sc=bh>=18?3:2;
  const width=s=>[...s].reduce((n,ch)=>n+((GLYPH[ch]||GLYPH.I)[0].length+1)*sc,-sc);while(sc>1&&width(txt)>bw-4)sc--;
  let x=Math.round(L+bx+(bw-width(txt))/2);const y=Math.round(top+by+(bh-5*sc)/2);

@@ -149,7 +149,7 @@ function ambientEvents(){const x=AU.x;if(!x||x.state!=='running'||muted())return
 let layer=null;
 function getLayer(){if(layer&&layer.isConnected)return layer;const st=$('stage');if(!st)return null;layer=document.createElement('div');layer.className='alive-layer';layer.setAttribute('aria-hidden','true');
  const cv=$('cv');if(cv&&cv.nextSibling)st.insertBefore(layer,cv.nextSibling);else st.appendChild(layer);return layer}
-function cam(){if(window.View&&View.cam)return[View.cam[0],View.cam[1]];const G=ET().G,P=ET().P;return G.scene==='out'?[Math.max(0,Math.min(OWn()*T-W,P.x-W/2))|0,Math.max(0,Math.min(OHn()*T-H,P.y-H/2))|0]:[0,0]}
+function cam(){if(window.View&&View.cam)return[View.cam[0],View.cam[1]];const G=ET().G,P=ET().P;return G.scene==='out'?[Math.max(0,Math.min(OWn()*T-View.UW,P.x-View.UW/2))|0,Math.max(0,Math.min(OHn()*T-View.UH,P.y-View.UH/2))|0]:[0,0]}
 // A floating label in world coordinates. Returns the element so it can be moved or removed.
 function tag(cls,text){const L=getLayer();if(!L)return null;const e=document.createElement('div');e.className='alive-tag '+(cls||'');if(text!=null)e.textContent=text;L.appendChild(e);return e}
 function placeTag(e,wx,wy){if(!e)return;placeTag0(e,wx,wy);keepIn(e)}
@@ -159,7 +159,7 @@ function keepIn(e){const L=e.parentNode,lw=L&&L.clientWidth,w=e.offsetWidth;if(!
  const lo=w/2+4,hi=lw-w/2-4;if(hi<lo)return;const c=Math.min(hi,Math.max(lo,x));if(c!==x)e.style.left=c+'px'}
 function placeTag0(e,wx,wy){if(window.View&&View.toScreen&&V34()){const[sx,sy]=View.toScreen(wx,wy),cv=$('cv');
   // the canvas may be cropped and moved inside the stage (phone), so place by its real box
-  if(cv&&cv.offsetWidth){e.style.left=(cv.offsetLeft+sx/View.W*cv.offsetWidth)+'px';e.style.top=(cv.offsetTop+sy/View.H*cv.offsetHeight)+'px'}else{e.style.left=(sx/View.W*100)+'%';e.style.top=(sy/View.H*100)+'%'}return}const[cx,cy]=cam();e.style.left=((wx-cx)/W*100)+'%';e.style.top=((wy-cy)/H*100)+'%'}
+  if(cv&&cv.offsetWidth){e.style.left=(cv.offsetLeft+sx/View.W*cv.offsetWidth)+'px';e.style.top=(cv.offsetTop+sy/View.H*cv.offsetHeight)+'px'}else{e.style.left=(sx/View.W*100)+'%';e.style.top=(sy/View.H*100)+'%'}return}const[cx,cy]=cam();e.style.left=((wx-cx)/View.UW*100)+'%';e.style.top=((wy-cy)/View.UH*100)+'%'}
 // A short-lived word that pops up over something she poked.
 // No emoji on screen (text check, 17 Dec: the town's "New!" toast showed a lantern emoji, the pop-ups waving hands):
 // a pic becomes the matching pixel icon (ui/icons.js), or a small star when there is none.
@@ -333,21 +333,21 @@ const FLOWERS=[[23,20,'#ffd43b'],[33,16,'#e03a2a'],[27,20,'#ffd43b']],BENCH=[25,
 /* ======================================================================
    11. Evening light and rainy days
    ====================================================================== */
-const drops=[];for(let i=0;i<90;i++)drops.push({x:Math.random()*W,y:Math.random()*H,v:rnd(150,220),l:rnd(4,7)});
+const drops=[];for(let i=0;i<90;i++)drops.push({x:Math.random()*View.UW,y:Math.random()*View.UH,v:rnd(150,220),l:rnd(4,7)});
 function drawWeatherTop(dt,t){const S=ST(),G=ET().G,out=G.scene==='out',rain=!!today().rain&&S.phase!=='asleep',night=S.phase==='asleep'||A.night,eve=S.phase==='nap';
  // core/light.js (the street thread's) does the day, evening, night and rain grade and the lamp and window light when it is there
  const own=!window.Light;
  if(own&&(out||G.scene==='home')){
-  if(night){c.globalCompositeOperation='multiply';c.fillStyle=G.scene==='home'?(A.lampOn?'#8a86a8':'#4a4f7a'):'#4b5590';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}
-  else if(eve&&out){c.globalCompositeOperation='multiply';c.fillStyle='#ffd0a0';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
-   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(255,150,90,0.22)');g.addColorStop(1,'rgba(255,150,90,0)');c.fillStyle=g;c.fillRect(0,0,W,H)}
-  else if(rain&&out){c.globalCompositeOperation='multiply';c.fillStyle='#b8c4d4';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}}
+  if(night){c.globalCompositeOperation='multiply';c.fillStyle=G.scene==='home'?(A.lampOn?'#8a86a8':'#4a4f7a'):'#4b5590';c.fillRect(0,0,View.UW,View.UH);c.globalCompositeOperation='source-over'}
+  else if(eve&&out){c.globalCompositeOperation='multiply';c.fillStyle='#ffd0a0';c.fillRect(0,0,View.UW,View.UH);c.globalCompositeOperation='source-over';
+   const g=c.createLinearGradient(0,0,0,View.UH);g.addColorStop(0,'rgba(255,150,90,0.22)');g.addColorStop(1,'rgba(255,150,90,0)');c.fillStyle=g;c.fillRect(0,0,View.UW,View.UH)}
+  else if(rain&&out){c.globalCompositeOperation='multiply';c.fillStyle='#b8c4d4';c.fillRect(0,0,View.UW,View.UH);c.globalCompositeOperation='source-over'}}
  if(own&&out&&A.lights&&A.lights.length&&(night||eve||rain)){const[cx,cy]=cam();c.globalCompositeOperation='lighter';for(const[x,y,rr]of A.lights){const g=c.createRadialGradient(x-cx,y-cy,1,x-cx,y-cy,rr);g.addColorStop(0,'rgba(255,214,120,0.55)');g.addColorStop(1,'rgba(255,214,120,0)');c.fillStyle=g;c.fillRect(x-cx-rr,y-cy-rr,rr*2,rr*2)}c.globalCompositeOperation='source-over'}
- if(rain&&out){c.strokeStyle='rgba(210,228,255,0.55)';c.lineWidth=1;c.beginPath();for(const d of drops){d.y+=d.v*dt;d.x-=d.v*dt*.18;if(d.y>H){d.y=-8;d.x=Math.random()*W*1.2}if(d.x<-10)d.x+=W+20;c.moveTo(d.x|0,d.y|0);c.lineTo((d.x+d.l*.18)|0,(d.y-d.l)|0)}c.stroke()}
- if(night&&out){for(let i=0;i<10;i++){const x=(i*37)%W,y=(i*13)%30+2;c.globalAlpha=.5+.5*Math.sin(t*2+i*3);R(x,y,1,1,'#fff');c.globalAlpha=1}}}
+ if(rain&&out){c.strokeStyle='rgba(210,228,255,0.55)';c.lineWidth=1;c.beginPath();for(const d of drops){d.y+=d.v*dt;d.x-=d.v*dt*.18;if(d.y>View.UH){d.y=-8;d.x=Math.random()*View.UW*1.2}if(d.x<-10)d.x+=View.UW+20;c.moveTo(d.x|0,d.y|0);c.lineTo((d.x+d.l*.18)|0,(d.y-d.l)|0)}c.stroke()}
+ if(night&&out){for(let i=0;i<10;i++){const x=(i*37)%View.UW,y=(i*13)%30+2;c.globalAlpha=.5+.5*Math.sin(t*2+i*3);R(x,y,1,1,'#fff');c.globalAlpha=1}}}
 // splashes on the ground and rain on room windows (world space)
 function drawRainWorld(t){const S=ST(),G=ET().G;if(!today().rain||S.phase==='asleep')return;if(V34()&&G.scene!=='out')return;
- if(G.scene==='out'){const[cx,cy]=cam();for(let i=0;i<10;i++){const ph=(t*1.7+i*.37)%1,x=cx+((i*71+Math.floor(t*1.7+i*.37)*53)%W),y=cy+((i*43+Math.floor(t*1.7+i*.37)*29)%H);c.globalAlpha=1-ph;R(x-ph*3,y,1+ph*6,1,'#dbe8ff');c.globalAlpha=1}
+ if(G.scene==='out'){const[cx,cy]=cam();for(let i=0;i<10;i++){const ph=(t*1.7+i*.37)%1,x=cx+((i*71+Math.floor(t*1.7+i*.37)*53)%View.UW),y=cy+((i*43+Math.floor(t*1.7+i*.37)*29)%View.UH);c.globalAlpha=1-ph;R(x-ph*3,y,1+ph*6,1,'#dbe8ff');c.globalAlpha=1}
   // puddles
   for(const[px,py]of[[7,13],[24,10],[16,20],[34,13]]){c.globalAlpha=.55;R(px*T+2,py*T+8,13,4,'#8fa6c4');R(px*T+4,py*T+7,9,1,'#8fa6c4');c.globalAlpha=.8;R(px*T+5+Math.sin(t*3+px)*2,py*T+9,3,1,'#dbe8ff');c.globalAlpha=1}}
  else{const wins=G.scene==='home'?[[122,10,52,26]]:[[274,14,32,22]];if(G.scene==='cafe')wins.push([234,12,24,26]);
@@ -388,8 +388,8 @@ A.drawWorld=function(ctx,scene){c=ctx;const t=now(),dt=Math.min(.05,t-(lastT||t)
 // After everything, in screen space.
 A.drawTop=function(ctx){c=ctx;const t=now(),dt=Math.min(.05,t-(A._lt2||t));A._lt2=t;const e=ET();if(!e)return;
  try{drawWeatherTop(dt,t);if(e.G.scene==='out')glowFireflies(t);
- if(fade>0){c.globalAlpha=Math.min(1,fade);R(0,0,W,H,'#1a1410');c.globalAlpha=1;fade-=dt*3.2}
- if(A.dimming){const a=Math.min(1,(t-A.dimming)/1.2);const S=e.S();if(S.phase==='asleep'||!A.night&&a>=1)A.dimming=0;else{c.globalAlpha=a*.55;R(0,0,W,H,'#0b0d1c');c.globalAlpha=1}}
+ if(fade>0){c.globalAlpha=Math.min(1,fade);R(0,0,View.UW,View.UH,'#1a1410');c.globalAlpha=1;fade-=dt*3.2}
+ if(A.dimming){const a=Math.min(1,(t-A.dimming)/1.2);const S=e.S();if(S.phase==='asleep'||!A.night&&a>=1)A.dimming=0;else{c.globalAlpha=a*.55;R(0,0,View.UW,View.UH,'#0b0d1c');c.globalAlpha=1}}
  updatePops();updateWalkHint();bookButton();updateBubbles(t);updateToast(t);mixer();ambientEvents();
  }catch(err){if(!A._err2){A._err2=1;console.error('Alive',err)}}};
 function onScene(scene,from){if(scene!=='out')A.sitting=null;companionScene(scene,from)}

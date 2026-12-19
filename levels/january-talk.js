@@ -16,11 +16,15 @@
   'use strict';
   var D = window.DATA; if (!D || !D.SHOPS) { return; }
   var THING = "(?![a-z])";
-  var HI = /\b(hello|hi|hey|hiya|good (morning|afternoon|evening)|morning|nice to see you|how are you)\b/i;
-  var HIW = /\b(hello|hi|hey|hiya|good (morning|afternoon|evening)|morning|nice to see you|how are you)\b|thank/i;   // after "Welcome in!" a thank-you is a greeting too
-  var TH = /thank|\bcheers\b|appreciate|\bso (kind|nice|sweet)\b/i;
-  var BYE = /\b(bye|goodbye|see you|see ya|take care|have a (nice|good|great|lovely) (day|night|evening))\b/i;
-  var HOW = [{ re: /how are you/i, ok: "I'm good, thank you!" }];
+  // how she is, said honestly, is a hello too ("I'm tired." / "So-so."): the person answers it (LOW)
+  var FEEL = /\b(i'?m|i am|i feel) (so |very |a little |not so |not very )?(tired|okay|ok|fine|good|great|happy|sad|well|here|back|home)\b|\bso-?so\b|\bnot (so |very )?(good|well)\b|\bhello again\b|\bi missed you\b/;
+  var HI = any(/\b(hello|hi|hey|hiya|good (morning|afternoon|evening)|morning|nice to see you|how are you)\b/, FEEL);
+  var HIW = any(HI, /thank|^\W*(okay|ok)\b|\bi'?ll be careful\b|^\W*(yes|yeah)\b.*\b(did|walked|tired|am)\b/);   // after "Welcome in!" a thank-you is a greeting too
+  var TH = /thank|\bcheers\b|appreciate|\bso (kind|nice|sweet|pretty|cute)\b|\bi love it\b|\bvery kind\b/i;
+  var BYE = /\b(bye|goodbye|see you|see ya|take care|good night|have a (nice|good|great|lovely) (day|night|evening))\b/i;
+  var LOW = /\b(tired|sad)\b|\bso-?so\b|\bnot (so |very )?(good|well)\b/i;
+  var HOW = { re: /how are you/i, ok: "I'm good, thank you!" };
+  function hello(low) { return [{ re: LOW, ok: low }, HOW]; }
   var ASK = ["I'd like {aw}, please.", 'Can I have {aw}, please?', 'I want {aw}.'];
   function any() { return new RegExp([].slice.call(arguments).map(function (r) { return r.source; }).join('|'), 'i'); }
   function words(list) { return new RegExp('\\b(' + list + ')(s|es)?' + THING, 'i'); }
@@ -32,7 +36,11 @@
   // Everyone: hello, thank you and goodbye in their everyday forms.
   Object.keys(D.SHOPS).forEach(function (k) {
     (D.SHOPS[k].talk || []).forEach(function (t) {
-      if (t.id === 'hi') { t.re = /welcome|come (on )?in|sit down|hop on|sit with me/i.test(t.ask) ? HIW : HI; t.alts = HOW; t.say = ['Hi!', 'Hello! How are you?', 'Good morning!']; }
+      if (t.id === 'hi') {
+        t.re = /welcome|come (on )?in|sit down|hop on|sit with me|all the way/i.test(t.ask) ? HIW : HI;
+        t.alts = hello(k === 'cafe' ? "Oh no. Sit down, I'll make you a coffee." : k === 'home' ? 'Oh no. Come and sit down.' : 'Oh no. Take it easy today!');
+        t.say = ['Hi!', 'Hello! How are you?', 'Good morning!', "Hello! I'm tired today."];
+      }
       if (t.id === 'thanks') { t.re = TH; t.say = ['Thank you so much!', 'Thanks a lot!', 'Oh, thank you!', 'Great, thank you!']; }
       if (t.id === 'bye') { t.re = BYE; t.say = ['See you!', 'Goodbye!', 'Bye! See you!', 'See you later!']; }
     });
@@ -44,7 +52,7 @@
   set('cafe', 'food', {
     re: any(words(FOOD), /\bnot hungry\b|^\W*no\b|\bi'?m (full|okay|ok|fine|good)\b/),
     alts: [{ re: new RegExp('^(?!.*\\b(' + FOOD + ')).*$', 'i'), ok: 'No problem. Maybe next time!' }],
-    more: [{ re: /^\W*(yes|yeah|sure|okay|ok|a little)\b/i, say: 'Great! What would you like?' }],
+    more: [{ re: /what do you have|what'?s (good|there)|what is there/i, say: 'Cake, bread and eggs!' }, { re: /^\W*(yes|yeah|sure|okay|ok|a little)\b/i, say: 'Great! What would you like?' }],
     say: ASK.concat(['No, thank you.', "No, thank you. I'm not hungry."]), ws: ['cake', 'bread', 'egg']
   });
 
@@ -58,12 +66,13 @@
   set('lumi', 'col', {
     re: words('red|blue|green|yellow|black|white|pink|purple|brown|grey|gray|orange'),
     hint: 'I like red.', no: ['I like a red.', 'I likes red.', 'Me like red.'],
+    more: [{ re: /don'?t know|not sure|all (the |of the )?colou?rs|every colou?r/i, say: "That's okay! Do you like red or blue?" }],
     say: ['{W}, please.', 'My favourite colour is {w}.', '{W} is my favourite colour.', '{W}.'], ws: ['red', 'blue', 'green', 'yellow', 'black', 'white']
   });
 
   /* ---------- the clinic (Amy) ---------- */
   set('clinic', 'body', {
-    re: words('eye|ear|nose|mouth|hand|foot|feet|head|arm|leg|tooth|teeth|finger|back|neck|knee|shoulder|face|stomach|tummy|throat'),
+    re: any(words('eye|ear|nose|mouth|hand|foot|feet|head|arm|leg|tooth|teeth|finger|back|neck|knee|shoulder|face|stomach|tummy|throat'), /\b(headache|toothache|backache|stomach ?ache)\b/),
     say: ['My {w} hurts.', "It's my {w}.", 'I hurt my {w}.'], ws: ['nose', 'eye', 'ear', 'mouth', 'hand', 'foot']
   });
   set('clinic', 'yes', {
@@ -73,6 +82,10 @@
   });
 
   /* ---------- the bus (Uncle Wong) ---------- */
+  set('bus', 'where', {
+    re: words('home|shop|clinic|street|cafe|café|park|station|hotel|market|bank|bridge|school|farm|bakery|sea|beach'),
+    say: ["I'm going home.", 'I want to go home.', 'Take me home, please.', 'To the shop, please.', "I'm going to the shop."]
+  });
   set('bus', 'dir', { say: ['Turn {w}, please.', 'Go {w}, please.', '{W}.', 'To the {w}.'], ws: ['left', 'right'] });
   set('bus', 'stop', {
     re: /\bstop(?![a-z])|^\W*(yes|yeah)\b|\bhere\b/i,
@@ -95,7 +108,7 @@
         id: 'day', label: 'Tell him about your day', pic: '😊', needs: 'good',
         re: /\b(good|great|fine|okay|ok|nice|tired|busy|long|hard|not bad|fun|happy|lovely|bad|so-so)\b/i,
         ask: 'How was your day?', ok: "I'm glad! I missed you.", hint: 'It was good!', no: ['It was goods!', 'It good!', 'It was well!'],
-        alts: [{ re: /\b(tired|busy|long|hard|bad|so-so)\b/i, ok: 'Oh no. Come and sit down.' }],
+        alts: [{ re: /\b(tired|busy|long|hard|so-so)\b|(^|[^t] )bad\b/i, ok: 'Oh no. Come and sit down.' }],
         say: ['Good!', 'It was good. And you?', 'It was great!', 'It was okay.', "I'm tired.", 'It was a long day.', 'Very good, thank you!']
       });
     }
@@ -112,13 +125,15 @@
     say: ['Oh, thank you!', "Thank you! That's so nice.", 'Wow, thank you!', "You're so sweet!"]
   });
   set('home', 'bye', {
-    re: any(BYE, /\b(okay|ok|careful|soon|later|come back)\b/),
-    say: ['Okay! See you soon!', 'See you later!', 'Okay, bye!', 'Come back soon!', 'Be careful!']
+    re: any(BYE, /\b(okay|ok|careful|soon|later|come back|be late)\b|where are you going/),
+    alts: [{ re: /where are you going|where to\b/i, ok: 'Just to the shop. Back soon!' }],
+    say: ['Okay! See you soon!', 'See you later!', 'Okay, bye!', 'Come back soon!', 'Be careful!', 'Where are you going?']
   });
 
   /* ---------- the street (Lily) ---------- */
   set('street', 'see', {
     re: words('cat|dog|bird|flower|tree|ball|bike|sun|moon|star|sky|sea|cloud|people|car|bus|taxi|boy|girl|man|woman|baby|house|shop|bridge|boat|fish|butterfly|grass|park'),
+    more: [{ re: /don'?t see|can'?t see|nothing|^\W*(what|where)\b/i, say: 'Look again! Over there, by the tree.' }],
     say: ['I see {aw}.', 'I can see {aw}.', 'Look, {aw}!', "It's {aw}."], ws: ['cat', 'dog', 'bird', 'flower', 'tree', 'ball', 'bike']
   });
   // "What's the weather like today?" was answered "Sun!"
@@ -130,6 +145,7 @@
 
   /* ---------- the bakery, the noodle shop, the farm ---------- */
   set('bakery', 'want', { say: ASK, ws: ['bread', 'cake', 'cookie', 'sandwich', 'toast'] });
+  set('bakery', 'bye', { re: any(BYE, /\bi will\b|\bi'?ll come back\b/), say: ['I will! Bye!', 'See you tomorrow!', 'Bye! See you!', "Okay, I'll come back!"] });
   set('noodles', 'eat', { say: ASK, ws: ['noodles', 'rice', 'soup', 'chicken', 'fish'] });
   set('noodles', 'spoon', {
     more: [{ re: /thank|\b(okay|ok|wow)\b|looks? (so )?good/i, say: 'Enjoy! Do you need anything?' }],
@@ -137,13 +153,13 @@
   });
   // "Was it good?" was answered "Thank you!"
   set('noodles', 'thanks', {
-    re: any(TH, /\b(yes|yeah|good|great|nice|delicious|yummy|tasty|loved?|best)\b/),
+    re: any(TH, /\b(yes|yeah|good|great|nice|delicious|yummy|tasty|loved?|liked?|best|perfect|okay|ok|fine|full|not bad|salty|noodles|soup)\b/),
     hint: 'Yes, thank you!', no: ['Yes, thanks you!', 'Yes, thank for you!', "You're welcome!"],
-    alts: [{ re: /^(?!.*thank).*$/i, ok: "I'm so glad! Come again." }],
-    say: ['Yes, very good!', 'It was so good!', 'Yes! Delicious!', 'It was great, thank you!']
+    alts: [{ re: /\bsalty\b|too much salt/i, ok: 'Oh, sorry! Less salt next time.' }, { re: /^(?!.*thank).*$/i, ok: "I'm so glad! Come again." }],
+    say: ['Yes, very good!', 'It was so good!', 'Yes! Delicious!', 'It was great, thank you!', 'It was not bad.', 'It was a little salty.']
   });
   set('farmhouse', 'fruit', { say: ASK, ws: ['apple', 'banana', 'orange', 'pear', 'peach', 'mango', 'lemon'] });
-  set('farmhouse', 'bye', { re: any(BYE, /\bi will\b|\b(okay|ok)\b/), say: ['I will! Bye!', 'Okay! Bye!', 'I will, thank you! Bye!', 'Okay, see you!'] });
+  set('farmhouse', 'bye', { re: any(BYE, /\bi will\b|\b(okay|ok)\b|\bi'?ll be careful\b/), say: ['I will! Bye!', 'Okay! Bye!', 'I will, thank you! Bye!', 'Okay, see you!'] });
 
   /* ---------- the tailor, the barber ---------- */
   set('tailor', 'fix', { say: ['My {w}, please.', 'Can you fix my {w}?', 'My {w} is too big.', 'I need my {w} fixed.'], ws: ['coat', 'jacket', 'skirt', 'pants', 'scarf'] });
@@ -168,12 +184,15 @@
   // "Where do you need to go?" was answered with a question ("Where is the bank?")
   set('lau', 'way', {
     ask: 'You look lost. Can I help you?',
+    more: [{ re: /^\W*(yes|yeah)\b|\bi'?m lost\b|\bplease\b|\bhelp\b/i, say: 'Where do you need to go?' }],
     say: ['Excuse me, where is the bank?', 'How do I get to the bank?', "I'm looking for the bank.", 'Where is the bank, please?', 'To the bank, please.']
   });
   set('lau', 'bye', { re: any(BYE, /you'?re welcome|no problem|my pleasure|any ?time/), say: ["You're welcome! Bye!", 'No problem! See you!', 'Bye! See you tomorrow!'] });
   set('fong', 'family', {
     re: words('mother|father|sister|brother|baby|family|mum|mom|dad|parent|grandmother|grandfather|grandma|grandpa|husband|boyfriend'),
-    say: ['My mother, my father and me.', 'My mother and father.', 'I have a sister.', 'I have a brother.', 'My mother, my father and my sister.']
+    // her father has died in the story (she visits his stone before she flies), so the model answer is the two of them (Daniel, 19 Dec)
+    hint: 'My mother and me.', no: ['I mother and me.', 'Me mother and me.', 'My mother and my.'],
+    say: ['My mother and my father.', 'My mother, my father and me.', 'My mother and father.', 'I have a sister.', 'I have a brother.', 'My mum and me.']
   });
   set('fong', 'bye', { re: any(BYE, /\bi will\b|\b(okay|ok)\b/), say: ['I will! Bye!', 'Okay! Bye!', 'See you later!', 'Bye, Auntie Fong!'] });
 })();

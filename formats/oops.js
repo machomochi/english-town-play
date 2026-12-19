@@ -11,7 +11,7 @@
       .concat((t.options || []).slice(0, 2).map(function (s) { s = F.fill(s, { w: w, give: give }); return { key: F.plain(s), text: s, ok: false }; })));
     sc.say(line);
     return F.choose(sc, opts, {
-      kind: 'reply', hint: true, ctx: ctx, word: w, slot: (t.slot || []).filter(function (x) { return x !== w; }), accept: t.accept, recall: !t.pick,
+      kind: 'reply', hint: true, ctx: ctx, word: w, slot: (t.slot || []).filter(function (x) { return x !== w; }), accept: t.accept, give: give, recall: !t.pick,
       onWrong: function () {
         sc.react('oops');
         return sc.say('Sorry?', { keep: true });

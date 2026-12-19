@@ -45,3 +45,10 @@ body.phone .box.story .st-panel { left: max(12px, calc(var(--u) * 24)); right: m
    (the Chinese used to be centred under a left-aligned sentence), and story.js keeps the panel one size for the whole
    screen, so nothing moves between sentences. */
 .box.story .st-en, .box.story .st-zh { text-align: left !important; }
+
+/* A snippet after Close (Daniel, 19 Dec): the words go, the whole painting shows, a big X at the top right leaves. */
+.box.story.st-view .st-panel { display: none; }
+.box.story.st-view .st-pic.st-paint { object-fit: contain; object-position: 50% 50%; background: #1a1410; }
+.box.story .st-x { right: calc(var(--u) * 10); top: calc(var(--u) * 10); margin: 0; padding: 0; min-height: 0;
+  width: max(48px, calc(var(--u) * 40)); height: max(48px, calc(var(--u) * 40)); font-size: max(26px, calc(var(--u) * 22)); line-height: 1;
+  display: flex; align-items: center; justify-content: center; font-weight: 700; }

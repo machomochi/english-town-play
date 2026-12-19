@@ -83,7 +83,7 @@ function tellQuest(){const q=quest();hud();return Snd.say(q.say||q.text)}
 // After a talk ends, the same person (or thing) can't be started again for 5 s (Daniel's playtest, 18 Dec: the E that
 // closed the last line, pressed once more, started the whole talk again). Other people and doors answer at once.
 const COOL_MS=5000,coolKey=t=>G.scene+'|'+t.label;
-async function run(fn){if(G.busy)return;G.busy=true;const who=target?coolKey(target):'';for(const k in keys)keys[k]=false;try{await fn()}catch(e){console.error(e)}finally{Snd.voice=null;G.busy=false;UI.close();save();hud();if(who)G.cool={k:who,t:performance.now()}}}
+async function run(fn){if(G.busy)return;G.busy=true;const a=G.acted,who=a&&performance.now()-a.t<500?coolKey(a.k):'';G.acted=null;for(const k in keys)keys[k]=false;try{await fn()}catch(e){console.error(e)}finally{Snd.voice=null;G.busy=false;UI.close();save();hud();if(who)G.cool={k:who,t:performance.now()}}}
 
 /* ---------- the day ---------- */
 const known=()=>Object.keys(S.known);
@@ -244,9 +244,11 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
  if(window.Hear?Hear.can():SR&&navigator.onLine){mic=UI.icon(UI.el('button','','ico',right),'mic','🎤','Speak');mic.onclick=()=>{if(!window.Hear){er.textContent='The mic is not working. Pick your answer.';return}er.textContent='...';// ui/parts/hear.js: stops by itself when she stops talking; "Listening..." once her sound really flows
   // the replies on offer are the choices: a spoken reply counts exactly like tapping it (a wrong one stays wrong)
   const ch=reps&&reps.children.length?[...reps.children].map(b=>b.dataset.w):chs.slice(),n0=next(),all=ch.concat(n0?sayOf(n0).filter(s=>!ch.includes(s)):[]);
-  const fitsMe=t=>!!(t&&n0&&n0.re.test(t)&&!(n0.no||[]).some(x=>Hear.norm(x)===Hear.norm(t)));   // her own words do the task and are not one of its near misses
+  // said aloud, a missing or wrong a, an or the still counts (Daniel, 19 Dec: the phone often cannot hear it; the tap choices keep teaching it)
+  const bare=s=>Hear.norm(s).replace(/\b(a|an|the)\b/g,' ').replace(/\s+/g,' ').trim(),slip=x=>!!(n0&&x&&bare(x)===bare(n0.hint));
+  const fitsMe=t=>!!(t&&n0&&n0.re.test(t)&&!(n0.no||[]).some(x=>!slip(x)&&Hear.norm(x)===Hear.norm(t)));   // her own words do the task and are not one of its near misses
   Hear.listen({choices:all,listening:()=>{er.textContent='Listening...'},thinking:()=>{er.textContent='...'},heard:t=>{er.textContent='"'+t+'"'},done:r=>{const own=n0&&n0===next(),said=String(r.heardAs||(r.choice<0&&r.text)||'').trim();
-   if(own&&r.choice>=0&&ch[r.choice]===n0.hint)send(n0.hint,n0);else if(own&&r.choice>=ch.length&&all[r.choice])send(all[r.choice]);else if(own&&fitsMe(said))send(said);
+   if(own&&r.choice>=0&&(ch[r.choice]===n0.hint||slip(ch[r.choice])))send(n0.hint,n0);else if(own&&r.choice>=ch.length&&all[r.choice])send(all[r.choice]);else if(own&&fitsMe(said))send(said);
    else if(r.choice>=0&&ch[r.choice]&&own)send(ch[r.choice],n0);else if(r.text)send(r.text.trim());else{er.textContent=Hear.why(r.error);if(/allowed|network|audio|unsupported|broken|none/.test(r.error||''))tries=2/* heard nothing at all: the next tap picks, as in formats/mic.js */}}})}}
  if(!PH){const sb=UI.el('button','Say it','',UI.el('div','','more',right));sb.dataset.send=1;UI.cap(sb,'Enter');sb.onclick=()=>send(inp.value.trim())}// a button with an Enter cap (ui-spec, Controls 19)
 draw();offer();npc(next().ask);setTimeout(focus,30)})}
@@ -454,7 +456,7 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   P.moving=md>0.01;if(md>0.01)P.dir=Math.abs(mx)>0.01?(mx>0?'right':'left'):(my>0?'down':'up');else if(dx||dy)P.dir=dx?(dx>0?'right':'left'):(dy>0?'down':'up');
   // Walking down through a room's doorway takes her outside, with no key.
   if(G.scene!=='out'&&Rooms.atExit(P.x,P.y)){leave();return draw()}
-  target=findTarget();if(target&&!window.TEST&&G.cool&&G.cool.k===coolKey(target)&&performance.now()-G.cool.t<COOL_MS)target=null;if(target){prompt.textContent='';UI.cap(prompt,'E');/* the label keeps its emoji (touch.js picks the action button's icon from it); the prompt shows the pixel icon (text check, 17 Dec) */const em=/\s*(❤️|❤|🔒)$/.exec(target.label);UI.el('span',em?target.label.slice(0,em.index):target.label,'',prompt);if(em&&em[1]==='🔒')UI.el('span','Closed','et-closed',prompt);/* a hanging Closed sign, not a lock (Daniel, 18 Dec) */else if(em&&window.Icons)prompt.appendChild(Icons.el('heart',1.5));prompt.style.display='flex'}else prompt.style.display='none';}
+  target=findTarget();if(target&&!window.TEST&&G.cool&&G.cool.k===coolKey(target)&&performance.now()-G.cool.t<COOL_MS)target=null;/* only a talk she started herself cools down: run() of the morning, a check or a timer never does (QA 19 Dec: her door and his button vanished for 5 s after the next day began) */if(target){const tg=target,go=tg.act;tg.act=(...x)=>{G.acted={k:tg,t:performance.now()};return go(...x)}}if(target){prompt.textContent='';UI.cap(prompt,'E');/* the label keeps its emoji (touch.js picks the action button's icon from it); the prompt shows the pixel icon (text check, 17 Dec) */const em=/\s*(❤️|❤|🔒)$/.exec(target.label);UI.el('span',em?target.label.slice(0,em.index):target.label,'',prompt);if(em&&em[1]==='🔒')UI.el('span','Closed','et-closed',prompt);/* a hanging Closed sign, not a lock (Daniel, 18 Dec) */else if(em&&window.Icons)prompt.appendChild(Icons.el('heart',1.5));prompt.style.display='flex'}else prompt.style.display='none';}
  else P.moving=false;
  draw()}
 // One frame: js/core/world.js draws the ground, everything sorted by feet, light and js/alive.js's layers; markers go on top.

@@ -7,9 +7,9 @@
      She walks with the same keys the joystick sets (ET.keys), so main.js moves her exactly as it always does,
      and the joystick still works: sliding a finger takes over at once.
    - Tapping a word tag still opens its word bar (wordbar.js) and also walks her up to it.
-   - Controls in the side strip (7a): when the dark strip beside the picture is 60 px or wider, the action button,
-     the mini-game buttons (action, ear, hint) and the microphone move out of the picture into that strip, low down
-     where the thumb rests. The strip is the one away from the notch. The strips are drawn as a dark wooden frame.
+   - Every control stays inside the picture (Daniel, 19 Dec: "push it inside the game, make it a little bit bigger",
+     and the picture centred on the whole phone). The side strip that once held the buttons (7a) is gone; the dark
+     strips left and right are only a wooden frame.
    - Away from the bottom edge (7b): no control sits within 24 px of the bottom of the screen, and a finger that
      lands there does not start the joystick (that is where the iPhone's own swipe-home lives).
    Plain script, after touch.js. Needs View, World, Rooms, Town; Places when the place has people and spots. */
@@ -17,13 +17,13 @@
   'use strict';
   var PH = !!window.PHONE;
 
-  var T = 16, STEP = 8, SPEED = 78, KEEP = 24, RAIL = 60;
+  var T = 16, STEP = 8, SPEED = 78, KEEP = 24;
   var $ = function (id) { return document.getElementById(id); };
   var stage = $('stage'), wrap = stage.parentNode, box = $('box'), cv = $('cv');
   var ET = function () { return window.ET || null; };
   function mini() { if (!window.MiniGames || !MiniGames.active) { return null; } var a = MiniGames.active(); return a && !a.dead ? a : null; }
   function walking() { var e = ET(); return !!e && !UI.isOpen && !e.G.busy && !e.G.mini && !mini(); }
-  function onControl(t) { return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, .ph-ctl, .mission-note, .tools, .hud, .minimap, .wb-tag, .wb-bar, .tw-rail')); }
+  function onControl(t) { return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, .ph-ctl, .mission-note, .tools, .hud, .minimap, .wb-tag, .wb-bar')); }
   function inBox(t) { return !!(t && t.closest && t.closest('.box')); }
 
   /* ---------- where a finger is, in map units (16 a tile; rooms' zoom included) ---------- */
@@ -207,7 +207,8 @@
   function markFrame() {
     if (!W || !window.View || !View.toScreen) { return; }
     var m = W.it.mark || W.it.goal, s = View.toScreen(m.x, m.y);
-    mark.style.left = (s[0] / View.W * 100) + '%'; mark.style.top = (s[1] / View.H * 100) + '%';
+    // in canvas pixels: on the wide street the canvas reaches past the stage (touch.js)
+    mark.style.left = (cv.offsetLeft + s[0] / View.W * cv.offsetWidth) + 'px'; mark.style.top = (cv.offsetTop + s[1] / View.H * cv.offsetHeight) + 'px';
   }
 
   /* ---------- fingers ---------- */
@@ -249,49 +250,19 @@
     var r = tag.getBoundingClientRect(); go(r.left + r.width / 2, r.bottom + 6, true);   // walk there, but leave the door shut
   }, true);
 
-  /* ---------- the side strip and the bottom edge ---------- */
-  var rail = document.createElement('div'); rail.className = 'tw-rail'; wrap.appendChild(rail);
-  var movers = ['.ph-mic', '.ph-mhear', '.ph-mhint', '.ph-mact', '.ph-act'].map(function (sel) {
-    var el = document.querySelector(sel); return el ? { el: el, home: el.parentNode, next: el.nextSibling } : null;
-  }).filter(Boolean);
-  var railOn = false, layKey = '';
-  function notchRight() {
-    var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
-    return a === 270 || a === -90;
-  }
+  /* ---------- the bottom edge ---------- */
+  var layKey = '';
   function lay() {
     if (!PH) { return; }
-    var v = window.PHONE_VIEW, sw = wrap.clientWidth || window.innerWidth, sh = wrap.clientHeight || window.innerHeight;
+    var v = window.PHONE_VIEW, sh = wrap.clientHeight || window.innerHeight;
     if (!v) { return; }
-    var nr = notchRight(), key = [sw, sh, v.x, v.y, v.w, v.h, v.u, nr].join(',');
+    var key = [sh, v.y, v.h].join(',');
     if (key === layKey) { return; }
     layKey = key;
-    var below = sh - (v.y + v.h);
-    stage.style.setProperty('--tw-keep', Math.max(0, KEEP - below) + 'px');
-    // the strip stays inside the safe area (iPhones report the notch inset on both sides in landscape)
-    var sl = v.safe ? v.safe.l : 0, sr = v.safe ? v.safe.r : 0;
-    var right = sw - sr - (v.x + v.w), left = v.x - sl, side = nr ? 'left' : 'right', room = side === 'right' ? right : left;
-    var on = room >= RAIL;
-    document.body.classList.toggle('tw-rail-on', on);
-    document.body.classList.toggle('tw-rail-left', on && side === 'left');
-    if (on) {
-      rail.style.left = (side === 'right' ? v.x + v.w : sl) + 'px'; rail.style.width = room + 'px';
-      rail.style.top = Math.max(0, v.safe ? v.safe.t : 0) + 'px'; rail.style.bottom = Math.max(KEEP, v.safe ? v.safe.b : 0) + 'px';
-      rail.style.setProperty('--tw-rail', room + 'px');
-      rail.style.setProperty('--u', v.u + 'px');   // icons are sized in interface units, which live on the stage
-    }
-    if (on !== railOn) {
-      railOn = on;
-      movers.forEach(function (m) {
-        if (on) { rail.appendChild(m.el); }
-        else if (m.home) { m.home.insertBefore(m.el, m.next && m.next.parentNode === m.home ? m.next : null); }
-      });
-    }
+    stage.style.setProperty('--tw-keep', Math.max(0, KEEP - (sh - (v.y + v.h))) + 'px');
   }
-  // the strip shows the mini-game buttons only while a mini-game runs (inside the picture, their own panel hid them)
-  function railFrame() { if (railOn) { rail.classList.toggle('mg', !!mini()); } }
 
-  function frame(now) { try { lay(); walkFrame(now); markFrame(); railFrame(); } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); } } requestAnimationFrame(frame); }
+  function frame(now) { try { lay(); walkFrame(now); markFrame(); } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); } } requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
 
   window.TapWalk = { go: go, goTo: goTo, stop: stop, route: route, active: function () { return !!W; } };

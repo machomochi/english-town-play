@@ -22,7 +22,7 @@ for(let n=1;n<=12;n++)WHO['look-'+n]={walk:1,talk:1};
 WHO['her-carry']={walk:1,fh:72};
 Actors.WHO=WHO;
 // Which shop voice belongs to which person on screen (D.SHOPS[id].voice → person).
-Actors.BY_SHOP={cafe:'barista',clinic:'nurse',mart:'clerk',lumi:'boutique-owner',bus:'driver'};
+Actors.BY_SHOP={cafe:'barista',clinic:'nurse',mart:'may',lumi:'boutique-owner',bus:'driver'};
 const path=(who,kind)=>'assets/characters/char-'+who+'-'+kind+'.png';
 // Her dressed sheet (game/dress/paperdoll.js) when she has changed her look; her own picture otherwise.
 const sheet=(who,kind)=>{if(who==='her'&&Actors.dressed){const d=Actors.dressed(kind);if(d)return d}return WHO[who]&&WHO[who][kind]?View.img(path(who,kind)):null};
@@ -93,8 +93,14 @@ function dome(c,o,cx,w,top,bot,col,lit,dark,K){for(let y=top;y<=bot;y++){const k
   for(let x=x0;x<=x1;x++){const edge=y===top||x===x0||x===x1;let p=edge?K:(y===bot?dark:col);if(!edge&&y<top+3&&x<cx-1&&x>x0+1)p=lit;Pix.r(c,o[0]+x,o[1]+y,1,1,p)}}}
 function line(c,o,a,b,col){let[x0,y0]=a;const[x1,y1]=b,n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let i=0;i<=n;i++)Pix.r(c,o[0]+Math.round(x0+(x1-x0)*i/n),o[1]+Math.round(y0+(y1-y0)*i/n),1,1,col)}
 const LONG_BACK=['pony','hair-long','hair-braid'];// hair that hangs over the back of her neck
+// Gemini's drawings of each thing on her (tools/wear_gen.py -> assets/characters/wear-<id>.png, her walk sheet's layout,
+// Daniel 19 Dec: the code drawings "look pixelated"). Drawn frame for frame over her; the code drawings below are only
+// the stand-in while a picture loads or if one is missing.
+const WEAR_ORDER=['bagb','bagr','scarf','glasses','shades','kucci','flower','bow','beret','cap','hat'];
 Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length)return;dir=dir||'down';if(!SKULL[dir])dir='down';const bob=moving&&(Math.floor(step||0)%2)?1:0;
- const o=[-24,-63+bob],X=HEAD[dir][0]-24,Y=HEAD[dir][1]-63+bob,has=id=>worn.includes(id),side=dir==='left'?-1:dir==='right'?1:0;
+ const hatOn=worn.includes('cap')||worn.includes('hat')||worn.includes('beret'),row={down:0,left:1,right:2,up:3}[dir],col=moving?Math.floor(step||0)%4:0,drawn={};
+ for(const id of WEAR_ORDER){if(!worn.includes(id)||(id==='bow'&&hatOn))continue;const im=View.img('assets/characters/wear-'+id+'.png');if(im){c.drawImage(im,col*48,row*64,48,64,-24,-63,48,64);drawn[id]=1}}
+ const o=[-24,-63+bob],X=HEAD[dir][0]-24,Y=HEAD[dir][1]-63+bob,has=id=>worn.includes(id)&&!drawn[id],side=dir==='left'?-1:dir==='right'?1:0;
  const S=window.ET&&ET.S&&ET.S(),hair=(S&&S.look&&S.look.hair)||'pony';
  // bags first: the strap goes over her shoulder and across her body, the bag hangs at her hip
  for(const id of['bagb','bagr'])if(has(id)){const P=BAGS[id],g=BAG[dir];line(c,o,g.s,[g.b[0]+(dir==='up'?6:2),g.b[1]],P.D);line(c,o,[g.s[0]+1,g.s[1]],[g.b[0]+(dir==='up'?7:3),g.b[1]],P.K);

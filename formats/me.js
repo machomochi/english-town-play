@@ -17,9 +17,11 @@
     var sc = F.screen(ctx.screen), slot = t.slot, fav = A.get(slot);
     var like = function (id) { return 'I like ' + A.form(slot, id) + '.'; };
     sc.say(t.ask);
+    // "I don't know." is on no card: said aloud, the person helps with two to choose from, and the question stays open
+    var extra = { labels: ["I don't know.", "I'm not sure.", "I don't know. What do you have?"], pick: function () { return sc.say(A.dunno ? A.dunno(slot) : "That's okay! Take your time.", { keep: true }); } };
     if (!fav) {
       var opts = A.choices(slot, 3).map(function (id) { return { key: W()[id].t, word: id, ok: true }; });
-      return F.choose(sc, opts, { any: true, show: true, recall: false, ctx: ctx }).then(function (r) {
+      return F.choose(sc, opts, { any: true, show: true, recall: false, ctx: ctx, extra: extra }).then(function (r) {
         var id = r.picked.word; A.set(slot, id);
         return sc.her(like(id)).then(function () {
           sc.show(like(id), 'You');
@@ -33,8 +35,12 @@
     var order = F.cap(F.art(fav)) + ', please.';   // "Tea, please." / "An apple, please.": the order, not an answer
     var opts2 = F.shuffle([{ key: like(fav), text: like(fav), ok: true, word: fav }, { key: order, text: order, ok: false, word: fav }]
       .concat(other ? [{ key: like(other), text: like(other), ok: false, word: other }] : []));
+    // other true ways to say it count when she says them (Daniel, 19 Dec: any natural answer)
+    var fv = A.form(slot, fav), ways = ['I love ' + fv + '.', 'I really like ' + fv + '.', 'My favourite is ' + fv + '.', F.cap(fv) + ' is my favourite.',
+      'I like ' + fv + ' best.', 'I like ' + fv + ' the most.', "It's " + fv + '.'];
+    if (slot === 'drink') { ways.push('I like to drink ' + fv + '.'); } else if (slot === 'food' || slot === 'fruit') { ways.push('I like to eat ' + fv + '.'); }
     return F.choose(sc, opts2, {
-      kind: 'reply', hint: true, ctx: ctx, recall: false,
+      kind: 'reply', hint: true, ctx: ctx, recall: false, accept: ways, extra: extra,
       onWrong: function (op) {
         sc.react('oops');
         return sc.say(op.word === fav ? "No, no, I'm not selling it! What do you like?" : 'Really? Are you sure?', { keep: true });

@@ -14,7 +14,7 @@
   function ET() { return window.ET || null; }
   function mini() { if (!window.MiniGames || !MiniGames.active) { return null; } var a = MiniGames.active(); return a && !a.dead ? a : null; }
   function walking() { var e = ET(); return !!e && !UI.isOpen && !e.G.busy && !e.G.mini && !mini(); }
-  function onControl(t) { return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, .ph-ctl, .mission-note, .tools, .hud, .minimap, .wb-tag, .wb-bar, .tw-rail')); }
+  function onControl(t) { return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, .ph-ctl, .mission-note, .tools, .hud, .minimap, .wb-tag, .wb-bar')); }
 
   // the prompt: use what is in front of her
   if (prompt) {

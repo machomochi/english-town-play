@@ -40,7 +40,7 @@ ROOM.clinic=shop('clinic','nurse',{solid:[[0,96,40,152],[262,96,320,118],[280,11
 ROOM.lumi=shop('lumi','boutique-owner',{solid:[[0,96,50,172],[282,96,320,154],[58,132,72,144],[258,138,274,150]],
  people:[{who:'student',x:65,y:144,dir:'left',turn:'down',seed:2},{who:'passer-lee',x:266,y:150,dir:'right',turn:'down',seed:6}]});
 // The mart: fruit crates on the left, vegetables, a sack and a basket on the right. Mrs Lee picks fruit; a man the carrots.
-ROOM.mart=shop('mart','clerk',{solid:[[0,96,42,134],[268,96,320,124],[290,100,320,136],[296,130,320,172],[46,134,62,146],[254,122,270,134]],
+ROOM.mart=shop('mart','may',{solid:[[0,96,42,134],[268,96,320,124],[290,100,320,136],[296,130,320,172],[46,134,62,146],[254,122,270,134]],
  people:[{who:'grandma',x:54,y:146,dir:'left',turn:'down',seed:7},{who:'office-man',x:262,y:134,dir:'right',turn:'down',seed:3}]});
 // Blocked: only the furniture (18 Dec, Daniel hit an invisible wall: the bed's box ran across open floor and a box sat
 // on the sunny floor under the window, both left from an older layout). The things along the front edge (shoe rack,

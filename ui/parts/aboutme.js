@@ -41,6 +41,9 @@
     return ok.filter(function (id) { return known[id]; }).concat(ok.filter(function (id) { return !known[id]; })).slice(0, n || 6);
   }
   var REPLIES = ['Me too!', 'Oh, nice!', 'Good choice!'];
+  // she says "I don't know.": the person helps with two to choose from (Daniel, 19 Dec; formats/me.js)
+  var DUNNO = { drink: "That's okay! Coffee or tea?", food: "That's okay! Noodles or rice?", fruit: "That's okay! Apples or bananas?", colour: "That's okay! Do you like red or blue?", animal: "That's okay! Cats or dogs?" };
+  function dunno(k) { return DUNNO[k] || "That's okay! Take your time."; }
   function reply(k, id) { var n = 0; String(id).split('').forEach(function (c) { n += c.charCodeAt(0); }); return REPLIES[n % REPLIES.length]; }
 
   // One question a visit at most: the first of this place's slots not asked in the last GAP days.
@@ -111,12 +114,12 @@
       Object.keys(sl[k].asks).forEach(function (shop) {
         var v = ((D().SHOPS || {})[shop] || {}).voice; if (!v) { return; }
         out.push([v, sl[k].asks[shop]]); REPLIES.forEach(function (r) { out.push([v, r]); });
-        out.push([v, "No, no, I'm not selling it! What do you like?"]); out.push([v, 'Really? Are you sure?']);
+        out.push([v, dunno(k)]); out.push([v, "No, no, I'm not selling it! What do you like?"]); out.push([v, 'Really? Are you sure?']);
       });
       sl[k].words.forEach(function (id) { out.push(['nar', 'I like ' + form(k, id) + '.']); });
     });
     return out;
   }
 
-  window.AboutMe = { turn: turn, get: get, set: set, form: form, choices: choices, reply: reply, lines: lines, state: me };
+  window.AboutMe = { turn: turn, get: get, set: set, form: form, choices: choices, reply: reply, dunno: dunno, lines: lines, state: me };
 })();

@@ -25,6 +25,19 @@
   if (vid && still) { vid.remove(); vid = null; }
   if (!test) { town(start, still); }   // the stand-in runs until the film's still or film shows
 
+  // The first launch (Daniel, 19 Dec): the film plays once with only the download bar at the bottom. When it loops back
+  // to the start, "English Town" pops in at the top left, then Play (Play itself waits for the download, offline.js).
+  // Later launches show them at once.
+  // Kept in localStorage 'et-film-seen' only once she has watched it; at most 30 s, so a stuck film never traps her.
+  var SEEN = 'et-film-seen', first = false;
+  try { first = !!lf && !still && !localStorage.getItem(SEEN); } catch (e) { first = false; }
+  if (first) { start.classList.add('intro'); setTimeout(reveal, 30000); }
+  function reveal() {
+    if (!start.classList.contains('intro')) { return; }
+    try { localStorage.setItem(SEEN, '1'); } catch (e) {}
+    start.classList.remove('intro'); start.classList.add('reveal');
+  }
+
   function shown() {   // the film's art is on screen: the stand-in goes, the words move to the edges
     if (start.classList.contains('has-film')) { return; }
     start.classList.add('has-film'); if (town.stop) { town.stop(); }
@@ -33,6 +46,12 @@
   if (vid) {
     vid.addEventListener('playing', function () { filmOn = true; lf.classList.add('film-on'); shown(); });
     vid.addEventListener('error', function () { slides(); });
+    var lastT = 0;   // the film has no end event while it loops: a jump back to the start means it went round once
+    vid.addEventListener('timeupdate', function () {
+      var t = vid.currentTime, d = vid.duration;
+      if (first && (t < lastT - 1 || (d && t >= d - 0.15))) { reveal(); }
+      lastT = t;
+    });
     try { var pr = vid.play(); if (pr && pr.catch) { pr.catch(function () { slides(); }); } } catch (e) { slides(); }
     setTimeout(function () { if (!filmOn) { slides(); } }, 6000);   // Low Power Mode never says no, it just doesn't play
   }
@@ -55,8 +74,21 @@
       if (live.length) { shown(); }
       live.forEach(function (p, j) { p.classList.toggle('show', j === k % live.length); });
       var cur = live[k % live.length]; if (cur) { cur.classList.remove('push'); void cur.offsetWidth; cur.classList.add('push'); }
-      k++; setTimeout(next, 3300);
+      k++; if (first && live.length && k > live.length) { reveal(); }   // the stills went round once
+      setTimeout(next, 3300);
     })();
+  }
+  // The strips where the screen isn't 16:9 (the whole picture always shows, phone.css): a soft blurred, darkened copy of
+  // what is on screen, so the screen still feels full (Daniel, 19 Dec). A 32x18 canvas redrawn 8 times a second,
+  // stretched and blurred by CSS: cheap. Stops with the start screen.
+  if (lf) {
+    var bg = document.createElement('canvas'); bg.className = 'lf-bg'; bg.width = 32; bg.height = 18;
+    lf.insertBefore(bg, lf.firstChild);
+    var bx = bg.getContext('2d'), bgT = setInterval(function () {
+      if (!start.isConnected || !lf.isConnected) { clearInterval(bgT); return; }
+      var src = vid && filmOn ? vid : (lf.querySelector('.lf-still.show') || lf.querySelector('.lf-still'));
+      try { if (src && (src.videoWidth || src.naturalWidth)) { bx.drawImage(src, 0, 0, 32, 18); } } catch (e) {}
+    }, 125);
   }
   function stopFilm() { if (!vid) { return; } try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} vid.remove(); vid = null; }
   // after Play the start screen is gone: let the film go

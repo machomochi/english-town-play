@@ -66,6 +66,16 @@
       return (k === 'W' || k === 'Give') ? cap(t) : t;
     });
   }
+  // A row's other right answers (lines.csv accept), filled for this turn: {w}, {aw}, {give} take the turn's words, and
+  // "head=I have a headache." counts only when the turn's word is head.
+  function alts(list, v) {
+    v = v || {};
+    return [].concat(list || []).map(function (a) {
+      var m = /^([a-z_]+)=(.+)$/.exec(String(a || ''));
+      if (m) { if (m[1] !== v.w) { return ''; } a = m[2]; }
+      return plain(fill(a, v));
+    }).filter(Boolean);
+  }
   // Wrong choices that are hard to tell apart: same shop and same kind (things, colours, the rest), known first.
   function similar(w, known, n, pool) {
     // The word memory picks tricky wrong choices: same group, look-alike and sound-alike words she has met (js/core/memory.js).
@@ -354,7 +364,7 @@
     var ctx = o.ctx || {};
     return Formats.recall(sc, opts, o).then(function (r) {
       var right = opts.filter(function (x) { return x.ok; })[0] || opts[0];
-      if (!r.opened) { return { first: r.first, picked: right, helped: false, how: r.how }; }
+      if (!r.opened) { return { first: r.first, picked: right, helped: false, how: r.how, alt: r.alt }; }
       return pick(sc, opts, Object.assign({}, o, { opened: true })).then(function (c) {
         if (c.first) { ctx.helped = true; }   // right after the choices opened: helped, not a miss
         return { first: false, picked: c.picked, helped: !!c.first, how: r.how };
@@ -406,9 +416,9 @@
         // the row's other right answers (lines.csv accept) count when said, as they do when she answers from memory
         labels: opts.map(function (x) { var l = [plain(x.text || wt(x.word))]; if (x.word && l.indexOf(wt(x.word)) < 0) { l.push(wt(x.word)); }
           if (o.frame && x.word) { l.push(o.frame.said(x.word)); }
-          if (x === right && o.accept) { [].concat(o.accept).forEach(function (a) { a = plain(fill(a, { w: x.word || o.word })); if (a && l.indexOf(a) < 0) { l.push(a); } }); }
-          return l; }),
-        pick: function (i) { pick(opts[i], btns[i]); } }) : null;
+          if (x === right && o.accept) { alts(o.accept, { w: x.word || o.word, give: o.give }).forEach(function (a) { if (l.indexOf(a) < 0) { l.push(a); } }); }
+          return l; }).concat(o.extra ? [[].concat(o.extra.labels)] : []),   // extra: something else she may say ("I don't know."), answered by o.extra.pick()
+        pick: function (i) { if (i >= opts.length) { if (o.extra && o.extra.pick && !busy && !over) { o.extra.pick(); } return; } pick(opts[i], btns[i]); } }) : null;
       sc.micT = mt;
       if (o.hint) {
         var hb = h('button', 'et-btn ls-hint', null, head || wrap);
@@ -476,6 +486,6 @@
   window.Formats = {
     register: register, run: run, has: function (n) { return !!REG[n]; }, names: function () { return Object.keys(REG); },
     screen: screen, choose: choose, placeList: placeList, picInto: picInto, nopic: nopic, similar: similar, art: art, hasArt: hasArt, frame: frame,
-    fill: fill, plain: plain, cap: cap, wt: wt, wordsIn: wordsIn, picWord: picWord, rows: rows, shuffle: shuffle, wait: wait, h: h, icon: icon
+    fill: fill, alts: alts, plain: plain, cap: cap, wt: wt, wordsIn: wordsIn, picWord: picWord, rows: rows, shuffle: shuffle, wait: wait, h: h, icon: icon
   };
 })();

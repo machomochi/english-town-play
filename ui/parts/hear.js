@@ -91,7 +91,7 @@
       ', phone recognizer: ' + (SR ? 'yes' : 'no') + ', ' + (navigator.onLine ? 'online' : 'offline'), ''];
     return head.concat(l.map(function (e) {
       return e.t + ' ' + e.via + ' ' + (e.ok ? 'OK ' : 'MISS ') + JSON.stringify(e.said) + (e.heardAs && e.heardAs !== e.said ? ' (heard ' + JSON.stringify(e.heardAs) + ')' : '') +
-        (e.err ? ' error ' + e.err : '') + ' | ' + e.wait + ' ms' + (e.model ? ', model ' + e.model + ' ms, clip ' + e.clip + ' s' : '') + (e.choices ? ' | choices: ' + e.choices.join(' / ') : '');
+        (e.err ? ' error ' + e.err : '') + (e.why && e.why !== 'quiet' ? ' (' + e.why + (e.diag ? ': ' + e.diag : '') + ')' : '') + ' | ' + e.wait + ' ms' + (e.model ? ', model ' + e.model + ' ms, clip ' + e.clip + ' s' : '') + (e.choices ? ' | choices: ' + e.choices.join(' / ') : '');
     })).join('\n');
   }
 
@@ -173,6 +173,9 @@
     var live = function () { if (!done && o.listening) { try { o.listening(); } catch (e) {} } };
     SpeechMic.record({ level: o.level, ready: live }).then(function (rec) {
       if (done) { return; }
+      if (rec.why) { extra.why = rec.why; }
+      // no sound ever reached the recorder: note what the audio path looked like (Daniel's iPhone, 19 Dec)
+      if (rec.why === 'dead' && SpeechMic.diag) { var dg = SpeechMic.diag() || {}; extra.diag = [dg.ac, dg.rate, dg.track, dg.session, 'rebuilt ' + dg.rebuilt].join(' '); }
       if (!rec.heard) { finish({ ok: false, error: 'none' }); return; }
       session('playback');
       if (o.thinking) { try { o.thinking(); } catch (e) {} }
@@ -221,7 +224,9 @@
   }
 
   // one front door: the built-in recognizer when it is ready, else the browser's, else "tap it"
-  function builtIn() { return !!(window.Speech && Speech.ready && Speech.ready() && window.SpeechMic); }
+  // after a try where no sound at all reached the built-in recorder (SpeechMic.broken), the phone's own recognizer
+  // takes over for this visit, if the phone has one (Daniel's iPhone, 19 Dec: every try heard nothing)
+  function builtIn() { return !!(window.Speech && Speech.ready && Speech.ready() && window.SpeechMic && !(SR && SpeechMic.broken && SpeechMic.broken())); }
   function listen(o) { o = o || {}; return builtIn() ? listenBuiltIn(o) : listenBrowser(o); }
   function can() { return builtIn() || !!SR; }
 

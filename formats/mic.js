@@ -76,7 +76,9 @@
             return;
           }
           var open = btns.length ? btns.map(function (b, i) { return b.disabled ? -1 : i; }).filter(function (i) { return i >= 0; })
-            : labels.map(function (l, i) { return i; });   // answer from memory: the choices are hidden, all of them count
+            : labels.map(function (l, i) { return i; });
+          // labels past the buttons: something else she may say that is on no button ("I don't know.", formats.js o.extra)
+          if (btns.length) { for (var xi = btns.length; xi < labels.length; xi++) { open.push(xi); } }   // answer from memory: the choices are hidden, all of them count
           var chosen = -1;
           // every label of every open line goes to the recognizer (a line's other right answers and its "This is an
           // ear." sentence too), up to four a line; owner maps a label back to its line
@@ -99,7 +101,7 @@
                 var b = btns[chosen];
                 tell('"' + (r.text || [].concat(labels[chosen])[0]) + '"', true);
                 if (b) { b.classList.add('ls-voice'); }
-                setTimeout(function () { if (b) { b.classList.remove('ls-voice'); } if (o.pick && !over) { o.pick(chosen); } }, 300);
+                setTimeout(function () { if (b) { b.classList.remove('ls-voice'); } if (o.pick && !over) { o.pick(chosen, r.text || ''); } }, 300);
                 return;
               }
               var err = r && r.error;
@@ -148,7 +150,9 @@
         if (!sc2.length) { return -1; }
         // she said the right word in a natural way that fits a wrong line just as well ("I like to drink tea" against
         // "Tea, please." and "I like tea, please."): a tie goes to the right line (Daniel's playtest, 18 Dec)
-        if (rightRaw >= top - 1e-9 && rightRaw >= (final ? 0.6 : 0.9)) { return o.right; }
+        // Only a clear fit (0.88: the right words carried in her sentence score 0.9) wins a tie; a bare frame said alone
+        // ("It is..." against "It is hot." and "It is big.", 0.8) ties the right line by chance and must not pass (QA, 19 Dec).
+        if (rightRaw >= top - 1e-9 && rightRaw >= 0.88) { return o.right; }
         var gap = sc2[0].s - (sc2[1] ? sc2[1].s : 0);
         return final ? (sc2[0].s >= 0.6 && gap >= 0.05 ? sc2[0].i : -1) : (sc2[0].s >= 0.9 && gap >= 0.12 ? sc2[0].i : -1);
       }

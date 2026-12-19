@@ -9,28 +9,11 @@ body.phone .wrap {
     repeating-linear-gradient(90deg, #2e1d11 0 5px, #28180d 5px 9px, #33200f 9px 12px, #2a1a0f 12px 17px, #24160c 17px 20px);
 }
 body.phone .stage { box-shadow: 0 0 0 2px #120a05, 0 0 0 5px #5a3a1f, 0 0 0 7px #120a05; }
-
-/* ---------- the side strip: action, mini-game buttons and microphone at thumb height ---------- */
-.tw-rail { display: none; position: absolute; z-index: 9; pointer-events: none;
-  flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding-bottom: 6px; }
-body.tw-rail-on .tw-rail { display: flex; }
-body.tw-rail-on .tw-rail > * { pointer-events: auto; position: relative; left: auto; right: auto; top: auto; bottom: auto; margin: 0; flex: none; }
-/* sizes leave room for the dark ring round each button inside the strip */
-body.tw-rail-on .tw-rail .ph-act,
-body.tw-rail-on .tw-rail .ph-mact { width: min(62px, calc(var(--tw-rail, 70px) - 12px)); height: min(62px, calc(var(--tw-rail, 70px) - 12px)); }
-body.tw-rail-on .tw-rail .ph-mhear,
-body.tw-rail-on .tw-rail .ph-mhint { width: min(50px, calc(var(--tw-rail, 70px) - 14px)); height: min(50px, calc(var(--tw-rail, 70px) - 14px)); }
-body.tw-rail-on .tw-rail .ph-mic { width: min(56px, calc(var(--tw-rail, 70px) - 12px)); height: min(56px, calc(var(--tw-rail, 70px) - 12px)); }
-/* the mini-game buttons show only while a mini-game runs (inside the picture, their own panel used to hide them) */
-.tw-rail:not(.mg) .ph-mbtn { display: none; }
-/* with the buttons outside the picture, a mini-game gets the whole picture back */
-body.tw-rail-on .stage.ph-mg #box > canvas { width: 100% !important; margin-right: 0; }
-/* what the microphone heard shows next to it, low on the strip's side of the picture */
-body.tw-rail-on .ph-mic-fb { top: auto; bottom: calc(var(--u) * 110); right: calc(var(--u) * 8); }
-body.tw-rail-on.tw-rail-left .ph-mic-fb { right: auto; left: calc(var(--u) * 8); }
+/* the wide street (touch.js): the world canvas runs past the stage to both screen edges, so no frame and no clipping */
+body.phone.ph-wide .stage { overflow: visible; box-shadow: none; }
 
 /* ---------- away from the bottom edge: nothing within 24 px of it (--tw-keep is what the stage still needs) ---------- */
-body.phone .ph-act { bottom: max(10px, var(--tw-keep, 0px)); }
+body.phone .ph-act { bottom: max(28px, var(--tw-keep, 0px)); }
 body.phone .prompt { bottom: max(12px, var(--tw-keep, 0px)); }
 body.phone .ph-mact, body.phone .ph-bus { bottom: max(20px, var(--tw-keep, 0px)); }
 
@@ -46,7 +29,3 @@ body.phone .stage.ph-open .tw-mark { display: none; }
 /* ---------- answers near the thumbs: reply bubbles in a column at the right of the answer area ----------
    Picture rounds (cards) and the picture-beside-replies layout keep their places. */
 body.phone .box.lesson > .ls-area:not(:has(> .ls-big)) > .ls-opts.k-reply { align-self: flex-end; align-items: flex-end; margin-right: calc(var(--u) * 10); }
-
-/* Text check, 16 Dec: inside the side strip the bottom offsets above (bottom: 20px / 10px on position: relative) lifted the
-   action button 20 px into the hint button above it. In the strip the flex gap places them; no offset. */
-body.tw-rail-on .tw-rail > .ph-mact, body.tw-rail-on .tw-rail > .ph-act, body.tw-rail-on .tw-rail > .ph-bus { bottom: auto; }

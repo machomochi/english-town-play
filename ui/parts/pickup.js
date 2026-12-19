@@ -225,7 +225,7 @@
       lineZh(sc, r.line);
       return sc.say(r.line);
     }).then(function () {
-      var ch = F.choose(sc, opts, { kind: 'reply', hint: false, recall: false, ctx: {}, onWrong: function () { sc.react('oops'); return sc.say('Sorry?', { keep: true }); } });
+      var ch = F.choose(sc, opts, { kind: 'reply', hint: false, recall: false, accept: r.accept, ctx: {}, onWrong: function () { sc.react('oops'); return sc.say('Sorry?', { keep: true }); } });
       fitLater(sc);   // her reply list is on screen now: keep the caption clear of it
       return ch;
     }).then(function () {

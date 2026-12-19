@@ -39,7 +39,13 @@
     }, function () { return null; });
   }
   // before the game reads its save: put the copy back if the main one is gone (never waits more than 1.5 s)
+  // (after a one-time reset, js/core/reset.js, it first waits for the old copy to be deleted, so it can't come back)
   function restore(key) {
+    var wait = window.ResetOnce && window.ResetOnce.done;
+    if (wait && window.ResetOnce.ran) { return Promise.resolve(wait).then(function () { return restoreNow(key); }); }
+    return restoreNow(key);
+  }
+  function restoreNow(key) {
     var have; try { have = localStorage.getItem(key); } catch (e) { return Promise.resolve(); }
     if (good(have)) { put(key); return Promise.resolve(); }
     return Promise.race([get().then(function (text) {

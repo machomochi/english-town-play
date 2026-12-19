@@ -38,15 +38,17 @@
     var msg = document.createElement('div'); msg.className = 'small';
     if (mode === 'copy') {
       a.value = code(); a.readOnly = true; out.appendChild(a); out.appendChild(msg);
-      var done = function () { msg.textContent = 'Copied. In the other browser: Settings, Load a save, paste.'; };
-      var hand = function () { a.focus(); a.select(); msg.textContent = 'Select all of this and copy it. In the other browser: Settings, Load a save, paste.'; };
+      // the line under the code is filled in later: bring it into view then too (QA 19 Dec: cut off under the settings card on an iPhone SE)
+      var seen = function () { try { msg.scrollIntoView({ block: 'nearest' }); } catch (e) {} };
+      var done = function () { msg.textContent = 'Copied. In the other browser: Settings, Load a save, paste.'; seen(); };
+      var hand = function () { a.focus(); a.select(); msg.textContent = 'Select all of this and copy it. In the other browser: Settings, Load a save, paste.'; seen(); };
       (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(a.value) : Promise.reject()).then(done, hand);
       return;
     }
     a.placeholder = 'Paste the save code here'; out.appendChild(a);
     var go = document.createElement('button'); go.textContent = 'Load it (this game is replaced)'; out.appendChild(go); out.appendChild(msg);
     go.onclick = function () {
-      if (!load(a.value)) { msg.textContent = 'That is not a save code. Copy the whole code and try again.'; return; }
+      if (!load(a.value)) { msg.textContent = 'That is not a save code. Copy the whole code and try again.'; try { msg.scrollIntoView({ block: 'nearest' }); } catch (e) {} return; }
       msg.textContent = 'Loaded. Starting...'; setTimeout(function () { location.reload(); }, 600);
     };
   }

@@ -366,10 +366,19 @@
         speak(steps[k].say);
         if (TEST) { wait(10).then(function () { if (i === k && !done) { go(); } }); }
       }
-      function go() { if (i < steps.length - 1) { show(i + 1); } else { finish(); } }
+      // A snippet (Daniel, 19 Dec): Close hides the words and shows the whole painting, with a big X at the top right
+      // to leave, "this way they see both". The X carries data-go (the checks press it); Next loses it.
+      var viewing = false;
+      function view() {
+        viewing = true; bx.classList.add('st-view'); delete next.dataset.go;
+        var x = h('button', 'st-x et-btn red', 'X', bx); x.type = 'button'; x.dataset.go = '1'; x.setAttribute('aria-label', 'Close');
+        x.onclick = function (ev) { ev.stopPropagation(); finish(); };
+        if (TEST) { wait(10).then(function () { if (!done) { finish(); } }); }
+      }
+      function go() { if (i < steps.length - 1) { show(i + 1); } else if (tx.kind === 'snip' && !viewing) { view(); } else { finish(); } }
       next.onclick = function (ev) { ev.stopPropagation(); go(); };
       skip.onclick = function (ev) { ev.stopPropagation(); finish(); };
-      UI.onKey = function (k) { if (k === 'e' || k === 'enter' || k === ' ') { go(); } };
+      UI.onKey = function (k) { if (k === 'e' || k === 'enter' || k === ' ' || (viewing && (k === 'escape' || k === 'x'))) { go(); } };
       fit(); show(0);
     });
   };

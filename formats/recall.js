@@ -93,10 +93,16 @@
     var rightText = textOf(right);
     var word = o.word || right.word || null;
     var one = !!(o.one || o.kind === 'card') && !!word;
-    var accept = (o.accept || []).map(F.plain).filter(Boolean);
+    var accept = F.alts(o.accept, { w: word, give: o.give });   // {w}, {aw}, {give}: a word-slot row's other ways ("Can I have {aw}, please?")
+    // other: an honest answer of another kind that the person answers in their own way ([{a, then}], lines.csv "Not yet.=>Then come in and eat!")
+    var honest = (o.other || []).map(function (x) { return { a: F.plain(x.a), then: x.then }; });
+    function otherOf(s) { var c = canon(s, name); return honest.filter(function (x) { return same(c, canon(x.a, name)); })[0] || null; }
     var name = o.name || (window.Speaker && sc.o && sc.o.who ? Speaker.name(sc.o.who) : '') || '';
     // the turn's other words: the wrong choices' words that are not in the right answer ("tea" beside "Coffee, please.")
     var mine = word ? [word].concat(F.wordsIn(rightText)) : F.wordsIn(rightText), others = [];
+    var SMALL = { i: 1, you: 1, no: 1, yes: 1, sorry: 1, look: 1, go: 1, please: 1, hello: 1 };
+    // a word that is in one of the row's other right answers is hers to use ("I" in "Can I have a coffee, please?" beside the wrong "I like coffee, please.")
+    accept.forEach(function (x) { F.wordsIn(x).forEach(function (id) { if (SMALL[id] && mine.indexOf(id) < 0) { mine.push(id); } }); });   // small words only: a thing, a colour or a number stays a different answer
     function other(id) { if (id && id !== word && mine.indexOf(id) < 0 && others.indexOf(id) < 0) { others.push(id); } }
     opts.forEach(function (op) { if (op !== right) { (op.word ? [op.word] : F.wordsIn(textOf(op))).forEach(other); } });
     if (word) { (o.slot || []).forEach(other); }
@@ -144,17 +150,17 @@
         UI.write = null;
       }
       // right: the strip becomes her line, one pale blue bubble with the tick
-      function good(how) {
+      function good(how, alt) {
         if (over) { return; }
         end();
         wrap.textContent = ''; wrap.classList.add('ls-recall-done');
         var me = h('div', 'ls-reply ok ls-recall-me', null, wrap);
         var bub = h('span', 'et-bub', null, me);
         var tx = h('span', null, null, bub);
-        if (window.UIKit) { UIKit.rich(tx, right.text || F.wt(right.word)); } else { tx.textContent = rightText; }
+        if (alt) { tx.textContent = alt.a; } else if (window.UIKit) { UIKit.rich(tx, right.text || F.wt(right.word)); } else { tx.textContent = rightText; }
         me.appendChild(F.icon('tick', 1, 'et-mark'));
         if (window.Snd) { Snd.beep('ok'); }
-        res({ right: true, first: tries === 0, how: how, opened: false });
+        res({ right: true, first: tries === 0, how: how, opened: false, alt: alt || null });
       }
       // Hint, or too many tries: today's choices open in place of the strip (Formats.choose builds them)
       function open(how) {
@@ -192,7 +198,8 @@
         s = String(s || '').trim();
         if (!s) { return; }
         poke();
-        if (writtenRight(s)) { good('write'); } else { miss('write'); }
+        var alt = otherOf(s);
+        if (alt) { good('write', alt); } else if (writtenRight(s)) { good('write'); } else { miss('write'); }
       }
       function openWrite() {
         if (over || writer) { if (writer) { writer.focus(); } return; }
@@ -269,7 +276,7 @@
         var wrongs = opts.filter(function (op) { return op !== right && !(sim && !one && sim(textOf(op), rightText) >= 0.75); });
         // a picture turn's sentence ("This is an ear.", formats.js frame) is said first, so the recognizer hears a sentence
         var fs = function (id) { return o.frame && id ? [o.frame.said(id)] : []; };
-        var labels = [one ? fs(word).concat([F.wt(word), rightText]) : [rightText].concat(accept, word ? [F.wt(word)] : [])]
+        var labels = [one ? fs(word).concat([F.wt(word), rightText]) : [rightText].concat(accept, word ? [F.wt(word)] : [], honest.map(function (x) { return x.a; }))]
           .concat(wrongs.map(function (op) { return one ? fs(op.word).concat([F.wt(op.word || ''), textOf(op)]).filter(Boolean) : [textOf(op)]; }));
         mt = sc.mic.start({
           btns: [], labels: labels, say: true, right: 0,
@@ -282,7 +289,13 @@
             }
             return -1;
           } : null,
-          pick: function (i) { poke(); if (i === 0) { good('say'); } else { miss('say'); } },
+          pick: function (i, heard) {
+            poke(); if (i !== 0) { miss('say'); return; }
+            // what she said is nearest an honest other answer: that one, with its own reply
+            var alt = null, best = 0;
+            if (heard && sim) { [rightText].concat(accept).forEach(function (l) { best = Math.max(best, sim(heard, l)); }); honest.forEach(function (x) { var s = sim(heard, x.a); if (s > best) { best = s; alt = x; } }); }
+            good('say', alt);
+          },
           miss: function (r) { if (r && r.text) { miss('say'); } else { poke(); } },
           down: function () { wb.classList.add('main'); }
         });

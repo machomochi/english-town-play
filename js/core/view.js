@@ -15,6 +15,11 @@ let disp=null,dc=null,buf=null,bc=null;
    The world is drawn on a 640x360 buffer, copied to the page canvas at a whole-number size
    (2x, 3x...) with no smoothing. If the window is not an exact multiple, the browser then fits that
    sharp picture to the window, so pixels stay even instead of some being doubled and some not. */
+// The phone's street can be wider than 16:9 (Daniel, 19 Dec: "full immersive" on the street). resize(w) sets the buffer's
+// width in screen pixels (even, 640 or more; the height stays 360) and the view's width in map units with it. Rooms,
+// mini-games and the laptop keep 640. Called by ui/parts/touch.js only.
+View.resize=function(w){w=Math.max(640,Math.round(w/2)*2);if(w===View.W)return false;View.W=w;View.UW=w/2;
+ if(buf){buf.width=w;buf.height=View.H;bc.imageSmoothingEnabled=false}if(View._zk){View._zk.width=w;View._zk.height=View.H}fit();return true};
 View.init=function(canvas){disp=canvas;buf=document.createElement('canvas');buf.width=View.W;buf.height=View.H;bc=buf.getContext('2d');bc.imageSmoothingEnabled=false;
  fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(canvas);window.addEventListener('resize',fit);return bc};
 function fit(){if(!disp)return;const r=disp.getBoundingClientRect(),dpr=window.devicePixelRatio||1,dev=(r.width||View.W)*dpr;
@@ -94,9 +99,9 @@ View.glow=function(c,x,y,r,col,a,ry){col=col||'255,214,140';a=a==null?.28:a;if(r
  c.restore()};
 // Darker corners in three flat steps, so the middle of the screen reads as lit. Screen space; the bands are made once.
 const vig={};
-View.vignette=function(c,a){a=a||.28;const key=a.toFixed(2);let v=vig[key];
+View.vignette=function(c,a){a=a||.28;const key=a.toFixed(2)+'@'+View.W;let v=vig[key];
  if(!v){v=vig[key]=document.createElement('canvas');v.width=View.W;v.height=View.H;const x=v.getContext('2d'),B=2;
-  for(let py=0;py<View.H;py+=B)for(let px=0;px<View.W;px+=B){const dx=(px+1-320)/350,dy=(py+1-180)/215,e=dx*dx+dy*dy;
+  for(let py=0;py<View.H;py+=B)for(let px=0;px<View.W;px+=B){const dx=(px+1-View.W/2)/(350*View.W/640),dy=(py+1-180)/215,e=dx*dx+dy*dy;
    const s=e>1.12?1:e>.96?.6:e>.82?.28:0;if(s){x.fillStyle='rgba(20,14,40,'+(a*s).toFixed(3)+')';x.fillRect(px,py,B,B)}}}
  View.screen(c);c.drawImage(v,0,0)};
 // A beam of sunlight across the floor: a slanted band in three flat steps that fade toward its far end.

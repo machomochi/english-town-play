@@ -26,7 +26,7 @@
   var BUSTS = ['her', 'him', 'companion', 'barista', 'waiter', 'nurse', 'driver', 'clerk', 'boutique-owner'];
   // The soft talk portraits (Daniel, 16 Dec: Francis's soft look, our cast): soft-<art>.png, one row of 6 frames of
   // 256x256 in the same order. Used first when the art has one; the bust strip stays as the fallback.
-  var SOFT = ['her', 'him', 'barista', 'nurse', 'clerk', 'boutique-owner', 'driver', 'grandma', 'companion'];
+  var SOFT = ['her', 'him', 'barista', 'nurse', 'clerk', 'boutique-owner', 'driver', 'grandma', 'companion', 'may'];
   // Each speaker's colour: the name tab and the bar at the left of the paper panel.
   var COLOUR = { her: '#c8453c', bf: '#2f4a7a', ben: '#8a5a34', amy: '#3f9c86', may: '#d9822b', coco: '#c75a8c', wong: '#b23a3a', mrslee: '#8a6bb0', cat: '#b88a2e' };
   var ART_COLOUR = { grandma: '#8a6bb0', companion: '#b88a2e' };
@@ -38,7 +38,7 @@
     coco: { name: 'Coco', art: 'boutique-owner' },
     amy:  { name: 'Amy', art: 'nurse' },
     wong: { name: 'Uncle Wong', art: 'driver' },
-    may:  { name: 'May', art: 'clerk' },
+    may:  { name: 'May', art: 'may' },        // a woman, like her voice (Daniel, 18 Dec); 'clerk' is Mr Lau's look now
     bf:   { name: null, art: 'him' },          // name from CONFIG.boyfriendName
     cat:  { name: '', art: 'companion' },      // the cat has no name tab
     her:  { name: null, art: 'her' }           // name from UIKit.config.herName (still open)
