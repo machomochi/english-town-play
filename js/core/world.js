@@ -11,7 +11,9 @@ const T=16;
 /* ---------- walking ---------- */
 World.blocked=(scene,tx,ty)=>scene==='out'?Town.blocked(tx,ty):Rooms.blocked(scene,tx,ty);
 // Her feet are a small box (8 by 6 map units) at P; only that box has to be on free floor.
-World.free=function(scene,x,y){if(scene!=='out'&&Rooms.paints&&Rooms.paints(scene))return Rooms.free(scene,x,y)||Rooms.atExit(x,y);const s=(px,py)=>World.blocked(scene,Math.floor(px/T),Math.floor(py/T));
+World.free=function(scene,x,y){if(scene!=='out'&&Rooms.paints&&Rooms.paints(scene))return Rooms.free(scene,x,y)||Rooms.atExit(x,y);
+ // on the street the buildings stop her at their picture's edge, not at the edge of the tile it partly covers (Town.wallAt)
+ const s=scene==='out'&&Town.wallAt?(px,py)=>Town.blockedGround(Math.floor(px/T),Math.floor(py/T))||Town.wallAt(px,py):(px,py)=>World.blocked(scene,Math.floor(px/T),Math.floor(py/T));
  // Small rooms: her body (not only her feet) stays clear of the dark side walls, 7 units thick (realism review #3).
  if(scene!=='out'&&Rooms.ROOM&&Rooms.ROOM[scene]&&Rooms.ROOM[scene].zoom){const b=Rooms.box(scene);if(x-13<b.x0*T||x+13>(b.x1+1)*T)return false}
  return!s(x-4,y-6)&&!s(x+4,y-6)&&!s(x-4,y)&&!s(x+4,y)};

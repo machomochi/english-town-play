@@ -11,14 +11,17 @@
      in the game (Chloe carries Daniel along Old Street, the cat behind, shops sliding past).
    - Never takes a tap; the film stops and lets go of its memory once the start screen is gone.
    Loaded after ui/parts/touch.js and offline.js (their start screens). On the laptop's own window (no start screen)
-   it removes #lf. Nothing is saved. */
+   it makes one (laptopStart below), so the film plays there too on every open (Daniel, 19 Dec); with ?test=1 it removes #lf. Nothing is saved. */
 (function () {
   'use strict';
   var test = /[?&]test=1/.test(location.search);
   var still = test || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var lf = document.getElementById('lf'), start = document.querySelector('.ph-start');
   if (lf && lf.getAttribute('data-film') !== 'on') { lf.remove(); lf = null; }   // the clips aren't in the game yet
-  if (!start) { if (lf) { lf.remove(); } return; }
+  if (!start) {
+    if (!lf || test) { if (lf) { lf.remove(); } return; }
+    start = laptopStart();   // the laptop has no Tap to play screen: it gets the same film screen, every open
+  }
 
   var img = lf && lf.querySelector('.lf-still'), vid = lf && lf.querySelector('.lf-film'), sliding = false, filmOn = false;
   if (lf) { start.insertBefore(lf, start.firstChild); lf.style.display = 'block'; }
@@ -48,6 +51,7 @@
     vid.addEventListener('error', function () { slides(); });
     var lastT = 0;   // the film has no end event while it loops: a jump back to the start means it went round once
     vid.addEventListener('timeupdate', function () {
+      if (!vid) { return; }   // a last event after Play let the film go
       var t = vid.currentTime, d = vid.duration;
       if (first && (t < lastT - 1 || (d && t >= d - 0.15))) { reveal(); }
       lastT = t;
@@ -93,6 +97,29 @@
   function stopFilm() { if (!vid) { return; } try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} vid.remove(); vid = null; }
   // after Play the start screen is gone: let the film go
   var watch = setInterval(function () { if (!start.isConnected) { clearInterval(watch); stopFilm(); } }, 1000);
+
+  // ---------- the laptop's start screen (Daniel, 19 Dec: "everytime you open the game, i should see the opening scene") ----------
+  // The same film, title and Play as the phone's Tap to play; Play (or Enter or Space once it shows) starts the day.
+  // main.js waits for window.PhoneGate. Not with ?test=1 (the checks), not on the https copy's own download screen.
+  function laptopStart() {
+    var s = document.createElement('div'); s.className = 'ph-start laptop-start';
+    var t = document.createElement('div'); t.className = 'ph-title'; t.textContent = 'English Town'; s.appendChild(t);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'ph-play'; b.id = 'ph-play'; b.textContent = 'Play'; s.appendChild(b);
+    var u = document.createElement('div'); u.className = 'ph-sub'; u.textContent = 'Sound on, please'; s.appendChild(u);
+    document.body.appendChild(s);
+    var done; window.PhoneGate = new Promise(function (r) { done = r; });
+    function go() {
+      if (!s.isConnected || s.classList.contains('intro')) { return; }
+      document.removeEventListener('keydown', key, true);
+      try { if (window.Snd && Snd.unlock) { Snd.unlock(); } } catch (e) {}
+      s.remove(); done();
+      try { var st = document.getElementById('stage') || document.querySelector('canvas'); if (st && st.focus) { st.focus(); } } catch (e) {}
+    }
+    function key(e) { if ((e.key === 'Enter' || e.key === ' ') && !s.classList.contains('intro')) { e.preventDefault(); e.stopPropagation(); go(); } }
+    b.addEventListener('click', go);
+    document.addEventListener('keydown', key, true);
+    return s;
+  }
 
   // ---------- the stand-in: a moving pixel town, until the film's art exists ----------
   function town(start, still) {

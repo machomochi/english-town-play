@@ -128,6 +128,8 @@ canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; 
 .box button:disabled { cursor: default; color: #2a1a1299; background: var(--et-paper-2); box-shadow: var(--pnl), inset 0 calc(var(--u) * -4) 0 0 var(--et-paper-3); }
 .box button[data-go] { background: var(--et-red); color: var(--et-white); font-family: var(--et-f-px); font-weight: 400; font-size: var(--et-px-btn); box-shadow: var(--pnl), inset 0 calc(var(--u) * 2) 0 0 #ffffff40, inset 0 calc(var(--u) * -4) 0 0 var(--et-red-d); }
 .box button[data-go]:disabled { background: var(--et-grey); color: #fffaf0b3; box-shadow: var(--pnl), inset 0 calc(var(--u) * -4) 0 0 var(--et-grey-d); }
+/* the paper hover above must not turn a red go-button cream under its white label (Daniel, 19 Dec: the name screen's OK looked empty while the mouse rested on it) */
+.box button[data-go]:hover:not(:disabled) { background: #c8463c; }
 /* icon buttons: navy for sound, paper for hint and again */
 .box button.ico { display: inline-grid; place-items: center; min-width: calc(var(--u) * 30); min-height: calc(var(--u) * 28); padding: 0 calc(var(--u) * 4) calc(var(--u) * 4); font-size: calc(var(--u) * 16);
   background: var(--et-navy); color: var(--et-white); box-shadow: var(--pnl), inset 0 calc(var(--u) * 2) 0 0 #ffffff40, inset 0 calc(var(--u) * -4) 0 0 var(--et-navy-d); }

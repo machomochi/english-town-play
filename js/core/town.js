@@ -81,7 +81,21 @@ Town.npcVisible=()=>true;
 const npcAt=(tx,ty)=>Town.npcVisible()&&((tx===Town.DRIVER.tx&&ty===Town.DRIVER.ty)||(tx===Town.BF.tx&&ty===Town.BF.ty)||(Town.people||[]).some(q=>q.x===tx&&q.y===ty));
 // Ground that can't be walked on in a place: sea, stream, hedge, wall, rock, field crops.
 Town.BLOCK_TILES=new Set(['W','w','h','x','f']);
-Town.blocked=(tx,ty)=>tx<0||ty<0||tx>=Town.OW||ty>=Town.OH||OS.has(tx+','+ty)||(TILE&&Town.BLOCK_TILES.has(tile(tx,ty)))||bSolid(tx,ty)||npcAt(tx,ty);
+Town.blocked=(tx,ty)=>Town.blockedGround(tx,ty)||bSolid(tx,ty);
+// everything but the buildings, by whole tiles (the map's edge, props, walls and water, people standing)
+Town.blockedGround=(tx,ty)=>tx<0||ty<0||tx>=Town.OW||ty>=Town.OH||OS.has(tx+','+ty)||(TILE&&Town.BLOCK_TILES.has(tile(tx,ty)))||npcAt(tx,ty);
+/* Where her feet meet a building, in map units: the picture's own left and right edges, not whole tiles (Daniel, 19 Dec:
+   "why is there so many invisible walls?": a tile counted as wall when the picture covered a third of it, so beside every
+   shop and the school there was up to a tile of open grass she could not step on). Rows as bSolid: all but the roof's top
+   row. World.free uses this for her; people and paths (alive.js) keep the whole tiles of Town.blocked. */
+Town.wallAt=function(x,y){const ty=Math.floor(y/T);return B.some(b=>{if(ty>=b.y+b.h||ty<b.y+b.h-solidRows(b))return false;const s=span(b);
+ const m=s?clearCols(s.im):null,L=s?(s.left+m[0])/2:b.x*T,R=s?(s.right-m[1])/2:(b.x+b.w)*T;return x>=L&&x<R})};
+// the clear columns at a picture's left and right edge in its lower half (where her feet meet it), read once; 0 when the
+// browser won't let a file:// page read the pixels
+const EDGE=new Map();
+function clearCols(im){let e=EDGE.get(im);if(e)return e;e=[0,0];try{const w=im.naturalWidth,h=im.naturalHeight,k=document.createElement('canvas');k.width=w;k.height=h;
+ const c=k.getContext('2d');c.drawImage(im,0,0);const d=c.getImageData(0,h>>1,w,h-(h>>1)).data,col=x=>{for(let y=0;y<h-(h>>1);y++)if(d[(y*w+x)*4+3]>40)return true;return false};
+ let a=0;while(a<w>>2&&!col(a))a++;let z=0;while(z<w>>2&&!col(w-1-z))z++;e=[a,z]}catch(err){}EDGE.set(im,e);return e}
 
 /* ---------- ground picture (drawn once) ---------- */
 let G=null;
