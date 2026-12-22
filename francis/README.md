@@ -53,7 +53,7 @@ Paths in `list.js` are relative to this folder. Names are small letters, numbers
 
 If your game throws an error while she plays, the frame stops it and she is back in town, instead of the game freezing. The playground shows the error.
 
-**The rulebook, short form** (all of it: `plans/minigame-rulebook.md`; every game but Barista Rush follows it, and `checks/minigames.js` checks any game that sets `rulebook: true`):
+**The rulebook, short form** (all of it: `plans/mini-games/minigame-rulebook.md`; every game but Barista Rush follows it, and `checks/minigames.js` checks any game that sets `rulebook: true`):
 
 1. Set `rulebook: true` and `controls`: `'walk'`, `'slide'`, `'tap'` or `'four'`. A tap game gives `targets()` (things she can tap: `{id, x, y, w, h}`, each 25 px or more) and `pick(id)`; the runner does the tap, the click, the arrows and E. Add no key, touch or mouse listeners of your own, and no `localStorage`.
 2. One clock per question: `clock: [0, level1, level2, level3]` in seconds. The runner divides it by the speed, starts it when the spoken line ends and draws it. Time up counts as a miss; your `onTimeUp(turn)` shows the answer and ends the question (`rt.endTurn(turn)`).

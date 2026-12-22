@@ -1,5 +1,5 @@
-/* EnglishTown fun break: Paddle Boat Race (Green Park, the pond, with Mr Reed; April). plans/april-plan.md, "Fun breaks".
-   Three paddle boats race once round the island: hers, her sister Lulu's and Daniel's. She paddles left, right, left, right:
+/* EnglishTown fun break: Paddle Boat Race (Green Park, the pond, with Mr Reed; April). plans/04-april/april-plan.md, "Fun breaks".
+   Three paddle boats race once round the island: hers, her little brother Lao Wu's and Daniel's. She paddles left, right, left, right:
    each stroke in turn pushes the boat on, a stroke on the same side twice only turns it a little and wobbles, and strokes
    too fast splash and do almost nothing. So the trick is an even rhythm, not mashing. Three courses, one per level:
    one lap, two laps, and two laps with the others faster. First home wins; the score is her time.
@@ -11,7 +11,7 @@ if(!window.MiniGames||!MiniGames.register||!MiniGames.fun)return;
 const {W,H,K,R,txt,wtxt,frame,rnd,Sound,PAL}=MiniGames.lib;
 const CX=160,CY=80,RX=118,RY=52;                    /* the course: an oval round the island */
 const LV=[null,{laps:1,rivals:[0.088,0.080]},{laps:2,rivals:[0.092,0.086]},{laps:2,rivals:[0.104,0.098]}];
-const BOAT=[{name:'You',c:'#d2483c'},{name:'Lulu',c:'#e0a030'},{name:'him',c:'#2f6cb8'}];
+const BOAT=[{name:'You',c:'#d2483c'},{name:'Lao Wu',c:'#e0a030'},{name:'him',c:'#2f6cb8'}];
 function oval(c,cx,cy,rx,ry,col){for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));if(w>0)R(c,cx-w,cy+y,w*2,1,col);}}
 const pos=(u,lane)=>{const a=u*Math.PI*2-Math.PI/2,r=1+lane*0.08;return {x:CX+Math.cos(a)*RX*r,y:CY+Math.sin(a)*RY*r,a};};
 

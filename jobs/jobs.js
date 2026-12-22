@@ -5,6 +5,7 @@
      at     {building:'bakery'} | {person:'lau'} | {spot:'pier'}, or a list of them: where she finds the work
             (ids from that place's file). The boss's name is the person's or building's own, else boss.
      game   a MiniGames name (game/minigames/<name>.js)
+     skin   the place whose look and words the game takes (ctx.place in a lesson): 'fong' = Auntie Fong's family cards
      words  the word ids the shift uses; words she got wrong come first
      unit   [one, many] for the payslip: ['letter','letters'] -> "8 letters. Good job!"
      offer  what the boss says: "We're so busy today! Can you help me?"
@@ -76,7 +77,7 @@ async function payslip(j,name,rows,total,line,spoken){
 function play(j,level){return new Promise(res=>{const e=ET(),s=S();if(!window.MiniGames||!MiniGames.has||!MiniGames.has(j.game)){res(null);return}
  if(e&&e.G)e.G.mini=true;UI.open(true);
  const box=document.getElementById('box');
- MiniGames.start(j.game,{words:words(j),ctx:{known:s?Object.keys(s.known||{}):[],shopWords:j.words||[],voice:j.voice},level,mount:box,autoplay:TEST,timeScale:TEST?4:1,silent:TEST,
+ MiniGames.start(j.game,{words:words(j),ctx:{known:s?Object.keys(s.known||{}):[],shopWords:j.words||[],voice:j.voice,place:j.skin},level,mount:box,autoplay:TEST,timeScale:TEST?4:1,silent:TEST,
   onDone:r=>{if(e&&e.G)e.G.mini=false;UI.close();res(r)}})})}
 function plural(j,n){const u=j.unit||['order','orders'];return n+' '+(n===1?u[0]:u[1])}
 

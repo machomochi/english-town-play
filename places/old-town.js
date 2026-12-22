@@ -81,7 +81,7 @@ const B=[
  // Harbour Road
  {id:'fish',name:'Fish',kind:'stall',x:27,y:32,w:6,h:4,dx:30,wall:'#d9eef6',band:'#2f6cb8',roof:'#85aacc',open:1,npc:'look-11',who:'Uncle Chan',say:'Fresh fish! Caught this morning!'},
  {id:'shoes',name:'Shoes',kind:'shop',x:40,y:31,w:5,h:5,dx:42,wall:'#efe3d0',band:'#5e3a24',roof:'#8a4a32',open:1,npc:'office-man',who:'Uncle Ming',say:'Hello! Are your shoes all right?'},
- {id:'boathut',name:'Boats',kind:'hut',x:70,y:33,w:6,h:4,dx:74,wall:'#c08a4e',band:'#2f6cb8',roof:'#3d5a9a',open:1,npc:'look-4',who:'Mr Tam',say:'Hi! Do you want to go fishing off the pier?'}
+ {id:'boathut',name:'Boats',kind:'hut',x:70,y:33,w:6,h:4,dx:74,wall:'#c08a4e',band:'#2f6cb8',roof:'#3d5a9a',open:1,npc:'look-4',who:'Mr Tam',say:'Hi! The sea is so calm today.'}
 ];
 
 /* ---------- things ---------- */

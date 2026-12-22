@@ -1,152 +1,296 @@
-/* EnglishTown mini-game: Stock the Shelf (May's mini-mart; the same job at Lumi's clothes shop and Mrs Yip's tailor).
-   A box comes in on the counter. She picks it up (E), hears what is inside ("Here is the apple box."), walks to the
-   shelf with that picture and puts it away (E). The wrong shelf is an English mistake and costs a heart (once per box);
-   the right shelf then lights up. Shelves never move during a round.
-   On the rulebook (plans/minigame-rulebook.md): the runner gives the clock, hearts, speed, levels and coins.
-   Levels: 1 the box's label is written (the shelves are the pictures), 4 shelves; 2 written in the first half of the round,
-   5 shelves; 3 no label, she only hears it, 6 shelves. Words come from the curriculum by kind (takes): food and fruit at
-   the mart, clothes at Lumi and the tailor. Moved out of minigames.js (it was half of the old CounterGame). Needs minigames.js loaded first. */
+/* EnglishTown mini-game: Stock the Shelf (May's corner shop, also with Mr Ho's boxes; the same job at Mrs Yip's tailor shop
+   and Coco's clothes shop).
+   The delivery van has been. Open boxes stand on the floor and the shelves are half empty. May says where each thing goes:
+   "Can you put the eggs next to the milk?" She takes the eggs out of the box and puts them down beside the milk, by dragging
+   or with two taps, and the shop slowly fills up. Nobody walks and no clock runs (Daniel, 22 Dec 2026: the way of playing is
+   modelled on the calm unpacking game from his list; the pictures, people, words and sounds are our own).
+     - Two words to hear in every line: the thing, and what it goes next to. Both reach her word memory.
+     - Any free place directly left or right of the right thing counts, on the same shelf.
+     - "Next to" is shown (the example, and the light after a mistake), never tested: it is taught in June.
+     - A wrong thing or a wrong place costs a heart, once a question; then the words show and the right thing or place lights up.
+       Dropping something between two places, or putting it back in the box, costs nothing.
+   Levels: 1 the line is written, 4 things in the boxes, 5 on the shelves; 2 written in the first half, 5 and 6; 3 only heard,
+   6 and 8. Words come from the curriculum by kind (takes): goods a shop keeps on a shelf, or clothes.
+   A calm game (g.calm): the one written exception to the rulebook's clock (plans/mini-games/minigame-rulebook.md).
+   The picture fills the whole screen (view, see fitView in minigames.js). Needs minigames.js and parts.js first. */
 (function(){
 'use strict';
-if(!window.MiniGames||!MiniGames.register)return;
-const {W,H,K,R,txt,wtxt,txtW,frame,glow,rnd,pick,drawIcon,person,hopY,heart,keycap,Sound,PAL,listenIcon,moveToward,walkOf,pic}=MiniGames.lib;
+if(!window.MiniGames||!MiniGames.register||!MiniGames.parts)return;
+const L=MiniGames.lib,P=MiniGames.parts;
+const {rnd,pick,shuffle,hopY,Sound,pic,takeWords}=L;
+const {R,step,panel,text,textW,INK}=P;
 
-/* the mini-mart painted by Francis (his PR ab7fa5b, arcade-v1.png), baked to the game's size with our shelf, floor and counter rows */
-let shopImg=null;
-function shopPic(){if(!shopImg){shopImg=new Image();shopImg.onerror=()=>{shopImg.bad=1;};shopImg.src='assets/world/shelf-shop.png';}return shopImg.complete&&shopImg.naturalWidth&&!shopImg.bad?shopImg:null;}
-/* a clothes shop or the tailor when the words are clothes; the code-drawn mart when the painting is missing */
-function shopBack(c,t,bq){
- if(!bq){R(c,0,0,W,58,'#fff3e0');R(c,0,0,W,6,'#f28c28');for(let x=6;x<W;x+=40)R(c,x,7,24,1,'#f6d9b0');}
- else if(bq==='tailor'){R(c,0,0,W,58,'#efe3cf');for(let y=8;y<56;y+=8)R(c,0,y,W,1,'#e2d3ba');R(c,0,0,W,5,'#6b4f8a');}
- else{R(c,0,0,W,58,'#fbe3ea');for(let x=0;x<W;x+=12)R(c,x,0,6,58,'#f7d5df');R(c,0,0,W,5,'#c2557a');}
- R(c,0,56,W,2,K);
- if(!bq){/* fridge with drinks */R(c,2,6,26,50,K);R(c,3,7,24,48,'#dfe7ee');R(c,5,9,20,44,'#bfe3f2');
-  for(let r=0;r<3;r++){R(c,5,22+r*13,20,1,'#8a9aa8');for(let i=0;i<4;i++){const col=['#e84a5f','#f2b632','#4f7cc9','#2f8f73'][(i+r)%4];R(c,6+i*5,15+r*13,3,7,col);R(c,6+i*5,14+r*13,3,1,'#fff');}}
-  c.globalAlpha=0.35;R(c,7,10,3,40,'#fff');c.globalAlpha=1;}
- else if(bq==='tailor'){/* rolls of cloth on a rack */R(c,2,8,26,48,K);R(c,3,9,24,46,'#a8743f');
-  ['#d2483c','#4f7cc9','#f2b632','#2f8f73','#c2557a','#ece6da'].forEach((col,i)=>{const ry=11+i*7;R(c,4,ry,22,6,K);R(c,5,ry+1,20,4,col);R(c,5,ry+1,20,1,'rgba(255,255,255,0.35)');});}
- else{/* mirror */R(c,4,6,22,48,K);R(c,5,7,20,46,'#d9b46a');R(c,7,9,16,42,'#cfe6f0');c.globalAlpha=0.5;R(c,9,11,3,30,'#fff');c.globalAlpha=1;}
- /* her floor */
- for(let y=58;y<108;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+(y>>3))%2?(bq?'#d9b48c':'#eef1f4'):(bq?'#cfa67c':'#dfe4ea'));
-}
-function shopFront(c,t,bq){
- /* customer side */
- for(let y=124;y<H;y+=8)for(let x=0;x<W;x+=8)R(c,x,y,8,8,((x>>3)+((y-124)>>3))%2?(bq?'#f3e6d8':'#d3dbe3'):(bq?'#e6d2bf':'#c7d0d9'));
- R(c,0,124,W,2,bq?'#c9a88a':'#a9b4bf');
- /* till on the counter */
- const tx=W-34;R(c,tx,95,24,14,K);R(c,tx+1,96,22,12,'#3a3f4a');R(c,tx+3,97,11,5,'#9fe0b8');R(c,tx+16,98,5,2,'#ffd43b');R(c,tx+3,103,18,3,'#5a606c');
- /* shop sign on the counter front */
- const lab=bq==='tailor'?'TAILOR':bq?'CLOTHES':'MART',sw=bq?48:36,sx=8;R(c,sx,110,sw,13,K);R(c,sx+1,111,sw-2,11,bq==='tailor'?'#6b4f8a':bq?'#c2557a':'#f28c28');txt(c,lab,sx+sw/2,116.5,'#fff',9);
- if(bq==='tailor'){/* a sewing machine on the counter, and a dress form by the door */const mx=W-70;R(c,mx,98,22,11,K);R(c,mx+1,99,20,9,'#2b2b2b');R(c,mx+14,92,6,8,K);R(c,mx+15,93,4,6,'#3a3f4a');R(c,mx+2,104,12,2,'#c9a46a');R(c,mx+16,100,1,6,'#c9ced6');
-  R(c,W-24,140,14,20,K);R(c,W-23,141,12,18,'#e8d2b0');R(c,W-22,143,10,2,'#d2483c');R(c,W-18,160,2,14,'#555');R(c,W-24,174,14,2,'#555');}
- if(!bq){/* stacked baskets */for(let i=0;i<3;i++){const by=168-i*4;R(c,W-26,by,20,8,K);R(c,W-25,by+1,18,6,'#d2483c');R(c,W-23,by+2,14,1,'#f28c78');}}
- else if(bq!=='tailor'){/* clothes rail */R(c,W-36,138,32,2,'#555');R(c,W-36,138,2,40,'#555');R(c,W-6,138,2,40,'#555');R(c,W-38,176,36,2,'#555');
-  ['#4f7cc9','#e84a5f','#f2b632','#2f8f73'].forEach((col,i)=>{const hx=W-32+i*7;R(c,hx+2,140,1,3,'#333');R(c,hx,143,6,14,K);R(c,hx+1,144,4,12,col);});}
-}
+/* ---------------- words and lines ---------------- */
+/* named by what the picture shows: two eggs, a bunch of grapes, one apple */
+const SHOWN={egg:'eggs',grape:'grapes',vegetable:'vegetables'};
+const the=w=>'the '+(SHOWN[w.id]||w.t);
+/* not on a storeroom shelf: drinks in a glass, bowls and plates of hot food, ice, raw meat and fish (milk is a bottle, so it stays) */
+const NOT_HERE=new Set('rice noodles ice icecream cone soup toast coffee tea water juice straw chicken fish meat beef pork duck shrimp crab dumpling'.split(' '));
+const goods=w=>['food','fruit','vegetable'].indexOf(w.group)>=0&&!NOT_HERE.has(w.id)||w.id==='milk';
+const wear=w=>w.group==='clothes'&&!!w.thing; /* not "size", "long", "new" */
+/* a line is two recordings, one after the other: "Can you put the eggs," + "next to the milk." (every pair on its own would be thousands) */
+const FIRST=[w=>'Can you put '+the(w)+',',w=>"Let's put "+the(w)+','];
+const SECOND=w=>'next to '+the(w)+'.';
+const THANKS='Thank you! It all looks great!';
+/* the thing is amber and what it goes next to is green: the words in the bubble, and the lights after a mistake or a hint */
+const HOT={thing:'#b5560c',place:'#1f7a4a',thingLit:'#ffb01f',placeLit:'#7dff9a'};
+
+/* ---------------- the place and the person ---------------- */
+const A='assets/world/',C='assets/characters/';
+/* floor: where the wall meets the floor in the painting; both rooms are paintings the town already uses */
+const ROOMS={shop:{img:A+'bg-boxes.png',floor:307,wall:'#d9b48f',back:'#a9bfa6',beam:true},clothes:{img:A+'bg-tailor.png',floor:283,wall:'#f3e3c8',back:'#a9bfa6'}};
+const WOODS=A+'bg-boxes.png'; /* the planks and posts are cut from this painting's own wood */
+/* face: one picture; soft: the talking portrait, 6 frames (still, blink, half, open, happy, oops) */
+const HOSTS={may:{name:'May',soft:C+'soft-may.png'},ho:{name:'Mr Ho',face:C+'face-ho.png'},yip:{name:'Mrs Yip',face:C+'face-yip.png'},coco:{name:'Coco',soft:C+'soft-boutique-owner.png'}};
+const CLOTHES_SHOP={tailor:1,lumi:1,clothes:1,boutique:1};
+const card=id=>'assets/cards/card-'+id+'.png';
+
+const COLS=9,ROWS=3,THINGS=[0,4,5,6],START=[0,5,6,8],RUSH=[0,8,9,10];
+/* where the first things stand: all with room beside them */
+const FIRST_SPOTS=[1,4,7,COLS+2,COLS+5,COLS+7,COLS*2+1,COLS*2+4,COLS*2+7];
+
+/* one row of pixels after another between two slanted edges, so a flap has pixel steps and not a soft line */
+function slant(c,y,h,a0,b0,a1,b1,f){c.fillStyle=f;for(let i=0;i<h;i++){const k=h>1?i/(h-1):0,a=Math.round(a0+(a1-a0)*k),b=Math.round(b0+(b1-b0)*k);c.fillRect(a,y+i,b-a,1);}}
+const BOX={front:'#cf9f63',top:'#e6bf86',in:'#6e4425',deep:'#4f2f1a',foot:'#a87642',tape:'#ecd6a6'};
 
 MiniGames.titles.shelf='Stock the Shelf';
 MiniGames.register('shelf',function(){
- const g={rulebook:true,clock:[0,16,15,14],cfg:{warm:2,rush:8},minWords:4,maxWords:6,title:'STOCK THE SHELF'};
- const CLOTHES_SHOP={tailor:1,lumi:1,clothes:1,boutique:1};
+ const g={rulebook:true,calm:true,controls:'tap',outro:true,view:{minH:288},capX:348,cfg:{warm:2,rush:8},minWords:5,maxWords:9,title:'STOCK THE SHELF'};
  g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,15,17,19][lv]};
-  const pl=ctx&&ctx.place,clothes=!!CLOTHES_SHOP[pl]||((ctx&&ctx.shopWords)||[]).some(x=>{const D=window.DATA&&DATA.WORDS,w=D&&D[String(x&&x.id||x)];return w&&w.group==='clothes';});
-  this.boutique=pl==='tailor'?'tailor':clothes?'boutique':null;
-  if(!this.boutique){this.voice='may';this.card={art:'clerk',face:'assets/characters/spring-clerk.png',host:'May',goal:'Listen. Put it on the right shelf.'};}
-  else this.card={host:pl==='tailor'?'Mrs Yip':'Coco',goal:'Listen. Put it on the right shelf.'};
-  return MiniGames.lib.takeWords(list,ctx,{takes:clothes?['clothes']:['food','fruit','vegetable'],n:lv+3});};
+  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:RUSH[lv]};
+  const D=(window.DATA&&DATA.WORDS)||{},pl=ctx&&ctx.place,of=x=>D[String(x&&typeof x==='object'?x.id:x)];
+  const clothes=!!CLOTHES_SHOP[pl]||((ctx&&ctx.shopWords)||[]).some(x=>{const w=of(x);return w&&w.group==='clothes';});
+  this.room=clothes?'clothes':'shop';this.voice=clothes?(pl==='tailor'?'yip':'coco'):ctx&&ctx.voice==='ho'?'ho':'may'; /* Mr Ho brings his boxes to the corner shop (jobs/old-town.js, market-lane.js) */
+  this.host=HOSTS[this.voice];const goal='Listen. Put it on the right shelf.';
+  this.card=this.voice==='may'?{art:'clerk',face:C+'spring-clerk.png',host:'May',goal}:{host:this.host.name,goal};
+  /* a word of a later month only comes in when the caller or her own words are from that month */
+  const month=Math.max(1,...[].concat(list||[],(ctx&&ctx.shopWords)||[],(ctx&&ctx.known)||[]).map(x=>{const w=of(x);return w&&w.month||1;}));
+  return takeWords(list,ctx,{takes:clothes?['clothes']:['food','fruit','vegetable','drink'],n:START[lv]+2,only:w=>(w.month||1)<=month&&(clothes?wear(w):goods(w))});};
+
  g.init=function(rt){
-  this.rt=rt;const ws=rt.words,n=ws.length,L=70,Rt=264,sp=(Rt-L)/n; /* between the hearts and keys (left) and the jar and counter (right) */
-  if(!this.boutique)shopPic();
-  this.st=ws.map((w,i)=>({w,x:Math.round(L+sp*(i+0.5)),stock:0,hop:0,shake:0}));
-  this.p={x:140,y:92,face:1,step:0,hop:0,carry:null};
-  this.box=null;this.wait=0.5;this.glowId=null;this.autoT=0;this.bf=null;
+  this.rt=rt;const ws=rt.words;[ROOMS[this.room].img,WOODS,this.host.soft||this.host.face].forEach(pic);ws.forEach(w=>pic(card(w.id)));
+  this.cells=[];for(let i=0;i<COLS*ROWS;i++)this.cells.push({w:null,hop:0});
+  this.box=[];for(let i=0;i<THINGS[this.level];i++)this.box.push({w:null,pop:0});
+  const first=shuffle(ws).slice(0,Math.min(START[this.level],ws.length-1)),at=shuffle(FIRST_SPOTS);first.forEach((w,i)=>{this.cells[at[i]].w=w;});
+  this.used={};this.held=null;this.fly=[];this.wait=0.4;this.autoT=0;this.mood='';this.moodT=0;this.shake=0;this.over=0;this.bub=null;this.bg=null;this.pat=0;
+  this.fill(null,null);if(rt.vw)this.onView(rt.vw);
  };
- g.drawHelp=function(c,t){const w=this.rt.words[0];
-  frame(c,92,74,26,18,'#e9c58f');txt(c,'→',138,82,K);person(c,160,96,PAL.me,0);txt(c,'→',182,82,K);frame(c,200,62,28,30,'#c9a46a');drawIcon(c,w,202,64,2);
-  ['W','A','S','D'].forEach((k,i)=>keycap(c,74+i*16,100,k,false,false,t));keycap(c,232,100,'E',false,false,t);};
- g.line=function(w){return pick(['Here is the '+w.t+' box.','This is the '+w.t+' box.','Can you put the '+w.t+' box away?']);};
- g.stationNear=function(){const p=this.p;if(p.y>90)return null;let best=null,bd=17;for(const s of this.st){const d=Math.abs(s.x-p.x);if(d<bd){bd=d;best=s;}}return best;};
- g.counterNear=function(){const p=this.p;if(p.y<100)return false;const tx=this.box&&this.box.x;return tx!=null&&Math.abs(tx-p.x)<18;};
- g.targetStation=function(){const w=this.rt.turn&&this.rt.turn.word;return w&&this.st.find(s=>s.w.id===w.id);};
  g.begin=function(){this.wait=0.3;};
- g.onHear=function(){const t=this.rt.turn;if(t&&(this.box||this.p.carry))this.rt.say(t.said||t.word,this.rt.dir.slow);};
- g.onAct=function(){
-  const rt=this.rt,p=this.p,turn=rt.turn;if(!turn)return;
-  const s=this.stationNear();
-  if(!p.carry&&this.box&&this.box.state==='wait'&&this.counterNear()){p.carry=this.box.word;this.box=null;p.hop=0.3;Sound.pick();return;}
-  if(p.carry&&s){
-   if(s.w.id===turn.word.id){s.stock++;s.hop=0.3;Sound.place();rt.fxRight(s.x,34);if(turn.special)rt.fxHearts(s.x,30);
-    p.carry=null;this.glowId=null;rt.endTurn();this.wait=0.6/Math.max(0.6,rt.speed());if(this.bf)this.bf.state='out';}
-   else{rt.fxWrong(s.x,34);rt.markMiss();s.shake=0.3;this.glowId=turn.word.id;}}
+
+ /* ---------------- where everything stands (again whenever the screen changes shape) ---------------- */
+ g.onView=function(v){
+  this.H=v.H;const fl=this.fl=Math.round(v.H-v.bot),ex=Math.max(0,fl-300),top=40+Math.round(v.top);
+  this.base=Math.round(fl-6-ex*0.12);this.rim=this.base-31;                       /* the boxes: their foot and their open edge */
+  const low=this.rim-49;this.pitch=Math.min(84,Math.floor((low-top)/ROWS));       /* three shelves, further apart on a taller screen */
+  this.top=low-this.pitch*ROWS-Math.max(0,Math.round((low-top-this.pitch*ROWS)*0.3));
+  this.x0=206;this.x1=636;this.cw=(this.x1-this.x0-14)/COLS;
+  this.fy=this.top+this.pitch*ROWS+18;                                             /* the wall meets the floor just under the lowest shelf */
+  /* the open boxes: two of them, side by side */
+  const n=this.box.length,a=Math.ceil(n/2),W=k=>k*50+12;this.boxes=[{x:208,w:W(a),i:0,n:a},{x:208+W(a)+34,w:W(n-a),i:a,n:n-a}];
+  this.bg=null;
  };
- /* time up (the runner's clock): the right shelf lights up, the box goes back to the van, and the next box comes */
- g.onTimeUp=function(turn){const rt=this.rt;this.glowId=turn.word.id;this.glowT=1.4;this.p.carry=null;this.box=null;if(this.bf)this.bf.state='out';rt.endTurn(turn);this.wait=1.4;};
+ g.cellAt=function(i){return {x:Math.round(this.x0+7+(i%COLS+0.5)*this.cw),y:this.top+(Math.floor(i/COLS)+1)*this.pitch-8};}; /* bottom middle of the thing that stands there */
+ g.slotAt=function(i){const b=this.boxes.find(q=>i>=q.i&&i<q.i+q.n)||this.boxes[0];return {x:b.x+31+(i-b.i)*50,y:this.rim+7};};
+
+ /* ---------------- the question ---------------- */
+ g.beside=function(i,id){const c=i%COLS,cs=this.cells,is=k=>cs[k].w&&cs[k].w.id===id;return c>0&&is(i-1)||c<COLS-1&&is(i+1);};
+ g.free=function(){return this.cells.map((q,i)=>q.w?-1:i).filter(i=>i>=0);};
+ g.spots=function(id){return this.free().filter(i=>this.beside(i,id));};
+ /* what the thing goes next to: something on a shelf with room beside it, not asked for lately, and with other free places to choose wrongly */
+ g.place=function(thing){
+  const free=this.free().length,seen={},all=[];this.cells.forEach(q=>{if(q.w&&!seen[q.w.id]&&q.w.id!==thing.id){seen[q.w.id]=1;const n=this.spots(q.w.id).length;if(n&&n<free)all.push(q.w);}});
+  if(!all.length)return null;const least=Math.min(...all.map(w=>this.used[w.id]||0));return pick(all.filter(w=>(this.used[w.id]||0)<=least));};
+ /* the boxes always hold the thing May asks for; the others are what she could mix it up with, often the thing it goes next to */
+ g.fill=function(thing,place){
+  const has=id=>this.box.some(b=>b.w&&b.w.id===id),put=(b,w)=>{b.w=w;b.pop=0.3;},empty=()=>pick(this.box.filter(b=>!b.w));
+  /* never more in the boxes than the shelves can still take (3 at least), so the boxes can end empty */
+  const room=Math.max(3,this.free().length),full=()=>this.box.filter(q=>q.w).length>=room;
+  if(thing&&!has(thing.id))put(!full()&&empty()||pick(this.box.filter(b=>b.w)),thing);
+  const more=[];if(place&&Math.random()<0.6)more.push(place);
+  if(thing)more.push(...this.rt.choices(thing,this.box.length));more.push(...shuffle(this.rt.words));
+  for(const w of more){const b=empty();if(!b||full())break;if(!has(w.id))put(b,w);}
+ };
+ /* the shelves are nearly full (many missed words came back): some things are sold, so there is always a real choice */
+ g.sell=function(){const c=this.cells.map((q,i)=>i).filter(i=>this.cells[i].w);shuffle(c).slice(0,8).forEach(i=>{const p=this.cellAt(i);this.rt.poof(p.x,p.y-20);this.cells[i].w=null;});};
+ g.ask=function(){
+  const rt=this.rt,t=rt.nextTurn();if(!t){this.over=0.01;return;}
+  t.thing=t.word;let pl=this.free().length>3?this.place(t.thing):null;for(let i=0;!pl&&i<4;i++){this.sell();pl=this.place(t.thing);}
+  if(!pl){const i=pick(this.free().filter(k=>k%COLS)),w=pick(rt.words.filter(q=>q.id!==t.thing.id));this.cells[i].w=w;pl=w;}
+  t.place=pl;this.used[pl.id]=(this.used[pl.id]||0)+1;this.fill(t.thing,pl);
+  const a=t.demo?0:this.pat++%3===2?1:0;t.said=[FIRST[a](t.thing),SECOND(pl)];t.end=a?'.':'?';
+  this.autoT=t.demo&&!rt.auto?0.6:0.2;this.tell();
+ };
+ g.tell=function(){const t=this.rt.turn;if(t&&t.said&&!t.done)this.rt.say(t.said,t.slow||this.rt.dir.slow);};
+ g.onHear=g.tell;
+ g.onHint=function(){const t=this.rt.turn;if(t&&!t.done&&!t.hint){t.help=true;this.rt.hint(t);}};
+ g.helping=t=>!!t&&!t.done&&(t.demo||t.help||t.hint);
+
+ /* ---------------- take it out, put it down ---------------- */
+ const LIFT=16;
+ g.take=function(i,x,y){const b=this.box[i];if(!b||!b.w)return false;if(this.held)this.back();const s=this.slotAt(i);this.held={w:b.w,i,x:s.x,y:s.y,tx:x==null?s.x:x,ty:y==null?s.y-LIFT:y};Sound.pick();return true;};
+ /* back into its box: no harm done */
+ g.back=function(){const h=this.held;if(!h)return;this.held=null;const s=this.slotAt(h.i);this.fly.push({w:h.w,box:h.i,x0:h.x,y0:h.y,x1:s.x,y1:s.y,t:0,d:0.18});};
+ g.put=function(k){
+  const rt=this.rt,h=this.held,t=rt.turn,q=this.cells[k];if(!h||!q||q.w||!t||t.done)return;
+  const p=this.cellAt(k),okThing=h.w.id===t.thing.id,okPlace=this.beside(k,t.place.id);
+  if(okThing&&okPlace){this.held=null;this.box[h.i].w=null;q.w=h.w;q.hop=0.3;this.setMood('happy',1);Sound.place();rt.fxRight(p.x,this.mark(p));
+   if(!t.demo)rt.test(t.place.id,true);if(t.special)rt.fxHearts(p.x,p.y-40);rt.endTurn(t);this.wait=rt.auto?0.4:0.9;return;}
+  /* wrong. The word that is marked is the one she got wrong: the thing, or what it goes next to */
+  rt.fxWrong(p.x,this.mark(p));this.setMood('oops',1.2);this.shake=0.35;
+  if(!t.missed&&!t.demo){if(okThing){rt.test(t.thing.id,true);t.word=t.place;if(!rt.dir.met.some(w=>w.id===t.place.id))rt.dir.met.push(t.place);}rt.markMiss(t);}
+  t.help=true;if(okThing){const s=this.slotAt(h.i);h.tx=s.x;h.ty=s.y-LIFT;}else this.back();
+ };
+  /* the tick and the cross rise from here: under the buttons, also on the top shelf */
+ g.mark=function(p){return Math.max(p.y-20,this.top+44);};
+ g.setMood=function(m,s){this.mood=m;this.moodT=s;};
+
+ /* ---------------- fingers, the mouse and keys ---------------- */
+ const above=()=>window.PHONE?26:0; /* on a phone the thing rides above the finger, so the finger doesn't hide it */
+ g.slotHit=function(x,y){for(let i=0;i<this.box.length;i++){const s=this.slotAt(i);if(Math.abs(x-s.x)<=25&&y>=s.y-54&&y<=this.fl)return i;}return -1;};
+ /* the free place under a point (the middle of the thing); near is enough */
+ g.cellHit=function(x,y){let best=-1,bd=1e9;for(const i of this.free()){const p=this.cellAt(i),dx=Math.abs(x-p.x),dy=Math.abs(y-(p.y-22));if(dx>this.cw*0.72||dy>this.pitch*0.62)continue;const d=dx+dy*0.8;if(d<bd){bd=d;best=i;}}return best;};
+ g.busy=function(){const t=this.rt.turn;return !t||t.done||!!this.over;};
+ g.onDown=function(x,y){
+  if(this.busy())return false;const i=this.slotHit(x,y);
+  if(i>=0){if(this.held&&this.held.i===i){this.drag={x,y,far:false,again:true};return true;}
+   if(!this.take(i))return false;this.drag={x,y,far:false};return true;}
+  if(this.held){const k=this.cellHit(x,y);if(k>=0){this.put(k);return true;}}
+  return false;};
+ g.onMove=function(x,y){const d=this.drag,h=this.held;if(!d||!h)return;if(!d.far&&Math.hypot(x-d.x,y-d.y)<9)return;d.far=true;h.tx=x;h.ty=Math.max(this.top+46,y+22-above());h.quick=true;};
+ g.onUp=function(x,y,cancelled){const d=this.drag,h=this.held;this.drag=null;if(!d||!h)return;h.quick=false;
+  if(!d.far){if(d.again&&!cancelled)this.back();return;} /* a tap: it stays up in her hand until she taps a place (or its box) */
+  h.x=h.tx;h.y=h.ty;const k=cancelled||this.busy()?-1:this.cellHit(h.x,h.y-22);if(k>=0)this.put(k);else this.back();};
+ g.onTap=function(x,y){const b=this.bub;if(b&&P.inBox(b,x,y)||x<200&&y>this.H-150){this.tell();return true;}return false;};
+ /* for keys and the checks: the things in the boxes, and the free places while she holds something */
+ g.targets=function(){if(this.busy())return [];const out=[],h=this.held;
+  if(h)for(const i of this.free()){const p=this.cellAt(i);out.push({id:'s'+i,x:p.x-this.cw/2+1,y:p.y-49,w:this.cw-2,h:52});}
+  this.box.forEach((b,i)=>{if(b.w){const s=this.slotAt(i);out.push({id:'b'+i,x:s.x-24,y:s.y-50,w:48,h:this.base-s.y+48});}});return out;};
+ g.pick=function(id){const n=+id.slice(1),key=this.rt.selId!=null;
+  if(id[0]==='b'){if(this.held&&this.held.i===n)this.back();else if(this.take(n)&&key){const f=this.free(),m=this.slotAt(n);f.sort((a,b)=>{const p=this.cellAt(a),q=this.cellAt(b);return Math.hypot(p.x-m.x,p.y-m.y)-Math.hypot(q.x-m.x,q.y-m.y);});this.rt.selId='s'+f[0];}}
+  else{this.put(n);if(key)this.rt.selId='b0';}};
+
  g.update=function(dt){
-  const rt=this.rt,p=this.p,turn=rt.turn,sp=rt.speed();
-  if(p.hop>0)p.hop-=dt;for(const s of this.st){if(s.hop>0)s.hop-=dt;if(s.shake>0)s.shake-=dt;}
-  if(this.glowT>0&&(this.glowT-=dt)<=0)this.glowId=null;
-  /* the next box rolls in along the counter: faster as the round speeds up (rulebook 5) */
-  if(!this.box&&!p.carry&&(!turn||turn.done)){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t){let tx,n=0;do{tx=rnd(40,226);}while(Math.abs(tx-p.x)<40&&++n<20); /* never on the till or the basket at the right end of the counter (Daniel, 18 Dec: a box sat on the till) */
-    this.box={word:t.word,x:332,tx:Math.round(tx),state:'in'};t.said=this.line(t.word);rt.say(t.said,t.slow||rt.dir.slow);
-    if(t.special){this.bf={x:-12,tx:Math.round(tx)+22,state:'in',hop:0};rt.caption('♥',1.5);}
-    if(t.demo)this.glowId=t.word.id;}}}
-  if(this.box&&this.box.state==='in'){const b=this.box,d=b.tx-b.x;b.x+=Math.sign(d)*Math.min(Math.abs(d),110*dt*sp);if(Math.abs(d)<1){b.state='wait';Sound.place();}}
-  if(this.bf){const f=this.bf;if(f.state==='in'){const d=f.tx-f.x;f.x+=Math.sign(d)*Math.min(Math.abs(d),70*dt);if(Math.abs(d)<1)f.state='wait';}else if(f.state==='out'){f.x-=80*dt;if(f.x<-14)this.bf=null;}}
-  if(rt.isAuto())this.autopilot(dt);
-  else{let dx=(rt.held('right')?1:0)-(rt.held('left')?1:0),dy=(rt.held('down')?1:0)-(rt.held('up')?1:0);
-   if(dx&&dy){dx*=0.707;dy*=0.707;}const v=90*dt;p.x+=dx*v;p.y+=dy*v;if(dx)p.face=dx<0?-1:1;if(dx||dy)p.step+=dt*8;}
-  p.x=Math.max(12,Math.min(308,p.x));p.y=Math.max(84,Math.min(107,p.y));
+  const rt=this.rt,t=rt.turn;
+  for(const q of this.cells)if(q.hop>0)q.hop-=dt;for(const b of this.box)if(b.pop>0)b.pop-=dt;if(this.moodT>0&&(this.moodT-=dt)<=0)this.mood='';if(this.shake>0)this.shake-=dt;
+  for(const f of this.fly)f.t+=dt/f.d;this.fly=this.fly.filter(f=>f.t<1);
+  const h=this.held;if(h){const k=h.quick?1:Math.min(1,dt*(h.slow?5:16));h.x+=(h.tx-h.x)*k;h.y+=(h.ty-h.y)*k;}
+  /* the end: May looks at the full shelves and says thank you */
+  if(this.over){if(this.over<0.02){this.setMood('happy',9);rt.say(THANKS);P.bell();}
+   const o=this.over;this.over+=dt;const now=at=>o<at&&this.over>=at;
+   /* what is left in the boxes goes up too, so the boxes end empty */
+   this.box.forEach((b,i)=>{if(!b.w||!now(0.1+i*0.12))return;const k=pick(this.free());if(k==null)return;const s=this.slotAt(i),p=this.cellAt(k);this.fly.push({w:b.w,box:i,cell:k,x0:s.x,y0:s.y,x1:p.x,y1:p.y,t:0,d:0.32});this.cells[k].w=b.w;b.w=null;});
+   this.cells.forEach((q,i)=>{if(q.w&&now(1.2+(i%COLS)*0.09))q.hop=0.3;});if(this.over>(rt.opts.silent?2.2:3.4))rt.endRound();return;}
+  if(rt.ending)return;
+  if(!t||t.done){this.wait-=dt;if(this.wait<=0)this.ask();return;}
+  if(rt.isAuto())this.autopilot(dt,t);
  };
- g.autopilot=function(dt){
-  const rt=this.rt,p=this.p,turn=rt.turn;if(!turn||turn.done)return;
-  this.autoT-=dt;if(this.autoT>0)return;
-  const wrongPick=()=>{if(rt.auto&&rt.err&&!turn.demo&&!turn.missed&&Math.random()<rt.err){const o=this.st.filter(s=>s.w.id!==turn.word.id);return o.length?pick(o):null;}return null;};
-  let goal=null;
-  if(!p.carry){if(!this.box||this.box.state!=='wait')return;goal={x:this.box.x,y:105};}
-  else{if(!this.autoStation)this.autoStation=wrongPick()||this.targetStation();goal={x:this.autoStation.x,y:86};}
-  if(moveToward(p,goal.x,goal.y,turn.demo?60:90,dt)){this.autoT=turn.demo?0.45:0.25;const had=p.carry;this.onAct();if(had)this.autoStation=null;}
+ /* the example and the checks: take it, hold it over the place, put it down */
+ g.autopilot=function(dt,t){
+  const rt=this.rt,show=t.demo&&!rt.auto;if((this.autoT-=dt)>0||rt.lockT>0||show&&rt.talkT>0)return;
+  if(rt.auto&&rt.err&&!t.demo&&!t.bot){t.bot=Math.random()<rt.err?(Math.random()<0.5?'thing':'place'):'ok';}
+  const wrong=!t.missed&&t.bot;
+  if(!this.held){const i=this.box.findIndex(b=>b.w&&(wrong==='thing'?b.w.id!==t.thing.id:b.w.id===t.thing.id));if(i<0||!this.take(i))return;this.held.slow=show;this.autoT=show?0.7:0.1;return;}
+  if(!t.missed&&!t.bot2){t.bot2=1;}
+  const good=this.spots(t.place.id),bad=this.free().filter(i=>good.indexOf(i)<0),k=wrong==='place'&&bad.length?pick(bad):good[0];if(k==null)return;
+  if(this.held.to!==k&&!(wrong==='place')){const p=this.cellAt(k);this.held.to=k;this.held.tx=p.x;this.held.ty=p.y-4;this.autoT=show?1.1:0.1;return;}
+  this.put(k);this.autoT=0.3;
  };
+
+ /* ---------------- drawing ---------------- */
+ const thing=(c,w,x,y)=>{const im=pic(card(w.id));c.imageSmoothingEnabled=false;if(im)c.drawImage(im,Math.round(x)-24,Math.round(y)-48,48,48);else L.drawIcon(c,w,Math.round(x)-24,Math.round(y)-48,4);};
+ /* a light round the shape of a thing (its own pixels, two steps wide): drawn once for each picture and colour */
+ const halos={};
+ const halo=(c,w,x,y,f,edge,k)=>{const im=pic(card(w.id)),key=w.id+f;if(!im)return;if(!halos[key]){const mk=()=>{const v=document.createElement('canvas');v.width=v.height=64;const q=v.getContext('2d');q.imageSmoothingEnabled=false;return [v,q];};
+   const tint=col=>{const [v,q]=mk();q.drawImage(im,8,8,48,48);q.globalCompositeOperation='source-in';q.fillStyle=col;q.fillRect(0,0,64,64);return v;},[v,q]=mk(),A=tint(edge),B=tint(f),ring=(m,n)=>{for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++)if(Math.abs(a)+Math.abs(b)<=n+1)q.drawImage(m,a,b);};ring(A,4);ring(B,3);halos[key]=v;}
+  c.save();c.imageSmoothingEnabled=false;c.globalAlpha=0.6+0.4*k;c.drawImage(halos[key],Math.round(x)-32,Math.round(y)-56);c.restore();};
+ const corners=(c,x,y,w,h,f)=>{for(const [a,b] of[[0,0],[1,0],[0,1],[1,1]]){R(c,a?x+w-9:x,b?y+h-2:y,9,2,f);R(c,a?x+w-2:x,b?y+h-9:y,2,9,f);}};
  g.draw=function(c,t){
-  const rt=this.rt,p=this.p,turn=rt.turn,lv=this.level;
-  const painted=!this.boutique&&shopPic();
-  if(painted)c.drawImage(painted,0,0,W,H); /* Francis's painted shop (Daniel 16 Dec) */
-  else shopBack(c,t,this.boutique);
-  /* the shelves: each shows its picture (the box is the word or the voice, never like with like) */
-  for(const s of this.st){const sx=s.x+(s.shake>0?(Math.floor(s.shake*40)%2?1:-1):0),hy=hopY(s.hop);
-   /* below the clock and the caption (rulebook 11) */
-   frame(c,sx-14,32,28,38,this.boutique?'#e8d2b0':'#c9a46a');R(c,sx-13,57,26,2,'#8a5a32');
-   drawIcon(c,s.w,sx-12,33-hy,2);
-   for(let i=0;i<Math.min(s.stock,2);i++)drawIcon(c,s.w,sx-12+i*12,58,1);
-   if(this.glowId===s.w.id)glow(c,sx-14,32,28,38,t);}
-  if(!painted){R(c,0,108,W,16,K);R(c,0,109,W,4,'#f6c08a');R(c,0,113,W,10,'#e0a060');shopFront(c,t,this.boutique);}
-  /* her (behind the counter), with the box she carries */
-  person(c,p.x,p.y,PAL.me,hopY(p.hop),p.face<0,true,walkOf(p));
-  /* The box (Daniel's playtest, 18 Dec: "a tomato box with a sign that says tomato"): a cardboard box with a paper sign
-     on its front, the word written on the sign while rt.written(turn) says so, else the ear (level 3: she only hears it).
-     The sign shows the word, never the picture: the shelves are the pictures, so a picture on the box would make it a
-     matching game with no English in it. The painted box (assets/world/shelf-box.png, tools/cut_shop_props.py) when it
-     is there (PAINTED_BOX, set once the picture is in the folder); drawn here until then. A word too long for the sign
-     gets a label above the box, as before. */
-  const PAINTED_BOX=false;
-  const BW=44,BH=28,boxAt=(w,cx,by)=>{const x=Math.round(cx-BW/2),y=Math.round(by),im=PAINTED_BOX&&pic('assets/world/shelf-box.png');
-   if(im){c.imageSmoothingEnabled=false;c.drawImage(im,x,y,BW,BH);}
-   else{frame(c,x,y,BW,BH,'#d9a866');R(c,x+1,y+1,BW-2,4,'#e9c58f');R(c,x+BW/2-1,y+1,2,BH-2,'#c79a5a');frame(c,x+4,y+9,BW-8,14,'#fdf8ec');}
-   const sx=x+4,sw=BW-8,sy=y+9,sh=14,cy0=sy+sh/2;
-   if(turn&&rt.written(turn)){const size=9;/* never smaller than 9 (rulebook 11) */
-    if(txtW(c,w.t,size,true)<=sw-2){if(im){R(c,sx,sy,sw,sh,'#fdf8ec');}wtxt(c,w.t,cx,cy0+0.5,K,size);}
-    else{const lw=Math.ceil(txtW(c,w.t,10,true))+10,lx=Math.max(2,Math.min(W-2-lw,cx-lw/2));frame(c,lx,y-17,lw,15,'#fdf8ec');wtxt(c,w.t,lx+lw/2,y-9.5,K,10);}
-    rt.bubbles.text=(rt.bubbles.text|0)+1;}
-   else{if(im){R(c,sx,sy,sw,sh,'#fdf8ec');}listenIcon(c,cx-9,sy+1,rt.speaking>0,rt.t);rt.bubbles.listen=(rt.bubbles.listen|0)+1;}};
-  if(p.carry){boxAt(p.carry,p.x,p.y-59-hopY(p.hop));}
-  if(this.bf){person(c,this.bf.x,170,PAL.bf,0,false,true);heart(c,this.bf.x-3,134);}
-  if(this.box){const b=this.box;boxAt(b.word,b.x,84);
-   if(turn&&turn.special)heart(c,b.x+14,124);
-   if(b.state==='wait'&&this.counterNear()&&!rt.isAuto())keycap(c,b.x+24,86,'E',false,true,t);}
-  if(p.carry&&!rt.isAuto()){const s=this.stationNear();if(s)keycap(c,s.x+16,46,'E',false,true,t);}
+  const rt=this.rt,tu=rt.turn,h=this.held,help=this.helping(tu);this.back0(c);
+  /* the shelves: free places show only while she holds something; the right ones shine after a mistake or a hint */
+  const live=!this.busy(),shine=0.5+0.5*Math.sin(t*6),over=h&&this.drag&&this.drag.far?this.cellHit(h.tx,h.ty-22):-1,right=help&&h&&h.w.id===tu.thing.id?this.spots(tu.place.id):[];
+  if(h&&live)for(const i of this.free()){const p=this.cellAt(i),lit=right.indexOf(i)>=0,on=i===over,x=Math.round(p.x),y=p.y;
+   if(lit||on){c.globalAlpha=lit?0.3+shine*0.3:0.4;step(c,x-21,y-46,42,47,lit?HOT.placeLit:'#fffbe8');c.globalAlpha=1;corners(c,x-22,y-47,44,49,lit?HOT.place:'#fffbe8');}
+   c.globalAlpha=lit||on?1:0.75;const f=lit?HOT.place:'#fffbe8';R(c,x-11,y-5,22,4,f);R(c,x-13,y-4,26,2,f);c.globalAlpha=1;}
+  this.cells.forEach((q,i)=>{if(!q.w||this.fly.some(f=>f.cell===i))return;const p=this.cellAt(i),y=p.y-1-hopY(q.hop)*2;c.globalAlpha=0.35;R(c,p.x-17,p.y-4,34,4,'#4a2a12');R(c,p.x-19,p.y-3,38,2,'#4a2a12');c.globalAlpha=1;
+   if(help&&q.w.id===tu.place.id)halo(c,q.w,p.x,y,HOT.placeLit,HOT.place,shine);thing(c,q.w,p.x,y);});
+  /* the delivery: closed boxes still to open, then the two open ones */
+  this.pile(c);for(const b of this.boxes)this.openBox(c,b,t,help&&!(h&&h.w.id===tu.thing.id)?tu.thing.id:null,shine);
+  this.host0(c,t);
+  for(const f of this.fly){const k=f.t;thing(c,f.w,f.x0+(f.x1-f.x0)*k,f.y0+(f.y1-f.y0)*k-Math.sin(k*Math.PI)*8);}
+  if(h){const bob=h.quick||h.to!=null?0:Math.round(Math.sin(t*5)*1.5);if(help&&h.w.id===tu.thing.id)halo(c,h.w,h.x,h.y+bob,HOT.thingLit,'#7a3a06',shine);thing(c,h.w,h.x,h.y+bob);}
  };
- /* every line May can say, for the voice builder (tools/minigame-lines.js): the corner shop's goods (the boutique boxes have no recorded voice yet) */
- g.allLines=function(D){const out=[];Object.values(D||{}).forEach(w=>{if(['food','fruit','vegetable'].includes(w.group)&&(w.month||1)<=2)['Here is the '+w.t+' box.','This is the '+w.t+' box.','Can you put the '+w.t+' box away?'].forEach(s=>out.push(['may',s]));});return out;};
+ /* the painted room and the empty shelves: drawn once for this screen size */
+ g.back0=function(c){
+  const v=this.rt.vw,rm=ROOMS[this.room],im={room:pic(rm.img),wood:pic(WOODS)},key=(im.room?1:0)+(im.wood?2:0);
+  if(!this.bg||this.bg.key!==key){const cv=document.createElement('canvas');cv.width=Math.ceil(v.W*v.S);cv.height=Math.ceil(v.H*v.S);const b=cv.getContext('2d');b.imageSmoothingEnabled=false;b.setTransform(v.S,0,0,v.S,v.l*v.S,0);this.paintBack(b,im,rm);this.bg={cv,key};}
+  c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(this.bg.cv,0,0);c.restore();
+ };
+ g.paintBack=function(c,im,rm){
+  const v=this.rt.vw,H=Math.ceil(v.H),l=Math.ceil(v.l),r=Math.ceil(v.r),dy=this.fy-rm.floor;R(c,-l,0,640+l+r,H,rm.wall);
+  if(im.room){
+   /* the painting, its floor on the game's floor line; the wall goes on above it, the floor again (upside down, so its boards meet) below, its edges under a notch */
+   const put=(sx,sw,x,w)=>{if(dy>0)c.drawImage(im.room,sx,0,sw,1,x,0,w,dy);c.drawImage(im.room,sx,0,sw,360,x,dy,w,360);const y=dy+360;if(y<H){const n=360-rm.floor-4;for(let k=0,q=y;q<H;q+=n,k++){c.save();if(k%2){c.drawImage(im.room,sx,rm.floor+4,sw,n,x,q,w,n);}else{c.translate(0,q+n);c.scale(1,-1);c.drawImage(im.room,sx,rm.floor+4,sw,n,x,0,w,n);}c.restore();}}};
+   put(0,640,0,640);if(l)put(0,2,-l,l);if(r)put(638,2,640,r);}
+  /* a taller screen shows more wall: a beam closes the painting off, the rail hangs from it */
+  if(rm.beam&&dy>10){const g1=dy-9;R(c,-l,0,640+l+r,g1,'#c99f77');for(let y=0;y<g1;y+=26)R(c,-l,y,640+l+r,1,'#bb8f68');c.globalAlpha=0.18;R(c,-l,g1-7,640+l+r,7,'#5a2f14');c.globalAlpha=1;R(c,-l,g1-1,640+l+r,14,INK);R(c,-l,g1,640+l+r,12,'#a5683d');R(c,-l,g1,640+l+r,3,'#c98a52');R(c,-l,g1+9,640+l+r,3,'#8a5230');c.globalAlpha=0.2;R(c,-l,g1+13,640+l+r,5,'#5a2f14');c.globalAlpha=1;}
+  /* the shelves stand against the wall: painted boards at the back, so every thing stands out; each shelf has a top she looks down on, and a front */
+  const x0=this.x0-6,x1=this.x1+2,w=x1-x0,y0=this.top-7,y1=this.fy+3,wood=(sx,sy,sw,sh,x,y,w,h,f)=>{if(im.wood)c.drawImage(im.wood,sx,sy,sw,sh,x,y,w,h);else R(c,x,y,w,h,f);},dim=(k,x,y,w,h)=>{c.globalAlpha=k;R(c,x,y,w,h,'#2f3a2a');c.globalAlpha=1;};
+  c.globalAlpha=0.25;R(c,x0-4,y0+8,w+4,y1-y0-2,'#3a1a08');R(c,x0-2,y1-1,w+4,5,'#3a1a08');c.globalAlpha=1;
+  R(c,x0-1,y0-1,w+2,y1-y0+2,INK);R(c,x0,y0,w,y1-y0,rm.back);for(let x=x0+17;x<x1;x+=24){c.globalAlpha=0.2;R(c,x,y0,1,y1-y0,'#2f3a2a');c.globalAlpha=0.25;R(c,x+1,y0,1,y1-y0,'#ffffff');c.globalAlpha=1;}
+  const front=(y,h)=>{for(let x=x0;x<x1;x+=400)wood(150,103,Math.min(400,x1-x),12,x,y,Math.min(400,x1-x),h,'#b97a45');};
+  for(let k=0;k<ROWS;k++){const y=this.top+(k+1)*this.pitch-8,up=y-this.pitch;
+   dim(0.16,x0,up+8,w,14);dim(0.16,x0,up+8,w,8);dim(0.12,x0+7,up+8,5,this.pitch);dim(0.12,x1-12,up+8,5,this.pitch); /* the shelf above and the sides throw a shade */
+   dim(0.2,x0,y-10,w,2);R(c,x0,y-8,w,8,'#c78f55');R(c,x0,y-8,w,1,'#a87040');R(c,x0,y-3,w,3,'#dba869');R(c,x0,y,w,1,INK);front(y+1,9);R(c,x0,y+1,w,1,'#efc283');R(c,x0,y+10,w,1,INK);}
+  front(y0,10);R(c,x0,y0,w,1,'#efc283');R(c,x0,y0+10,w,1,INK);
+  const n=this.top+ROWS*this.pitch+3;R(c,x0,n,w,y1-n,'#8a5230');R(c,x0,n,w,3,'#6e3f22');R(c,x0,y1-3,w,3,'#74431f'); /* the foot board */
+  for(const x of[x0,x1-7]){R(c,x-1,y0-4,9,y1-y0+5,INK);wood(103,140,7,150,x,y0-3,7,y1-y0+3,'#c98a52');R(c,x,y0-3,1,y1-y0+3,'#dda065');R(c,x+6,y0-3,1,y1-y0+3,'#9e5e39');}
+ };
+ g.openBox=function(c,b,t,glow,shine){
+  const x=b.x,w=b.w,y=this.rim,h=this.base-y,sh=this.shake>0?(Math.floor(this.shake*40)%2?1:-1):0;
+  c.globalAlpha=0.28;c.fillStyle='#3a1a08';c.beginPath();c.ellipse(x+w/2+3,this.base,w/2+9,7,0,0,7);c.fill();c.globalAlpha=1;
+  /* the flap at the back, the dark inside, the side flaps folded out */
+  slant(c,y-21,10,x+11,x+w-11,x+6,x+w-6,INK);slant(c,y-20,8,x+12,x+w-12,x+8,x+w-8,'#b98650');
+  slant(c,y-12,14,x+6,x+w-6,x,x+w,INK);slant(c,y-11,13,x+7,x+w-7,x+1,x+w-1,BOX.in);slant(c,y-11,4,x+7,x+w-7,x+5,x+w-5,BOX.deep);
+  for(let i=b.i;i<b.i+b.n;i++){const q=this.box[i],s=this.slotAt(i);if(!q.w||this.held&&this.held.i===i||this.fly.some(f=>f.box===i))continue;
+   const lit=glow===q.w.id,k=q.pop>0?q.pop/0.3:0,tx=s.x+(lit?sh:0),ty=s.y+Math.round(k*k*38)-(lit?3+Math.round(shine*3):0);c.save();c.beginPath();c.rect(s.x-30,0,60,y+3);c.clip();if(lit)halo(c,q.w,tx,ty,HOT.thingLit,'#7a3a06',shine);thing(c,q.w,tx,ty);c.restore();}
+  for(const d of[-1,1]){const e=d<0?x:x+w;for(let i=0;i<13;i++){const a=e+d*Math.round(i*1.1),q=y-11+Math.round(i*0.5);R(c,Math.min(a,a+d),q-1,2,13,INK);R(c,Math.min(a,a+d),q,2,11,i<2?BOX.foot:BOX.top);}R(c,e+d*14-(d>0?0:1),y-5,1,13,INK);}
+  /* the front, its flap folded down over it, a strip of tape */
+  R(c,x-1,y,w+2,h+1,INK);R(c,x,y+1,w,h-1,BOX.front);R(c,x,this.base-4,w,4,BOX.foot);R(c,x,y+1,w,2,'#f1d2a0');
+  slant(c,y+3,9,x+1,x+w-1,x+4,x+w-4,BOX.top);slant(c,y+12,1,x+4,x+w-4,x+4,x+w-4,'#a06c3a');slant(c,y+13,1,x+4,x+w-4,x+4,x+w-4,'#b98650');
+  const m=Math.round(x+w/2);R(c,m-5,y+1,10,8,BOX.tape);R(c,m-5,y+13,10,h-13,'#dcc08c');R(c,m-5,y+13,1,h-13,'#b98f58');R(c,m+4,y+13,1,h-13,'#b98f58');
+  for(const a of[x+w-20,x+w-13]){R(c,a+1,y+17,2,7,'#8a5a32');R(c,a,y+18,4,1,'#8a5a32');}R(c,x+w-21,y+25,13,1,'#8a5a32');R(c,x+8,y+18,16,1,'#a06c3a');R(c,x+8,y+21,11,1,'#a06c3a');
+ };
+ const shut=(c,x,y,w,h)=>{R(c,x-1,y-9,w+2,h+10,INK);R(c,x,y-8,w,8,BOX.top);R(c,x,y-8,w,1,'#f1d2a0');R(c,x,y,w,h,BOX.front);R(c,x,y,w,1,'#a06c3a');R(c,x,y+h-3,w,3,BOX.foot);const m=Math.round(x+w/2)-4;R(c,m,y-8,8,h+1,'#dcc08c');R(c,m,y-8,8,8,BOX.tape);R(c,x+5,y+7,9,1,'#a06c3a');R(c,x+5,y+10,6,1,'#a06c3a');};
+ g.pile=function(c){
+  const pl=this.rt.plan(),n=Math.max(0,Math.min(3,Math.ceil((pl.n-pl.done-1)/4))),e=this.boxes[1],x=Math.max(e.x+e.w+26,562),y=this.base,two=638-x>=74;if(!n||x>596)return;
+  c.globalAlpha=0.28;c.fillStyle='#3a1a08';c.beginPath();c.ellipse(x+(two&&n>1?37:18),y,two&&n>1?42:24,6,0,0,7);c.fill();c.globalAlpha=1;
+  if(two){if(n>1)shut(c,x+38,y-22,34,22);shut(c,x,y-24,36,24);if(n>2)shut(c,x+18,y-51,34,19);}else{shut(c,x,y-24,36,24);if(n>1)shut(c,x+3,y-52,30,19);}
+ };
+ /* the person who is asking: their portrait at the bottom left, their words above */
+ g.host0=function(c,t){
+  const rt=this.rt,tu=rt.turn,hs=this.host,on=rt.speaking>0||rt.talkT>0,im=pic(hs.soft||hs.face),z=140,x=36,y=Math.round(this.H-z+(on&&!this.over?Math.round(Math.sin(t*9)*0.8):0));
+  if(im){let f=0;if(hs.soft)f=this.mood==='oops'?5:on?[2,3,2,0][Math.floor(t*9)%4]:this.mood==='happy'?4:t%3.7>3.55?1:0;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';if(hs.soft)c.drawImage(im,f*256,0,256,256,x,y,z,z);else c.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,x,y,z,z*im.naturalHeight/im.naturalWidth);c.imageSmoothingEnabled=false;}
+  this.bub=null;if(rt.state!=='play'||!(this.over||tu&&!tu.done))return;
+  const show=this.over||rt.written(tu)||tu.help,max=176;let Z=15,lines=[];
+  if(this.over)lines=[[{s:'Thank you!'}],[{s:'It all looks great!'}]];
+  else if(show){const lead={s:tu.said[0].split(' the ')[0]+' the'},th={s:the(tu.thing).slice(4),f:HOT.thing},to={s:'next to the'},pl={s:the(tu.place).slice(4)+tu.end,f:HOT.place};
+   /* one line for each recording; a long word gets a line of its own, so a phrase is never cut in two */
+   const fits=z=>textW(c,lead.s+' '+th.s,z)<=max;Z=fits(15)?15:14;lines=fits(Z)?[[lead,th],[to,pl]]:[[lead],[th],[to,pl]];}
+  const sp=textW(c,' ',Z);for(const l of lines)for(const q of l)q.w=textW(c,q.s,Z);
+  const wid=l=>l.reduce((a,q)=>a+q.w,0)+sp*(l.length-1),w=show?Math.ceil(Math.max(...lines.map(wid)))+22:58,h=show?lines.length*18+13:34,tip=y+Math.round(z*0.03),bx=Math.round(Math.max(4,Math.min(199-w,106-w/2))),by=tip-h-7;
+  panel(c,bx,by,w,h,'#ffffff');for(let i=0;i<6;i++){R(c,101+i,tip-8.5+i,12-2*i,1.2,INK);if(i<5)R(c,102.4+i,tip-9+i,9.2-2*i,1.2,'#fff');}
+  if(show){lines.forEach((l,j)=>{let q=bx+11;for(const a of l){text(c,a.s,q,by+6+9+j*18,Z,a.f||INK);q+=a.w+sp;}});
+   /* hear it again: a small tag on the corner, out of the words' way */
+   const ex=bx+w-26,ey=by-15;step(c,ex-1,ey-1,26,19,INK);step(c,ex,ey,24,17,'#e6f4ea');P.speaker(c,ex+6,ey+3,on,t);}
+  else{c.save();c.translate(bx+w/2-10,by+h/2-11);c.scale(2,2);P.speaker(c,0,0,on,t);c.restore();}
+  rt.bubbles[show?'text':'listen']=(rt.bubbles[show?'text':'listen']|0)+1;
+  this.bub={x:bx,y:by-(show?16:0),w,h:h+6+(show?16:0)};
+ };
+ g.countPic=(c,x,y)=>{x+=2;step(c,x,y+5,16,13,INK);R(c,x+1,y+6,14,4,BOX.top);R(c,x+1,y+10,14,7,BOX.front);R(c,x+6,y+6,4,7,BOX.tape);};
+ /* every line they can say, for the voice builder (tools/minigame-lines.js) */
+ g.allLines=function(D){const out=[],add=(vs,w)=>vs.forEach(v=>{FIRST.forEach(f=>out.push([v,f(w)]));out.push([v,SECOND(w)]);});
+  Object.values(D||{}).forEach(w=>{if((w.month||1)>2||w.pic===false)return;if(goods(w))add(['may','ho'],w);if(wear(w))add(['yip','coco'],w);});
+  ['may','ho','yip','coco'].forEach(v=>out.push([v,THANKS]));return out;};
  return g;
 });
 })();

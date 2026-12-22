@@ -24,7 +24,7 @@ const SHOPS={
  cafe:{name:'CAFE',npc:'BEN',voice:'ben',go:'Go to the café. Ben needs help with the orders.',goPic:'☕',
   words:['hello','coffee','tea','please','thankyou','milk','water','juice','cake','bread','egg','yes','no','bye','drink','eat'],
   games:['listen','barista','match','order','catch','spell'],
-  talk:[{id:'hi',label:'Say hello to Ben',pic:'🙋',re:HI,ask:'Hi there! Welcome in!',ok:'Nice to see you!',hint:'Hello!',no:["Bye!","Good night!"]},
+  talk:[{id:'hi',label:'Say hello to Ben',pic:'🙋',re:HI,ask:'Hi there! Come on in!',ok:'Nice to see you!',hint:'Hello!',no:["Bye!","Good night!"]},
    {id:'drink',label:'Order a drink',pic:'☕',re:/\b(coffee|tea|milk|water|juice)s?(?![a-z])/i,ask:'What would you like to drink?',ok:"Sure! Here's your drink.",hint:'Coffee, please.',needs:'coffee',no:["I like coffee, please.","Me coffee, please.","Coffee, sorry."]},
    {id:'food',label:'Order something to eat',pic:'🍰',re:/\b(cake|bread|egg)s?(?![a-z])/i,ask:'Are you hungry? Something to eat?',ok:'Here you go. Enjoy!',hint:'Cake, please.',needs:'cake',no:["I like cake, please.","Me cake, please.","Cake, sorry."]},
    {id:'thanks',label:'Thank Ben',pic:'😊',re:TH,ask:'Here you go!',ok:"You're welcome!",hint:'Thank you!',needs:'thankyou',no:["Thanks you!","Thank for you!","You're welcome!"]},
@@ -57,7 +57,7 @@ const SHOPS={
  mart:{name:'SHOP',npc:'MAY',voice:'may',go:'Go to the shop. May needs help in the storeroom.',goPic:'🏪',
   words:['apple','banana','orange','rice','noodles'],
   games:['listen','kitchen','order','shelf','match','spell','catch'],
-  talk:[{id:'hi',label:'Say hello to May',pic:'🙋',re:HI,ask:'Hi! Welcome in!',ok:'Hello! Can I help you?',hint:'Hello!',no:["Bye!","Good night!"]},
+  talk:[{id:'hi',label:'Say hello to May',pic:'🙋',re:HI,ask:'Hi! Come on in!',ok:'Hello! Can I help you?',hint:'Hello!',no:["Bye!","Good night!"]},
    {id:'fruit',label:'Ask May for some food',pic:'🍎',re:/\b(apple|banana|orange|rice|noodle)s?(?![a-z])/i,ask:'What would you like today?',ok:'Sure! Here you go.',hint:'An apple, please.',needs:'apple',no:["A apple, please.","Me an apple, please.","Apple, please me."]},
    {id:'thanks',label:'Thank May',pic:'😊',re:TH,ask:'Here you go!',ok:"You're welcome!",hint:'Thank you!',needs:'thankyou',no:["Thanks you!","Thank for you!","You're welcome!"]},
    {id:'bye',label:'Say goodbye to May',pic:'👋',re:BYE,ask:'Okay, see you next time!',ok:'Bye! Have a nice day!',hint:'Bye!',needs:'bye',no:["Hello!","Good morning!"]}]}
@@ -98,7 +98,8 @@ if(typeof module!=='undefined')module.exports=window.DATA;
 /* ---------- Town life (js/alive.js). Edit freely: a line waits until she has learned every word in it that is something to order or a colour; other everyday words are always fine. ----------
    days: one entry per January day. cat = where the town cat sits [tile x, tile y, 'sit' | 'sleep' | 'right'],
          poster = word on the notice board, window = word in the café window, show = word on a shop's table, rain = true for a rainy day.
-   greet: what each shopkeeper says first. daily = lines for any day; again = when she asked for something on her last day there;
+   greet: what each shopkeeper says first. daily = lines for any day; again = when she asked for something on her last day there
+          (only for the things in againWords, each with the words that fit that line: "More apples today?", never "More Tomato today?");
           thanks = the day after she finds a lost thing that belongs to that shop (thanksAny when it is not a thing). {word} is filled in.
    secrets: things in the street she can press E on. x, y = tile; r = how close (pixels); row = a whole row of tiles; word = the word it says.
    passers: people in the street. path = [tile x, tile y, seconds to wait, 'in' (goes inside) | 'sit'].
@@ -121,11 +122,11 @@ window.DATA.TOWN={
   {cat:[9,3,'sleep'],poster:'noodles',window:'tea'},
   {cat:[23,14],poster:'thankyou',window:'cake',show:{cafe:'coffee'}}],
  greet:{
-  cafe:{daily:['Hi! How are you today?','Good morning! Nice to see you again.','Hello! The coffee is fresh today.','Hi there! Sit anywhere you like.','Welcome back! Are you hungry today?','Hello! The cake is very good today.'],again:'Hi! {word} again today?',thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
-  lumi:{daily:['Hi! You look lovely today.','Hello! We have new colours today.','Welcome back! Take a look around.','Good morning! Try something on!','Hi! I like your style.'],again:'Hi! {word} again? It looks great on you!',thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
+  cafe:{daily:['Hi! How are you today?','Good morning! Nice to see you again.','Hello! The coffee is fresh today.','Hi there! Sit anywhere you like.','Welcome back! Are you hungry today?','Hello! The cake is very good today.'],again:'Hi! {word} again today?',againWords:{coffee:'Coffee',tea:'Tea',milk:'Milk',water:'Water',juice:'Juice',cake:'Cake',bread:'Bread',egg:'Eggs',cookie:'A cookie',sandwich:'A sandwich',soup:'Soup',toast:'Toast'},thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
+  lumi:{daily:['Hi! You look lovely today.','Hello! We have new colours today.','Welcome back! Take a look around.','Good morning! Try something on!','Hi! I like your style.'],again:'Hi! {word} today?',againWords:{hat:'Another hat',bag:'Another bag',dress:'Another dress',shirt:'Another shirt',skirt:'Another skirt',coat:'Another coat',jacket:'Another jacket',scarf:'Another scarf',cap:'Another cap',ring:'Another ring',umbrella:'Another umbrella',shoes:'More shoes',socks:'More socks',pants:'More pants',red:'Something red again',blue:'Something blue again',green:'Something green again',yellow:'Something yellow again',black:'Something black again',white:'Something white again',pink:'Something pink again',purple:'Something purple again',brown:'Something brown again',grey:'Something grey again'},thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
   clinic:{daily:['Hello! How are you feeling today?','Hi! Please sit down.','Good morning! Feeling okay today?','Hello again! Let me have a look.'],thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
   bus:{daily:['Morning! Where are we going today?','Morning! Hop on!','Hello again! Nice day for a ride.',"Hi! Take a seat. We're leaving soon."],thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'},
-  mart:{daily:['Hi! The fruit is fresh today.','Hello! Do you need anything today?','Welcome back! Bananas are cheap today.','Good morning! Take a basket.'],again:'Hi! More {word} today?',thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'}},
+  mart:{daily:['Hi! The fruit is fresh today.','Hello! Do you need anything today?','Welcome back! Bananas are cheap today.','Good morning! Take a basket.'],again:'Hi! More {word} today?',againWords:{apple:'apples',banana:'bananas',orange:'oranges',rice:'rice',noodles:'noodles',grape:'grapes',pear:'pears',peach:'peaches',lemon:'lemons',mango:'mangoes',strawberry:'strawberries',tomato:'tomatoes',potato:'potatoes',onion:'onions',carrot:'carrots',chicken:'chicken',fish:'fish',meat:'meat',corn:'corn'},thanks:'You found the {word}! Thank you so much!',thanksAny:'You found it! Thank you so much!'}},
  secrets:[
   {id:'water',row:3,word:'water',anim:'fish',sound:'splash'},
   {id:'pond',x:29,y:17,r:34,word:'water',anim:'fish',sound:'splash'},

@@ -39,7 +39,7 @@
     var list = shops.map(function (id, i) {
       var sh = D().SHOPS[id] || {};
       var done = S.phase === 'tasks' ? i < S.visit : (S.phase === 'nap' || S.phase === 'asleep');
-      return { label: sh.go || id, pic: sh.goPic || '', word: sh.goWord || '', done: done };
+      return { label: (window.Levels && Levels.why && Levels.why(id, S.day)) || sh.go || id, pic: sh.goPic || '', word: sh.goWord || '', done: done };
     });
     // his evening (ui/parts/pickup.js): the pick-up line only once the visits are done, so she can't go early, with where he waits
     var pick = window.PickUp && PickUp.on() && (S.phase === 'nap' || S.phase === 'asleep');
@@ -48,6 +48,18 @@
     list.push({ label: 'Go home and sleep', pic: '🏠', done: S.phase === 'asleep' });
     var now = S.phase === 'tasks' ? S.visit : S.phase === 'nap' ? shops.length + (pick && (S.carry || PickUp.done(S)) ? 1 : 0) : -1;
     return { list: list, now: now };
+  }
+
+  // What the month is for, one short line beside the day: January's friend's money (LEVEL.debt: she puts a little aside
+  // after every job, apart from the coins she spends), from February the next rent (life/rent.js).
+  function aim(S) {
+    var lv = (D() && D().LEVEL) || {}, d = lv.debt;
+    if (d && d.total && d.each) {
+      var jobs = (S.day - 1) * 3 + (S.phase === 'tasks' ? S.visit : S.phase === 'nap' || S.phase === 'asleep' ? 3 : 0);
+      return 'For your friend: ' + Math.min(d.total, jobs * d.each) + ' of ' + d.total + ' coins';
+    }
+    var r = window.Rent && Rent.next ? Rent.next() : null;
+    return r ? 'Rent: ' + r.amount + ' on day ' + r.day : '';
   }
 
   function open() {
@@ -87,7 +99,10 @@
       }
       var foot = UI.el('div', '', 'more');
       var pl = $('pl');
-      UI.el('span', (pl && pl.textContent ? pl.textContent + '  ·  ' : '') + 'Day ' + S.day + '/' + ((D() && D().DAYS && D().DAYS.length) || 12), 'day', foot);
+      var fl = UI.el('div', '', 'foot-t', foot), am = aim(S);
+      var row = UI.el('div', '', 'foot-r', fl);
+      UI.el('span', (pl && pl.textContent ? pl.textContent + '  ·  ' : '') + 'Day ' + S.day + '/' + ((D() && D().DAYS && D().DAYS.length) || 12), 'day', row);
+      if (am) { UI.el('span', am, 'aim', row); if (window.HelpLang) { HelpLang.under(row, am); } }
       var ok = UI.el('button', 'OK', '', foot);
       ok.dataset.go = 1;
       var done = false;

@@ -2,7 +2,7 @@
    Boxes from the delivery van ride along the ceiling rail. May says what is inside; she drops the box (E)
    onto the pile with that picture. A box on the wrong pile is an English mistake and costs a heart (once per box).
    A box dropped off-centre tips over: a slip of the hand, so it costs time and the coin, and the box comes round again.
-   On the rulebook (plans/minigame-rulebook.md): the runner gives the clock, hearts, speed and levels; the rail speeds up.
+   On the rulebook (plans/mini-games/minigame-rulebook.md): the runner gives the clock, hearts, speed and levels; the rail speeds up.
    Levels: 1 the box shows the word (the piles show pictures), 3 piles; 2 the word in the first half of the round, 4 piles;
    3 a blank box, May only says it, 5 piles. Goods come from the curriculum (takes: fruit, vegetable). Needs minigames.js loaded first. */
 (function(){
@@ -28,7 +28,7 @@ MiniGames.register('boxes',function(){
  g.drawHelp=function(c,t){const w=this.rt.words[0];frame(c,112,62,BW,BH,'#e9c58f');wtxt(c,w.t,124,70,K,9);txt(c,'↓',124,88,K,11);
   frame(c,110,96,28,6,'#8a5a32');frame(c,146,96,28,6,'#8a5a32');drawIcon(c,w,118,104,1);keycap(c,184,78,'E',false,false,t);};
  g.begin=function(){this.wait=0.3;};
- g.line=function(w){return pick(['These are '+many(w)+'.','This box is '+many(w)+'.','Here are some '+many(w)+'.']);};
+ g.line=function(w){return pick(['These are '+many(w)+'.','This box is full of '+many(w)+'.','Here are some '+many(w)+'.']);};
  g.onHear=function(){if(this.box)this.rt.say(this.box.said||many(this.box.word),this.rt.dir.slow);};
  g.talk=function(s,t){this.say=s;this.sayT=t||1.5;};
  g.top=function(p){return p.stack.length?p.stack[p.stack.length-1]:p.x;};

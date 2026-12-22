@@ -43,7 +43,10 @@
     var e = window.ET; if (!e || !e.G || e.G.scene !== 'out') { return false; }
     var a = window.MiniGames && MiniGames.active && MiniGames.active(); return !(a && !a.dead);
   }
-  var wideOn = false, wideFit = false;
+  // a mini-game that draws the whole screen itself (Barista Rush: rt.view, minigames.js fitView) gets a stage as big as the
+  // screen, under the notch too; it keeps what she reads and taps inside PHONE_VIEW.safe and draws its own round buttons
+  function fullWanted() { var a = window.MiniGames && MiniGames.active && MiniGames.active(); return !!(a && !a.dead && a.view); }
+  var wideOn = false, wideFit = false, fullOn = false;
   function layout() {
     var sw = wrap.clientWidth || window.innerWidth, sh = wrap.clientHeight || window.innerHeight; if (!sw || !sh) { return; }
     var s = safe(), aw = Math.max(160, sw - s.l - s.r), ah = Math.max(90, sh - s.t);
@@ -51,8 +54,9 @@
     wideFit = sw > ah * 16 / 9 + 8;
     var wide = wideWanted() && wideFit;
     if (wide) { w = Math.floor(aw); hh = Math.floor(ah); left = s.l; }
+    fullOn = fullWanted(); if (fullOn) { w = sw; hh = sh; left = 0; }
     wideOn = wide; document.body.classList.toggle('ph-wide', wide);
-    stage.style.left = Math.round(left) + 'px'; stage.style.top = Math.round(s.t + (ah - hh) / 2) + 'px';
+    stage.style.left = Math.round(left) + 'px'; stage.style.top = (fullOn ? 0 : Math.round(s.t + (ah - hh) / 2)) + 'px';
     // Short screens (an Android 360 px tall, or a browser with its bars showing): the interface needs about 372 px of
     // height with its phone-size buttons and text, so the stage is laid out at that height and the whole picture is
     // scaled down to fit (QA, 16 Dec: below that the mission's OK button and the Chinese objective were hidden).
@@ -446,7 +450,7 @@
 
   /* ---------- every frame: show what fits the moment ---------- */
   function frame() {
-    if ((wideFit && wideWanted()) !== wideOn) { layout(); }
+    if ((wideFit && wideWanted()) !== wideOn || fullWanted() !== fullOn) { layout(); }
     var e = ET(), rt = mini(), walk = walking();
     if (S.id !== null && ((S.mode === 'walk' && !walk) || (S.mode === 'mini' && !rt))) { stickEnd(); }
     if (drag.id !== null && !rt) { drag.id = null; drag.x = null; hold(''); }
@@ -466,10 +470,11 @@
     var playing = !!rt && rt.state === 'play';
     mg.classList.toggle('on', !!rt);
     // while a mini-game runs, its picture moves left of the round buttons (phone.css), so they never cover a person or a card
-    stage.classList.toggle('ph-mg', !!rt);
+    stage.classList.toggle('ph-mg', !!rt && !rt.view);
     mg.dataset.game = rt ? rt.name : '';
     mg.classList.toggle('play', playing);
-    if (rt) {
+    if (rt && rt.view) { mHear.hidden = mHint.hidden = mAct.hidden = true; for (var b in bus) { bus[b].hidden = true; } }
+    else if (rt) {
       mHear.hidden = !playing || rt.game.hearHint === false;
       mHint.hidden = !playing || rt.game.hintKey === false;
       mAct.hidden = !playing || ctl(rt) === 'slide' || ctl(rt) === 'four';

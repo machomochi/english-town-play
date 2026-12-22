@@ -47,19 +47,22 @@ canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; 
   font-family: var(--et-f-px); font-size: var(--et-px-key); line-height: 1; color: var(--et-ink); background: var(--et-gold); box-shadow: 0 0 0 var(--u) var(--et-ink); }
 
 /* the popup */
-.box.mission { left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: calc(var(--u) * 330); margin-top: 0; }
+.box.mission { left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: calc(var(--u) * 440); max-height: calc(100% - var(--u) * 12); margin-top: 0; }   /* as wide as on phones: a visit's reason fits one line, so the OK button stays in sight */
 .box.mission.mission > .nm { position: static; margin: calc(var(--u) * -10) calc(var(--u) * -12) calc(var(--u) * 8); padding: calc(var(--u) * 6) calc(var(--u) * 8) calc(var(--u) * 6) calc(var(--u) * 12);
   background: var(--et-paper-2); color: var(--et-ink); font-size: var(--et-px-title); justify-content: flex-start; gap: calc(var(--u) * 8); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--et-paper-3); }
 .box.mission > .nm > button { margin-left: auto; }
-.box.mission > .now { display: flex; align-items: center; gap: calc(var(--u) * 10); font-size: calc(var(--u) * 20); font-weight: 700; line-height: 1.25; padding: calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 10); }
+.box.mission > .now { display: flex; align-items: center; gap: calc(var(--u) * 10); font-size: calc(var(--u) * 16); font-weight: 700; line-height: 1.25; padding: calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 6); }
 .box.mission > .now > .ico { font-size: calc(var(--u) * 30); line-height: 1; flex: none; }
-.box.mission > .list { display: flex; flex-direction: column; gap: calc(var(--u) * 2); padding: calc(var(--u) * 8) 0 calc(var(--u) * 2); border-top: calc(var(--u) * 2) dashed var(--et-paper-3); }
+.box.mission > .list { display: flex; flex-direction: column; gap: 0; padding: calc(var(--u) * 4) 0 calc(var(--u) * 2); border-top: calc(var(--u) * 2) dashed var(--et-paper-3); }
 .box.mission > .list .et-task { margin: 0; text-align: left; }   /* a long task that wraps (day 7: "Go up Hill Road to the farm ...") reads like the others */
 .box.mission .now-t, .box.mission .et-task-t { display: flex; flex-direction: column; min-width: 0; }   /* the help-language line under each goal (ui/parts/mission.js) */
 .box.mission .help-line { margin-top: calc(var(--u) * 1); }
 .box.mission > .list .ico { font-size: calc(var(--u) * 16); }
 .box.mission > .more { justify-content: space-between; margin-top: calc(var(--u) * 8); }
-.box.mission > .more > button { margin: 0; }
+.box.mission > .more > button { margin: 0; flex: none; }
+.box.mission > .more > .foot-t { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: calc(var(--u) * 2); text-align: left; }   /* what the month is for (her friend's money, the rent), over the place and the day */
+.box.mission > .more .foot-r { display: flex; flex-wrap: wrap; gap: 0 calc(var(--u) * 14); }
+.box.mission > .now > .now-t { text-align: left; }   /* a reason that wraps starts at the left, like the list */
 
 /* map, sound, settings (bottom right) */
 .tools { position: absolute; right: calc(var(--u) * 12); bottom: calc(var(--u) * 12); display: flex; gap: calc(var(--u) * 8); z-index: 2; }
@@ -285,6 +288,6 @@ body:not(.phone) .cols .log { min-height: calc(var(--u) * 60); }
 .box.mission .mpic.mpix { display: inline-grid; place-items: center; line-height: 0; font-size: 0; flex: none; width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
 .box.mission .mpic.mpix > img { width: calc(var(--u) * 24); height: calc(var(--u) * 24); image-rendering: auto; } /* below 1x: smooth, so no pixel rows are dropped */
 .box.mission > .now > .mpic.mpix { width: auto; height: auto; }
-.box.mission > .now > .mpic.mpix > img { width: calc(var(--u) * 48); height: calc(var(--u) * 48); width: round(nearest, calc(var(--u) * 48), 48px); height: round(nearest, calc(var(--u) * 48), 48px); }
+.box.mission > .now > .mpic.mpix > img { width: calc(var(--u) * 36); height: calc(var(--u) * 36); }
 .mission-note > #quest-pic.mpix { font-size: 0; }
 .mission-note > #quest-pic.mpix::after { content: ""; width: calc(var(--u) * 18); height: calc(var(--u) * 18); background: var(--qpic) center / contain no-repeat; image-rendering: auto; }

@@ -1,4 +1,4 @@
-/* Months: which level is live, and the switch to the next month (plans/february-build.md, tasks E1 to E4).
+/* Months: which level is live, and the switch to the next month (plans/02-february/february-build.md, tasks E1 to E4).
    Plain script, registers window.Levels. Loads after levels/01-january.js and levels/words.js, before the later
    month files (levels/02-february.js ...) and their words (levels/words-02.js ...).
 
@@ -13,6 +13,7 @@
      level: { objectiveLang: 'zh' },            // DATA.LEVEL settings (month is filled in)
      missions: [...], texts: [[his text, her reply, word id], ...],   // one per day, as January's; lines may replace texts
      pickup: {...},                             // D.PICKUP for the month (ui/parts/pickup.js), if it has one
+     snippets: [...],                           // D.SNIPPETS list for the month (ui/parts/snippets.js), if it has one
      ready: false                               // true once its places, lines and cards exist (see Levels.missing)
    });
 
@@ -32,6 +33,8 @@
    Levels.money(n)        money as she reads it on screen: '¥12' in a yuan month (LEVEL.money 'yuan'), else '12 coins'.
                           Only for text she reads; spoken lines keep their words until their voices are recorded.
    Levels.newWords(shop, S, day, visit)   the new words a visit teaches (January's own rule, or the same rule for the month)
+   Levels.why(shop, day)  why she goes there today: the live month's go-m<month>-d<day>-<shop> row of curriculum/lines.csv
+                          (Today's mission and its list), or '' (the place's own `go` line shows)
    Levels.start(S, n)     moves the save to month n, day 1; keeps words, memory, coins and belongings; the month's
                           diary and log move to S.past[old month]. The caller saves and reloads the page. */
 (function () {
@@ -124,10 +127,12 @@
       D.MISSIONS = (def.missions || []).slice();
       D.TEXTS = (def.texts || []).slice();
       if (def.pickup) { D.PICKUP = Object.assign({}, def.pickup, { month: n }); }   // his evening (ui/parts/pickup.js)
+      D.SNIPPETS = { month: n, list: (def.snippets || []).slice() };   // painted moments (ui/parts/snippets.js)
     } else {
       D.DAYS = L[1].days; D.GIFT = L[1].gift; D.MISSIONS = L[1].missions; D.TEXTS = L[1].texts;
     }
-    D.LEVEL = Object.assign({}, L[1].level, def.level || {}, { month: n });
+    // January's own story settings (her friend's money, the cold week's mornings) stay in January
+    D.LEVEL = Object.assign({}, L[1].level, { debt: null, away: null }, n === 1 ? L[1].level : def.level || {}, { month: n });
     // a month's day-numbered events, read from DATA.LEVEL: the cooking errand (jobs/cooking.js), the festival (life/festival.js)
     if (n > 1) { if (def.errand) { D.LEVEL.errand = def.errand; } if (def.festival) { D.LEVEL.festival = def.festival; } }
     // March on: home is in another place than the month's own (the flat stays in Market Lane; places/places.js Places.first)
@@ -149,6 +154,13 @@
     var t = 0;
     for (var k = 1; k < n; k++) { t += L[k] ? L[k].days.length : 24; }
     return t;
+  }
+
+  /* ---------- why she goes there today (Daniel, 22 Dec: "I would really like it if the story connects") ---------- */
+  var WHY = null;
+  function why(shop, day) {
+    if (!WHY) { WHY = {}; (window.LINES ? LINES.lines : []).forEach(function (r) { if (r.format === 'go') { WHY[r.id] = r.line; } }); }
+    return WHY['go-m' + live + '-d' + (day | 0) + '-' + shop] || '';
   }
 
   /* ---------- the next month ---------- */
@@ -192,7 +204,7 @@
   }
 
   window.Levels = {
-    add: add, use: use, start: start, missing: missing, ready: ready, newWords: newWords,
+    add: add, use: use, start: start, missing: missing, ready: ready, newWords: newWords, why: why,
     live: function () { return live; },
     has: function (n) { return !!L[month(n)]; },
     name: function (n) { return NAMES[month(n == null ? live : n) - 1]; },

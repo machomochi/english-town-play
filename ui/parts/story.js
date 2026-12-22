@@ -273,14 +273,23 @@
   // STEPS[screen][k] is the painting for sentence k+1; a screen not listed keeps its one painting. January's opening and
   // ending paintings come from tools/gen/jan-fixes-2026-12-18.json (cut by tools/cut_gen_fixes.py into assets/story/m1-<n>.jpg and m1-end-<n>.jpg):
   // add '1' and '1-end' to READY once those files are in, so a missing file never shows a broken picture.
-  var READY = { '1-before': 1, '1': 1, '1-end': 1 };
+  var READY = { '1-before': 1, '1': 1, '1-end': 1, '2-end': 1 };
   var STEPS = {
     '1-before': ['m1-before', 'm1-before', 'm1-before', 'm1-before', 'photo'],   // "a small photo of the two of them": the photo
     '1': [1, 2, 3, 4, 5, 6].map(function (n) { return 'm1-' + n; }),
     // sentence 2 keeps the coin-jar picture for now: its own painting drew Chloe with short brown hair (18 Dec)
-    '1-end': [1, 1, 3, 4, 5, 6, 7, 8].map(function (n) { return 'm1-end-' + n; })
+    '1-end': [1, 1, 3, 4, 5, 6, 7, 8].map(function (n) { return 'm1-end-' + n; }),
+    // February's ending looks back on the month with its own snippet paintings (Daniel, 23 Dec)
+    '2-end': ['eve-10', 'eve-15', 'bargain-2', 'eve-28', 'clothes-2', 'home-2'].map(function (n) { return '../snippets/snip-m2-' + n; })
   }, SIMG = {};
-  Object.keys(STEPS).forEach(function (k) { if (!READY[k]) { return; } STEPS[k].forEach(function (f) { if (!SIMG[f]) { try { var im = new Image(); im.src = 'assets/story/' + f + '.jpg'; SIMG[f] = im; } catch (e) {} } }); });
+  // January's load at once; a later month's only while she plays that month (Story.load), so January downloads nothing extra
+  ST.load = function (month) {
+    Object.keys(STEPS).forEach(function (k) {
+      if (!READY[k] || parseInt(k, 10) !== month) { return; }
+      STEPS[k].forEach(function (f) { if (!SIMG[f]) { try { var im = new Image(); im.src = 'assets/story/' + f + '.jpg'; SIMG[f] = im; } catch (e) {} } });
+    });
+  };
+  ST.load(1);
   function stepPainted(key, k) { var L = READY[key] && STEPS[key], f = L && L[Math.min(k, L.length - 1)], im = f && SIMG[f]; return im && im.complete && im.naturalWidth ? im : null; }
   ST.stepPainted = stepPainted;
   function scene(m, kind) {
@@ -394,7 +403,7 @@
     return ST.play(id, opts).then(function (r) { s.story[id] = 1; save(); return r; });
   }
   // the opening, then (January) "Before she left": her father's grave, shown once straight after it (Daniel, 18 Dec;
-  // plans/story-january-build.md, "Her father"). A save that saw the opening before this was added sees it next morning.
+  // plans/01-january/story-january-build.md, "Her father"). A save that saw the opening before this was added sees it next morning.
   ST.open = function () {
     var m = month(), b = 'story-m' + m + '-before';
     return once('story-m' + m, { more: fresh(b) }).then(function () { return once(b); });

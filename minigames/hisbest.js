@@ -104,7 +104,10 @@ function resultBadge(c,rt){const hb=rt._hb||{},pts=hb.final;if(pts==null&&!DANIE
  const n=h.runs.length;medals(c,300-n*6+3,124,n,HB.mine(rt.name).vs);
  if(hb.medal){const s=['','Bronze!','Silver!','Gold!'][3-n+hb.medal]||'Bronze!';R(c,282,139,36,16,K);R(c,283,140,34,14,'#d2483c');
   let fs=9;while(fs>7&&txtW(c,s,fs,true)>32)fs-=0.5;wtxt(c,s,300,147,'#fff',fs);}}
-function side(c,x,label,val,img){const w=36,cx=x+w/2;c.globalAlpha=0.9;R(c,x,26,w,img?110:70,'#14161c');c.globalAlpha=1;
+function side(c,x,label,val,img){const w=36,cx=x+w/2,V=(MG.active&&MG.active()||{}).view&&MG.parts;
+ if(V){V.panel(c,x-1,26,w+2,img?114:62,V.CREAM);let y=37;if(img){face(c,cx-12,y-3,24);y+=32;}
+  let fs=9;while(fs>7&&V.textW(c,label,fs)>w-4)fs-=0.5;V.text(c,label,cx,y,fs,'#6b5a45','center');V.text(c,val,cx,y+17,18,V.INK,'center','J');return;}
+ c.globalAlpha=0.9;R(c,x,26,w,img?110:70,'#14161c');c.globalAlpha=1;
  let y=34;if(img){face(c,cx-12,y,24);y+=32;}
  {let fs=9;while(fs>7&&txtW(c,label,fs,true)>w-2)fs-=0.5;wtxt(c,label,cx,y,'#d9d4c7',fs);}
  {let fs=13.5;while(fs>9&&txtW(c,val,fs)>w-2)fs-=0.5;txt(c,val,cx,y+16,'#ffd43b',fs);}}

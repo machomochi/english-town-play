@@ -3,7 +3,7 @@
    from the trees. She catches only what Jo asked for, counts it in her basket and hands it over with E.
    Handing over too few or too many costs a heart (once per order); so does the runner's clock running out.
    A wrong fruit bounces out of the basket: a slip of the hand, so it costs time and the coin, never a heart.
-   Teaches numbers (one to six) with egg and fruit words. On the rulebook (plans/minigame-rulebook.md):
+   Teaches numbers (one to six) with egg and fruit words. On the rulebook (plans/mini-games/minigame-rulebook.md):
    level 1 Jo's order is written (words, never the picture: the falling things are the pictures), level 2 written in the
    first half of the round only, level 3 voice only and the number is the second thing to listen for.
    Fruit comes from the curriculum (takes: fruit). Needs minigames.js loaded first. */

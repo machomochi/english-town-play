@@ -66,10 +66,12 @@
     Object.keys(J).forEach(function (k) { var j = J[k]; if (j && j.game === name && (!best || (best.pay === false && j.pay !== false))) { best = j; } });
     return best;
   }
+  // a game with no job, only a place's Help out (curriculum/lines.csv), is listed under that row's month
+  function helpFor(name) { return ((window.LINES && LINES.lines) || []).filter(function (r) { return r.format === 'help' && String(r.options || '').split('|').concat(r.options || []).indexOf(name) >= 0; })[0]; }
   function monthOf(j) {
     if (!j) { return 0; }
     var p = window.Places && Places.get ? Places.get(j.place) : null;
-    return p && p.month ? p.month : 0;   // a place not built yet (Green Park): with the games not in town yet
+    return j.month || (p && p.month) || 0;   // the job's own month first: a place can open earlier (City Garden), or not be built yet (Green Park)
   }
   function placeName(j) {
     var p = j && window.Places && Places.get ? Places.get(j.place) : null;
@@ -81,8 +83,8 @@
   function games() {
     var M = window.MiniGames; if (!M || !M.names) { return []; }
     return M.names.filter(function (n) { return M.has(n); }).map(function (n, i) {
-      var j = jobFor(n);
-      return { name: n, i: i, title: (M.titles && M.titles[n]) || n, job: j, month: monthOf(j), place: placeName(j), fun: !!(j && j.pay === false) };
+      var j = jobFor(n), hl = j ? null : helpFor(n);
+      return { name: n, i: i, title: (M.titles && M.titles[n]) || n, job: j, month: j ? monthOf(j) : hl ? hl.month : 0, place: placeName(j), fun: !!(j && j.pay === false) };
     });
   }
   function levelOf(name) { var s = S(), g = s && s.games && s.games[name]; return g && g.lv >= 1 ? g.lv : 1; }

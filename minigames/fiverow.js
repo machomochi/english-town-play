@@ -1,4 +1,4 @@
-/* EnglishTown fun break: Five in a Row with Old Mr Jin (City Garden chess tables, March). plans/march-plan.md, "Fun breaks".
+/* EnglishTown fun break: Five in a Row with Old Mr Jin (City Garden chess tables, March). plans/03-march/march-plan.md, "Fun breaks".
    The real game (gomoku) on a 15 by 15 board: she is black and goes first, Mr Jin is white; the first to get five or more
    stones in a line (across, down or slanting) wins. No writing anywhere: black and white stones on a wooden board.
    Mr Jin is our own small computer player (no download): he scores every empty point next to the stones for what it makes
@@ -81,9 +81,11 @@ MiniGames.register('fiverow',function(){
   R(c,x-3,y-4,7,9,K);R(c,x-4,y-3,9,7,K);R(c,x-2,y-3,5,7,col);R(c,x-3,y-2,7,5,col);R(c,x-2,y-2,2,1,hi);R(c,x-2,y-1,1,1,hi);}
  g.draw=function(c,t){const rt=this.rt;
   /* City Garden: a gravel path, a hedge, the stone chess table under a tree */
-  R(c,0,0,W,H,'#cdbf9e');for(let y=0;y<H;y+=6)for(let x=(y%12)?3:0;x<W;x+=9)R(c,x,y,2,1,'#bfb08c');
-  R(c,0,0,W,12,'#4f7a3a');for(let x=0;x<W;x+=12)R(c,x,10,10,4,'#3e6a2e');
-  person(c,40,120,JIN,0,false,true);R(c,22,120,36,5,'#8a7a62');
+  /* the painted stone tables under the banyan (also in Chinese Chess); the code-drawn path only while it loads */
+  const pt=MiniGames.lib.paint(c,'assets/world/bg-pairs.png');
+  if(!pt){R(c,0,0,W,H,'#cdbf9e');for(let y=0;y<H;y+=6)for(let x=(y%12)?3:0;x<W;x+=9)R(c,x,y,2,1,'#bfb08c');
+  R(c,0,0,W,12,'#4f7a3a');for(let x=0;x<W;x+=12)R(c,x,10,10,4,'#3e6a2e');}
+  person(c,40,120,JIN,0,false,true);if(!pt)R(c,22,120,36,5,'#8a7a62');
   /* the board */
   frame(c,BX-8,BY-8,14*SP+16,14*SP+16,'#e2b874','#8a5a32');
   for(let k=0;k<N;k++){R(c,BX,BY+k*SP,14*SP+1,1,'#7a4a24');R(c,BX+k*SP,BY,1,14*SP+1,'#7a4a24');}

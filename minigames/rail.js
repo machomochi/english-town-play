@@ -1,10 +1,10 @@
-/* EnglishTown mini-game: Collection Rail (the tailor, with Mrs Yip). January pick, idea 262 (plans/minigame-ideas.md).
+/* EnglishTown mini-game: Collection Rail (the tailor, with Mrs Yip). January pick, idea 262 (plans/mini-games/minigame-ideas.md).
    The finished clothes go round on a moving rail in clear covers, as at a dry cleaner's. A customer comes to the counter:
    "I've come for my big coat." She taps the right piece as it goes by; the rail stops and the piece comes down to the counter.
    The rail turns faster through the round (rt.speed()), so she has to listen, look and be quick.
    Level 1: the clothes word only, every piece a different kind. From level 2: big or small too, and the rail carries the same
    piece in both sizes. The turn's word (a piece or a size) costs the heart; the other is recorded too (rt.test).
-   On the rulebook (plans/minigame-rulebook.md): the runner gives the clock, hearts, speed, levels, taps and keys.
+   On the rulebook (plans/mini-games/minigame-rulebook.md): the runner gives the clock, hearts, speed, levels, taps and keys.
    Levels: 1 written, 4 pieces; 2 written in the first half of the round, 5 pieces; 3 voice only, 6 pieces.
    Words: the tailor's clothes and big, small from the curriculum (takes), never typed here. Needs minigames.js and callkit.js. */
 (function(){

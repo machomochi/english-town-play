@@ -25,10 +25,11 @@ function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;r
 function asker(t){return hash(t)%2?'girl':'chen';}
 function line(t){return asker(t)==='girl'?'How do you spell '+t+' again?':'How do you spell '+t+'?';}
 /* is the word's picture really there? (a card that loads, or a code-drawn icon): never a letter box that gives a letter away */
-const ok={};
+const ok={},there=w=>ok[w.id]===true&&!!(MiniGames.lib.iconCanvas(w)||MiniGames.lib.cardImg(w));/* and already here to draw: no empty card for a moment */
 function probe(w){if(ok[w.id]!==undefined)return;ok[w.id]=null;
  try{if(MiniGames.lib.iconCanvas&&MiniGames.lib.iconCanvas(w)){ok[w.id]=true;return;}}catch(e){}
- const im=new Image();im.onload=()=>{ok[w.id]=true;};im.onerror=()=>{ok[w.id]=false;};
+ if(!MiniGames.lib.cardId(w)){ok[w.id]=false;return;}/* drawIcon would draw a letter box for it */
+ const im=new Image();im.onload=()=>{ok[w.id]=true;};MiniGames.lib.cardImg(w);im.onerror=()=>{ok[w.id]=false;};
  const me=document.querySelector('script[src*="minigames/minigames.js"]'),base=me?me.src.replace(/minigames\/[^/]*$/,''):'';im.src=base+'assets/cards/card-'+w.id+'.png';}
 
 MiniGames.titles.bee='Spelling Bee';
@@ -50,8 +51,8 @@ MiniGames.register('bee',function(){
  g.begin=function(){};
  g.drawHelp=function(){};
  g.next=function(){const rt=this.rt;if(this.done)return;
-  let cand=this.pool.filter(w=>ok[w.id]===true&&!this.used.has(w.id));
-  if(!cand.length){this.used.clear();cand=this.pool.filter(w=>ok[w.id]===true);}
+  let cand=this.pool.filter(w=>there(w)&&!this.used.has(w.id));
+  if(!cand.length){this.used.clear();cand=this.pool.filter(w=>there(w));}
   if(!cand.length){this.wait=0.2;return;}  /* pictures still loading */
   /* short words first, longer ones as she goes */
   cand.sort((a,b)=>a.t.length-b.t.length);const k=Math.min(cand.length-1,Math.floor(this.score/3)+Math.floor(Math.random()*3));
@@ -94,7 +95,10 @@ MiniGames.register('bee',function(){
   /* the school playground: a brick wall with a chalkboard, the yard, a bench of children */
   /* the painted classroom (assets/world/bg-classroom.png, 18 Dec; Daniel: no code-drawn rooms): its own board, desk and bench */
   const pc=MiniGames.lib.paint(c,'assets/world/bg-classroom.png');
-  if(pc){[[258,CUST[0]],[277,CUST[5]],[296,CUST[4]]].forEach(([x,p],i)=>{const hop=this.cheer>0?Math.abs(Math.sin(t*10+i))*4:0;person(c,x,120,p,hop,i===2,false);});person(c,34,126,CHEN,0,false,true);}
+  /* Miss Chen as on the title card and in Hopscotch, and two of her children by the bench: painted, one style (22 Dec; there was an old man on the children's bench) */
+  if(pc){const fig=(n,x,y,h)=>{const f=MiniGames.lib.pic('assets/characters/figure-'+n+'.png');if(!f)return;const w=h*f.naturalWidth/f.naturalHeight;c.globalAlpha=0.3;c.fillStyle=K;c.beginPath();c.ellipse(x,y,w*0.45,2.5,0,0,7);c.fill();c.globalAlpha=1;
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(f,x-w/2,y-h,w,h);c.imageSmoothingEnabled=false;};
+   const hop=i=>this.cheer>0?Math.abs(Math.sin(t*10+i))*4:0;fig('chen',36,137,52);fig('patient-w',264,128-hop(0),36);fig('patient-m',290,130-hop(1),36);}
   else{
   R(c,0,0,W,96,'#c9765a');for(let y=2;y<96;y+=6)for(let x=(y/6%2)*8-8;x<W;x+=16)R(c,x,y,15,5,'#b5654c');
   R(c,0,92,W,4,'#8a5a42');R(c,0,96,W,H-96,'#d9cdb3');for(let x=0;x<W;x+=22)R(c,x,96,1,H-96,'#cbbd9e');

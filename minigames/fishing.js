@@ -4,7 +4,7 @@
    keep the hook away from the wrong ones. Then she reels it in: E when the marker is in the green part
    (a big fish needs two good pulls). A wrong fish is an English mistake and costs a heart (once per order).
    A fish that gets away is a slip of the hand (time and the coin); an old shoe or a bottle on the hook only costs time.
-   On the rulebook (plans/minigame-rulebook.md): the runner gives the clock, hearts, speed and levels; the fish swim faster.
+   On the rulebook (plans/mini-games/minigame-rulebook.md): the runner gives the clock, hearts, speed and levels; the fish swim faster.
    Levels: 1 the colour, written (the fish are the pictures), 4 colours; 2 size and colour, written in the first half of
    the round, 5 colours; 3 size and colour, voice only, 6 colours. Colours come from the curriculum (takes: colour).
    Needs minigames.js loaded first. */

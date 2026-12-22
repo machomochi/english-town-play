@@ -1,5 +1,5 @@
 /* EnglishTown: Market Lane, February's place ("Short on rent", plans/story.md). 80 by 45 tiles in the new city.
-   Layout from plans/february-plan.md section 3 (layout brief) and plans/world-plan.md "Feb: Market Lane": the Truck Yard
+   Layout from plans/02-february/february-plan.md section 3 (layout brief) and plans/world-plan.md "Feb: Market Lane": the Truck Yard
    and Wet Market Hall on the west, Tea Restaurant Row along the top, Temple Court in the north-east, Market Lane across
    the middle, Dry Goods Alley (Mrs Choi's rice shop), Bargain Street in the south-east, and the new flat on Home Lane.
    Every building faces down onto the lane in front of its door (3/4 view). Shape of this file: game/places/places.js.
@@ -48,14 +48,14 @@ const B=[
  {id:'tofu',name:'Tofu',kind:'stall',x:3,y:21,w:5,h:3,wall:'#f6f0dc',band:'#c08a4e',roof:'#e8c48a'},
  {id:'meat',name:'Meat',kind:'stall',x:10,y:21,w:5,h:3,wall:'#f3d6d0',band:'#ce2e32',roof:'#ea5c5b'},
  // Tea Restaurant Row
- {id:'chaa',name:'Tea Restaurant',kind:'shop',x:22,y:3,w:8,h:6,dx:26,wall:'#f6e2c6',band:'#2f6c5a',roof:'#5e3a24',awning:['#2f6c5a','#faeb66'],open:1,npc:'waiter',who:'Fai',say:'Sit anywhere. Menu is on the wall.'},
+ {id:'chaa',name:'Tea Restaurant',kind:'shop',x:22,y:3,w:8,h:6,dx:26,wall:'#f6e2c6',band:'#2f6c5a',roof:'#5e3a24',awning:['#2f6c5a','#faeb66'],open:1,npc:'waiter',who:'Fai',say:'Sit anywhere. The menu is on the wall.'},
  {id:'noodlebar',name:'Noodles',kind:'shop',x:36,y:4,w:5,h:5,dx:38,wall:'#f6e2c6',band:'#ce2e32',roof:'#8a4a32',awning:['#ce2e32','#fbf0d6']},
  {id:'dumplings',name:'Dumplings',kind:'shop',x:43,y:4,w:5,h:5,dx:45,wall:'#fbeed6',band:'#c08a4e',roof:'#8a4a32',awning:['#c08a4e','#fbf0d6']},
  {id:'dessert',name:'Dessert',kind:'shop',x:50,y:4,w:6,h:5,dx:53,wall:'#fff5f8',band:'#b0527a',roof:'#7a3a5a',awning:['#e8a0b4','#fff5f8']},
  // Temple Court
- {id:'court',name:'Temple',kind:'temple',x:67,y:2,w:7,h:6,dx:70,wall:'#c8443a',band:'#f1d413',roof:'#3f8a52',open:1,npc:'passer-lee',who:'Old Mr Yuen',say:'Welcome. Mind the lanterns, they are still wet.'},
+ {id:'court',name:'Temple',kind:'temple',x:67,y:2,w:7,h:6,dx:70,wall:'#c8443a',band:'#f1d413',roof:'#3f8a52',open:1,npc:'passer-lee',who:'Old Mr Yuen',say:'Welcome. Mind the lanterns. The paint is still wet.'},
  // Dry Goods Alley
- {id:'rice',name:'Rice',kind:'shop',x:44,y:11,w:6,h:5,dx:47,wall:'#efe3d0',band:'#8a5a32',roof:'#6f6a5e',awning:['#c08a4e','#fbf0d6'],open:1,npc:'grandma',who:'Mrs Choi',say:'Rice, oil, spices. Everything by weight.'},
+ {id:'rice',name:'Rice',kind:'shop',x:44,y:11,w:6,h:5,dx:47,wall:'#efe3d0',band:'#8a5a32',roof:'#6f6a5e',awning:['#c08a4e','#fbf0d6'],open:1,npc:'grandma',who:'Mrs Choi',say:'Rice, oil and spices! I sell it all by weight.'},
  {id:'drygoods',name:'Dry goods',kind:'shop',x:52,y:12,w:5,h:4,dx:54,wall:'#e6d2b0',band:'#5e3a24',roof:'#6f6a5e'},
  // Market Lane, north side
  {id:'clothes',name:'Clothes',kind:'stall',x:21,y:22,w:5,h:4,dx:23,wall:'#f3e8f0',band:'#6b4a8a',roof:'#b0527a',open:1,npc:'boutique-owner',who:'Mui',say:'New things every Friday! Have a look.'},
@@ -140,13 +140,13 @@ const alive={
  fountain:null};
 
 /* ---------- where he waits in the evening (ui/parts/pickup.js; the nights are in plans/story.md) ----------
-   {tx, ty}: where he stands; with: where a keeper stands beside him on nights that name one. Unknown ids fall back to a building's door or a spot. */
+   where: the place as the mission says it; {tx, ty}: where he stands; with: where a keeper stands beside him on nights that name one. Unknown ids fall back to a building's door or a spot. */
 const wait={
- stairs:{tx:26,ty:39,with:{tx:27,ty:39}}, flat:{tx:24,ty:39,with:{tx:25,ty:39}}, laudoor:{tx:20,ty:39,with:{tx:22,ty:39}},
- tea:{tx:27,ty:10,with:{tx:28,ty:10}}, hall:{tx:16,ty:26,with:{tx:17,ty:26}}, minibus:{tx:42,ty:41,with:{tx:42,ty:40}},
- icecream:{tx:30,ty:27,with:{tx:31,ty:27}}, gate:{tx:39,ty:42,with:{tx:40,ty:42}}, bargain:{tx:53,ty:35,with:{tx:54,ty:35}},
- veg:{tx:6,ty:20,with:{tx:7,ty:20}}, clothes:{tx:24,ty:27,with:{tx:25,ty:27}}, lucky:{tx:47,ty:27,with:{tx:48,ty:27}},
- nails:{tx:39,ty:27,with:{tx:40,ty:27}}, temple:{tx:70,ty:9,with:{tx:71,ty:9}}, nymarket:{tx:45,ty:10,with:{tx:46,ty:10}}};
+ stairs:{where:'the stairs',tx:26,ty:39,with:{tx:27,ty:39}}, flat:{where:'your door',tx:24,ty:39,with:{tx:25,ty:39}}, laudoor:{where:"Mr Lau's",tx:20,ty:39,with:{tx:22,ty:39}},
+ tea:{where:'the tea restaurant',tx:27,ty:10,with:{tx:28,ty:10}}, hall:{where:'the market hall',tx:16,ty:26,with:{tx:17,ty:26}}, minibus:{where:'the minibus stop',tx:42,ty:41,with:{tx:42,ty:40}},
+ icecream:{where:"Leo's",tx:30,ty:27,with:{tx:31,ty:27}}, gate:{where:'the market gate',tx:39,ty:42,with:{tx:40,ty:42}}, bargain:{where:"Tony's",tx:53,ty:35,with:{tx:54,ty:35}},
+ veg:{where:"Auntie Ping's",tx:6,ty:20,with:{tx:7,ty:20}}, clothes:{where:"Mui's",tx:24,ty:27,with:{tx:25,ty:27}}, lucky:{where:'the lucky draw',tx:47,ty:27,with:{tx:48,ty:27}},
+ nails:{where:"Kiki's",tx:39,ty:27,with:{tx:40,ty:27}}, temple:{where:'Temple Court',tx:70,ty:9,with:{tx:71,ty:9}}, nymarket:{where:'the New Year market',tx:45,ty:10,with:{tx:46,ty:10}}};
 
 Places.add({id:'market-lane',title:'Market Lane',month:2,W,H,ground:g,paved:'.arpt',areas,B,things:T,people,exits,spots,wait,
  start:{tx:25,ty:39},BF:{tx:27,ty:39},DRIVER:{tx:41,ty:42},busStop:{tx:40,ty:41},

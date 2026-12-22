@@ -62,6 +62,11 @@
   // for in Oops!). {name} is the character. Formats without a goal in the row get a plain default.
   var GOALS = { line: 'Listen. Finish what {name} said.', reply: 'Answer {name}.', oops: 'You asked for this:', listen: 'Listen. What does the customer want?',
     help: 'Help {name} out.', intro: 'Meet the new words.', teach: 'Answer {name}.', text: 'Write back to {name}.', order: 'Ask for this:' };
+  // A story row spoken by somebody else at this place (Slick Sam on Tony's street, February day 15): they stand there and talk.
+  function guest(t, shop) {
+    var sh = D().SHOPS[shop];
+    return t.format === 'reply' && t.day && t.who && sh && t.who !== sh.voice && window.Speaker && Speaker.CAST[t.who] ? { who: t.who, voice: t.who, title: Speaker.name(t.who) || t.who } : {};
+  }
   function goalFor(t, shop) {
     var g = t.goal || GOALS[t.format] || '';
     if (!g) { return {}; }
@@ -105,7 +110,7 @@
     return t;
   }
 
-  // The day's plan: which visits get Help out and which gets Listen in (plans/january-polish.md, item 2).
+  // The day's plan: which visits get Help out and which gets Listen in (plans/01-january/january-polish.md, item 2).
   // One Help out a day until day 7, two from day 8 (with two different games), and never a game that was
   // Help out the day before. helps: visit indexes (0..2); games: the game each of them plays; help: the first one.
   var planCache = {};
@@ -159,7 +164,7 @@
     var p = Promise.resolve();
     turns.forEach(function (t, i) {
       p = p.then(function () {
-        var ctx = Object.assign({}, base, { screen: Object.assign(screenFor(shop, i, turns.length, extra), goalFor(t, shop)) });
+        var ctx = Object.assign({}, base, { screen: Object.assign(screenFor(shop, i, turns.length, extra), guest(t, shop), goalFor(t, shop)) });
         return F.run(t, ctx).then(function (r) {
           base.hints = (base.hints || 0) + (ctx.hints || 0);
           if (base.onHints) { base.onHints(ctx.hints || 0); }
@@ -237,17 +242,21 @@
   }
 
   /* ---------- the morning chat with him (from day 2) ---------- */
+  // The cold week (LEVEL.away = [first, last] day): he is out before she wakes, so she practises alone with the narrator.
+  // Only questions that need nobody to answer: the pictures, and the little words asked without "I".
+  function away(day) { var a = (D().LEVEL || {}).away; return !!(a && day >= a[0] && day <= a[1]); }
   function morning(words, o) {
     o = o || {};
-    var known = o.known || [], turns = [], used = {}, W = D().WORDS;
+    var known = o.known || [], turns = [], used = {}, W = D().WORDS, out = away(window.ET && ET.S ? ET.S().day : 0);
     (words || []).slice(0, 5).forEach(function (w) {
       // "What do you say when...?" for the little words; "How do you say this?" with a picture for the rest
-      var phrase = shopRows('home', 'teach').filter(function (r) { return !r.slot && has(r.new, w) && !used[r.id]; })[0];
+      var phrase = shopRows('home', 'teach').filter(function (r) { return !r.slot && has(r.new, w) && !used[r.id] && !(out && /\b(I|I'm|me|my)\b/.test(r.line)); })[0];
       var pic = shopRows('home', 'teach').filter(function (r) { return r.slot && has(r.slot, w); })[0];
       var t = phrase ? Object.assign({}, phrase) : pic ? Object.assign({}, pic, { w: w, id: pic.id + '-' + w }) : null;
-      if (t && W[w]) { used[t.id] = 1; t.review = w; turns.push(t); }
+      if (t && W[w]) { used[t.id] = 1; t.review = w; if (out) { t.goal = 'Daniel is out. Practise by yourself.'; } turns.push(t); }
     });
-    return runTurns(turns, { known: known, focus: words, pool: known }, 'home', { cat: true });
+    if (out && !turns.length) { return Promise.resolve({ score: 0, total: 0, missed: [], coins: 0, none: true }); }
+    return runTurns(turns, { known: known, focus: words, pool: known }, 'home', out ? { who: '', voice: 'nar' } : { cat: true });
   }
 
   /* ---------- his text ---------- */
@@ -280,5 +289,5 @@
     return F.run({ format: 'quiz', w: word, mode: 'read', line: 'Oh! What\'s this?' }, { known: o.known || [], screen: { who: 'cat', voice: 'nar', title: 'Oh!', icon: 'hint' } });
   }
 
-  window.Lessons = { SESSION: SESSION, sessionSize: sessionSize, sessionWords: sessionWords, hasText: hasText, scene: scene, practice: practiceVisit, morning: morning, text: text, review: review, find: find, dayPlan: dayPlan, helpGame: helpGame, build: build };
+  window.Lessons = { SESSION: SESSION, sessionSize: sessionSize, sessionWords: sessionWords, hasText: hasText, scene: scene, practice: practiceVisit, morning: morning, away: away, text: text, review: review, find: find, dayPlan: dayPlan, helpGame: helpGame, build: build };
 })();

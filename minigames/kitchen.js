@@ -3,7 +3,7 @@
    She slides the tray left and right and catches only what was called, as many as were called.
    Catching the wrong food is an English mistake and costs a heart (once per order); a called piece that hits the floor
    is a slip of the hand (time and the coin). The runner's clock ends an order that takes too long.
-   On the rulebook (plans/minigame-rulebook.md): controls 'slide' (drag on a phone), the runner gives the clock, hearts,
+   On the rulebook (plans/mini-games/minigame-rulebook.md): controls 'slide' (drag on a phone), the runner gives the clock, hearts,
    speed, levels and coins. Levels: 1 the order is written (the flying food is the picture), 4 foods, two of each;
    2 written in the first half of the round, 5 foods, two or three; 3 voice only, 6 foods, and the number is the second
    thing to listen for (two to four). Food comes from the curriculum (takes: food, fruit). Needs minigames.js loaded first. */

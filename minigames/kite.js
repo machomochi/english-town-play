@@ -1,4 +1,4 @@
-/* EnglishTown fun break: Kite Flying (Green Park, the picnic lawn, with Auntie Fen). April, opens on day 4 (plans/april-plan.md, "Fun breaks").
+/* EnglishTown fun break: Kite Flying (Green Park, the picnic lawn, with Auntie Fen). April, opens on day 4 (plans/04-april/april-plan.md, "Fun breaks").
    Auntie Fen lends her a kite from her cart. The wind is patchy: the white swirls show where it blows. Inside the wind the kite
    climbs, outside it sinks. She steers the kite left and right to keep it in the wind as the wind wanders, and to reach the
    ribbons that float by (a gold ribbon high up is worth two). Every few seconds a gust shoves the kite sideways (an arrow warns

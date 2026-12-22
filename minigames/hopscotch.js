@@ -1,122 +1,175 @@
-/* EnglishTown mini-game: Hopscotch (the pocket park on School Road, played with the children after school).
-   A chalk court with the numbers 1 to 10. A girl calls a number: "Throw it on six!" She taps the square (or picks it
-   with the arrows and E, on every device the same game: Daniel's rulebook, no running light any more) and throws her stone.
-   A good throw: she hops the court and back, skipping the square with the stone, like the real game. A wrong square
-   costs a heart (once per call): the girl says which square it landed on, and she throws again.
-   On the rulebook (plans/minigame-rulebook.md): controls 'tap', the runner gives the clock, hearts, speed, levels and coins;
-   her hops get quicker as the round speeds up. Teaches the numbers one to ten by ear; the squares show the digits, so the
-   call is the word (never like with like). Levels: 1 the call is written, squares one to six; 2 written in the first half
-   of the round, one to eight; 3 voice only, one to ten. Numbers come from the curriculum (takes: number). Needs minigames.js loaded first. */
+/* EnglishTown mini-game: Hopscotch (the pocket park on School Road, with the children after school).
+   Rebuilt 22 December 2026 as a rhythm game of call and answer. Everybody claps a steady beat. The girl calls numbers on it,
+   one every second clap: "Two, five, three! Your turn!" Then she taps those squares in the same order, on the same beat, and hops there.
+   The beat can be seen as well as heard: a ball bounces from pad to pad and lands exactly when a number is called or wanted, and
+   the children bob on every clap.
+   On the beat is "Good!" or "Perfect!"; too early or too late still hops, but costs that question's coin (a slip of the hand).
+   A wrong square is the English mistake (a heart, once per question): the girl says what it was and what she wanted ("Oops,
+   that's four. Try for five!"), then she tries again with no hurry. The ear says the numbers again; the hint sends the boy to hop
+   them for her; he also shows the example and the first practice.
+   Everything is timed by the game's own clock in beats (this.T), never by the sound: each clip starts a little before its beat,
+   because the recordings have 0.29 s of quiet in front, so the word itself falls on it.
+   Levels: 1 one to three numbers up to six, the words stay written on the pads; 2 up to four numbers up to eight, written only
+   while they are called, in the first half of the round; 3 up to four numbers up to ten, voice only, and the squares have words
+   chalked on them. Numbers come from the curriculum (takes: number). The tempo follows rt.speed().
+   Needs minigames.js, parts.js and stage.js first. */
 (function(){
 'use strict';
-if(!window.MiniGames||!MiniGames.register)return;
-const {W,H,K,R,txt,wtxt,txtW,frame,glow,pick,shuffle,drawIcon,person,hopY,keycap,Sound,PAL,CUST,listenIcon}=MiniGames.lib;
+if(!window.MiniGames||!MiniGames.stage)return;
+const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,rnd,Sound,pic}=L,{R,step,text,textW,panel,plate,sprite,shadow,INK,GOLD,CREAM}=P;
 const NUMS=['one','two','three','four','five','six','seven','eight','nine','ten'];
-const KID={k:K,h:'#2a1c14',s:'#f0c9a0',p:'#ef8fb4',b:'#3d405b',sheet:'passer-bo'};
-/* the court, left to right: 1 2 3, 4 over 5, 6, 7 over 8, 9, 10 (the round end). SQ: square size. */
-const SQ=26,X0=54,MY=112; /* squares of 26 game px: every tap target is 25 px or more (rulebook 11) */
-const COL=[0,1,2,3,3,4,5,5,6,7],ROW=[0,0,0,-1,1,0,-1,1,0,0];
-const sqX=i=>X0+COL[i]*SQ,sqY=i=>MY-SQ/2+ROW[i]*SQ/2;
-const cx=i=>sqX(i)+SQ/2,cy=i=>sqY(i)+SQ/2;
-const START=36;
+const SAY={turn:'Your turn!',late:"Too slow! It's my turn now.",good:['Well done!','Nice one! Hop, hop!'],end:'Wow, that was great!'};
+const oops=(a,b)=>"Oops, that's "+a+'. Try for '+b+'!';
+const BG='assets/world/bg-hopscotch.png',CHEN='assets/characters/figure-chen.png',BALL=S.card('ball');
+/* the court, left to right: 1 2 3, 4 over 5, 6, 7 over 8, 9, 10; ROW in halves of a square from the middle line */
+const COL=[0,1,2,3,3,4,5,5,6,7],ROW=[-1,-1,-1,-2,0,-1,-2,0,-1,-1],SW=62,CX=86;
+const CHALK=['#ff9db4','#ffe27a','#8fd2ff','#a5ea9c','#ffb978'];
+const LEAD=0.3,PERFECT=0.17; /* seconds: the quiet in front of a clip; how close is "Perfect!" */
 
 MiniGames.titles.hopscotch='Hopscotch';
 MiniGames.register('hopscotch',function(){
- const g={rulebook:true,controls:'tap',clock:[0,12,11,10],cfg:{warm:2,rush:6},minWords:4,maxWords:10,title:'HOPSCOTCH',card:{host:'Miss Chen',goal:'Throw your stone on the number.'}};
- g.makeWords=function(list,ctx,opts){
-  const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,9,10,11][lv]};this.top=[0,6,8,10][lv];
-  const ws=MiniGames.lib.takeWords(list,ctx,{takes:['number'],n:this.top,only:w=>{const n=NUMS.indexOf(w.id);return n>=0&&n<this.top;}});
-  ws.forEach(w=>{w.n=NUMS.indexOf(w.id)+1;});return ws;};
- g.init=function(rt){this.rt=rt;this.p={x:START,y:MY+8,hop:0,face:1};this.stone=null;this.call=null;this.wait=0.6;
-  this.path=null;this.say='';this.sayT=0;this.kidHop=0;this.auto={};
-  try{const cv=document.createElement('canvas').getContext('2d');rt.words.forEach(w=>drawIcon(cv,w,0,0,1));}catch(e){}/* load the number pictures now, not mid-call */};
- g.drawHelp=function(c,t){const w=this.rt.words[0];drawIcon(c,w,100,62,2);txt(c,'?',128,74,K,11);
-  for(let i=0;i<3;i++){frame(c,148+i*16,64,15,15,i===1?'#ffe9a8':'#e9e4da','#7a756c');txt(c,String(i+1),155.5+i*16,71.5,K,9);}
-  glow(c,164,64,15,15,t);};
- g.begin=function(){this.wait=0.3;};
- g.voice='girl';   // the girl who calls has her own voice (tools/make_voices.py); words fall back to the narrator
- g.line=function(w){return pick(['Throw it on '+w.t+'!','Can you get '+w.t+'?','Try number '+w.t+'!']);};
- g.onHear=function(){if(this.call)this.rt.say(this.call.said,this.rt.dir.slow);};
- g.talk=function(s,t){this.say=s;this.sayT=t||1.6;};
- g.onHint=function(){const cl=this.call;if(!cl)return;this.rt.hint();cl.show=2.5;};
- g.newCall=function(t){this.call={word:t.word,show:0};this.call.said=this.line(t.word);this.kidHop=0.3;this.rt.say(this.call.said,t.slow||this.rt.dir.slow);};
- /* the squares in play are the targets (rulebook 1.2): the runner does the tap, the click, the arrows and E */
- g.box=function(k){return k===9?{x:sqX(9),y:MY-SQ,w:SQ,h:SQ*2}:{x:sqX(k),y:sqY(k),w:SQ,h:SQ};};
- g.targets=function(){if(!this.call||this.stone||this.path)return [];const out=[];for(let k=0;k<this.top;k++)out.push(Object.assign({id:'s'+k},this.box(k)));return out;};
- g.pick=function(id){const i=+String(id).slice(1),cl=this.call;if(!cl||this.stone||this.path||!(i>=0&&i<this.top))return;this.stone={i,t:0,fly:0.4,ok:i===cl.word.n-1};Sound.pick();};
- /* time up (the runner's clock): the right square lights up, and it's the girl's turn */
- g.onTimeUp=function(turn){const cl=this.call;if(cl)this.showSq={i:cl.word.n-1,t:1.6};this.talk("Too slow! It's my turn now.",1.8);this.rt.endTurn(turn);this.call=null;this.stone=null;this.wait=0.9;};
- g.landed=function(){const rt=this.rt,cl=this.call,s=this.stone;
-  if(s.ok){rt.fxRight(cx(s.i),sqY(s.i));if(rt.turn.special)rt.fxHearts(cx(s.i),sqY(s.i)-10);
-   this.talk(pick(['Good throw! Now hop!','Nice one! Hop, hop!','Yes! Off you go!']),1.6);
-   /* the hop: up the court skipping the stone, then back, picking the stone up on the way */
-   const seq=[],top=this.top;for(let k=0;k<top;k++){if(k===s.i)continue;seq.push(k);}
-   const back=seq.slice().reverse();this.path={pts:seq.concat(back).map(k=>({x:cx(k),y:cy(k)+8})).concat([{x:START,y:MY+8}]),k:0,t:0};
-   rt.endTurn();this.call=null;}
-  /* a wrong square: an English mistake, one heart per call (never in the warm-up); she throws again */
-  else{rt.fxWrong(cx(s.i),sqY(s.i));rt.markMiss();cl.show=2;this.talk("Oops, that's "+NUMS[s.i]+'. Try for '+cl.word.t+'!',2.2);this.stone=null;}};
- g.update=function(dt){
-  const rt=this.rt,p=this.p,lv=this.level,cl=this.call;
-  if(p.hop>0)p.hop-=dt;if(this.sayT>0)this.sayT-=dt;if(this.kidHop>0)this.kidHop-=dt;
-  if(this.showSq&&(this.showSq.t-=dt)<=0)this.showSq=null;
-  if(this.path){const P=this.path,hopT=0.16/Math.max(0.6,rt.speed());P.t+=dt; /* her hops quicken as the round speeds up */if(P.t>=hopT){P.t=0;P.k++;p.hop=0.15;}
-   const q=P.pts[Math.min(P.k,P.pts.length-1)];p.x=q.x;p.y=q.y;
-   if(this.stone&&P.k>=P.pts.length/2)this.stone=null;// she picked it up on the way back
-   if(P.k>=P.pts.length){this.path=null;this.stone=null;p.x=START;p.y=MY+8;this.wait=0.5;}return;}
-  if(this.stone){const s=this.stone;if(s.t<s.fly){s.t+=dt;if(s.t>=s.fly){s.t=s.fly;this.landed();}}return;}
-  if(!cl){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t)this.newCall(t);}return;}
-  if(cl.show>0)cl.show-=dt;
-  if(rt.isAuto())this.autopilot(dt);};
- g.autopilot=function(dt){const rt=this.rt,cl=this.call,A=this.auto;if(!cl||rt.talkT>0)return;
-  if(A.c!==cl){A.c=cl;A.sloppy=rt.auto&&rt.err&&!rt.turn.demo&&Math.random()<rt.err;A.wait=rt.turn.demo?1:0.7+Math.random()*0.6;}
-  if(A.wait>0){A.wait-=dt;return;}A.wait=0.8;
-  let goal=cl.word.n-1;if(A.sloppy){goal=goal+(goal+1<this.top?1:-1);A.sloppy=false;}
-  rt.selId='s'+goal;this.pick('s'+goal);};
- /* ---------- drawing ---------- */
- function chalkBox(c,x,y,w,h,on){const ga=c.globalAlpha;c.globalAlpha=on?0.55*ga:0.0;R(c,x+2,y+2,w-4,h-4,'#ffe9a8');c.globalAlpha=ga;
-  R(c,x,y,w,1,'#f7f5ef');R(c,x,y+h-1,w,1,'#f7f5ef');R(c,x,y,1,h,'#f7f5ef');R(c,x+w-1,y,1,h,'#f7f5ef');}
- function stoneAt(c,x,y){x=Math.round(x);y=Math.round(y);R(c,x-3,y-2,6,4,K);R(c,x-2,y-3,4,6,K);R(c,x-2,y-2,4,4,'#8d8a84');R(c,x-1,y-2,2,1,'#b9b6ae');}
- function swing(c,x){R(c,x,40,2,44,'#5f5b54');R(c,x+38,40,2,44,'#5f5b54');R(c,x-2,38,44,3,'#c0392b');R(c,x+10,41,1,26,'#7a756c');R(c,x+18,41,1,26,'#7a756c');R(c,x+8,67,13,3,'#3d6895');
-  R(c,x+24,41,1,22,'#7a756c');R(c,x+32,41,1,22,'#7a756c');R(c,x+22,63,13,3,'#3d6895');}
- function bench(c,x,y){R(c,x,y,40,4,K);R(c,x+1,y+1,38,2,'#a8743a');R(c,x,y-8,40,4,K);R(c,x+1,y-7,38,2,'#a8743a');R(c,x+3,y+4,2,6,K);R(c,x+35,y+4,2,6,K);}
- function tree(c,x,y){R(c,x-3,y-18,6,18,'#6b3f1f');c.fillStyle='#2e7d4f';c.beginPath();c.arc(x,y-28,16,0,7);c.fill();c.fillStyle='#3f9a5e';c.beginPath();c.arc(x-5,y-32,9,0,7);c.fill();}
- g.draw=function(c,t){
-  const rt=this.rt,p=this.p,lv=this.level,cl=this.call,turn=rt.turn,top=10;
-  /* the park: grass and the school fence at the back, a swing and a tree, then the paved play area */
-  /* Francis-style painting (tree, fence, swing, bench, paving); the code scene is the fallback */
-  if(!MiniGames.lib.paint(c,'assets/world/bg-hopscotch.png')){
-  R(c,0,0,W,H,'#7ec850');for(let y=4;y<80;y+=9)for(let x=(y*7)%13;x<W;x+=17)R(c,x,y,1,2,'#6db842');
-  R(c,0,20,W,2,'#5f5b54');for(let x=4;x<W;x+=10){R(c,x,10,2,28,'#7a756c');}R(c,0,14,W,1,'#7a756c');
-  tree(c,26,74);swing(c,232);bench(c,120,70);R(c,150,58,6,4,'#d8343a');R(c,151,57,4,1,'#ffe9a8');
-  R(c,0,80,W,H-80,'#c9c4b8');for(let y=80;y<H;y+=16)R(c,0,y,W,1,'#bab4a6');for(let y=80;y<H;y+=16)for(let x=((y/16)%2)*16;x<W;x+=32)R(c,x,y,1,16,'#bab4a6');
-  }
-  /* a pot of chalk and somebody's sun drawing */
-  R(c,8,150,10,9,K);R(c,9,151,8,7,'#5aa0d8');R(c,10,148,2,4,'#ffe9a8');R(c,13,147,2,5,'#ef8fb4');
-  c.strokeStyle='#ffe9a8';c.lineWidth=1;c.beginPath();c.arc(290,160,6,0,7);c.stroke();for(let a=0;a<8;a++){R(c,Math.round(290+Math.cos(a*0.785)*10),Math.round(160+Math.sin(a*0.785)*10),1,1,'#ffe9a8');}
-  /* the court */
-  R(c,START-12,MY-SQ,1,SQ*2,'#f7f5ef');
-  for(let i=0;i<top;i++){const x=sqX(i),y=sqY(i),lit=(this.showSq&&this.showSq.i===i)||(cl&&cl.show>0&&cl.word.n-1===i&&rt.turn&&(rt.turn.hint||rt.turn.demo));
-   if(i>=this.top)c.globalAlpha=0.35; /* squares not in play at this level */
-   if(i===9){c.fillStyle=lit?'rgba(255,233,168,0.55)':'rgba(0,0,0,0)';c.beginPath();c.arc(x,MY,SQ,-Math.PI/2,Math.PI/2);c.fill();c.strokeStyle='#f7f5ef';c.beginPath();c.arc(x,MY,SQ-0.5,-Math.PI/2,Math.PI/2);c.stroke();
-    /* a dark chalk shadow under each white number: white on the pale pavement was hard to read (text check, 15 Dec) */txt(c,'10',x+10,MY+1,'#5d5850',10);txt(c,'10',x+9,MY,'#fff',10);if(lit)glow(c,x,MY-SQ,SQ,SQ*2,t*1.5);c.globalAlpha=1;continue;}
-   chalkBox(c,x,y,SQ,SQ,lit);txt(c,String(i+1),x+SQ/2+1,y+SQ/2+1,'#5d5850',10);txt(c,String(i+1),x+SQ/2,y+SQ/2,'#fff',10);if(lit)glow(c,x,y,SQ,SQ,t*1.5);c.globalAlpha=1;}
-  /* the stone */
-  const s=this.stone;if(s){const f=s.t/s.fly,x0=p.x+6,y0=p.y-20,x1=cx(s.i),y1=cy(s.i)+2;stoneAt(c,x0+(x1-x0)*f,y0+(y1-y0)*f-Math.sin(Math.PI*f)*26);}
-  /* the girl who calls, at the top end */
-  const kx=292,ky=118;person(c,kx,ky,KID,hopY(this.kidHop),true,true);
-  /* her */
-  person(c,p.x,p.y,PAL.me,hopY(p.hop),false,true);
-  /* the call */
-  /* the call is the word; the number picture only in Watch, a hint or after a miss (the squares are the digits) */
-  if(cl&&turn){const showPic=turn.demo||turn.hint||cl.show>0,showText=rt.written(turn)||cl.show>0,lab=cl.said,pw=showPic?28:0;
-   const bw=(showText?Math.ceil(txtW(c,lab,9,true))+14:40)+pw,bx=Math.min(286-bw,kx-bw+10),by=46; /* below the jar's counter and left of the pause button */
-   frame(c,bx,by,bw,26,'#fff');R(c,kx-2,by+25,4,4,K);R(c,kx-1,by+25,2,2,'#fff');
-   if(showPic)drawIcon(c,cl.word,bx+3,by+1,2);
-   if(showText)wtxt(c,lab,bx+pw+(bw-pw)/2,by+13,K,9);else listenIcon(c,bx+pw+6,by+4,rt.speaking>0,rt.t);
-   rt.bubbles[showPic?'pic':showText?'text':'listen']=(rt.bubbles[showPic?'pic':showText?'text':'listen']|0)+1;
-  }
-  if(this.sayT>0&&this.say){const sw=Math.min(240,txtW(c,this.say,9,true)+14);frame(c,W/2-sw/2,150,sw,14,'#fff8d6');wtxt(c,this.say,W/2,157,K,9);}
- };
+ const g={view:{minH:288},rulebook:true,controls:'tap',clock:[0,15,15,15],cfg:{warm:2,rush:6},minWords:4,maxWords:10,title:'HOPSCOTCH',voice:'girl',capX:400,outro:true,
+  card:{host:'Miss Chen',goal:'Hear the numbers, then hop them on the beat.'}};
+ g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:6};const top=[0,6,8,10][lv];
+  const ws=L.takeWords(list,ctx,{takes:['number'],n:top,only:w=>{const n=NUMS.indexOf(w.id);return n>=0&&n<top;}});ws.forEach(w=>{w.n=NUMS.indexOf(w.id);});return ws;};
+ g.init=function(rt){this.rt=rt;S.preload([BG,CHEN,BALL].concat(['her','student','passer-bo','look-1'].map(k=>'assets/characters/char-'+k+'-walk.png')));
+  this.T=0;this.bp=0.7;this.ph='rest';this.ev=[];this.pat=[];this.pos=0;this.said=-1;this.slot=0;this.free=false;this.show=0;this.talk=null;this.labels=[];this.lit={};this.jump=0;this.bx=null;this.sid=0;this.seen=0;this.rx=0;
+  const m=(who,face)=>({who,x:0,y:0,hx:0,hy:0,face:face||0,h:null});this.her=m('her',2);this.kids=[m('student'),m('passer-bo'),m('look-1')];this.fin=new S.Finger(this);this.onView(rt.vw);};
+ /* the pavement under the fence; the children stand at the back of it, the court lies in front of them */
+ g.onView=function(v){const fl=Math.round(v.H-v.bot),pv=157-S.shift(this.rt,72),ky=this.ky=Math.round(pv+59+Math.max(0,v.H-360)*0.36);this.fl=fl;this.key=[v.H,v.W].join();
+  this.cy=ky+8;this.sh=Math.min(66,Math.floor((fl-this.cy-10)/2));this.mid=this.cy+this.sh;this.py=ky-113;
+  const home=(m,x,y)=>{m.hx=x;m.hy=y;m.h=null;m.x=x;m.y=y;};home(this.her,60,this.mid+24);home(this.kids[0],320,ky);home(this.kids[1],250,ky-3);home(this.kids[2],392,ky-3);
+  if(this.on!=null&&this.on>=0){const q=this.foot(this.on);this.her.x=q[0];this.her.y=q[1];}};
+ g.box=function(i){return {x:CX+COL[i]*SW,y:this.mid+ROW[i]*this.sh/2,w:SW,h:this.sh};};
+ /* where someone stands on a square: to the right of the number, near its foot, so the number stays in sight */
+ g.foot=function(i){const b=this.box(i);return [b.x+SW-19,b.y+this.sh-7];};
+ g.hop=function(m,x,y,o){o=o||{};m.h={x0:m.x,y0:m.y,x,y,t:0,d:o.d||0.26,up:o.up||22};};
+ g.go=function(m,i,o){const q=this.foot(i);this.hop(m,q[0],q[1],o);};
+ g.home=function(m){if(Math.abs(m.x-m.hx)+Math.abs(m.y-m.hy)>2||m.h)this.hop(m,m.hx,m.hy,{d:0.4});};
+
+ /* ---------- the beat: a soft drum with a low note, then a clap ---------- */
+ g.at=function(b,f){this.ev.push({b,f});};
+ g.tempo=function(){this.bp=Math.max(0.56,Math.min(0.76,0.67/Math.pow(Math.max(0.5,this.rt.speed()),0.45)));};
+ const even=x=>Math.ceil(x/2)*2;
+ g.tick=function(b){if(b%2===0){Sound.tone(125,0.13,'sine',0.11,58);Sound.tone([131,98,110,87][(b/2)%4]*2,0.3,'triangle',0.035);}else{Sound.tone(1500,0.03,'triangle',0.035,700);Sound.tone(950,0.05,'triangle',0.03,420,0.012);}};
+ /* how many numbers: it grows through the round */
+ g.len=function(t){const lv=this.level,p=this.rt.progress(),n=t.demo?2:t.phase==='warm'?(lv===1&&this.seen<1?1:2):lv===1?(p<0.6?2:3):lv===2?(p<0.35?2:p<0.75?3:4):(p<0.5?3:4);return Math.max(1,this.rt.dir.slow?n-1:n);};
+ g.next=function(){const rt=this.rt,t=rt.nextTurn();if(!t){if(!rt.ending)this.party();return;}
+  this.tempo();const n=this.len(t),rest=shuffle(rt.words.filter(w=>w.id!==t.word.id)).slice(0,n-1),k=Math.floor(Math.random()*n);rest.splice(k,0,t.word);this.pat=rest;
+  this.pos=0;this.on=-1;this.show=0;this.free=false;this.good=0;this.talk=null;this.bad=rt.auto&&rt.err&&!t.demo&&Math.random()<rt.err?Math.floor(Math.random()*n):-1;S.moreTime(t,0.7+n*0.15);this.home(this.her);
+  this.call(t.demo||t.phase==='warm'&&this.seen<1?'show':'call');if(!t.demo)this.seen++;};
+ /* the call: a number on every second beat, then "Your turn!", then her answer. how: 'call'; 'show', the boy hops it too; 'late', the girl hops it herself and that is all */
+ g.call=function(how){const rt=this.rt,slow=!!rt.dir.slow,ld=(slow?LEAD/0.7:LEAD)/this.bp,from=how==='late'?this.pos:0,n=this.pat.length,boy=how!=='call',who=this.kids[how==='late'?0:1],c0=even(this.T+ld+0.4+(how==='late'?2.6/this.bp:0)),turn=rt.turn;
+  this.ev=[];this.ph=how==='late'?'late':'call';this.said=from-1;this.c0=c0-from*2;this.sid=rt.sayId;this.how=how;
+  for(let k=from;k<n;k++){const b=this.c0+k*2,w=this.pat[k];this.at(b-ld,()=>{this.talk=null;S.speak(rt,[[this.voice,w.t]],slow);});
+   if(boy)this.at(b-0.26/this.bp,()=>this.go(who,w.n));this.at(b,()=>{this.said=k;if(how!=='late')this.hop(this.kids[0],this.kids[0].hx,this.kids[0].hy,{up:7,d:0.24});if(boy)this.lit[w.n]=0.6;});}
+  const e=this.c0+n*2;this.at(e-0.2,()=>{if(boy)this.home(who);});
+  if(how==='late'){this.at(e+0.5,()=>this.next());return;}
+  this.at(e-ld,()=>S.speak(rt,[[this.voice,SAY.turn]]));this.at(e,()=>{if(turn.done)return;this.said=n;this.yt=2;this.tapN=0;this.ph='ans';this.slot=e+2;this.free=false;});};
+ g.live=function(){const rt=this.rt,t=rt.turn;return this.ph==='ans'&&!!t&&!t.done&&!rt.ending&&!(rt.lockT>0)&&this.pos<this.pat.length;};
+ g.onHear=function(){const t=this.rt.turn;if(t&&!t.done&&this.ph==='ans')this.call('call');};
+ g.onHint=function(){const rt=this.rt,t=rt.turn;if(!t||t.done||this.ph!=='ans')return;rt.say=()=>{};rt.hint();delete rt.say;/* the boy hops it instead of the one word */this.call('show');};
+
+ /* ---------- her hop ---------- */
+ g.label=function(s,m,fill){this.labels=this.labels.filter(l=>l.t<0.25);this.labels.push({s,x:m.h?m.h.x:m.x,y:(m.h?m.h.y:m.y)-86,t:0,fill});};
+ g.tap=function(i,keys){const rt=this.rt,t=rt.turn;if(!this.live())return;this.yt=0;const w=this.pat[this.pos],b=this.box(i),her=this.her;
+  if(i!==w.n){this.back=this.on;this.go(her,i,{up:14});this.backT=1;rt.fxWrong(b.x+b.w/2,b.y+b.h/2);if(!t.missed)this.blame(t);rt.markMiss();
+   if(this.free)this.show=1;this.free=true;if(rt.failed)return;const s=oops(NUMS[i],w.t);this.talk={s,t:2.6};S.speak(rt,[[this.voice,s]]);return;}
+  /* the right one: how close to the beat? With the arrow keys any beat will do, since the way there takes longer */
+  const off=(this.T-this.slot)*this.bp,bt=(this.T-Math.round(this.T))*this.bp,d=keys?bt:off,ok=keys||this.free||Math.abs(off)<=this.bp*0.78,top=Math.abs(d)<=PERFECT&&!this.free;
+  this.talk=null;this.backT=0;this.on=i;this.go(her,i,{up:top?34:20});this.lit[i]=0.7;Sound.tone([523,587,659,784,880,1047][this.pos],0.12,'triangle',0.09);if(top)Sound.tone([1047,1175,1319,1568,1760,2093][this.pos],0.16,'sine',0.05,null,0.06);
+  if(!this.free){this.label(top?'Perfect!':ok?'Good!':off<0?'Too early!':'Too late!',her,top?GOLD:ok?'#c9f0c4':'#ece4d6');if(top){this.good++;for(let k=0;k<7;k++)rt.parts.push(new rt.FX.Px(b.x+SW-19,b.y+this.sh-34,rnd(-50,50),rnd(-70,-20),0.35,pick([GOLD,'#fff','#ffb3c7'])));}else if(!ok&&t.phase!=='warm')rt.slip();}
+  this.slot=this.free||keys||!ok?even(this.T+1.1):this.slot+2;this.free=false;this.show=0;this.pos++;this.tapN++;rt.fxAt={x:b.x+SW/2,y:b.y};
+  if(this.pos>=this.pat.length)this.done(b);};
+ g.done=function(b){const rt=this.rt,t=rt.turn,n=this.pat.length;this.pat.forEach(w=>{if(w!==t.word&&!rt.dir.miss[w.id])rt.test(w.id,true);});rt.fxRight(b.x+SW/2,b.y+this.sh/2);if(t.special)rt.fxHearts(b.x+SW/2,b.y-10);rt.endTurn();
+  this.ph='cheer';this.jump=2.2;const all=this.good===n&&n>1&&!t.demo;this.ev=[];const e=even(this.T+(all?3:1.6));
+  if(all)this.at(this.T+0.4,()=>{this.talk={s:pick(SAY.good),t:1.5};S.speak(rt,[[this.voice,this.talk.s]]);});this.at(e-0.9,()=>this.next());};
+ g.blame=function(t){const w=this.pat[this.pos],d=this.rt.dir;t.word=w;this.rt.test(w.id,false);if(d.met.indexOf(w)<0)d.met.push(w);};/* the number she missed is the one that comes back */
+ g.onTimeUp=function(turn){this.blame(turn);this.rt.endTurn(turn);this.fin.stop();if(this.rt.ending)return;this.home(this.her);this.on=-1;this.talk={s:SAY.late,t:2.4};S.speak(this.rt,[[this.voice,SAY.late]]);this.call('late');};
+ /* the end: everybody hops on the court together */
+ g.party=function(){const p=even(this.T+0.5),all=[this.her].concat(this.kids);this.ph='party';this.ev=[];this.pat=[];this.bp=0.56;
+  this.at(p-0.4,()=>{this.talk={s:SAY.end,t:9,chen:1};S.speak(this.rt,[['chen',SAY.end]]);});
+  const W=[[1,3,6,8],[2,4,7,9],[0,3,5,8],[2,4,6,9],[1,4,5,7],[2,3,7,8]];
+  W.forEach((q,i)=>this.at(p+i-0.45,()=>{all.forEach((m,j)=>{const k=q[j];this.go(m,k,{up:30});this.lit[k]=0.5;});const f=this.foot(q[0]);Sound.tone([523,659,784,880,784,1047][i],0.14,'triangle',0.08);if(i%2)this.rt.fxHearts(f[0],f[1]-60);}));
+  this.at(p+6.5,()=>this.rt.endRound());};
+
+ /* ---------- fingers and keys ---------- */
+ g.hit=function(x,y){let best=-1,bd=1e9;for(let i=0;i<10;i++){const b=this.box(i);if(P.inBox(b,x,y,8)){const d=Math.hypot(x-b.x-b.w/2,y-b.y-b.h/2);if(d<bd){bd=d;best=i;}}}return best;};
+ g.onDown=function(x,y){const i=this.hit(x,y);if(i<0)return false;if(!this.live()){if((this.ph==='call')&&!this.rt.isAuto())S.toast(this,'Wait for "Your turn!"',1.4);return true;}this.tap(i);return true;};
+ g.onMove=function(){};g.onUp=function(){};
+ g.targets=function(){if(!this.live())return [];const o=[];const cut=Math.max(0,this.sh-58);/* the runner's arrow keys go to the nearest middle: the squares in a pair must not look further away than the one behind them */
+  for(let i=0;i<10;i++){const b=this.box(i);if(ROW[i]===-2)b.y+=cut;if(ROW[i]!==-1)b.h-=cut;o.push(Object.assign({id:'s'+i},b));}return o;};
+ g.pick=function(id){this.tap(+String(id).slice(1),this.rt.selId!=null);};
+
+ g.update=function(dt){const rt=this.rt,b0=Math.floor(this.T),t=rt.turn;S.toastStep(this,dt);
+  this.T+=dt/this.bp;for(let b=b0+1;b<=Math.floor(this.T);b++)this.tick(b);
+  /* a pause in the middle of the call: it starts again, so no number is lost */
+  if(this.ph==='call'&&rt.sayId!==this.sid&&t&&!t.done)this.call(this.how);
+  if(this.ph==='rest'){this.ph='wait';this.at(1,()=>this.next());}
+  for(let k=0;k<this.ev.length;){const l=this.ev,e=l[k];if(this.T>=e.b){l.splice(k,1);e.f();if(this.ev!==l)k=0;}else k++;}
+  for(const m of[this.her].concat(this.kids)){const h=m.h;if(!h)continue;h.t+=dt;const f=Math.min(1,h.t/h.d);m.x=h.x0+(h.x-h.x0)*f;m.y=h.y0+(h.y-h.y0)*f;m.z=Math.sin(f*Math.PI)*h.up;if(f>=1){m.h=null;m.z=0;}}
+  for(const k in this.lit)if((this.lit[k]-=dt)<=0)delete this.lit[k];for(const l of this.labels)l.t+=dt;this.labels=this.labels.filter(l=>l.t<0.95);
+  if(this.jump>0)this.jump-=dt/this.bp;if(this.yt>0)this.yt-=dt/this.bp;if(this.talk&&(this.talk.t-=dt)<=0)this.talk=null;
+  if(this.backT>0&&(this.backT-=dt)<=0){if(this.back>=0)this.go(this.her,this.back);else this.home(this.her);}
+  if(t&&t.clock&&!t.done&&this.ph!=='ans')t.clock.t=t.clock.max; /* her time starts with her turn */
+  /* a beat went by without her: the ball comes round again, and it is late */
+  if(this.ph==='ans'&&!this.free&&t&&!t.done&&this.T>this.slot+1.02){this.slot+=2;if(rt.selId==null&&t.phase!=='warm'&&!t.demo){if(!t.slip&&!t.missed)this.label('Too late!',this.her,'#ece4d6');rt.slip();}}
+  this.auto(dt);this.fin.step(dt);};
+ g.auto=function(){const rt=this.rt,f=this.fin;if(!rt.isAuto()){if(f.busy())f.stop();return;}if(f.busy()||rt.lockT>0||!this.live()||(this.free&&rt.talkT>0))return;
+  const left=this.free?0.4:(this.slot-this.T)*this.bp;if(left>0.8||left<0)return;let i=this.pat[this.pos].n;if(this.bad===this.pos){this.bad=-1;const o=this.rt.words.filter(w=>w.n!==i);i=pick(o).n;}
+  const b=this.box(i),x=b.x+24,y=b.y+b.h*0.62;if(!f.on){f.on=1;f.x=x;}if(Math.hypot(x-f.x,y-f.y)<30)f.y=y+44;f.go([[x,y,0.1]],null,Math.max(1,Math.hypot(x-f.x,y-f.y)/Math.max(0.03,left)));};
+
+ /* ---------- the picture ---------- */
+ /* one chalk line: broken up a little, like chalk on stone; drawn once, with the painting */
+ function chalk(q,x,y,w,h,col,sd){const n=Math.max(w,h);for(let k=0;k<n;k+=2){const r=Math.sin((k+sd)*12.9898)*43758.5453,f=r-Math.floor(r);q.globalAlpha=f<0.05?0.5:0.8+f*0.2;const j=Math.round(Math.sin((k+sd*3)*0.07)*0.7);if(w>h)R(q,x+k,y+j,2,h,col);else R(q,x+j,y+k,w,2,col);}q.globalAlpha=1;}
+ g.court=function(q){for(let i=0;i<10;i++){const b=this.box(i),s=i*37+5,x=b.x,y=Math.round(b.y),h=b.h;q.save();q.beginPath();q.rect(x+4,y+4,SW-7,h-7);q.clip();q.globalAlpha=0.3;R(q,x,y,SW,h,CHALK[i%5]);q.strokeStyle=CHALK[i%5];q.lineWidth=2.5;q.globalAlpha=0.38;
+   for(let k=-h;k<SW;k+=7){q.beginPath();q.moveTo(x+k,y+h);q.lineTo(x+k+h*0.9,y);q.stroke();}q.restore();q.lineWidth=1;
+   chalk(q,x,y,SW,3,'#fffdf4',s);chalk(q,x,y+h-1,SW,3,'#fffdf4',s+9);chalk(q,x,y,3,h,'#fffdf4',s+17);chalk(q,x+SW-1,y,3,h,'#fffdf4',s+23);}
+  /* what else they drew: a flower, a star, a heart and a sun */
+  const st=(x,y,col,f)=>{q.save();q.translate(x,y);q.strokeStyle=col;q.lineWidth=2;q.globalAlpha=0.8;q.beginPath();f();q.stroke();q.restore();},yb=this.mid+this.sh*0.5+Math.min(20,this.sh*0.27);
+  st(CX+SW*1.5,yb,'#ffd1dc',()=>{for(let a=0;a<5;a++){const p=a*1.2566;q.moveTo(Math.cos(p)*6+4,Math.sin(p)*6);q.arc(Math.cos(p)*6,Math.sin(p)*6,4,0,7);}});
+  st(CX+SW*6.5,yb,'#fff0a8',()=>{for(let a=0;a<=5;a++){const p=a*2.5133-1.5708;q[a?'lineTo':'moveTo'](Math.cos(p)*10,Math.sin(p)*10);}});
+  st(CX+SW*4.5,yb-1,'#ffd1dc',()=>{q.moveTo(0,8);q.bezierCurveTo(-14,-3,-7,-11,0,-4);q.bezierCurveTo(7,-11,14,-3,0,8);});
+  if(this.fl>420)st(300,this.fl-26,'#fff0a8',()=>{q.arc(0,0,9,0,7);for(let a=0;a<8;a++){const p=a*0.7854;q.moveTo(Math.cos(p)*13,Math.sin(p)*13);q.lineTo(Math.cos(p)*18,Math.sin(p)*18);}});};
+ g.someone=function(c,m,z){const h=m.h,mv=h&&Math.abs(h.x-h.x0)+Math.abs(h.y-h.y0)>4,row=mv?(Math.abs(h.x-h.x0)>=Math.abs(h.y-h.y0)*0.6?(h.x<h.x0?1:2):h.y<h.y0?3:0):m.x===m.hx&&m.y===m.hy?m.face:0;
+  shadow(c,m.x,m.y-2,Math.max(6,11-z*0.12));sprite(c,m.who,m.x,m.y-z,row,mv?1:0,true);};
+ g.draw=function(c,t){const rt=this.rt,turn=rt.turn,fl=this.fl,sh=this.sh,ans=this.ph==='ans',T=this.T,beat=Math.abs(Math.sin(T*Math.PI)),bob=Math.round((1-beat)*3);
+  S.back(this,c,BG,{y:72,low:56,key:this.key,over:q=>this.court(q)});
+  /* the numbers in chalk: soft while the girl calls, bright when it is her turn */
+  const bright=this.ph!=='call'&&this.ph!=='late';
+  for(let i=0;i<10;i++){const b=this.box(i),lt=this.lit[i],hint=this.show&&ans&&this.pos<this.pat.length&&this.pat[this.pos].n===i;
+   if(lt||hint){c.globalAlpha=hint?0.45+0.35*Math.sin(t*8):Math.min(0.85,lt*1.6);R(c,b.x+3,b.y+3,SW-4,sh-4,GOLD);c.globalAlpha=1;}
+   c.globalAlpha=bright?1:0.75;const w=this.level>2,s=w?NUMS[i]:String(i+1),x=w?b.x+SW/2+1:b.x+(i===9?19:16),y=b.y+(w?17:22);
+   if(w){for(const[a,e]of[[-1,0],[1,0],[0,-1],[0,1.5]])text(c,s,x+a,y+e,17,'#6a4526','center');text(c,s,x,y,17,'#fff','center');}
+   else{for(const[a,e]of[[-1.5,0],[1.5,0],[0,-1.5],[0,2]])text(c,s,x+a,y+e,34,'#6a4526','center','J');text(c,s,x,y,34,'#fff','center','J');}c.globalAlpha=1;}
+  /* a chalk ring under her that beats with the claps while it is her turn */
+  if(ans&&!this.her.h){c.globalAlpha=0.4+0.6*(1-beat);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.ellipse(this.her.x,this.her.y-2,15+(1-beat)*5,(15+(1-beat)*5)*0.36,0,0,7);c.stroke();c.lineWidth=1;c.globalAlpha=1;}
+  /* Miss Chen by the bench, the children, and her */
+  const ci=pic(CHEN),ch=84,cw=ci?ch*ci.naturalWidth/ci.naturalHeight:0,cj=this.jump>0||this.ph==='party'?Math.round(beat*4):0;if(ci){S.blob(c,540,this.ky-6,15);S.cover(c,ci,540-cw/2,this.ky-5-ch-cj+(cj?0:Math.round(bob/2)),cw,ch);}
+  [this.her].concat(this.kids).sort((a,b)=>(a.h?a.h.y:a.y)-(b.h?b.h.y:b.y)).forEach(m=>{let z=m.z||0;if(!m.h){if(m!==this.her)z=this.jump>0?beat*7:beat*3;else z=ans?0:beat*2;}this.someone(c,m,Math.round(z));});
+  this.pads(c,t);
+  if(this.talk&&this.talk.chen)S.beside(c,rt,{x:540-cw/2-9,side:'right',y:this.ky-ch-2,ty:20,lines:[{s:this.talk.s}],shown:true});
+  if(this.yt>0&&turn&&!turn.done)plate(c,'Your turn!',Math.max(46,this.her.x),this.her.y-92,{fill:GOLD,foot:'#d99a1c',z:16,h:24});
+  for(const l of this.labels){c.globalAlpha=Math.min(1,(0.95-l.t)*4);plate(c,l.s,Math.max(44,Math.min(596,l.x)),l.y-Math.min(1,l.t*7)*8,{fill:l.fill,foot:'rgba(60,30,10,0.18)',z:16,h:23,flat:1});c.globalAlpha=1;}
+  S.toastDraw(c,this,320,fl-30);this.fin.draw(c);};
+ /* what the girl calls: a bubble with a pad for each number, and the ball that lands on each one on its beat */
+ g.pads=function(c,t){const rt=this.rt,turn=rt.turn,n=this.pat.length,x0=320,y=this.py,h=47,T=this.T;
+  const g0=this.kids[0],tail=w=>{panel(c,Math.round(x0-w/2),y,w,h,'#ffffff');if(Math.abs(g0.x-g0.hx)<3)for(let i=0;i<5;i++){R(c,x0-6+i,y+h-1.5+i,12-2*i,1.2,INK);if(i<4)R(c,x0-4.6+i,y+h-2+i,9.2-2*i,1.2,'#fff');}};
+  if(this.talk&&!this.talk.chen){const w=textW(c,this.talk.s,16)+44;tail(w);text(c,this.talk.s,x0-w/2+13,y+h/2-1,16);P.speaker(c,x0+w/2-20,y+17,rt.speaking>0,t);return;}
+  if(!n||!turn||this.ph==='party')return;const PW=62,GP=5,w=n*(PW+GP)-GP+54,xl=Math.round(x0-w/2),px=k=>xl+14+k*(PW+GP);tail(w);P.speaker(c,xl+w-24,y+26,rt.speaking>0,t);
+  const wr=rt.written(turn),call=this.ph==='call'||this.ph==='late',keep=this.level===1||turn.hint||turn.demo||rt.dir.slow;rt.bubbles[wr?'text':'listen']=(rt.bubbles[wr?'text':'listen']|0)+1;
+  for(let k=0;k<n;k++){const ok=k<this.pos,now=call?k===this.said:this.ph==='ans'&&k===this.pos,show=ok||this.ph==='late'&&k<=this.said||wr&&(call?k<=this.said:keep),up=now?Math.round((1-Math.abs(Math.sin(T*Math.PI)))*2):0,q={x:px(k),y:y+17+up};
+   panel(c,q.x,q.y,PW,24,ok?'#c9f0c4':now?'#fff0a0':'#f3ead8',{flat:1,line:now?'#c9740c':INK,foot:ok?'#8fce94':now?'#e5b43a':'#dccfb4'});
+   if(show){text(c,this.pat[k].t,q.x+PW/2,q.y+11,16,INK,'center');}else if(call&&k===this.said)P.speaker(c,q.x+PW/2-5,q.y+6,true,t);else for(let d=-1;d<2;d++)R(c,q.x+PW/2-1.5+d*7,q.y+10,3,3,'#a8957a');}
+  /* the ball: one small bounce between two pads, then down on the next one exactly on its beat */
+  let to,f;if(this.ph==='call'||this.ph==='late'){const e=T-this.c0;to=e<=0?0:Math.min(n-1,Math.ceil(e/2));f=e<=0?1:e>=(n-1)*2?1:(e/2)%1||1;}
+  else{to=Math.min(n-1,this.pos);f=Math.max(0,Math.min(1,(T-this.slot+2)/2));}
+  const a=px(this.ph==='ans'&&this.yt>0&&this.slot-T>0&&this.tapN===0?n-1:Math.max(0,to-1))+PW/2,b=px(to)+PW/2;this.ball(c,a+(b-a)*f,y+5);};
+ g.ball=function(c,x,y){const up=Math.abs(Math.sin(this.T*Math.PI))*15;S.cover(c,BALL,x-10,y-10-up+4,20,20);};
+ g.countPic=(c,x,y)=>{for(const[a,b,f]of[[0,2,'#ffd1dc'],[9,2,'#fff0a8'],[4.5,11,'#bfe3ff']]){step(c,x+a,y+b,10,10,INK);R(c,x+a+1.5,y+b+1.5,7,7,f);}};
+ /* every line this game can say, for the voice builder (tools/minigame-lines.js) */
+ g.allLines=function(D){const v=g.voice,ns=Object.values(D||{}).filter(w=>w.group==='number'&&NUMS.includes(w.id)).map(w=>w.t),o=[[v,SAY.turn],[v,SAY.late],['chen',SAY.end]].concat(SAY.good.map(s=>[v,s]));
+  ns.forEach(a=>{o.push([v,a]);ns.forEach(b=>{if(a!==b)o.push([v,oops(a,b)]);});});return o;};
  return g;
 });
 })();

@@ -1,4 +1,4 @@
-/* EnglishTown fun break: Busker Beat (Central Square, the fountain, with Finn; March). plans/march-plan.md, "Fun breaks".
+/* EnglishTown fun break: Busker Beat (Central Square, the fountain, with Finn; March). plans/03-march/march-plan.md, "Fun breaks".
    Finn plays his guitar and she plays along: notes slide in on four strings, and she plays each string as its note reaches
    the line. Three songs, one per level, each faster: our own little tunes (written here, played by the game's own sound).
    A stray tap or a missed note counts against her; the score is how much of the song she played right, in percent.

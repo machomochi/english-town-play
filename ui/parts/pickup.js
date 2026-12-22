@@ -237,6 +237,7 @@
       return sc.say(r.then);
     }).then(function () {
       if (!e.sad) { return sc.cont(e.alone ? 'OK' : "Let's go home!", 'next'); }
+      if (window.Snippets && Snippets.nightDue(day)) { return sc.cont('OK', 'next'); }   // tonight's painting follows (snippets.js), so no street lamp card
       return sad(sc, box, day, e);
     }).then(function () { if (window.Speaker) { Speaker.dim(false); } return { alone: !!e.alone, sad: !!e.sad }; });
   };

@@ -1,6 +1,6 @@
-/* EnglishTown: one errand a day (plans/january-polish.md, item 4).
+/* EnglishTown: one errand a day (plans/01-january/january-polish.md, item 4).
    After the second stop of the day, the person there asks a favour that sends her to a job or game she hasn't tried:
-   "I just saw Farmer Jo. Eggs everywhere, and nobody to pick them up!" She can say "Not today, sorry." and go on to the
+   "I just saw Farmer Jo. So many people at his fruit stand!" She can say "Not today, sorry." and go on to the
    third stop; the errand never blocks the day. Said yes, the day's goal and the arrow point at the job's boss until
    she has worked one shift there (paid as usual), then they go back to the third stop.
 
@@ -15,27 +15,26 @@ const Errand={};window.Errand=Errand;
 const S=()=>window.ET&&ET.S&&ET.S();
 const D=()=>window.DATA||{};
 // The order she meets them: the paid jobs near the middle of town first, the games for fun in between.
-const ORDER=['farm','bakery','paper','cats','boxes','hopscotch','noodles','flowers','fish-stall','cards','pier','shelves','cafe'];
+const ORDER=['farm','bakery','paper','family-cards','boxes','hopscotch','noodles','flowers','cards','fish-stall','shelves','cafe'];
 // What the person at the second stop says. Anyone in town can say these.
 const ASK={
- farm:'I just saw Farmer Jo. Eggs everywhere, and nobody to pick them up! Can you go up and help him?',
+ farm:'I just saw Farmer Jo. So many people at his fruit stand! Can you go up and help him?',
  bakery:"Mrs Lee's oven is full and there's a line out the door. Can you go and help her?",
  paper:'Poor Grandpa Lau has a big bag of letters and tired legs. Can you help him?',
- cats:'Auntie Fong is calling her cats again. They never listen! Can you help her find them?',
+ 'family-cards':'Auntie Fong has her photo cards out, but nobody to play with. Do you want to go and see her?',
  boxes:'A van just came for Mr Ho. So many boxes! Can you help him?',
  hopscotch:"School's out, and the children are looking for someone to play with. Do you want to go?",
  noodles:'Have you seen the noodle shop? People are waiting outside! Can you help Uncle Bo?',
  flowers:"Everyone wants flowers today. Lily can't keep up! Can you help her?",
- 'fish-stall':"Uncle Chan has no fish left and it's only lunch time. Can you help him?",
+ 'fish-stall':"Uncle Chan's line goes all the way down the road today. Can you help him at his stall?",
  cards:'Mr Wu is sitting alone with his cards again. Do you want to play with him?',
- pier:'Mr Tam says the fish are biting at the pier. Do you want to try?',
  shelves:"May's shelves are empty and the van just came. Can you help her?",
  cafe:'Ben is running around like crazy at the café. Can you help him make the drinks?'};
 // The day's goal while the errand is on: something she can picture.
-const GOAL={farm:'Help Farmer Jo with the eggs.',bakery:'Help Mrs Lee at the bakery.',paper:'Help Grandpa Lau with the letters.',
- cats:"Find Auntie Fong's cats.",boxes:'Help Mr Ho with the boxes.',hopscotch:'Play hopscotch with the children.',
+const GOAL={farm:'Help Farmer Jo at his fruit stand.',bakery:'Help Mrs Lee at the bakery.',paper:'Help Grandpa Lau with the letters.',
+ 'family-cards':'Play cards with Auntie Fong.',boxes:'Help Mr Ho with the boxes.',hopscotch:'Play hopscotch with the children.',
  noodles:'Help Uncle Bo at the noodle shop.',flowers:'Help Lily sell flowers.','fish-stall':'Help Uncle Chan at the fish stall.',
- cards:'Play cards with Mr Wu.',pier:'Go fishing at the pier.',shelves:'Help May stack the shelves.',cafe:'Help Ben make drinks.'};
+ cards:'Play cards with Mr Wu.',shelves:'Help May stack the shelves.',cafe:'Help Ben make drinks.'};
 // Her answers: the job reply she already uses with the bosses, "Yes, let's go!" for the games, one way to say no.
 Errand.YES='Yes, I can help!';Errand.GO="Yes, let's go!";Errand.NO='Not today, sorry.';Errand.THANKS='Thank you so much!';Errand.OKAY='No problem!';
 Errand.ASK=ASK;Errand.GOAL=GOAL;
@@ -57,7 +56,11 @@ Errand.pick=function(s){if(!s||!window.Jobs)return null;const day=(D().DAYS||[])
  // Yesterday's favour never comes back the next day, and the ask turns over the first three she hasn't tried (16 Dec
  // audit: "I just saw Farmer Jo. Eggs everywhere..." came word for word 16 times in January when she didn't go).
  const e=s.errand,last=e&&typeof e==='object'&&e.day===s.day-1?e.job:'';
- const list=ORDER.filter(ok);if(!list.length)return null;let left=list.filter(id=>!tried(s,id));
+ let list=ORDER.filter(ok);if(!list.length)return null;
+ // Several jobs share a game since 22 Dec (Market Counter at three stalls): a game she plays in a lesson yesterday, today or tomorrow,
+ // or was sent to yesterday, waits when another job is free.
+ const near=new Set(last&&Jobs.list[last]?[Jobs.list[last].game]:[]);if(window.Lessons&&Lessons.dayPlan)[s.day-1,s.day,s.day+1].forEach(d=>{if(d>0&&d<=((D().DAYS||[]).length))Lessons.dayPlan(d).games.forEach(g=>near.add(g))});
+ const far=list.filter(id=>!near.has(Jobs.list[id].game));if(far.length)list=far;let left=list.filter(id=>!tried(s,id));
  if(left.length>1)left=left.filter(id=>id!==last);
  if(left.length)return left[s.day%Math.min(3,left.length)];
  const any=list.length>1?list.filter(id=>id!==last):list;return any[(s.day*5)%any.length]};

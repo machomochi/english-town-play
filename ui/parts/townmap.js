@@ -217,7 +217,7 @@ function heart(c,X,Y,u,up){X=Math.round(X);Y=Math.round(Y)-(up?u*2:0);const r=(x
  for(let j=-1;j<=HEART.length;j++)for(let i=-1;i<=7;i++){const on=(a,b)=>b>=0&&b<HEART.length&&a>=0&&a<7&&HEART[b][a]==='1';if(!on(i,j)&&(on(i-1,j)||on(i+1,j)||on(i,j-1)||on(i,j+1)))r(ox+i*2,oy+j*2,2,2,INK)}
  HEART.forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='1')r(ox+i*2,oy+j*2,2,2,j===0||(j===1&&i<2)?'#ff7a6e':RED)})}
 TM.heart=heart;
-/* ---------- today's stops (plans/january-polish.md, 5b): numbered badges, a tick on the ones she has done ---------- */
+/* ---------- today's stops (plans/01-january/january-polish.md, 5b): numbered badges, a tick on the ones she has done ---------- */
 // Where a lesson stop is, in tiles: a building's front, the bus driver, Lily, a person or a spot of the place.
 TM.where=function(id){const p=TM.place(),pq=TM.person(id);if(pq)return{x:pq.x+.5,y:pq.y-1};const b=p.B.find(b=>b.id===id);if(b)return{x:b.x+b.w/2,y:b.y+Math.max(1,b.h*.35),b};
  const T=p.T||{},at=(o)=>o&&o.tx>-50?{x:o.tx+.5,y:o.ty-1.2}:null;
@@ -325,7 +325,7 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
     for(let i=Math.max(0,head-4);i<Math.min(L,head);i++){const[x,y]=way[i],[vx,vy]=toV(x*k,y*k);c.fillRect(vx+(k>>2),vy+(k>>2),k>>1,k>>1)}}c.globalAlpha=1}
   const up=!(View.still&&View.still())&&Math.floor(t*2.5)%2===1,u=k>=16?2:1;
   if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);if(g.id==='bf')heart(c,vx,vy,u,up);else flag(c,vx,vy,u,up)}
-  const spot=TM.spread(stops,k,28);stops.forEach((o,i)=>{const[vx,vy]=toV(spot[i][0],spot[i][1]);badge(c,vx,vy-(o.now&&up?2:0),2,o.n,o.done?'done':o.now?'now':'next')});
+  const spot=TM.spread(stops,k,28);stops.forEach((o,i)=>{let[vx,vy]=toV(spot[i][0],spot[i][1]);if(vx>VW-15&&vx<VW+8)vx=VW-15;else if(vx<14&&vx>-8)vx=14;/* never half off the picture (stop 3 of day 1) */badge(c,vx,vy-(o.now&&up?2:0),2,o.n,o.done?'done':o.now?'now':'next')});
   if(me){const[vx,vy]=toV(me[0]*k,me[1]*k);pin(c,vx,vy,u)}};
  frame();
  // pointing at (or tapping) a building shows its name; dragging looks around a place bigger than the screen

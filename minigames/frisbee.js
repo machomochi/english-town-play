@@ -1,5 +1,5 @@
 /* EnglishTown fun break: Frisbee with Max (Green Park, the dog corner, with Mr Dean and his dog Max). April, opens on day 18
-   (plans/april-plan.md, "Fun breaks").
+   (plans/04-april/april-plan.md, "Fun breaks").
    She throws a frisbee for Max. He waits out on the grass, then runs for it the moment it leaves her hand; if he gets there
    before it lands, he jumps and catches it, brings it back and trots off to a new spot. The windsock shows the wind: it carries
    the frisbee while it flies, so she aims upwind. A far throw flies longer, so the wind carries it further. Other dogs play
@@ -16,7 +16,7 @@ if(!window.MiniGames||!MiniGames.register||!MiniGames.fun)return;
 const {W,H,K,R,txt,wtxt,frame,rnd,pick,person,Sound,PAL,clockBar}=MiniGames.lib;
 const ME={x:160,y:160},FIELD={x0:18,x1:302,y0:40,y1:128},MAXRUN=15;
 const LV=[null,{need:5,wind:22,dogs:0,trot:0,wait:5,speed:62},{need:7,wind:32,dogs:1,trot:22,wait:5,speed:64},{need:9,wind:40,dogs:2,trot:30,wait:4,speed:66}];
-const DEAN={k:K,h:'#3a3a3a',s:'#e8b88a',p:'#6a8a5a',b:'#3d405b',sheet:'office-man'};
+const DEAN={k:K,h:'#3a3a3a',s:'#e8b88a',p:'#6a8a5a',b:'#3d405b',sheet:'wu'};
 const LINES={start:'Go on, throw it! Max loves this game.',good:'Good boy, Max!',far:'Ooh, nearly!',wind:'Mind the wind!'};
 const COATS=[{c:'#f2efe9',d:'#c8c2b8',n:'the poodle'},{c:'#3a3a3a',d:'#1e1e1e',n:'the black dog'},{c:'#c8a46a',d:'#8a6a3a',n:'the little dog'}];
 

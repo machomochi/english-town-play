@@ -1,6 +1,6 @@
 /* February: "Short on rent" (plans/story.md, approved by Daniel on 16 December). Market Lane, in the new city; Old Town
-   is closed for the whole month. 82 words over 30 days (plans/february-plan.md; decided 16 December: 82 words, prices in
-   yuan, the keepers' names). Build list: plans/february-build.md. Days and places: plans/levels.md, "February".
+   is closed for the whole month. 82 words over 30 days (plans/02-february/february-plan.md; decided 16 December: 82 words, prices in
+   yuan, the keepers' names). Build list: plans/02-february/february-build.md. Days and places: plans/levels.md, "February".
    Loads after levels/levels.js and levels/words-02.js. It only registers the month (Levels.add): nothing here changes
    DATA until February is the live month, so January plays exactly as before.
 
@@ -39,7 +39,7 @@
                         go: 'Go to Temple Court. The lanterns are up!', goPic: '', goWord: 'lantern' })
   };
 
-  // The evening conversation at each place (plans/february-plan.md, "Talk tasks"; wrong choices from its section 5).
+  // The evening conversation at each place (plans/02-february/february-plan.md, "Talk tasks"; wrong choices from its section 5).
   // A task shows once she knows the word in `needs`. `no`: near misses that teach (two grammar slips, at most one wrong
   // meaning, never a correct sentence, teen always against ty). Home keeps January's talk with him.
   var HI = /\b(hello|hi|hey)\b/i, TH = /\bthank\s+you\b|\bthanks\b(?!\s+you)/i, BYE = /\b(bye|goodbye)\b/i;
@@ -54,7 +54,7 @@
       { id: 'two', label: 'Ask for two tomatoes', pic: '', re: /\btwo\s+tomatoes\b/i, ask: 'What would you like?', ok: 'Two tomatoes. Nice and red!', hint: 'Two tomatoes, please.', needs: 'tomato',
         no: ['Two tomato, please.', 'Two piece tomatoes, please.', 'Two piece tomato, please.'] },
       price('Anything else for you?', 'Fourteen yuan, please.', 'fourteen'),
-      thanks('Auntie Ping', "Here's your change.", 'You are welcome, dear.', ["You're welcome!", 'How much?', 'Fourteen yuan.']),
+      thanks('Auntie Ping', "Here's your change.", "You're welcome, dear.", ["You're welcome!", 'How much?', 'Fourteen yuan.']),
       bye('Auntie Ping', 'Come back tomorrow, okay?', 'Bye bye! Take care!')],
     fishmarket: [hi('Auntie Kam', 'Hello! Fish, crab, shrimp. All fresh!', 'What do you need today?'),
       { id: 'crab', label: 'Ask for a crab', pic: '', re: /\b(a|one)\s+crab\b(?!s)/i, ask: 'What would you like?', ok: 'This one is big. A good crab!', hint: 'A crab, please.', needs: 'crab',
@@ -65,15 +65,15 @@
       { id: 'eggs', label: 'Ask for twelve eggs', pic: '', re: /\btwelve\s+eggs\b/i, ask: 'Rice? Eggs? Noodles?', ok: 'Twelve eggs. Careful, they break!', hint: 'Twelve eggs, please.', needs: 'twelve',
         no: ['Twelve egg, please.', 'Twelve piece eggs, please.', 'Twenty eggs, please.'] },
       price('Anything else?', 'Eleven yuan, please.', 'eleven'),
-      thanks('Mrs Choi', "Here's your change.", 'You are welcome.', ["You're welcome!", 'How much?', 'Eleven yuan.']),
+      thanks('Mrs Choi', "Here's your change.", "You're welcome.", ["You're welcome!", 'How much?', 'Eleven yuan.']),
       bye('Mrs Choi', 'See you next time!', 'Bye! Say hello to your boyfriend!')],
-    chaa: [{ id: 'hi', label: 'Say good evening to Fai', pic: '🙋', re: /\b(good\s+evening|hello|hi)\b/i, ask: 'Good evening! Sit anywhere you like.', ok: 'Here is the menu.', hint: 'Good evening!',
+    chaa: [{ id: 'hi', label: 'Say good evening to Fai', pic: '🙋', re: /\b(good\s+evening|hello|hi)\b/i, ask: 'Good evening! Sit anywhere you like.', ok: "Here's the menu.", hint: 'Good evening!',
         no: ['Good morning!', 'Good night!', 'Bye!'] },
       { id: 'order', label: 'Order soup and tea', pic: '', re: /\bsoup\b.*\band\b.*\btea\b|\btea\b.*\band\b.*\bsoup\b/i, ask: 'What would you like?', ok: 'A soup and a tea. Coming up!', hint: 'A soup and a tea, please.', needs: 'soup',
         no: ['A soup a tea, please.', 'One soup and one teas, please.', 'Soup tea, please.'] },
       { id: 'hot', label: 'Say hot or cold', pic: '', re: /\b(hot|cold)\s+tea\b/i, ask: 'Hot tea or cold tea?', ok: 'Okay!', hint: 'Hot tea, please.', needs: 'hot',
         no: ['Tea hot, please.', 'A hot, please.'] },
-      { id: 'sticks', label: 'Ask for chopsticks', pic: '', re: /^\W*(some\s+)?chopsticks\b/i, ask: 'Here is your soup. Do you need anything?', ok: 'Here you go.', hint: 'Chopsticks, please.', needs: 'chopsticks',
+      { id: 'sticks', label: 'Ask for chopsticks', pic: '', re: /^\W*(some\s+)?chopsticks\b/i, ask: "Here's your soup. Do you need anything else?", ok: 'Here you go.', hint: 'Chopsticks, please.', needs: 'chopsticks',
         no: ['Chopstick, please.', 'A chopsticks, please.', 'Two chopstick, please.'] },
       thanks('Fai', 'Enjoy your soup!', 'No problem!'),
       bye('Fai', 'Thanks for coming. Good night!', 'Bye! See you tomorrow!', ['Hello!', 'Good evening!'])],
@@ -82,7 +82,7 @@
         no: ['A ice cream, please.', 'An ice creams, please.', 'One ice creams, please.'] },
       { id: 'cone', label: 'Ask for a cone', pic: '', re: /\ba\s+cone\b(?!s)/i, ask: 'In a cup or in a cone?', ok: 'A cone. Here you go!', hint: 'A cone, please.', needs: 'cone',
         no: ['An cone, please.', 'A cones, please.'] },
-      thanks('Leo', 'It is very sweet. Enjoy!', 'Any time!'),
+      thanks('Leo', "It's very sweet. Enjoy!", 'Any time!'),
       bye('Leo', 'See you!', 'Bye! Come back soon!')],
     clothes: [hi('Mui', 'Hello! Have a look!', 'Everything is new today.'),
       { id: 'which', label: 'Pick the red one', pic: '', re: /\bthe\s+red\s+one\b(?!s)/i, ask: 'Which one do you like?', ok: 'The red one. Very nice!', hint: 'The red one, please.', needs: 'this',
@@ -98,22 +98,22 @@
       price('Do you like it?', 'Fifty yuan. Very good price!', 'fifty'),
       { id: 'dear', label: 'Say it is too expensive', pic: '', re: /\btoo\s+expensive\b/i, ask: 'Fifty yuan. Very good price!', ok: 'Too expensive? No, no, no!', hint: "It's too expensive!", needs: 'expensive',
         no: ["It's too cheap!", "It's expensive too!", 'Too much expensive!'] },
-      { id: 'offer', label: 'Offer forty yuan', pic: '', re: /^\W*forty(\s+yuan)?\W*$/i, ask: 'Okay, okay. What is your price?', ok: 'Forty? Okay. Deal!', hint: 'Forty?', needs: 'forty',
+      { id: 'offer', label: 'Offer forty yuan', pic: '', re: /^\W*forty(\s+yuan)?\W*$/i, ask: "Okay, okay. What's your price?", ok: 'Forty? Okay. Deal!', hint: 'Forty?', needs: 'forty',
         no: ['Fourteen?', 'Forty money?', 'Four ten?'] },
-      thanks('Tony', 'Here you go. Good boots!', 'You are a tough one!'),
+      thanks('Tony', 'Here you go. Good boots!', "You're a tough one!"),
       bye('Tony', 'Come back tomorrow. New things!', 'Bye!')],
     nails: [hi('Kiki', 'Hi! Sit down, please.', 'Show me your hands.'),
-      { id: 'colour', label: 'Pick a colour', pic: '', re: /^\W*(gold|silver|red|pink|blue|green|yellow|black|white|purple)(,?\s+please)?\W*$/i, ask: 'Which colour would you like?', ok: 'Gold. Pretty!', hint: 'Gold, please.', needs: 'gold',
+      { id: 'colour', label: 'Pick a colour', pic: '', re: /^\W*(gold|silver|red|pink|blue|green|yellow|black|white|purple)(,?\s+please)?\W*$/i, ask: 'Which colour would you like?', ok: 'Ooh, so pretty!', hint: 'Gold, please.', needs: 'gold',
         no: ['Colour gold, please.', 'A gold, please.'] },
-      { id: 'nice', label: 'Tell Kiki it looks nice', pic: '', re: /\bvery\s+nice\b|\bit'?s\s+nice\b(?!\s+very)/i, ask: 'All done! Do you like it?', ok: 'Yay! I am so happy!', hint: "Yes! It's very nice!", needs: 'nice',
+      { id: 'nice', label: 'Tell Kiki it looks nice', pic: '', re: /\bvery\s+nice\b|\bit'?s\s+nice\b(?!\s+very)/i, ask: 'All done! Do you like it?', ok: "Yay! I'm so happy!", hint: "Yes! It's very nice!", needs: 'nice',
         no: ["Yes! It's very cheap!", "Yes! It's nice very!"] },
-      thanks('Kiki', 'Okay, they are dry now.', 'You are welcome!'),
+      thanks('Kiki', "Okay, they're dry now.", "You're welcome!"),
       bye('Kiki', 'Come back soon!', 'Bye! Be careful with your nails!')],
     lucky: [{ id: 'hi', label: 'Say good afternoon to Mr Luk', pic: '🙋', re: /\b(good\s+afternoon|hello|hi)\b/i, ask: 'Good afternoon! Lucky draw! One ticket, one spin!', ok: 'Do you have a ticket?', hint: 'Good afternoon!',
         no: ['Good night!', 'Good morning!', 'Bye!'] },
       { id: 'number', label: 'Read your ticket number', pic: '', re: /^\W*(number\s+)?seventy\W*$/i, ask: 'Your ticket says 70. Can you read it?', ok: 'Seventy! Okay, spin the wheel!', hint: 'Seventy.', needs: 'seventy',
         no: ['Seventeen.', 'Seven.', 'Seven ten.'] },
-      { id: 'won', label: 'Say what you won', pic: '', re: /\bwon\b.*\bprize\b/i, ask: 'Look at the wheel! What did you win?', ok: 'Yes! You are lucky today!', hint: 'I won a prize!', needs: 'prize',
+      { id: 'won', label: 'Say what you won', pic: '', re: /\bwon\b.*\bprize\b/i, ask: 'Look at the wheel! What did you win?', ok: "Yes! You're lucky today!", hint: 'I won a prize!', needs: 'prize',
         no: ['I win a prize!', 'I won a prizes!'] },
       bye('Mr Luk', 'Come back with a new ticket!', 'Bye! Good luck!')],
     court: [hi('Old Mr Yuen', 'Hello, young lady. Look at the lanterns!', 'I make them all myself.'),
@@ -121,7 +121,7 @@
         no: ['A lantern red, please.', 'A red lanterns, please.'] },
       { id: 'newyear', label: 'Say Happy New Year', pic: '', re: /\bhappy\s+new\s+year\b(?!s)/i, ask: 'The New Year is coming soon.', ok: 'Happy New Year to you too!', hint: 'Happy New Year!', needs: 'newyear',
         no: ['New Year happy!', 'Happy New Years!'] },
-      thanks('Old Mr Yuen', 'Here. Hang it by your door.', 'You are welcome.'),
+      thanks('Old Mr Yuen', 'Here. Hang it by your door.', "You're welcome."),
       bye('Old Mr Yuen', 'Come back on New Year\'s day!', 'Bye bye!')]
   };
   Object.keys(TALK).forEach(function (id) { SHOPS[id].talk = TALK[id]; });
@@ -157,7 +157,7 @@
     'You win!', 'Welcome!', 'Happy New Year!', 'The red bag, please.'];
   // His morning text when lesson lines have none for the day (lines.csv rows of format text, month 2, win):
   // [what he says, her reply, word id]. Replies use only words she has by then; the story's drafts that use others
-  // ("So pretty!" kept: pretty is January's; "Wow!", "Curry!", "See you!" became "Okay!") are noted in plans/february-build.md.
+  // ("So pretty!" kept: pretty is January's; "Wow!", "Curry!", "See you!" became "Okay!") are noted in plans/02-february/february-build.md.
   var TEXTS = [
     ['New home! Mr Lau left a note on the door. Rent every ten days.', 'Okay!', 'okay'],
     ['How much is rice here? Ask Mrs Choi!', 'Okay!', 'rice'],
@@ -170,17 +170,17 @@
     ['Auntie Ping says hi to the fish girl.', 'Hello!', 'hello'],
     ['Rent night. Have we got it?', 'Yes!', 'yes'],
     ['Fai gave me free tea!', 'Nice!', 'nice'],
-    ["Mum called. She's coming for New Year dinner!", 'Okay!', 'okay'],
+    ["Mum wants to talk to us. Come home soon, okay?", 'Okay!', 'okay'],
     ['What do I wear for Mum? Blue or white?', 'Blue, please.', 'blue'],
     ["Dinner tonight? Fai's. My treat.", 'Yes, please!', 'yes'],
     ['Bargain Street sells rice cookers. Half price?', 'Okay!', 'okay'],
     ["Don't be sad. We'll fix it.", 'Thank you.', 'thankyou'],
-    ['I bought us a budget book.', 'Good!', 'good'],
-    ['Your dumplings smell so good!', 'Thank you!', 'thankyou'],
+    ['The budget book says: walk today! Okay?', 'Okay!', 'okay'],
+    ['Fai needs help at the New Year market. Ask him!', 'Okay!', 'okay'],
     ['One lucky draw ticket. Just one!', 'Okay!', 'okay'],
     ['Rent night. Ask Mr Lau nicely.', 'Okay.', 'okay'],
-    ['Tony found Sam!', 'Yes!', 'yes'],
-    ['We did it. Rent paid!', 'Yes!', 'yes'],
+    ["Tony wants to see you. I think it's good news!", 'Okay!', 'okay'],
+    ['Rent night again. This time we have it!', 'Yes!', 'yes'],
     ['Kiki says you look tired. Rest a little?', 'Okay.', 'okay'],
     ['Mum loves red. Just saying.', 'Okay!', 'red'],
     ['Mum loves curry. Always curry.', 'Okay!', 'okay'],
@@ -227,6 +227,20 @@
     30: { at: 'clothes', place: 'market-lane', with: 'mui' }
   };
 
+  // Snippets (plans/snippets-plan.md): a painted moment with one line, once, after a job at `at` or on the evening `night`.
+  // soon: its painting is not made yet, so it is skipped (take it off when the .jpg is in assets/snippets/).
+  var SNIPPETS = [
+    { id: 'snip-m2-home', at: 'home' }, { id: 'snip-m2-fishmarket', at: 'fishmarket' }, { id: 'snip-m2-veg', at: 'veg' },
+    { id: 'snip-m2-rice', at: 'rice' }, { id: 'snip-m2-chaa', at: 'chaa' }, { id: 'snip-m2-clothes', at: 'clothes' },
+    { id: 'snip-m2-bargain', at: 'bargain' }, { id: 'snip-m2-court', at: 'court' }, { id: 'snip-m2-nails', at: 'nails' },
+    { id: 'snip-m2-lucky', at: 'lucky' }, { id: 'snip-m2-home-2', at: 'home', from: 16, to: 16 },
+    { id: 'snip-m2-home-3', at: 'home', from: 20, to: 20 }, { id: 'snip-m2-bargain-2', at: 'bargain', from: 21 },
+    { id: 'snip-m2-clothes-2', at: 'clothes', from: 30 },
+    { id: 'snip-m2-eve-5', night: 5 }, { id: 'snip-m2-eve-10', night: 10 }, { id: 'snip-m2-eve-14', night: 14 },
+    { id: 'snip-m2-eve-15', night: 15 }, { id: 'snip-m2-eve-18', night: 18 }, { id: 'snip-m2-eve-28', night: 28 },
+    { id: 'snip-m2-eve-29', night: 29 }
+  ];
+
   Levels.add(2, {
     name: 'February',
     story: 'Short on rent',
@@ -245,6 +259,7 @@
     missions: MISSIONS,
     texts: TEXTS,
     pickup: PICKUP,
+    snippets: SNIPPETS,
     ready: false
   });
 })();

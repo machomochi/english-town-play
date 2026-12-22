@@ -34,7 +34,6 @@ function canSay(line){if(!line)return false;const ix=wordIndex(),Wd=D().WORDS;co
 A.canSay=canSay;
 // {thing}: picks a word id from her known words that the data allows.
 function fill(line,vars){return String(line).replace(/\{(\w+)\}/g,(m,k)=>vars&&vars[k]!=null?vars[k]:m)}
-const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 
 /* ======================================================================
    1. SOUND. Music, ambience and soft effects, synthesised with Web Audio.
@@ -418,7 +417,7 @@ A.greet=function(id){const S=ST(),m=mem(),sh=D().SHOPS[id],G=TOWN().greet||{},g=
  // a thank-you for a lost thing she found
  const th=m.thanks[id];if(th&&D().WORDS[th]){delete m.thanks[id];save();const TW=D().WORDS[th],l=TW.thing?fill(g.thanks||'You found the {word}! Thank you!',{word:TW.t}):(g.thanksAny||'You found it! Thank you so much!');if(canSay(l)){A.greetPic=TW.p||null;return l}}
  // what she asked for last time
- const last=m.said[id];if(last&&last.day===S.day-1&&D().WORDS[last.w]&&g.again){const l=fill(g.again,{word:cap(D().WORDS[last.w].t)});if(canSay(l)){A.greetPic=D().WORDS[last.w].p;return l}}
+ const last=m.said[id];if(last&&last.day===S.day-1&&D().WORDS[last.w]&&g.again&&(g.againWords||{})[last.w]){const l=fill(g.again,{word:g.againWords[last.w]});if(canSay(l)){A.greetPic=D().WORDS[last.w].p;return l}}
  // a line for today
  // the third visit is the evening one, so no "Good morning!" then (she is tested on good morning against good night)
  const daily=(g.daily||[]).filter(l=>canSay(l)&&!((S.visit||0)>=2&&/morning/i.test(l)));if(daily.length){return daily[(S.day*7+n)%daily.length]}

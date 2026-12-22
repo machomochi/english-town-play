@@ -55,7 +55,7 @@ async function turn(sc,set){const s=S(),m=mine(s);
  const line=fresh?'You got a little '+nm(id)+"! That's "+NUM[have]+' of eight.':'Oh, another little '+nm(id)+'. You have this one already.';
  sc.fill();await sc.say(line,{voice:'nar'});
  if(fresh&&have===set.toys.length&&!s.capsulePrize[sc.setId]){s.capsulePrize[sc.setId]=1;s.coins+=PRIZE;hud();save();
-  await wait(400);await sc.say('You have all eight! Here is a prize: twenty coins.',{voice:'nar'});}
+  await wait(400);await sc.say("You have all eight! Here's a prize: twenty coins.",{voice:'nar'});}
  return id}
 
 /* the machine screen: her set of eight, then "Five coins for a surprise toy?" */

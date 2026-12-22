@@ -12,8 +12,10 @@
 
    Cooking.morning()   main.js beginDay, after the rent: opens the errand on its day
    Cooking.after(id)   main.js visit, after each lesson: the shopping at that stall on the errand day
+   Cooking.dinner()    main.js pickUp, that evening: the dinner itself, before his evening scene (once)
+   Cooking.DINNER      its lines; Cooking.spoken() every line here with its voice, for tools/month-lines.js
    Cooking.today()     the save's errand for today, or null
-   Saves: S.cook = {day, month, dishes: [ids], spent, left, bought: {item: price}, trick: {stall: 1}}; ignored on other days.
+   Saves: S.cook = {day, month, dishes: [ids], spent, left, bought: {item: price}, trick: {stall: 1}, ate}; ignored on other days.
    Plain script, window.Cooking, falls back to UI.say without the lesson screen (formats/formats.js). */
 (function(){
 'use strict';
@@ -36,7 +38,7 @@ const DISHES={
  fish:{name:'Steamed fish',word:'fish',needs:['fish','garlic']},
  veg:{name:'Vegetables with garlic',word:'vegetable',needs:['cabbage','garlic']},
  noodles:{name:'Noodles',word:'noodles',needs:[]}};
-// What she asks for: the right line, its near misses (plans/february-plan.md section 5), the first price, the price
+// What she asks for: the right line, its near misses (plans/02-february/february-plan.md section 5), the first price, the price
 // Tony's trick gets, and the cheaper one the keeper offers when the budget is short.
 const ITEMS={
  rice:{stall:'rice',word:'rice',ask:'A bag of rice, please.',no:['A rice, please.','Rice a bag, please.'],price:12,deal:10,cheap:{text:'This small bag is cheaper.',price:8}},
@@ -117,4 +119,32 @@ c.bought[i]=price;c.spent+=price;c.left-=price;save();book(sc,c);
    sc.area.textContent='';book(sc,c);
    sc.say('You have everything for dinner! '+(c.left>0?'There is '+cash(c.left)+' left. He says: keep it!':'Right on budget!'),{voice:'nar'});await cont(sc,'Go home and cook!')}
  }finally{try{UI.close()}catch(err){}}};
+
+/* ---------- the evening: his mother at the table (Daniel, 22 Dec: the story should connect) ---------- */
+const DINNER={open:"You all go up to the flat. Soon, the table is full of food.",turns:[
+ {line:'You cooked all this? By yourself?',ok:'Yes, I did!',no:['Yes, I do it!','Yes, I am!'],accept:['Yes!','Yes, all of it!','Yes, by myself!']},
+ {line:'Mmm! This curry is very good. Can I have some more?',ok:'Of course! Here you are.',no:['Of course! Here are you.','Of course! Here is you.'],accept:['Here you are.','Of course!','Yes, of course!','Yes! Here you are.','Sure! Here you are.']},
+ {line:'And what is this little book by the rice?',ok:"It's our budget book.",no:["It's we budget book.","It's our book budget."],accept:['Our budget book.','The budget book.',"It's the budget book.","That's our budget book."]}],
+ end:'Rent, rice, bus... every yuan is in here! You take good care of my son, and of yourself.',thanks:'Thank you!'};
+Cooking.DINNER=DINNER;
+Cooking.dinner=async function(){const c=Cooking.today();if(!c||!c.dishes.length||c.ate||!F())return;
+ try{
+  let sc=F().screen({title:'New Year dinner',icon:'house'});sc.say(DINNER.open,{voice:'nar',fig:null});await cont(sc,'Sit down');UI.close();
+  for(let i=0;i<DINNER.turns.length;i++){const t=DINNER.turns[i];
+   sc=F().screen({who:'mother',voice:'mother',title:'New Year dinner',icon:'house',step:i,total:DINNER.turns.length});
+   await sc.say(t.line);
+   await F().choose(sc,F().shuffle([{key:'ok',text:t.ok,ok:true}].concat(t.no.map((x,n)=>({key:'no'+n,text:x,ok:false})))),{kind:'reply',recall:false,accept:t.accept,ctx:{},onWrong:()=>{sc.react('oops');return sc.say('Sorry?',{keep:true})}});
+   await sc.her(t.ok);sc.react('happy');await wait(300);clear(sc);
+   // her last line gets a clean screen: a late "I didn't hear you" from the mic sat over her face
+   if(i===DINNER.turns.length-1){UI.close();sc=F().screen({who:'mother',voice:'mother',title:'New Year dinner',icon:'house',step:i+1,total:DINNER.turns.length});sc.say(DINNER.end);sc.react('happy','heart');await cont(sc,DINNER.thanks)}}
+  c.ate=true;save();
+ }finally{try{UI.close()}catch(err){}}};
+
+/* every line spoken here, [voice, text], for the voice list (tools/month-lines.js) */
+Cooking.spoken=function(){const out=[],add=(v,...t)=>t.forEach(x=>out.push([v,x])),yuan=NUM;
+ add('bf','What will you cook? Pick three dishes.','And what else?',"Not noodles! Mum doesn't want noodles at New Year.",'Curry, fish and vegetables. Perfect!',"Dinner for three tonight. His mother is coming! Here's the budget: ¥60.");
+ Object.keys(KEEPER).forEach(st=>{const K=KEEPER[st];add(K.voice,K.hi,K.bye,'What do you need?');
+  Object.keys(ITEMS).filter(i=>ITEMS[i].stall===st).forEach(i=>{const it=ITEMS[i];add(K.voice,"That's "+yuan[it.price]+' yuan.','Ha! Okay, '+yuan[it.deal]+' yuan. Did Tony teach you that?');
+   if(it.cheap)add(K.voice,'Not enough? '+it.cheap.text+' '+cap(yuan[it.cheap.price])+' yuan.');add('nar',it.ask)})});
+ add('nar',DINNER.open);DINNER.turns.forEach(t=>{add('mother',t.line);add('nar',t.ok)});add('mother',DINNER.end,'Sorry?');return out};
 })();

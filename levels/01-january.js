@@ -24,10 +24,10 @@
     talk: [
       { id: 'hi', label: 'Say hello to Lily', pic: '🙋', re: HI, ask: 'Hi, neighbour! Nice to see you!', ok: 'Lovely day, right?', hint: 'Hello!', no: ["Bye!","Good night!"] },
       { id: 'see', label: 'Tell Lily what you can see', pic: '🐱', re: /\b(cat|dog|bird|flower|tree|ball|bike|sun|moon|star|sky|sea|cloud|people)s?(?![a-z])/i, ask: 'Look over there! What can you see?', ok: 'Oh, yes! I see it too!', hint: 'A cat!', needs: 'cat', no: ["An cat!","Cat a!"] },
-      { id: 'sky', label: 'Tell Lily about the weather', pic: '☀️', re: /\b(sun|rain|wind|cloud|sunny|rainy|windy|cloudy)s?(?![a-z])/i, ask: "What's the weather like today?", ok: 'Yes, you are right!', hint: 'Sun!', needs: 'sun', no: ["A sun!","The suns!"] },
+      { id: 'sky', label: 'Tell Lily about the weather', pic: '☀️', re: /\b(sun|rain|wind|cloud|sunny|rainy|windy|cloudy)s?(?![a-z])/i, ask: "What's the weather like today?", ok: "Yes, you're right!", hint: 'Sun!', needs: 'sun', no: ["A sun!","The suns!"] },
       { id: 'bye', label: 'Say goodbye to Lily', pic: '👋', re: BYE, ask: 'Okay, I have to go. See you!', ok: 'Bye! See you later!', hint: 'Bye!', needs: 'bye', no: ["Hello!","Good morning!"] }]
   };
-  // Wave 1 of the new lesson places (plans/january-polish.md, item 1): food at the bakery, the noodle shop and the farm.
+  // Wave 1 of the new lesson places (plans/01-january/january-polish.md, item 1): food at the bakery, the noodle shop and the farm.
   // Each is a building in places/old-town.js with its keeper; the people's voices are in levels/january-stores.js.
   var EAT = /\b(bread|cake|cookie|sandwich|toast|egg|cheese|chocolate|butter)s?(?![a-z])/i;
   D.SHOPS.bakery = {
@@ -122,7 +122,7 @@
   }
   if (typeof document === 'undefined') { /* node (tools/lines.js) */ } else if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', cast); } else { cast(); }
 
-  /* ---------- the 25 days (plans/january-polish.md, item 1) ---------- */
+  /* ---------- the 25 days (plans/01-january/january-polish.md, item 1) ---------- */
   // Fifteen lesson places. Three visits a day; the third one ends with the conversation. No place comes up two days
   // running, and the café is the first stop 4 times. A place that isn't built yet (no D.SHOPS entry) is swapped for
   // one of the places that still teach its words, chosen so the no-repeat rule still holds; when its wave lands, the
@@ -170,7 +170,10 @@
   // "OBJECTIVE:" label (Daniel, 16 Dec: Chinese objectives for the easy early months, English later). The Chinese is in
   // curriculum/goals-zh.csv (built into levels/goals-zh.js). A later month leaves it out, or sets 'en'.
   // recall: from day 2 she answers lesson questions from memory; the choices are only a hint (formats/recall.js)
-  D.LEVEL = Object.assign({}, D.LEVEL, { month: 1, objectiveLang: 'zh', recall: { from: 2 } });
+  D.LEVEL = Object.assign({}, D.LEVEL, { month: 1, objectiveLang: 'zh', recall: { from: 2 },
+    // The story (plans/story.md): debt = her friend's plane money, shown in Today's mission: 10 coins put aside after every
+    // job, all of it after Mrs Yip's pay on day 25 (74 jobs). away = the cold week's mornings: he is out, she practises alone.
+    debt: { total: 740, each: 10 }, away: [13, 20] });
 
   // His evening (plans/pickup-plan.md, plans/story.md "His evening"): where he waits once her three visits are done.
   // at: a `wait` point of the place file (game/places/old-town.js), else a building's door or a spot.
@@ -194,6 +197,7 @@
   // before this day (the story beats of the second half). The lines are the snip-* rows of curriculum/lines.csv, the
   // paintings game/assets/snippets/<id>.jpg; a snippet whose painting is missing waits until it is there. soon: its painting
   // is not made yet, so the game skips it and loads nothing (take it off when the .jpg is committed).
+  // night: plays that evening, after she meets Daniel. to: not after this day.
   D.SNIPPETS = { month: 1, list: [
     { id: 'snip-cafe', at: 'cafe' }, { id: 'snip-bus', at: 'bus' }, { id: 'snip-clinic', at: 'clinic' },
     { id: 'snip-lumi', at: 'lumi' }, { id: 'snip-bakery', at: 'bakery' }, { id: 'snip-home', at: 'home' },
@@ -202,10 +206,15 @@
     { id: 'snip-barber', at: 'barber' }, { id: 'snip-lau', at: 'lau' }, { id: 'snip-school', at: 'school' },
     { id: 'snip-cafe-2', at: 'cafe', from: 15 }, { id: 'snip-lumi-2', at: 'lumi', from: 17 },
     { id: 'snip-home-2', at: 'home', from: 18 }, { id: 'snip-home-3', at: 'home', from: 21 },
-    { id: 'snip-tailor-2', at: 'tailor', from: 25 } ] };
+    { id: 'snip-tailor-2', at: 'tailor', from: 25 },
+    // the 11 new ones (Daniel, 23 Dec), most of them about the two of them
+    { id: 'snip-home-4', at: 'home', from: 12, to: 12 }, { id: 'snip-school-2', at: 'school', from: 24 },
+    { id: 'snip-eve-4', night: 4 }, { id: 'snip-eve-6', night: 6 }, { id: 'snip-eve-8', night: 8 },
+    { id: 'snip-eve-12', night: 12 }, { id: 'snip-eve-15', night: 15 }, { id: 'snip-eve-19', night: 19 },
+    { id: 'snip-eve-20', night: 20 }, { id: 'snip-eve-22', night: 22 }, { id: 'snip-eve-25', night: 25 } ] };
 
   // Real-life missions: she says it to him, he presses K. One a day.
-  D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I love you!', 'Pink, please.', 'Ouch! My back hurts!',
+  D.MISSIONS = D.MISSIONS.slice(0, 12).concat(['Good morning!', 'A cookie, please.', 'I miss you.', 'Pink, please.', 'Ouch! My back hurts!',
     'Wait for me!', 'Come here, please!', 'The park, please.', 'Sorry!', 'Look! The moon!', 'More, please.', 'Good night!', 'Thank you! I love you!']);
   // His text when lesson lines have none for the day (the old phone screen in main.js): [what he says, her reply, word id].
   // Days 13 to 17 are the story's cold week (plans/story.md): short, practical texts, no "I love you".
@@ -213,7 +222,7 @@
     ['A new toothbrush for you. Pink or purple?', 'Pink, please.', 'pink'], ['Back late. There is a cat at our door again.', 'Wow!', 'cat'], ['How is your back today?', 'Okay!', 'okay'],
     ["I'll be home at six. Wait for me?", 'Okay!', 'okay'], ['Night shift again. Dinner is in the fridge.', 'Okay!', 'okay'], ['Do you want to go to the park on Sunday?', 'Yes, please.', 'yes'],
     ['Come home early tonight? I love you.', 'I love you!', 'love'], ['Good morning! Look out of the window!', 'Wow!', 'window'], ['Making tea. Do you want some?', 'Yes, please.', 'yes'],
-    ['Last night shift! I am so tired. Good night!', 'Good night!', 'goodnight'], ['Four days are up. No more secrets. Go and see Coco first!', 'Okay!', 'okay']]);
+    ["Last night shift! I'm so tired. Good night!", 'Good night!', 'goodnight'], ['Four days are up. No more secrets. Go and see Coco first!', 'Okay!', 'okay']]);
 
   /* ---------- which new words a visit teaches ---------- */
   // 3, 3 and 2 new words for the day's first, second and third visit (8 a day). A place that is behind (fewer visits

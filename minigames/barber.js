@@ -1,169 +1,230 @@
-/* EnglishTown mini-game: The Barber's Chair (the barber, with Mr Kwok). January pick, idea 87 (plans/minigame-ideas.md).
-   One customer sits in the chair for the whole round. Mr Kwok, busy with his scissors, asks her to help: "Can you wash his
-   hair?" She picks the right thing from the tray (the water spray, the brush, the towel or the comb) and does it to the right
-   place on the customer. From level 2 he asks for two things at once, and at level 3 three ("First wash his hair, then dry
-   it, and then comb it."), and she has to remember them and do them in order: that is what makes it different from the
-   clinic (one customer, steps to remember, not a queue).
-   Tested words: the place (head, hair, face, back, neck, shoulder; the turn's word, a heart once per request) and "wash"
-   (rt.test, when washing is asked for or picked by mistake). Any other wrong tool just bounces: brush, towel and comb are
-   carried by the pictures, not tested.
-   On the rulebook (plans/minigame-rulebook.md): the runner gives the clock, hearts, speed, levels, taps and keys.
-   Levels: 1 one thing at a time, written, 4 places; 2 two things, written in the first half of the round, 5 places;
-   3 three things, voice only, 5 places. Words: the body words (takes: body). Lines: allLines() for the voice builder.
-   The customer and the shop are code-drawn stand-ins until Francis draws them. Needs minigames.js and callkit.js first. */
+/* EnglishTown mini-game: The Barber's Chair (Mr Kwok's shop). Rebuilt 22 December 2026: she looks after the customer by hand.
+   A customer sits in the chair and asks: "Can you wash my hair?" She takes the right thing from the counter in front (the water
+   spray, the towel, the comb or the brush), puts it on the right place and rubs with her finger: foam grows, water dries, hair
+   gets smooth, cut hair flies off. He never says how long: she goes on until he says "Stop, please!", and then she has to lift
+   her finger at once. In between he says other things ("More, please!", "Mmm, that feels good!"), so she has to listen while
+   her hand is busy. Carrying on after "stop" makes a splash, a slip that costs the coin.
+   A wrong place is the English mistake (a heart, once per question): he says what it really is ("No, that's my ear!"). So is
+   mixing up "wash", a January word, with the other three jobs; mixing up dry, comb and brush only costs the coin.
+   Levels: 1 one job, written; 2 two jobs ("Then comb my hair, please."), written in the first half; 3 two jobs, voice only, and
+   he minds how she rubs: "That's too fast!", "That's too slow!".
+   Words: the body words (takes: body). Pictures: the painted shop, customer, Mr Kwok and tools that were already in the game; only
+   foam, drops, cut hair and sparkles are drawn here. Needs minigames.js, parts.js and stage.js first. */
 (function(){
 'use strict';
-if(!window.MiniGames||!MiniGames.register||!MiniGames.call)return;
-const {W,H,K,R,txt,wtxt,frame,glow,rnd,pick,shuffle,person,hopY,Sound}=MiniGames.lib;
-const CALL=MiniGames.call;
-/* where each place is on the customer (side view, facing the mirror on the left); head and hair share a spot and are never shown together */
-const SPOT={hair:[172,40],head:[172,40],face:[146,66],neck:[172,88],shoulder:[200,94],back:[212,124]};
-/* the painted shop and customer (18 Dec; Daniel: no code-drawn people or rooms): assets/world/bg-barber.png and
-   assets/characters/figure-barber-customer.png (facing right in the picture, turned to face the mirror), drawn 140 high from
-   x 119, y 18; the places measured on the painting. The tools are the painted tool-<id>.png. Code drawing is the fallback. */
-const SPOTP={hair:[172,30],head:[172,30],face:[158,59],neck:[180,64],shoulder:[189,82],back:[190,105]};
-const BIT0={neck:[[170,82],[174,87]],shoulder:[[194,95],[202,98],[197,102]],back:[[208,114],[214,121],[206,127]]};
-const BITP={neck:[[176,68],[182,71]],shoulder:[[185,80],[192,84],[188,88]],back:[[186,102],[193,108],[188,113]]};
-let BIT=BIT0;
-function pics(){const L=MiniGames.lib;return {bg:L.pic('assets/world/bg-barber.png'),man:L.pic('assets/characters/figure-barber-customer.png'),kwok:L.pic('assets/characters/figure-kwok.png')};}
-function toolPic(c,id,x,y,w,h){const im=MiniGames.lib.pic('assets/world/tool-'+id+'.png');if(!im)return false;const k=Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;
- c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,Math.round(x+(w-dw)/2),Math.round(y+(h-dh)/2),dw,dh);c.imageSmoothingEnabled=false;return true;}
-/* every step: what Mr Kwok asks (a phrase to join into a sentence), the place and the tool */
-const STEP={
- 'wash-hair':{p:'hair',tool:'wash',s:'wash his hair'},'dry-hair':{p:'hair',tool:'towel',s:'dry his hair'},'comb-hair':{p:'hair',tool:'comb',s:'comb his hair'},
- 'towel-head':{p:'head',tool:'towel',s:'put a towel on his head'},'wash-face':{p:'face',tool:'wash',s:'wash his face'},'wipe-face':{p:'face',tool:'towel',s:'wipe his face'},
- 'brush-neck':{p:'neck',tool:'brush',s:'brush his neck'},'brush-shoulder':{p:'shoulder',tool:'brush',s:'brush his shoulders'},'brush-back':{p:'back',tool:'brush',s:'brush his back'}};
-/* the jobs in a real order, as a barber would ask for them */
-const ROUTINE={2:[['wash-hair','dry-hair'],['dry-hair','comb-hair'],['towel-head','wipe-face'],['wash-face','wipe-face'],['brush-neck','brush-shoulder'],['brush-shoulder','brush-back'],['comb-hair','brush-neck'],['wash-hair','towel-head']],
- 3:[['wash-hair','dry-hair','comb-hair'],['towel-head','wipe-face','brush-neck'],['brush-neck','brush-shoulder','brush-back'],['wash-face','wipe-face','comb-hair'],['comb-hair','brush-neck','brush-shoulder'],['wash-hair','towel-head','wipe-face'],['dry-hair','comb-hair','brush-back'],['wipe-face','brush-neck','brush-back']]};
-const cap=s=>s[0].toUpperCase()+s.slice(1);
-function line(ids){const s=ids.map(id=>STEP[id].s);if(s.length===1)return 'Can you '+s[0]+', please?';if(s.length===2)return 'First '+s[0]+', then '+s[1]+'.';return 'First '+s[0]+', then '+s[1]+', and then '+s[2]+'.';}
-const TOOLS=['wash','brush','towel','comb'];
-/* the tools, 12 by 12 (x = the tool's colour, d = dark, w = shine) */
-const TOOL={
- wash:["....kkk.....","....kxk.....","...kkxkkk...","...kwwwk.k..","..kwwwwwkk..","..kxxxxxk...","..kxwxxxk...","..kxwxxxk...","..kxxxxxk...","..kxxxxxk...","..kxxxxxk...","..kkkkkkk..."],
- brush:["............","..kkkkkkkk..",".kxxxxxxxxk.",".kxwwxxxxxk.",".kkkkkkkkkk.",".kdkdkdkdkk.",".kdkdkdkdkk.","..k.k.k.k...","............","............","............","............"],
- towel:["............",".kkkkkkkkkk.",".kxxxxxxxxk.",".kwwwwwwwwk.",".kxxxxxxxxk.",".kxxxxxxxxk.",".kwwwwwwwwk.",".kxxxxxxxxk.",".kkkkkkkkkk.","..k.k.k.k...","............","............"],
- comb:["............","............","kkkkkkkkkkkk","kxxxxxxxxxxk","kkkkkkkkkkkk","kxkxkxkxkxkx","kxkxkxkxkxkx","kxkxkxkxkxkx",".k.k.k.k.k.k","............","............","............"]};
-const TCOL={wash:['#5aa0d8','#2f6fa8'],brush:['#c08a4e','#5e3a24'],towel:['#f3f5f6','#c8ccd0'],comb:['#d2483c','#8e1c22']};
-function tool(c,id,x,y,s){const m=TOOL[id],[a,d]=TCOL[id];s=s||1;m.forEach((row,r)=>{for(let i=0;i<12;i++){const ch=row[i];if(ch==='.')continue;R(c,x+i*s,y+r*s,s,s,ch==='k'?K:ch==='x'?a:ch==='d'?d:ch==='w'?'#ffffff':a);}});}
-const KWOK={k:K,h:'#1e1e1e',s:'#e8b88a',p:'#f3f5f6',b:'#3a3a3a',sheet:'office-man'};
-const MEN=[{s:'#f0c9a0',h:'#2b2018',c:'#3d6895'},{s:'#e8b88a',h:'#1e1e1e',c:'#2e8b57'},{s:'#d9a77c',h:'#5a3a22',c:'#8a5ab0'},{s:'#f5d2b8',h:'#9a9a9a',c:'#c0504d'}];
-function oval(c,cx,cy,rx,ry,col){for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));if(w>0)R(c,cx-w,cy+y,w*2,1,col);}}
-function mark(c,x,y,t,tried){const a=tried?0.35:0.75+0.25*Math.sin(t*5);c.globalAlpha=a;oval(c,x,y,7,7,K);oval(c,x,y,6,6,tried?'#bbb':'#fff');R(c,x-3,y,7,1,tried?'#888':'#2f6cb8');R(c,x,y-3,1,7,tried?'#888':'#2f6cb8');c.globalAlpha=1;}
+if(!window.MiniGames||!MiniGames.stage)return;
+const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,rnd,Sound,pic}=L,{R,step,plate,INK,GOLD}=P;
+const V='lee',A='assets/world/',C='assets/characters/',MAN=C+'figure-barber-customer.png',KWOK=C+'figure-kwok.png',BG=A+'bg-barber.png';
+/* the jobs: place, thing, in the order a barber does them */
+const JOB=[['hair','wash'],['face','wash'],['ear','wash'],['neck','wash'],['hair','dry'],['head','dry'],['face','dry'],['ear','dry'],['hair','comb'],['neck','brush'],['shoulder','brush'],['back','brush']].map((a,i)=>({p:a[0],tool:a[1],i}));
+const ask=j=>'Can you '+j.tool+' my '+j.p+'?',then=j=>'Then '+j.tool+' my '+j.p+', please.',no=id=>"No, that's my "+id+'!';
+const PLACES=['ear','neck','face','hair','shoulder','back'],WORDS=['hair','face','ear','neck','shoulder','back','head'];
+const CALL={stop:['Stop, please!','Okay, stop!',"That's good. Stop!"],more:['More, please!','A little more, please!'],nice:['Mmm, that feels good!',"Oh, that's nice!"],fast:["That's too fast!"],slow:["That's too slow!"]};
+const NOT={wash:'No water, please!',dry:'Not the towel!',comb:'Not the comb!',brush:'Not the brush!'},SAID='Hey! I said stop!';
+const THANKS=['Thank you! That feels better.','Perfect, thank you!','Ah, lovely. Thank you!'],BYE='Thank you! He looks great!';
+/* the four things on the counter: the word under each is the job it does; w, h on the counter and in her hand */
+const TOOL={wash:{img:'tool-wash',w:38,h:72,W:36,H:69},dry:{img:'tool-towel',w:88,h:49,W:66,H:37},comb:{img:'tool-comb',w:88,h:32,W:72,H:26},brush:{img:'tool-brush',w:42,h:70,W:36,H:60}},TOOLS=['wash','dry','comb','brush'];
+/* the places on the customer, in the pixels of his painting (277x400): outlines, the middle, and how far a hand rubs there */
+const SH={hair:[[45,82],[46,58],[60,30],[80,14],[118,4],[160,2],[184,14],[190,30],[186,48],[168,56],[156,50],[138,52],[130,58],[127,72],[120,86],[118,106],[108,92],[95,88],[84,96],[84,112],[92,126],[100,130],[96,144],[80,144],[64,118],[52,102]],
+ face:[[130,58],[138,52],[158,50],[172,57],[176,96],[186,112],[176,136],[166,150],[148,151],[128,146],[112,126],[118,108],[121,86],[127,72]],
+ ear:[[84,94],[95,88],[106,91],[112,106],[108,122],[96,126],[86,118]],neck:[[90,128],[106,125],[118,138],[138,149],[140,157],[112,151],[86,147]],
+ shoulder:[[86,150],[110,152],[138,158],[152,182],[138,202],[112,202],[96,192],[88,170]],back:[[52,160],[84,153],[90,190],[96,214],[94,238],[52,238]]};
+const MID={hair:[108,38,38,14],head:[108,38,38,14],face:[150,120,16,11],ear:[97,106,7,10],neck:[110,141,11,5],shoulder:[116,176,15,9],back:[74,192,8,16]};
+const WET={hair:[[62,52],[84,28],[112,20],[140,18],[170,24],[72,92],[104,58]],face:[[134,96],[150,132],[166,64],[168,122]],ear:[[92,100],[103,112],[96,120]],neck:[[104,134],[114,143],[128,150]]};
+const BIT={neck:[[102,132],[110,140],[120,144],[130,151],[108,146]],shoulder:[[100,164],[112,160],[126,170],[118,184],[136,182],[104,180]],back:[[74,172],[80,186],[72,198],[78,210],[84,200],[76,184]]};
+/* the way his hair lies: combing makes these shine, a bit at a time */
+const STRAND=[[176,22,140,2,92,26,60,74],[166,14,128,2,82,24,54,60],[184,38,150,10,100,34,66,92],[170,42,138,20,104,44,74,106],[150,46,126,32,100,56,80,120],[132,54,112,46,96,66,62,112],[122,72,104,60,88,72,58,90],[120,90,108,72,86,76,70,126]].map(a=>{const o=[];for(let i=0;i<=16;i++){const t=i/16,u=1-t,b=[u*u*u,3*u*u*t,3*u*t*t,t*t*t];o.push([b[0]*a[0]+b[1]*a[2]+b[2]*a[4]+b[3]*a[6],b[0]*a[1]+b[1]*a[3]+b[2]*a[5]+b[3]*a[7]]);}return o;});
+const seat=id=>id==='head'?'hair':id;
+function inside(q,x,y){let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;}
+function gap(q,x,y){let m=1e9;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j],dx=b[0]-a[0],dy=b[1]-a[1],k=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));m=Math.min(m,Math.hypot(a[0]+dx*k-x,a[1]+dy*k-y));}return m;}
+/* where the foam lands when she goes on too long: a tall hat and a beard */
+const HAT=[[54,44],[64,30],[78,20],[94,12],[110,8],[126,4],[142,3],[158,4],[172,10],[180,22],[84,4],[100,-4],[118,-9],[136,-10],[152,-5],[122,-20],[122,136],[130,146],[140,152],[151,154],[162,153],[170,146],[146,162],[156,163],[136,141]];
+/* ---------- small effects ---------- */
+function disc(c,x,y,r,f){c.fillStyle=f;for(let j=-Math.ceil(r);j<=r;j++){const w=Math.sqrt(Math.max(0,r*r-j*j));if(w>0.4)c.fillRect(Math.round(x-w),Math.round(y+j),Math.round(w*2),1);}}
+function drop(c,x,y,z){x=Math.round(x);y=Math.round(y);R(c,x-1,y-3*z,2,2*z,'#2f7fc0');R(c,x-2,y-z,4,4*z-1,'#2f7fc0');R(c,x-1,y-z,2,3*z-1,'#8fd4f7');R(c,x-1,y-z,1,z,'#fff');}
+/* a lock of cut hair */
+function lock(c,x,y,a,k){c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);c.strokeStyle='#17131f';c.lineCap='round';c.lineWidth=2.4;c.beginPath();c.moveTo(-5,2);c.quadraticCurveTo(0,-4,5,1);c.stroke();c.lineWidth=1.4;c.beginPath();c.moveTo(-3,4);c.quadraticCurveTo(1,-1,5,3);c.stroke();c.restore();}
+function star(c,x,y,r){R(c,x-r,y-0.8,r*2,1.6,'#fff3b0');R(c,x-0.8,y-r,1.6,r*2,'#fff3b0');R(c,x-1.5,y-1.5,3,3,'#fff');}
 
 MiniGames.titles.barber="The Barber's Chair";
 MiniGames.register('barber',function(){
- const g={voice:'kwok',rulebook:true,controls:'tap',clock:[0,14,20,26],cfg:{warm:2,rush:6},minWords:4,maxWords:6,title:"THE BARBER'S CHAIR",hintKey:true,
-  card:{host:'Mr Kwok',goal:'Do what Mr Kwok asks, in the right order.'}};
- g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.n=[0,4,5,5][lv];this.cfg={warm:lv===1?2:1,rush:[0,6,5,4][lv]};
-  return MiniGames.lib.takeWords(list,ctx,{takes:['body'],n:6,only:w=>!!SPOT[w.id]});};
- g.init=function(rt){this.rt=rt;this.man=Object.assign({},pick(MEN));this.job=null;this.sel=null;this.fx=null;this.wait=0.6;this.auto={};this.kwokHop=0;this.sayT=0;
-  this.wet=0;this.towel=0;this.bits={neck:1,shoulder:1,back:1};this.snip=0;};
- g.drawHelp=function(){};
- g.onHear=function(){if(this.job)this.rt.say(this.job.said,this.rt.dir.slow);};
- g.onHint=function(){if(!this.job)return;this.rt.hint();this.job.glow=1.8;};
- /* a request for this turn's place: one step at level 1, a routine of 2 or 3 at the higher levels with the turn's place in it */
- g.newJob=function(t){const id=t.word.id,n=this.level;let ids;
-  if(n===1){const c=Object.keys(STEP).filter(k=>STEP[k].p===id);ids=[pick(c.length?c:Object.keys(STEP))];}
-  else{const rs=ROUTINE[n].filter(r=>r.some(k=>STEP[k].p===id));ids=pick(rs.length?rs:ROUTINE[n]).slice();}
-  /* the places shown: every place in the routine, then others (never head and hair together) up to this.n */
-  const need=[...new Set(ids.map(k=>STEP[k].p))],out=need.slice();
-  const ok=p=>out.indexOf(p)<0&&!(p==='head'&&out.indexOf('hair')>=0)&&!(p==='hair'&&out.indexOf('head')>=0);
-  for(const p of shuffle(Object.keys(SPOT)))if(out.length<this.n&&ok(p))out.push(p);
-  this.job={ids,k:0,said:line(ids),spots:shuffle(out),tried:{},glow:0,word:t.word,missed:false};this.sel=null;this.auto={};
-  this.rt.say(this.job.said,t.slow||this.rt.dir.slow);};
- g.step=function(){return this.job&&STEP[this.job.ids[this.job.k]];};
- g.targets=function(){const j=this.job,rt=this.rt;if(!j||!rt.turn||rt.turn.done||j.done)return [];
-  const out=TOOLS.map((id,i)=>({id:'t-'+id,x:104+i*30,y:140,w:28,h:26}));
-  j.spots.forEach(p=>out.push({id:p,x:SPOT[p][0]-12,y:SPOT[p][1]-12,w:25,h:25}));return out;};
- g.pick=function(id){const rt=this.rt,j=this.job,turn=rt.turn;if(!j||!turn||turn.done||j.done)return;const st=this.step();
-  if(String(id).startsWith('t-')){const tl=id.slice(2);this.sel=tl;Sound.pick();
-   /* "wash" is a tested word: picking the spray when he asked for something else, or anything else when he said wash */
-   if(tl==='wash'||st.tool==='wash'){if(tl!==st.tool){rt.test('wash',false);rt.fxWrong(118+TOOLS.indexOf(tl)*30,152);if(!turn.missed)rt.markMiss();CALL.say(this,'Not that one. Listen again.');this.sel=null;}else rt.test('wash',true);}
-   return;}
-  const p=SPOT[id];if(!p)return;
-  if(!this.sel){CALL.say(this,'Pick something from the tray first.');Sound.boing&&Sound.boing();return;}
-  if(id!==st.p&&!(st.p==='head'&&id==='hair')&&!(st.p==='hair'&&id==='head')){
-   if(!j.tried[id]){j.tried[id]=1;rt.fxWrong(p[0],p[1]);if(!turn.missed)rt.markMiss();else Sound.boing&&Sound.boing();CALL.say(this,'Not there. Listen again.');}return;}
-  if(this.sel!==st.tool){Sound.boing&&Sound.boing();CALL.say(this,'Hmm, not with that.');return;}
-  /* right: do it */
-  rt.test(st.p,true);rt.fxRight(p[0],p[1]);this.fx={tool:st.tool,x:p[0],y:p[1],t:0.8};this.apply(j.ids[j.k]);this.sel=null;j.k++;j.tried={};
-  if(j.k>=j.ids.length){j.done=true;this.kwokHop=0.3;CALL.say(this,pick(['Perfect, thank you!','Great job!','Lovely. Thank you!']));rt.endTurn();this.wait=1.1/Math.max(0.6,rt.speed());}};
- g.apply=function(k){if(k==='wash-hair')this.wet=1;if(k==='dry-hair'||k==='towel-head')this.wet=0;if(k==='towel-head')this.towel=1.5;
-  if(k==='brush-neck')this.bits.neck=0;if(k==='brush-shoulder')this.bits.shoulder=0;if(k==='brush-back')this.bits.back=0;};
- g.onTimeUp=function(turn){const j=this.job;if(j){j.glow=1.6;j.done=true;}CALL.say(this,"Never mind, I'll do it.",1.6);this.rt.endTurn(turn);this.wait=1.6;};
- g.update=function(dt){const rt=this.rt;if(this.sayT>0)this.sayT-=dt;if(this.kwokHop>0)this.kwokHop-=dt;if(this.fx&&(this.fx.t-=dt)<=0)this.fx=null;if(this.towel>0)this.towel-=dt;
-  this.snip+=dt;if(this.snip>2.5){this.snip=0;Object.keys(this.bits).forEach(k=>{if(Math.random()<0.4)this.bits[k]=1;});}  /* he keeps cutting: hair falls again */
-  const j=this.job;if(j&&j.glow>0)j.glow-=dt;
-  if((!j||j.done)&&!rt.noMore){this.wait-=dt;if(this.wait<=0){this.job=null;const t=rt.nextTurn();if(t)this.newJob(t);}}
-  /* self-play: the tool, then the place (in a sloppy check run, sometimes a wrong place) */
-  if(j&&!j.done&&rt.isAuto()){const st=this.step();if(this.sel!==st.tool)CALL.auto(rt,this.auto,dt,'t-'+st.tool,['t-'+st.tool],id=>this.pick(id));
-   else CALL.auto(rt,this.auto,dt,st.p,j.spots,id=>this.pick(id));}};
- g.draw=function(c,t){const rt=this.rt,j=this.job,m=this.man;
-  const P=pics();if(P.bg&&P.man&&BIT!==BITP&&!(j&&!j.done)){Object.assign(SPOT,SPOTP);BIT=BITP;}
-  if(BIT===BITP&&P.bg&&P.man){c.imageSmoothingEnabled=false;c.drawImage(P.bg,0,0,W,H);
-   c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.translate(119+97,18);c.scale(-1,1);c.drawImage(P.man,0,0,97,140);c.restore();c.imageSmoothingEnabled=false;
-   if(this.wet){[[160,22],[172,18],[184,26],[188,40],[156,34]].forEach(([x,y])=>R(c,x,y+Math.round(Math.sin(t*4+x)),2,3,'#9fd3f0'));}
-   if(this.towel>0){R(c,149,16,44,13,K);R(c,150,17,42,11,'#f3f5f6');R(c,150,22,42,1,'#c8ccd0');R(c,189,26,5,14,K);R(c,190,27,3,12,'#f3f5f6');}}
-  else{
-  /* the barber's: striped wallpaper, a big mirror, the counter, a barber pole, the tiled floor */
-  R(c,0,0,W,H,'#e9e2cf');for(let x=0;x<W;x+=12)R(c,x,0,5,120,'#e0d6bd');
-  if(!CALL.tile(c,'floor-tile',0,120,W,60)){R(c,0,120,W,60,'#cfc4ac');for(let x=0;x<W;x+=16)for(let y=120;y<H;y+=16)R(c,x+((y/16)%2)*8,y,8,8,'#bfb39a');}
-  R(c,0,96,W,24,'#2f5a4a');R(c,0,96,W,2,'#1f3e33');for(let x=4;x<W;x+=24)R(c,x,101,18,15,'#3a6a58');R(c,0,118,W,3,'#1f3e33');
-  /* on the wall: a clock, a picture, a plant by the pole (the game's own props) */
-  CALL.prop(c,'clock',128,36);CALL.prop(c,'picture',252,46);CALL.prop(c,'plant-tall',292,124);
-  /* the big mirror in a gold frame, with the room in it */
-  frame(c,14,16,86,80,'#b8d4e0','#b08a3e');R(c,15,17,84,1,'#f2d27a');R(c,15,17,1,78,'#f2d27a');R(c,22,24,20,30,'#d6e8f0');R(c,26,22,4,40,'#e8f4f8');R(c,16,72,82,22,'#a9c6d2');R(c,70,30,22,14,'#c4dce6');
-  R(c,8,96,98,8,'#8a5a32');R(c,10,104,94,16,'#a8743e');[[20,90,'#5aa0d8'],[34,88,'#e8bc42'],[48,91,'#c0504d']].forEach(([x,y,cl])=>{R(c,x,y,7,7,K);R(c,x+1,y+1,5,5,cl);});
-  R(c,300,10,10,50,K);for(let i=0;i<6;i++)R(c,301,11+((i*8+Math.floor(t*12))%48),8,4,i%2?'#d2483c':'#2f6cb8');
-  /* the chair: its tall back behind him, the seat, the pump */
-  R(c,186,136,10,14,'#6a6a72');R(c,168,148,46,6,'#4a4a52');R(c,204,80,30,58,K);R(c,205,81,28,56,'#8e1c22');R(c,207,83,4,52,'#a83a3a');R(c,156,128,62,10,K);R(c,157,129,60,8,'#8e1c22');
-  /* the customer under his cape, facing the mirror: the cape slopes from his neck to his shoulder and back */
-  for(let y=90;y<=134;y++){const k=Math.min(1,(y-90)/16),l=Math.round(166-k*14),r=Math.round(182+Math.min(1,(y-90)/10)*40);R(c,l-1,y,r-l+2,1,K);R(c,l,y,r-l,1,y<92?K:m.c);}
-  R(c,150,134,74,1,K);R(c,170,100,1,30,'#00000022');
-  /* the cape's pinstripes and folds, the paper collar at his neck */
-  for(let x=172;x<218;x+=8)R(c,x,98+Math.round((x-172)/6),1,134-98-Math.round((x-172)/6),'rgba(255,255,255,0.18)');
-  R(c,190,104,2,28,'rgba(0,0,0,0.16)');R(c,206,110,2,22,'rgba(0,0,0,0.16)');R(c,162,88,20,4,K);R(c,163,89,18,2,'#f3f5f6');
-  /* neck, head, ear, face looking left */
-  R(c,163,76,16,16,K);R(c,164,76,14,16,m.s);
-  oval(c,168,58,18,21,K);oval(c,168,58,17,20,m.s);R(c,149,58,3,5,K);R(c,150,59,2,3,m.s);
-  /* the back of his head in shade (the light is behind her, by the mirror) */
-  for(let y=-18;y<=18;y++){const w=Math.round(17*Math.sqrt(Math.max(0,1-(y*y)/(20*20))));if(w>4)R(c,168+w-5,58+y,5,1,'#00000018');}
-  R(c,164,76,4,16,'#00000014');
-  const hc=this.wet?'#1a1410':m.h;
-  for(let y=-20;y<=-7;y++){const w=Math.round(17*Math.sqrt(Math.max(0,1-(y*y)/(20*20))));R(c,168-w,58+y,w*2,1,hc);}
-  for(let y=-7;y<=10;y++){const w=Math.round(17*Math.sqrt(Math.max(0,1-(y*y)/(20*20))));R(c,172,58+y,168+w-172,1,hc);}
-  R(c,153,51,4,6,hc);if(!this.wet){R(c,160,41,10,2,'rgba(255,255,255,0.22)');R(c,157,44,5,2,'rgba(255,255,255,0.22)');}
-  if(this.wet){[[156,40],[170,37],[182,46],[184,60]].forEach(([x,y])=>R(c,x,y+Math.round(Math.sin(t*4+x)),2,3,'#9fd3f0'));}
-  oval(c,175,60,4,5,K);oval(c,175,60,3,4,m.s);R(c,155,56,3,3,K);R(c,156,56,1,1,'#fff');R(c,155,71,6,1,'#a8484a');R(c,152,66,3,2,'#d9a080');
-  if(this.towel>0){R(c,151,34,36,11,K);R(c,152,35,34,9,'#f3f5f6');R(c,152,39,34,1,'#c8ccd0');R(c,184,42,4,12,K);R(c,185,43,2,10,'#f3f5f6');}
-  }
-  /* hair clippings where he has been cutting */
-  const bit=(x,y)=>{R(c,x,y,3,1,BIT===BITP?'#1e1a1e':m.h);R(c,x+1,y+1,2,1,BIT===BITP?'#1e1a1e':m.h);};
-  for(const k of ['neck','shoulder','back'])if(this.bits[k])BIT[k].forEach(([x,y])=>bit(x,y));
-  /* Mr Kwok with his scissors */
-  /* in the painted shop he is his painted figure, the customer's size (text check, 18 Dec: the customer was 4x him) */
-  const kw=BIT===BITP&&P.kwok&&P.kwok.complete&&P.kwok.naturalWidth?P.kwok:null;
-  if(kw){const kh=150,kwW=Math.round(kh*kw.naturalWidth/kw.naturalHeight);c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(kw,268-kwW/2,174-kh-hopY(this.kwokHop),kwW,kh);c.restore();c.imageSmoothingEnabled=false;}
-  else{person(c,252,150,KWOK,hopY(this.kwokHop),true,true);const sn=Math.sin(t*10)>0?1:0;R(c,236,128,7,1,'#aab');R(c,236,130-sn,7,1,'#aab');R(c,243,127,3,4,K);}
-  /* the tray: the tools she can pick */
-  frame(c,100,136,126,32,'#8a5a32','#5e3a24');TOOLS.forEach((id,i)=>{const x=104+i*30,on=this.sel===id;frame(c,x,140,28,26,on?'#ffe9a8':'#f4ecd8');if(!toolPic(c,id,x+2,142,24,22))tool(c,id,x+2,141,2);
-   if(j&&j.glow>0&&this.step()&&this.step().tool===id)glow(c,x,140,28,26,t*2);});
-  if(this.fx){const f=this.fx,fx=f.x-6+Math.round(Math.sin(f.t*20)*3);if(!toolPic(c,f.tool,fx-2,f.y-18,16,16))tool(c,f.tool,fx,f.y-14,1);}
-  /* the places, the hint glow, how many things he asked for (done ones ticked) */
-  if(j&&!j.done&&rt.state==='play'){j.spots.forEach(p=>mark(c,SPOT[p][0],SPOT[p][1],t,!!j.tried[p]));
-   if(j.glow>0&&this.step()){const p=SPOT[this.step().p];glow(c,p[0]-12,p[1]-12,25,25,t*2);}}
-  if(j&&j.ids.length>1){for(let i=0;i<j.ids.length;i++){const x=236+i*22,y=74;frame(c,x,y,18,16,i<j.k?'#bfe8c8':'#fdf8ec');txt(c,i<j.k?'':String(i+1),x+9,y+8,K,10);if(i<j.k){R(c,x+4,y+8,3,2,'#1f7a6c');R(c,x+6,y+9,2,2,'#1f7a6c');R(c,x+8,y+5,2,5,'#1f7a6c');R(c,x+10,y+4,2,2,'#1f7a6c');}}}
-  if(j&&!j.done)this.bubble(c,j.said);
-  CALL.sayDraw(c,this);};
- /* Mr Kwok's request, over the mirror: written while rt.written() says so (wrapped to fit), otherwise the listen icon */
- g.bubble=function(c,said){const rt=this.rt,turn=rt.turn;if(!turn)return;const L=MiniGames.lib;
-  if(rt.written(turn)){const ls=[];let cur='';said.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(L.txtW(c,tt,9,true)>118&&cur){ls.push(cur);cur=w;}else cur=tt;});if(cur)ls.push(cur);
-   frame(c,4,34,130,ls.length*11+8,'#fff');ls.forEach((l,i)=>wtxt(c,l,69,40+i*11,K,9));rt.bubbles.text=(rt.bubbles.text|0)+1;}
-  else{frame(c,4,34,36,20,'#fff');L.listenIcon(c,12,35,rt.speaking>0,rt.t);rt.bubbles.listen=(rt.bubbles.listen|0)+1;}};
+ const g={view:{minH:288},voice:V,rulebook:true,controls:'tap',clock:[0,20,19,18],cfg:{warm:2,rush:7},minWords:4,maxWords:7,title:"THE BARBER'S CHAIR",capX:400,outro:true,
+  card:{host:'Mr Kwok',goal:'Wash, dry, comb and brush. Stop when he says stop!'}};
+ g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:lv===1?2:1,rush:[0,7,5,5][lv]};
+  return L.takeWords(list,ctx,{takes:['body'],n:[0,5,6,7][lv],only:w=>WORDS.indexOf(w.id)>=0});};
+ g.init=function(rt){this.rt=rt;S.preload([BG,MAN,KWOK].concat(TOOLS.map(k=>A+TOOL[k].img+'.png')));this.fin=new S.Finger(this);
+  this.job=null;this.wait=0.3;this.held=null;this.sel=null;this.key=null;this.call=null;this.talk=null;this.mv=0;this.v=0;this.em=0;this.act=0;this.glow=0;this.hop=0;this.jolt=0;this.nudge=0;this.back=[];
+  this.used={};this.foam=[];this.px=[];this.shine={};this.wet={};this.bits={neck:1,shoulder:1,back:1};this.late={};this.wetT={};this.onView(rt.vw);};
+ /* the customer in the middle, Mr Kwok on the right, the counter with the things in front of them */
+ g.onView=function(v){const fl=this.fl=Math.round(v.H-v.bot),ex=Math.max(0,fl-288);this.top=Math.round(fl-70-Math.min(26,ex*0.16));const k=this.k=Math.min(1.34,(this.top-42)/212);
+  this.my=Math.max(42,Math.round(this.top-272*k));this.mx=Math.round(262-112*k);this.bx=Math.round(this.mx+193*k);this.kk=k*0.66;this.ky=Math.max(92,Math.round(this.top-255*this.kk));
+  this.slots={};TOOLS.forEach((id,i)=>{const x=[80,206,340,464][i];this.slots[id]={x,y:this.top+Math.round((fl-this.top)*0.5),b:{x:x-58,y:this.top-(TOOL[id].h>60?22:0),w:116,h:fl-this.top+(TOOL[id].h>60?20:-2)}};});this._ctr=null;};
+ g.at=function(x,y){return [this.mx+x*this.k,this.my+y*this.k];};g.un=function(x,y){return [(x-this.mx)/this.k,(y-this.my)/this.k];};
+ g.mid=function(id){return this.at(MID[id][0],MID[id][1]);};
+ g.step=function(){const j=this.job;return j&&j.k<j.steps.length?j.steps[j.k]:null;};
+ g.live=function(){const t=this.rt.turn;return !!(this.job&&!this.job.over&&t&&!t.done&&!this.rt.noMore);};
+ /* the place under this point; a small place he asked for wins when it is nearly as close (the big ones are easy to hit) */
+ g.find=function(x,y){const q=this.un(x,y),st=this.step(),w=st&&seat(st.p);if(y>this.top)return null;if(w&&(inside(SH[w],q[0],q[1])||gap(SH[w],q[0],q[1])<(w==='hair'||w==='face'?2:9)))return w;
+  for(const id of PLACES)if(inside(SH[id],q[0],q[1]))return id;for(const id of PLACES)if(gap(SH[id],q[0],q[1])<5)return id;return null;};
+
+ /* ---------- a request ---------- */
+ /* the thing she has used least, so all four come round */
+ g.rare=function(js){const n=Math.min(...js.map(j=>this.used[j.tool]|0));return pick(js.filter(j=>(this.used[j.tool]|0)===n));};
+ g.newJob=function(t){const rt=this.rt,lv=this.level,w=t.word.id,mine=JOB.filter(j=>j.p===w&&j.i!==this.last);let a=this.rare(mine.length?mine:JOB.filter(j=>j.p===w));
+  if(t.demo){a=JOB.find(j=>j.p===w&&j.tool==='wash')||a;}this.last=a.i;let js=[a];
+  if(lv>1&&!t.demo&&t.phase!=='warm'){const known=rt.words.map(q=>q.id),o=JOB.filter(j=>j!==a&&(known.indexOf(j.p)>=0)&&!(j.p===a.p&&j.tool===a.tool)&&!(seat(j.p)===seat(a.p)&&j.p!==a.p));js.push(this.rare(o.length?o:JOB.filter(j=>j!==a)));js.sort((x,y)=>x.i-y.i);}js.forEach(j=>this.used[j.tool]=(this.used[j.tool]|0)+1);
+  this.job={k:0,over:false,steps:js.map(j=>({p:j.p,tool:j.tool,done:false,go:0,ev:this.plan(t),next:rnd(1.1,2.1)})),said:js.map((j,i)=>[V,i?then(j):ask(j)])};
+  js.forEach(j=>this.ready(j));this.call=null;this.talk=null;this.tries=0;this.act=0;this.idle=0;this.w=null;S.moreTime(t,js.length>1?1.7:1);S.speak(rt,this.job.said,t.slow||rt.dir.slow);};
+ /* what he says while she rubs, always ending with stop */
+ g.plan=function(t){const lv=this.level,o=[];if(!t.demo&&t.phase!=='warm'){const kind=()=>lv===3&&Math.random()<0.55?'pace':Math.random()<0.5?'more':'nice';if(Math.random()<[0,0.5,0.7,1][lv])o.push(kind());if(lv===3&&Math.random()<0.4){const q=kind();if(q!==o[0])o.push(q);}}o.push('stop');return o;};
+ /* there is something to dry or brush off, and never only at the place he asks for */
+ g.ready=function(j){if(j.tool==='dry'){const p=seat(j.p);shuffle(Object.keys(WET)).filter(q=>q!==p).slice(0,2).concat(p).forEach(q=>{if(!this.wet[q]){this.wet[q]=1;this.wetT[q]=0;}});}
+  if(j.tool==='brush')Object.keys(BIT).forEach(q=>{if(!this.bits[q]){this.bits[q]=1;this.late[q]=0;}});};
+ g.onHear=function(){if(!this.job)return;const cl=this.call;S.speak(this.rt,cl?[[V,cl.s]]:this.job.said.filter((q,i)=>this.job.over||!this.job.steps[i].done),this.rt.dir.slow);};
+ g.onHint=function(){if(!this.live())return;this.rt.hint();this.glow=3;};
+ g.say=function(s,t,shown){this.talk={s,t:t||1.6,shown:shown!==false};S.speak(this.rt,[[V,s]]);};
+ g.onTimeUp=function(turn){this.held=null;this.key=null;this.sel=null;this.call=null;this.talk=null;this.job.over=true;this.glow=2.2;this.wait=2.2;this.rt.endTurn(turn);};
+
+ /* ---------- her hand ---------- */
+ g.up=function(){return this.rt.isAuto()?0:S.holdY();};
+ g.toolAt=function(x,y){return TOOLS.find(id=>P.inBox(this.slots[id].b,x,y,2));};
+ g.onDown=function(x,y){if(!this.live()||y<38)return false;const t=this.toolAt(x,y);if(t){this.key=null;this.grab(t,x,y,true);return true;}if(this.sel){this.grab(this.sel,x,y);return true;}return false;};
+ g.grab=function(t,x,y,from){this.held={tool:t,sx:x,sy:y,from};this.sel=t;this.w=null;this.mv=0;this.v=0;this.move(x,y);Sound.pop();};
+ g.move=function(x,y){const h=this.held,cy=y-this.up();if(h.x!=null)this.mv+=Math.hypot(x-h.x,cy-h.y);h.x=x;h.y=cy;h.fx=x;h.fy=y;};
+ g.onMove=function(x,y){if(this.held)this.move(x,y);};
+ g.onUp=function(x,y,cancel){const h=this.held;this.held=null;if(!h||!this.live())return;const cl=this.call;
+  if(cl&&cl.k==='stop'){this.finishStep(true,h);return;}if(cancel)return;
+  /* he said "more" and she stopped */
+  if(cl&&(cl.k==='more'||cl.k==='nice')&&!cl.no){cl.no=1;this.rt.slip();Sound.boing();this.say('More, please!',1.4,this.rt.written());}
+  this.idle=0;};
+ g.targets=function(){if(!this.live())return [];const box=(id,x,y)=>({id,x:x-14,y:y-14,w:28,h:28});if(this.key){const m=this.mid(this.key);return [box('rub',m[0],m[1])];}
+  return TOOLS.map(id=>Object.assign({id:'t-'+id},this.slots[id].b)).concat(PLACES.map(id=>{const m=this.mid(id);return box(id,m[0],m[1]);}));};
+ /* keys: pick a thing, then a place: her hand rubs by itself until she presses again */
+ g.pick=function(id){if(!this.live())return;id=String(id);if(id==='rub'){const m=this.mid(this.key),h={x:m[0],y:m[1],tool:this.sel};this.key=null;if(this.call&&this.call.k==='stop')this.finishStep(true,h);return;}
+  if(id.indexOf('t-')===0){this.sel=id.slice(2);Sound.pick();return;}if(!this.sel){this.nudge=1;Sound.boing();S.toast(this,'Pick something up first.',1.6);return;}
+  const st=this.step();if(seat(st.p)!==id||st.tool!==this.sel){const m=this.mid(id);this.wrong(id,this.sel,m[0],m[1]);}else this.key=id;};
+
+ /* the wrong place, or the wrong thing */
+ g.wrong=function(place,tool,x,y){const rt=this.rt,st=this.step(),t=rt.turn;this.w=null;this.key=null;
+  if(seat(st.p)!==place){if(st.p==='head'&&place==='face'){Sound.boing();S.toast(this,'A little higher!',1.4);return;}rt.test(st.p,false);rt.fxWrong(x,y);if(!t.missed)rt.markMiss();this.show={id:place,t:2};this.say(no(place),2);}
+  else{rt.fxWrong(x,y);this.sel=null;this.held=null;this.putBack(tool,x,y);if(tool==='wash'||st.tool==='wash'){rt.test('wash',false);if(!t.missed)rt.markMiss();}else rt.slip();this.say(NOT[tool],1.8);}
+  this.jolt=0.35;for(let i=0;i<10;i++)this.fleck(tool,x,y,1.4);if(++this.tries>1)this.glow=2.4;};
+ g.putBack=function(tool,x,y){this.back.push({tool,x,y,t:0});};
+ /* he said stop: she lifted her finger (ok), or carried on */
+ g.finishStep=function(ok,h){const rt=this.rt,j=this.job,st=this.step(),t=rt.turn,p=seat(st.p);this.held=null;this.key=null;this.call=null;this.sel=null;this.w=null;st.done=true;this.putBack(st.tool,h.x,h.y);
+  if(st.tool==='wash'){this.wet[p]=1;this.wetT[p]=1;}else if(st.tool==='dry'){this.wet[p]=0;this.foam=this.foam.filter(f=>f.p!==p);}else if(st.tool==='brush')this.bits[p]=0;
+  const m=this.mid(st.p);for(let i=0;i<7;i++){const q=MID[st.p],a=this.at(q[0]+rnd(-1.2,1.2)*q[2],q[1]+rnd(-1.4,1.2)*q[3]);this.px.push({k:'star',x:a[0],y:a[1],vx:0,vy:-8,t:-i*0.07,d:0.6,r:rnd(4,8)});}
+  if(!t.missed)rt.test(st.p,true);if(st.tool==='wash')rt.test('wash',true);if(ok)rt.test('stop',true);else this.splash(st,h);
+  j.k++;const all=j.k>=j.steps.length;if(!all){if(ok){rt.parts.push(new P.FX.Mark(m[0],m[1],true));Sound.right(2);this.talk=null;}return;}
+  j.over=true;if(ok){this.hop=0.3;rt.fxRight(m[0],m[1]);}if(ok&&t.special)rt.fxHearts(m[0],m[1]-8);rt.endTurn();this.wait=0.35/Math.max(0.8,rt.speed());if(ok)this.say(pick(THANKS),3);};
+ /* too late: water and foam (or fluff, or hair) everywhere */
+ g.splash=function(st,h){const rt=this.rt;rt.slip();this.jolt=0.8;Sound.boing();rt.shake(0.25);const x=h.x,y=h.y;for(let i=0;i<34;i++)this.fleck(st.tool,x,y,2.6);
+  if(st.tool==='wash')HAT.forEach((q,i)=>{this.foam.push({p:i<16?'hair':'face',x:q[0]+rnd(-3,3),y:q[1]+rnd(-3,3),r:0,R:rnd(10,15),t:-1.4});});
+  this.say(SAID,2.2);if(!this.told&&!rt.isAuto()){this.told=1;S.toast(this,'Lift your finger when he says stop.',3);}};
+ g.fleck=function(tool,x,y,z){const s=(z||1);this.px.push({k:tool==='wash'?(Math.random()<0.6?'drop':'foam'):tool==='dry'?(Math.random()<0.5?'drop':'fluff'):tool==='brush'?'bit':'star',x:x+rnd(-8,8),y:y+rnd(-6,4),vx:rnd(-60,60)*s,vy:rnd(-90,-20)*s,g:260,t:0,d:rnd(0.4,0.8),r:rnd(2,4)});};
+
+ /* ---------- rubbing ---------- */
+ g.emit=function(st,h,p){const q=this.un(h.x,h.y),n=Math.max(0.7,this.k);if(st.tool==='wash'){if(this.foam.length<64)this.foam.push({p,x:q[0]+rnd(-13,13),y:q[1]+rnd(-9,9),r:0,R:rnd(5,10)*(p==='hair'?1.15:0.8),t:0});if(Math.random()<0.7)this.fleck('wash',h.x,h.y,0.8);Sound.tone(rnd(500,900),0.05,'sine',0.03,rnd(900,1300));}
+  else if(st.tool==='dry'){this.foam=this.foam.filter(f=>Math.hypot(f.x-q[0],f.y-q[1])>16);if(Math.random()<0.6)this.fleck('dry',h.x,h.y,0.8);Sound.tone(rnd(160,200),0.05,'triangle',0.05,120);}
+  else if(st.tool==='brush'){for(let i=0;i<2;i++)this.fleck('brush',h.x,h.y+4*n,0.9);Sound.tone(rnd(300,360),0.05,'triangle',0.04,220);}
+  else{if(Math.random()<0.4)this.px.push({k:'star',x:h.x+rnd(-20,20),y:h.y+rnd(-8,8),vx:0,vy:0,t:0,d:0.4,r:rnd(3,6)});Sound.tone(rnd(1100,1500),0.03,'triangle',0.03);}};
+ g.rub=function(dt){const rt=this.rt,st=this.step(),key=this.key;let h=this.held,mv=this.mv;this.mv=0;
+  if(key){const m=MID[st.p],a=this.at(m[0]+Math.sin(rt.t*7)*m[2],m[1]+Math.cos(rt.t*5)*m[3]*0.6);h=this.hk={x:a[0],y:a[1],tool:this.sel};mv=300*dt;}
+  if(!h){this.v*=Math.pow(0.01,dt);return;}
+  this.v+=(mv/Math.max(0.001,dt)-this.v)*Math.min(1,dt*7);if(rt.lockT>0){this.w=null;return;}
+  const p=this.find(h.x,h.y),cl=this.call,right=p&&p===seat(st.p)&&h.tool===st.tool;
+  if(cl&&cl.k==='stop'){if(right&&mv>0&&(this.em+=mv)>14){this.em=0;this.emit(st,h,p);}
+   /* the voice has to finish first; then she has a moment. Holding still counts as stopping */
+   if(!(rt.talkT>0)){cl.t+=dt;if(cl.t>cl.grace){cl.over+=mv;if(cl.over>26||key){this.finishStep(false,h);return;}}}
+   cl.still=mv<0.4?cl.still+dt:0;if(cl.still>0.5&&!key)this.finishStep(true,h);return;}
+  if(!p){this.w=null;return;}
+  if(!right){/* not a mistake to pass over it, only to rub it */let w=this.w;if(!w||w.p!==p)w=this.w={p,x:h.x,y:h.y,d:-mv,t:0};w.d+=mv;w.t+=dt;if((this.em+=mv)>16){this.em=0;this.fleck(h.tool,h.x,h.y,0.7);}
+   if(w.d-Math.hypot(h.x-w.x,h.y-w.y)>36&&w.t>0.12||w.t>1.2)this.wrong(p,h.tool,h.x,h.y);return;}
+  this.w=null;this.idle=0;if((this.em+=mv)>13){this.em=0;this.emit(st,h,p);}
+  if(st.tool==='comb'){const q=this.un(h.x,h.y);STRAND.forEach((a,i)=>a.forEach((e,n)=>{if(Math.abs(e[0]-q[0])<34&&Math.abs(e[1]-q[1])<15)this.shine[i*20+n]=Math.min(7,(this.shine[i*20+n]||0)+dt*22);}));}
+  const on=this.v>30;st.go+=dt*(on?1:0.3);const c=rt.turn.clock;if(c)c.t=Math.min(c.max,c.t+dt); /* her time stands still while she works */
+  if(cl){if(cl.k==='fast'||cl.k==='slow'){if(!(rt.talkT>0)){cl.t+=dt;const ok=cl.k==='fast'?this.v<Math.max(150,cl.v*0.66):this.v>Math.min(300,cl.v*1.4);cl.ok=ok?cl.ok+dt:0;
+     if(cl.ok>0.35){rt.test(cl.k,true);Sound.right(1);rt.parts.push(new P.FX.Mark(h.x,h.y-10,true));this.call=null;this.talk=null;st.next=st.go+rnd(0.9,1.7);}
+     else if(cl.t>2.6){if(!cl.again){cl.again=1;cl.t=0;this.jolt=0.4;for(let i=0;i<14;i++)this.fleck(st.tool,h.x,h.y,2);rt.slip();this.say(cl.s,1.8);}else{this.call=null;this.talk=null;st.next=st.go+0.8;}}}}
+   else if(!(rt.talkT>0)&&(cl.t+=dt)>0.9){this.call=null;this.talk=null;st.next=st.go+rnd(0.9,1.8)/Math.sqrt(rt.speed());}return;}
+  if(st.go>=st.next&&!(rt.talkT>0))this.event(st,key);};
+ g.event=function(st,key){const rt=this.rt;let k=st.ev.shift()||'stop';if(k==='pace'){if(key)k='more';else k=this.v>=230?'fast':'slow';}
+  const s=k===this.lk?pick(CALL[k].filter(q=>q!==this.ls).concat(CALL[k].length<2?CALL[k]:[])):pick(CALL[k]);this.lk=k;this.ls=s;
+  this.call={k,s,t:0,v:this.v,ok:0,over:0,still:0,grace:[0,1,0.8,0.65][this.level]/Math.sqrt(Math.max(0.8,rt.speed()))};this.say(s,9,rt.written());if(k==='nice')this.hop=0;};
+
+ g.update=function(dt){const rt=this.rt;S.toastStep(this,dt);for(const k of ['glow','hop','jolt','nudge'])if(this[k]>0)this[k]-=dt;if(this.show&&(this.show.t-=dt)<=0)this.show=null;
+  if(this.talk&&!(rt.talkT>0)&&(this.talk.t-=dt)<=0)this.talk=null;if(this.talk&&!this.call&&!(rt.talkT>0)&&this.talk.t>1.2)this.talk.t=1.2;
+  for(const k in this.late)this.late[k]+=dt;for(const k in this.wetT)this.wetT[k]+=dt;
+  const st=this.live()?this.step():null,washing=st&&st.tool==='wash'?seat(st.p):null;
+  for(const f of this.foam){if(f.r<f.R&&!f.die)f.r=Math.min(f.R,f.r+dt*34);if(f.p!==washing){f.t+=dt;if(f.t>0.9){f.die=1;f.r-=dt*9;f.y+=dt*6;}}}this.foam=this.foam.filter(f=>!(f.die&&f.r<1));
+  for(const q of this.px){q.t+=dt;if(q.t>0){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=(q.g||0)*dt;}}this.px=this.px.filter(q=>q.t<q.d);
+  for(const q in this.shine)if((this.shine[q]-=dt)<=0)delete this.shine[q];
+  for(const b of this.back)b.t+=dt*3.2;this.back=this.back.filter(b=>b.t<1);
+  if(st){this.rub(dt);
+   /* she stopped too early: he wants more */
+   if(this.live()&&this.step()===st&&!this.held&&!this.key&&st.go>0.25&&!this.call&&!(rt.talkT>0)){this.idle+=dt;if(this.idle>1&&!st.more){st.more=1;this.say('More, please!',1.5,rt.written());}}
+   if(this.call&&!this.held&&!this.key&&this.live()&&this.call.k!=='stop'&&!(rt.talkT>0)){this.call=null;st.next=st.go+0.8;}}
+  if((!this.job||this.job.over)&&!this.over&&!(rt.talkT>0)){this.wait-=dt;if(this.wait<=0){const t=rt.nextTurn();if(t)this.newJob(t);else if(rt.noMore)this.finish();}}
+  if(this.over&&!(rt.talkT>0)&&!this.gone){this.wait-=dt;if(this.wait<=0){this.gone=1;rt.endRound();}}
+  this.auto(dt);this.fin.step(dt);};
+ g.finish=function(){this.over=true;this.talk=null;this.job=null;this.wait=0.7;this.hop=0.3;this.kw=1;P.bell();S.speak(this.rt,[['kwok',BYE]]);};
+ /* the example and the checks: the same finger moves she makes, and the finger lifts when he says stop */
+ g.auto=function(dt){const rt=this.rt,f=this.fin;if(!rt.isAuto()){if(f.busy())f.stop();return;}if(!this.live()){if(f.busy()&&!this.held)f.p=null,f.down=false;return;}const cl=this.call,st=this.step();
+  if(f.busy()){const lift=()=>{f.p=[[f.x,f.y,0]];f.i=0;f.w=0;};if(f.down&&!this.held){f.p=null;f.down=false;return;}
+   if(cl&&cl.k==='stop'){if(cl.late==null)cl.late=rt.err&&!rt.turn.demo&&Math.random()<rt.err*0.6?9:0.25;if(!(rt.talkT>0)&&cl.t>cl.late)lift();}
+   else if(cl&&!(rt.talkT>0)&&cl.t>0.2){if(cl.k==='fast')f.v=130;if(cl.k==='slow')f.v=420;}
+   else if(!cl&&this.held&&!f.wr&&st.go>0&&(f.v<200||f.v>400))f.v=rnd(190,330);
+   if(f.wr&&this.tries>f.wr-1){f.wr=0;lift();}return;}
+  if(rt.talkT>0||rt.lockT>0)return;this.act+=dt;if(this.act<(rt.turn.demo?0.5:0.35))return;this.act=0;
+  const bad=rt.auto&&rt.err&&!rt.turn.demo&&Math.random()<rt.err;let p=seat(st.p),tool=st.tool;if(bad){if(Math.random()<0.75)p=pick(PLACES.filter(q=>q!==p&&!(st.p==='head'&&q==='face')));else tool=pick(TOOLS.filter(q=>q!==tool));}
+  const s=this.slots[tool],m=MID[p],q=[[s.x,s.y,0.12]];for(let i=0;i<70;i++){const a=i*0.9+1,e=this.at(m[0]+(i%2?1:-1)*m[2]*(0.75+0.25*Math.sin(a)),m[1]+Math.sin(a*0.8)*m[3]);q.push([e[0],e[1],0]);}
+  f.x=s.x;f.y=s.y+12;f.wr=bad?this.tries+1:0;f.go(q,null,rt.turn.demo?300:330);};
+
+ /* ---------- the picture ---------- */
+ g.countPic=(c,x,y)=>{S.cover(c,A+'tool-wash.png',x+3,y,12,23);};
+ /* the counter in front: the shop's own painted counter, its clean wood and panels side by side */
+ g.counter=function(c){const rt=this.rt,v=rt.vw,im=pic(BG);if(!im)return;const h=Math.ceil(v.H-this.top);if(!this._ctr){const s=2,cv=document.createElement('canvas');cv.width=Math.ceil(v.W+4)*s;cv.height=h*s;const q=cv.getContext('2d');q.scale(s,s);q.imageSmoothingEnabled=false;
+   const deep=Math.round((this.fl-this.top)*0.56),W=v.W+4;for(let x=0,i=0;x<W;x+=34,i++){q.save();q.translate(i%2?x+34:x,0);q.scale(i%2?-1:1,1);q.drawImage(im,97,178,34,15,0,1,34,deep-1);q.drawImage(im,97,193,34,12,0,deep,34,12);q.restore();}
+   for(let x=-20;x<W;x+=88)q.drawImage(im,70,204,88,82,x,deep+11,88,82);R(q,0,0,W,1.5,INK);R(q,0,1.5,W,1.5,'#d9a066');this._ctr=cv;}
+  c.globalAlpha=0.25;R(c,-v.l-2,this.top-4,v.W+4,4,'#2a1206');c.globalAlpha=1;c.imageSmoothingEnabled=false;c.drawImage(this._ctr,-v.l-2,this.top,this._ctr.width/2,h);};
+ g.tool=function(c,id,x,y,w,h,o){const im=pic(A+TOOL[id].img+'.png');if(!im)return;o=o||{};c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.translate(x,y);if(o.a)c.rotate(o.a);c.scale(o.fx?-1:1,o.fy?-1:1);c.drawImage(im,-w/2,-h/2,w,h);c.restore();c.imageSmoothingEnabled=false;};
+ /* in her hand: the spray points at the place, the brush is upside down, the comb and the towel lie on it */
+ g.hand=function(c,h,t){const T=TOOL[h.tool],on=Math.min(1,this.v/260),a=Math.sin(t*20)*0.07*on;if(h.tool==='wash'){this.tool(c,'wash',h.x+T.W/2+9,h.y+T.H/2-7,T.W,T.H,{fx:1,a});if(on>0.15&&this.step()&&h.y<this.top)for(let i=0;i<5;i++){const e=(t*4+i*0.2)%1;R(c,h.x+9-e*14,h.y-1+(i-2)*e*4,2,2,i%2?'#8fd4f7':'#e8f8ff');}}
+  else if(h.tool==='brush')this.tool(c,'brush',h.x,h.y+7-T.H/2,T.W,T.H,{fy:1,a:a*2});else if(h.tool==='comb')this.tool(c,'comb',h.x,h.y-4,T.W,T.H,{a});else this.tool(c,'dry',h.x,h.y,T.W,T.H,{a:a*1.5});};
+ g.clip=function(c,id){const q=SH[id];c.beginPath();q.forEach((a,i)=>{const e=this.at(a[0],a[1]);if(i)c.lineTo(e[0],e[1]);else c.moveTo(e[0],e[1]);});c.closePath();c.clip();};
+ g.draw=function(c,t){const rt=this.rt,k=this.k,st=this.live()?this.step():null,turn=rt.turn;S.back(this,c,BG,{y:44,low:24});
+  /* Mr Kwok, behind the counter */
+  const kw=pic(KWOK);if(kw){const h=400*this.kk,w=179*this.kk;S.cover(c,kw,Math.round(574-w/2),Math.round(this.ky-L.hopY(this.hop)),w,h);}
+  /* the customer in his chair, and everything that is on him */
+  const busy=this.held||this.key,sx=(this.jolt>0?Math.sin(t*50)*4*Math.min(1,this.jolt*2):0)+(busy&&st&&st.go>0?Math.sin(t*16)*Math.min(1.3,this.v/220):0);c.save();c.translate(Math.round(sx),0);
+  S.cover(c,MAN,this.mx,this.my,277*k,400*k);
+  for(const p in BIT)if(this.bits[p]){const wk=st&&st.tool==='brush'&&seat(st.p)===p?Math.max(0.2,1-st.go*0.35):1;BIT[p].forEach((q,i)=>{if(i>=BIT[p].length*wk)return;const L8=this.late[p]==null?1:Math.min(1,this.late[p]*1.6-i*0.12);if(L8<=0)return;const e=this.at(q[0],q[1]-(1-L8)*90);lock(c,e[0],e[1],i*2.3+q[0],k);});}
+  if(Object.keys(this.shine).length){c.save();this.clip(c,'hair');c.lineCap='round';c.lineJoin='round';STRAND.forEach((a,i)=>{/* each combed stretch in one stroke */let run=[],m=0;const ink=()=>{if(run.length>2)[['#4a5070',5,0],['#a8afcc',1.7,-1]].forEach(o=>{c.globalAlpha=Math.min(1,m*0.7);c.strokeStyle=o[0];c.lineWidth=o[1]*k;c.beginPath();run.forEach((q,n)=>n?c.lineTo(q[0],q[1]+o[2]):c.moveTo(q[0],q[1]+o[2]));c.stroke();});run=[];m=0;};
+    for(let n=0;n<=16;n++){const z=this.shine[i*20+n]||0;if(z>0){run.push(this.at(a[n][0],a[n][1]));m=Math.max(m,z);}else ink();}ink();});c.restore();c.globalAlpha=1;}
+  for(const p in WET)if(this.wet[p]){const wk=st&&st.tool==='dry'&&seat(st.p)===p?Math.max(0.2,1-st.go*0.35):1;WET[p].forEach((q,i)=>{if(i>=WET[p].length*wk)return;const s=((t*0.35+i*0.37)%1),l=Math.min(1,(this.wetT[p]||0)*2-i*0.1);if(l<=0)return;const e=this.at(q[0],q[1]+s*9);c.globalAlpha=s>0.8?(1-s)*5:1;drop(c,e[0],e[1],p==='hair'?2.4:2);c.globalAlpha=1;});}
+  /* foam: one outline round all of it, then white, then shine */
+  const F=this.foam.map(f=>{const e=this.at(f.x,f.y);return [e[0],e[1],Math.max(1,f.r*Math.min(1.15,k))];});for(const f of F)disc(c,f[0],f[1],f[2]+1.5,'#5c93bb');for(const f of F)disc(c,f[0],f[1],f[2],'#cfe6f5');for(const f of F)disc(c,f[0]-f[2]*0.14,f[1]-f[2]*0.16,f[2]*0.8,'#ffffff');for(let i=0;i<F.length;i+=3){const f=F[i];if(f[2]>4){R(c,f[0]+f[2]*0.3,f[1]+f[2]*0.35,2,2,'#a9d0ea');}}
+  c.restore();
+  if(this.show){const m=this.mid(this.show.id);S.ring(c,m[0],m[1],14,0,P.RED);plate(c,this.show.id,m[0],m[1]+20);}
+  if(this.glow>0&&this.step()){const m=this.mid(this.step().p);S.ring(c,m[0],m[1],17,t);}
+  /* the counter and what stands on it */
+  this.counter(c);
+  const lit=this.glow>0&&this.step()?this.step().tool:null,hl=this.held&&this.held.tool||(this.key?this.sel:null);
+  for(const id of TOOLS){const s=this.slots[id],T=TOOL[id],away=hl===id||this.back.some(b=>b.tool===id),up=this.sel===id&&!away,bob=this.nudge>0?Math.abs(Math.sin(t*12))*6:up?5+Math.sin(t*6)*2:0,by=s.y+8;
+   S.blob(c,s.x,by,T.w*0.52,away?0.12:0.3);if(!away){if(up||lit===id){c.globalAlpha=0.45+0.25*Math.sin(t*7);c.fillStyle='#fff3a0';c.beginPath();c.ellipse(s.x,by-T.h/2-bob,T.w/2+16,T.h/2+10,0,0,7);c.fill();c.globalAlpha=1;}this.tool(c,id,s.x,by-T.h/2+2-bob,T.w,T.h);}
+   plate(c,id,s.x,this.fl-25,{h:20,pad:18,flat:1,fill:up||lit===id?GOLD:P.CREAM,foot:up||lit===id?'#d99a1c':P.FOOT});}
+  for(const b of this.back){const s=this.slots[b.tool],T=TOOL[b.tool],e=b.t;this.tool(c,b.tool,b.x+(s.x-b.x)*e,b.y+(s.y+10-T.h/2-b.y)*e-Math.sin(e*3.14)*26,T.w,T.h,{a:Math.sin(e*3.14)*0.5});}
+  for(const q of this.px){if(q.t<0)continue;const a=1-q.t/q.d;c.globalAlpha=Math.min(1,a*2);if(q.k==='drop')drop(c,q.x,q.y,1.3);else if(q.k==='star')star(c,q.x,q.y,q.r*Math.sin(Math.min(1,q.t/q.d)*3.14));else if(q.k==='bit')lock(c,q.x,q.y,q.t*9+q.r,0.9);else{disc(c,q.x,q.y,q.r+1,'#5c93bb');disc(c,q.x,q.y,q.r,'#fff');}c.globalAlpha=1;}
+  const h=this.held||(this.key?this.hk:null);if(h&&h.x!=null)this.hand(c,h,t);
+  /* on him but not rubbing yet: show how */
+  if(this.held&&st&&!rt.isAuto()&&this.v<25&&!this.call&&this.find(h.x,h.y)){this.stillT=(this.stillT||0)+1/60;if(this.stillT>0.7)S.toastDraw(c,{_tt:1,_ts:'Rub it!'},h.x,Math.max(44,h.y-78));}else this.stillT=0;
+  /* what he says */
+  const y=this.my+6;if(this.talk)S.beside(c,rt,{x:this.bx,y,lines:[{s:this.talk.s}],shown:this.talk.shown,ty:14});
+  else if(this.job&&!this.job.over)S.beside(c,rt,{x:this.bx,y,lines:this.job.said.map((q,i)=>({s:q[1],done:this.job.steps.length>1?this.job.steps[i].done:null})),shown:rt.written(turn),p:S.left(rt),ty:14});
+  if(this.over)P.say(c,BYE,574,Math.max(74,this.ky-2),{on:rt.speaking>0,t:rt.t,max:634});
+  S.toastDraw(c,this,320,this.top-34);this.fin.draw(c);};
  /* every line this game can say, for the voice list (game/tools/minigame-lines.js) */
- g.allLines=function(){const out=[];Object.keys(STEP).forEach(k=>out.push(['kwok',line([k])]));[2,3].forEach(n=>ROUTINE[n].forEach(r=>out.push(['kwok',line(r)])));return out;};
+ g.allLines=function(){const out=[],a=s=>out.push([V,s]);JOB.forEach(j=>{a(ask(j));a(then(j));});PLACES.forEach(id=>a(no(id)));for(const k in CALL)CALL[k].forEach(a);TOOLS.forEach(k=>a(NOT[k]));a(SAID);THANKS.forEach(a);out.push(['kwok',BYE]);return out;};
  return g;
 });
 })();

@@ -1,4 +1,4 @@
-/* EnglishTown fun break: Late for the Minibus (Old Street, with Uncle Wong). January pick, idea 3 (plans/minigame-ideas.md).
+/* EnglishTown fun break: Late for the Minibus (Old Street, with Uncle Wong). January pick, idea 3 (plans/mini-games/minigame-ideas.md).
    She is late: the minibus is pulling away down Old Street, Uncle Wong leaning out of the door holding it for her. She runs
    along the pavement: jump the puddles, duck under the washing hung across the street, hop over the street cats. It speeds
    up until she is caught out (one trip ends the run; 50 m makes it a good run). The score is how far she ran, in metres; a best score and a stamp.
@@ -16,6 +16,8 @@ const LV=[null,{v:72,acc:2.2,max:150},{v:86,acc:2.8,max:170},{v:100,acc:3.4,max:
 const WONG={k:K,h:'#555',s:'#e8b88a',p:'#2e8b57',b:'#333',sheet:'driver'};
 const LINES={start:'Hurry up! The minibus is leaving!',faster:"Come on, you can make it!"};
 const SHOPS=['#e6d2b0','#d9e4d0','#f0d9c8','#d6dcea','#efe2b4','#e3cfd6'],AWN=['#c0504d','#2f6cb8','#2e8b57','#e0a030','#8a5ab0'];
+/* the town's own shops going by, at half size like the people (22 Dec: the street painting's shop row was cut to roofs over blank walls) */
+const ROW=['shop','bakery','boutique','cafe','bookshop','noodles','tailor','laundromat'],HALF=n=>'assets/world/'+n+'.png';
 const WASH=['shirt','dress','pants','skirt','socks'];
 const CL=['#e07a5f','#f2cc8f','#81b29a','#5aa0d8','#ef8fb4','#f7f7f5'];
 
@@ -69,13 +71,16 @@ MiniGames.register('dash',function(){
  g.hud=function(c){const m=Math.floor(this.dist/10);frame(c,4,4,62,16,'#fdf8ec');wtxt(c,m+' m',35,12,K,9);};
  g.draw=function(c,t){const off=this.dist;
   /* Old Street: the sky, shopfronts going by, the road with the minibus, the pavement she runs on */
-  /* painted (Daniel, 18 Dec: no code-drawn streets): the shop row of the Paper Round painting going by, painted road and
-     paving textures; the code street below is the fallback while they load */
-  const L=MiniGames.lib,row=L.pic('assets/world/bg-crossing.png'),road=L.pic('assets/world/tex-road.png'),pave=L.pic('assets/world/tex-pavement.png');
-  if(row&&road&&pave){R(c,0,0,W,H,'#cfe3f0');c.imageSmoothingEnabled=false;
-   const so=(off*0.5)%W;for(const dx of [-so,W-so])c.drawImage(row,0,0,640,124,Math.round(dx),34,W,62);
+  /* painted (Daniel, 18 Dec: no code-drawn streets): the town's shops with trees behind them, painted road and paving
+     textures; the code street below is the fallback while they load */
+  const L=MiniGames.lib,row=ROW.map(n=>L.pic(HALF('building-'+n))).every(Boolean),tree=L.pic(HALF('prop-tree')),lamp=L.pic(HALF('prop-street-lamp')),road=L.pic('assets/world/tex-road.png'),pave=L.pic('assets/world/tex-pavement.png');
+  if(row&&tree&&road&&pave){R(c,0,0,W,H,'#cfe3f0');c.imageSmoothingEnabled=false;
+   const put=(im,x,y)=>{const w=im.naturalWidth/2,h=im.naturalHeight/2;if(x<W&&x+w>0)c.drawImage(im,Math.round(x*2)/2,y-h,w,h);};
+   R(c,0,58,W,32,'#5a9a52');for(let i=-1,s=(off*0.35)%74;i<11;i++)put(tree,i*37-s,i%2?78:72);
+   const all=ROW.map(n=>L.pic(HALF('building-'+n))),GAP=10,len=all.reduce((a,im)=>a+im.naturalWidth/2+GAP,0);
+   for(let x=-((off*0.5)%len),i=0;x<W;x+=all[i%all.length].naturalWidth/2+GAP,i++)put(all[i%all.length],x,91);
    const tile=(im,y,h,sp)=>{const tw=im.naturalWidth/2,th=im.naturalHeight/2,o=(off*sp)%tw;for(let x=-o;x<W;x+=tw)for(let yy=y;yy<y+h;yy+=th){const hh=Math.min(th,y+h-yy);c.drawImage(im,0,0,im.naturalWidth,hh*2,Math.round(x),yy,tw,hh);}};
-   tile(road,96,22,1);for(let x=-((off)%40);x<W;x+=40)R(c,x,106,20,2,'#e8e2c8');tile(pave,118,62,1);R(c,0,118,W,1,'#7a7060');}
+   tile(pave,90,6,0.5);R(c,0,95,W,1,'#7a7060');tile(road,96,22,1);for(let x=-((off)%40);x<W;x+=40)R(c,x,106,20,2,'#e8e2c8');tile(pave,118,62,1);R(c,0,118,W,1,'#7a7060');}
   else{R(c,0,0,W,H,'#cfe3f0');
   for(let i=-1;i<8;i++){const sx=Math.round(i*52-((off*0.5)%52)),k=Math.floor((off*0.5)/52)+i,col=SHOPS[((k%6)+6)%6],aw=AWN[((k%5)+5)%5];
    R(c,sx,22,50,74,K);R(c,sx+1,23,48,73,col);R(c,sx+1,23,48,4,'#8a7a6a');
@@ -91,10 +96,12 @@ MiniGames.register('dash',function(){
    R(c,bx+4,79,12,25,'#3d4a52');R(c,bx+8,102,10,6,K);R(c,bx+54,102,10,6,K);
    person(c,bx+10,112,WONG,this.trip?0:Math.abs(Math.sin(t*6))*2,false,true);}
   /* lamp posts go by at her speed */
-  for(let x=-((off)%140)+100;x<W+10;x+=140){R(c,x,52,3,70,K);R(c,x-3,48,9,6,K);R(c,x-2,49,7,4,'#ffe08a');}
+  for(let x=-((off)%140)+100;x<W+10;x+=140){if(lamp){c.drawImage(lamp,Math.round(x*2)/2-3,91,9,31);continue;}R(c,x,52,3,70,K);R(c,x-3,48,9,6,K);R(c,x-2,49,7,4,'#ffe08a');}
   /* what is on the pavement */
   this.obs.forEach(o=>{const x=Math.round(o.x);
    if(o.k==='puddle'){R(c,x-2,GY-1,o.w+4,5,'#2f6a9e');R(c,x,GY-2,o.w,4,'#5c9bd0');R(c,x+3,GY-1,o.w/3,1,'#e6f6ff');}
+   else if(o.k==='cat'&&L.pic('assets/characters/char-companion-walk.png')){/* the town cat, facing her */const im=L.pic('assets/characters/char-companion-walk.png'),fr=o.walk?Math.floor(t*8)%4:0;
+    c.globalAlpha=0.3;R(c,x,GY-1,11,2,K);c.globalAlpha=1;c.drawImage(im,fr*48+12,64+42,24,22,x,GY-10.5,12,11);}
    else if(o.k==='cat'){const cc=o.c,ft=o.walk?Math.round(Math.sin(t*12))*1:0;R(c,x,GY-8,12,6,K);R(c,x+1,GY-7,10,4,cc);R(c,x-3,GY-11,6,6,K);R(c,x-2,GY-10,4,4,cc);
     R(c,x-3,GY-13,2,2,K);R(c,x+1,GY-13,2,2,K);R(c,x-1,GY-9,1,1,K);R(c,x+11,GY-12,2,6,K);R(c,x+1,GY-2+ft,2,2,K);R(c,x+8,GY-2-ft,2,2,K);}
    else{R(c,x-4,80,2,GY-80,'#8a5a32');R(c,x+o.w+2,80,2,GY-80,'#8a5a32');R(c,x-4,84,o.w+8,1,K);

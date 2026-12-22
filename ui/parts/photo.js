@@ -1,5 +1,5 @@
 /* The framed photo of Chloe and her dad, on the table by her bed (Daniel, 18 Dec; plans/story.md "Her father",
-   plans/story-january-build.md "Her father", job 4 and 5). It is the one thing she brought from home.
+   plans/01-january/story-january-build.md "Her father", job 4 and 5). It is the one thing she brought from home.
 
    In her room: a small frame drawn on the bedside table of the painting (assets/world/room-home.png), in its buffer
    pixels, after whatever else hangs on the painting (life/calendar.js draws the wall calendar the same way).

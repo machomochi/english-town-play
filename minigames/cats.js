@@ -3,7 +3,7 @@
    "Can you find my small grey cat?" She walks the lanes and picks the right cat up with E: that answers it,
    and the cat trots home to Auntie Fong at the gate by itself while the next call comes (no walking back: more
    English a minute). Picking up the wrong cat (wrong colour or wrong size) costs a heart, once per cat:
-   it hisses and runs off. On the rulebook (plans/minigame-rulebook.md): controls 'walk', the runner's clock,
+   it hisses and runs off. On the rulebook (plans/mini-games/minigame-rulebook.md): controls 'walk', the runner's clock,
    hearts, speed, levels and coins. What speeds up: the cats don't sit still; they pad to the next lane, and
    more often as the round speeds up (never the one right beside her). H is the usual hint: it costs the coin,
    Auntie Fong says the cat again, the cat glows and she points the way ("She went up!").

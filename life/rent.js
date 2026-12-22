@@ -8,6 +8,7 @@
    (levels/levels.js puts it in DATA.LEVEL). Why these numbers: plans/economy.md, "Rent".
 
    Rent.now()        {every, amount} for the live month, or null (January)
+   Rent.next()       {day, amount} of the next rent to pay, for Today's mission, or null
    Rent.morning()    main.js beginDay: the first morning of a rent month tells her the rent; later mornings remind her
                      from three days before it is due
    Rent.night()      main.js nap: on a rent day takes the rent; resolves 'paid', 'lost' (the page reloads at day 1) or ''
@@ -58,6 +59,10 @@ async function tell(lines,btn){if(!F()||!F().screen){for(const l of lines)await 
  try{for(let i=0;i<lines.length;i++){await sc.say(lines[i],{voice:'nar',fig:null});await sc.cont(i===lines.length-1?btn||L.ok:L.ok);sc.foot.querySelectorAll('.ls-go').forEach(x=>x.remove())}}
  finally{try{UI.close()}catch(e){}}}
 const nextDue=(day,e)=>Math.ceil(day/e)*e;
+
+// the next rent still to pay, for Today's mission (ui/parts/mission.js): {day, amount: '¥300'}, or null
+Rent.next=function(){const s=S(),r0=Rent.now();if(!s||!r0)return null;const last=((window.DATA&&DATA.DAYS)||[]).length;
+ const x=dueDays(r0,mine(s),last).filter(d=>d.day>=(s.day|0))[0];return x?{day:x.day,amount:money(r0.amount)}:null};
 
 Rent.morning=async function(){const s=S(),r0=Rent.now();if(!s||!r0)return;const r=mine(s),a=money(r0.amount),c=money(s.coins|0);
  if(!r.told){r.told=true;save();await tell([L.intro(mname(),a,r0.every),L.when(r0.every),L.warn(mname())],L.got);return}

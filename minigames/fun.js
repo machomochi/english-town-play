@@ -1,4 +1,4 @@
-/* EnglishTown mini-games: the frame for just-for-fun breaks (plans/minigame-ideas.md, "Just-for-fun games", Daniel 16-17 Dec).
+/* EnglishTown mini-games: the frame for just-for-fun breaks (plans/mini-games/minigame-ideas.md, "Just-for-fun games", Daniel 16-17 Dec).
    A fun break has no hearts and no word test, never blocks the day, and pays a few coins at most. It still runs on the shared
    runner, so pause, the title card, the phone frame, Again / Go on and self-play are the same as in every game.
    A fun game calls MiniGames.fun(rt, g, o) at the top of its init(rt), and ends a round with rt.funEnd({won, score, text}) (score null: a game with no score, e.g. a won chess game).

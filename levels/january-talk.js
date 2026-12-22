@@ -19,7 +19,7 @@
   // how she is, said honestly, is a hello too ("I'm tired." / "So-so."): the person answers it (LOW)
   var FEEL = /\b(i'?m|i am|i feel) (so |very |a little |not so |not very )?(tired|okay|ok|fine|good|great|happy|sad|well|here|back|home)\b|\bso-?so\b|\bnot (so |very )?(good|well)\b|\bhello again\b|\bi missed you\b/;
   var HI = any(/\b(hello|hi|hey|hiya|good (morning|afternoon|evening)|morning|nice to see you|how are you)\b/, FEEL);
-  var HIW = any(HI, /thank|^\W*(okay|ok)\b|\bi'?ll be careful\b|^\W*(yes|yeah)\b.*\b(did|walked|tired|am)\b/);   // after "Welcome in!" a thank-you is a greeting too
+  var HIW = any(HI, /thank|^\W*(okay|ok)\b|\bi'?ll be careful\b|^\W*(yes|yeah)\b.*\b(did|walked|tired|am)\b/);   // after "Come on in!" a thank-you is a greeting too
   var TH = /thank|\bcheers\b|appreciate|\bso (kind|nice|sweet|pretty|cute)\b|\bi love it\b|\bvery kind\b/i;
   var BYE = /\b(bye|goodbye|see you|see ya|take care|good night|have a (nice|good|great|lovely) (day|night|evening))\b/i;
   var LOW = /\b(tired|sad)\b|\bso-?so\b|\bnot (so |very )?(good|well)\b/i;

@@ -37,7 +37,7 @@
     ben:  { name: 'Ben', art: 'barista' },
     coco: { name: 'Coco', art: 'boutique-owner' },
     amy:  { name: 'Amy', art: 'nurse' },
-    wong: { name: 'Uncle Wong', art: 'driver' },
+    wong: { name: 'Uncle Wong', art: 'driver', face: 'wong' },   // his master sheet's face, like in town (22 Dec); the soft strip drew someone else
     may:  { name: 'May', art: 'may' },        // a woman, like her voice (Daniel, 18 Dec); 'clerk' is Mr Lau's look now
     bf:   { name: null, art: 'him' },          // name from CONFIG.boyfriendName
     cat:  { name: '', art: 'companion' },      // the cat has no name tab

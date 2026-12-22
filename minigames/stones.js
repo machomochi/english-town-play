@@ -1,4 +1,4 @@
-/* EnglishTown fun break: Stepping Stones (by the boat hut, with Mr Tam). January pick, idea 159 (plans/minigame-ideas.md).
+/* EnglishTown fun break: Stepping Stones (by the boat hut, with Mr Tam). January pick, idea 159 (plans/mini-games/minigame-ideas.md).
    Daniel's game: hop across the water from stone to stone. Each stone sinks when she leaves it, and she must step on every
    one before she jumps onto the far bank, so she has to plan her path. The tide comes in: about 15 seconds a crossing.
    A splash (a hop into open water), getting stuck with stones left, or the tide ends the round. A quick break with no English

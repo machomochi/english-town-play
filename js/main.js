@@ -1,4 +1,3 @@
-/* STOP: read HANDOFF.md before doing anything else. (For Francis and any AI working for him. HANDOFF.md is in the repository root. This file is read-only for you.) */
 /* EnglishTown: the town, the day, the shops and the saved game. */
 (function(){
 const D=window.DATA,UI=window.UI,Games=window.Games,$=id=>document.getElementById(id);
@@ -72,7 +71,7 @@ const FURN_NAME={'wardrobe':'Wardrobe','makeup-desk':'Make-up desk','hat-stand':
 
 /* ---------- quest and HUD ---------- */
 // target: where the arrow points; stop: today's lesson place. They differ only while today's errand is on (jobs/errand.js).
-function quest(){if(S.phase==='tasks'){const id=dayList()[S.visit],sh=D.SHOPS[id],er=window.Errand&&Errand.quest(id);if(er)return Object.assign({stop:id},er);return{text:sh.go,pic:sh.goPic,target:id,stop:id}}
+function quest(){if(S.phase==='tasks'){const id=dayList()[S.visit],sh=D.SHOPS[id],er=window.Errand&&Errand.quest(id);if(er)return Object.assign({stop:id},er);return{text:(window.Levels&&Levels.why&&Levels.why(id,S.day))||sh.go,pic:sh.goPic,target:id,stop:id}}
  if(S.phase==='nap'){const pq=window.PickUp&&PickUp.quest(S);if(pq)return pq}// his evening: "Pick Daniel up", or home alone (ui/parts/pickup.js)
  if(S.phase==='nap')return S.carry?{text:"Let's go home. Time to sleep!",pic:'🏠',target:'home',say:"Let's go home."}:{text:"Find him. Let's go home together!",pic:'❤️',target:'bf',say:"Let's go home."};
  if(S.phase==='asleep')return S.finished?{text:monthName()+': clear!',pic:'🏆'}:{text:'See you tomorrow!',pic:'🌙'};return{text:'Good morning!',pic:'🌞'}}
@@ -91,7 +90,7 @@ function miss(ids){ids.forEach(id=>{if(!S.mistakes.includes(id))S.mistakes.push(
 function addLost(id){if(S.lost.some(l=>l.w===id)||S.lost.length>=6)return;const free=SPOTS.map((_,i)=>i).filter(i=>!S.lost.some(l=>l.s===i));S.lost.push({w:id,s:free[Math.floor(Math.random()*free.length)]})}
 // Mistakes first, then what the word memory says is due. A mastered word is never asked again (only his morning check-ups).
 function reviewWords(n){if(window.Memory){const m=S.mistakes.filter(id=>S.known[id]&&!Memory.mastered(id));return Games.shuffle(m).concat(Memory.pool(n,{}).filter(id=>!m.includes(id))).slice(0,n)}const m=S.mistakes.filter(id=>S.known[id]),rest=Games.shuffle(known().filter(id=>!m.includes(id)));return Games.shuffle(m).concat(rest).slice(0,n)}
-async function beginDay(){G.scene='home';P.x=112;P.y=140;hud();
+async function beginDay(){G.scene='home';P.x=112;P.y=140;hud();if(window.Snippets&&Snippets.load)Snippets.load();
  // the month's story screen, once, on its first morning (ui/parts/story.js, plans/story.md)
  if(window.Story)await Story.open();
  await UI.say('Day '+S.day,S.name?'Good morning, '+S.name+'!':'Good morning!','nar','🌞');
@@ -102,7 +101,7 @@ async function beginDay(){G.scene='home';P.x=112;P.y=140;hud();
  if(window.Rent)await Rent.morning();
  if(window.Cooking)await Cooking.morning();
  if(S.day>1&&S.testDone<S.day){const mo=window.Memory?Memory.morning(5):null,ws=mo?mo.checks.concat(mo.words):reviewWords(5);let ok=0;
-  if(window.Lessons){const r=await Lessons.morning(ws,{known:known()});S.coins+=r.score;r.missed.forEach(w=>{miss([w]);addLost(w)});S.testDone=S.day;save();hud();await UI.say(CONFIG.boyfriendName,r.score===r.total?'Very good!':'Good!','bf',r.score===r.total?'🌟':'👍')}
+  if(window.Lessons){const r=await Lessons.morning(ws,{known:known()});S.coins+=r.score;r.missed.forEach(w=>{miss([w]);addLost(w)});S.testDone=S.day;save();hud();if(!r.none){const out=Lessons.away&&Lessons.away(S.day);await UI.say(out?'':CONFIG.boyfriendName,r.score===r.total?'Very good!':'Good!',out?'nar':'bf',r.score===r.total?'🌟':'👍')}}
   else{for(let i=0;i<ws.length;i++){const r=await Games.pickRound({title:'Morning test',count:(i+1)+'/'+ws.length,word:ws[i],mode:i%2?'read':'hear',ctx:{known:known()}});if(r){ok++;S.coins+=1}else{miss([ws[i]]);addLost(ws[i])}}
   S.testDone=S.day;save();await UI.say('Morning test',ok+' / '+ws.length,'',ok===ws.length?'🌟':'👍')}}
  if(S.textDone<S.day&&known().length){await phoneText();S.textDone=S.day}
@@ -172,7 +171,7 @@ async function heal(){const sh=D.SHOPS.clinic,ws=reviewWords(3);Snd.voice=sh.voi
  await UI.say(sh.npc,"You're all better!",sh.voice,'♥ '+S.hp)}
 
 /* ---------- the conversation ---------- */
-// The talk comes after the lesson, so she is already in the shop: nobody says "Hi! Welcome in!" again (January audit,
+// The talk comes after the lesson, so she is already in the shop: nobody says "Hi! Come on in!" again (January audit,
 // 16 Dec), unless there is nothing else to say yet. The middle changes from day to day: at most two of the shop's other
 // questions, taken in turn, then thank you and bye.
 // A task with a day (Mui's "Ask for the red bag" on February's prize day) is only asked that day, and always then.
@@ -269,7 +268,7 @@ Town.npcVisible=()=>!night();
 function placeBF(){if(S.phase!=='nap'||S.carry||(window.PickUp&&PickUp.done(S))){G.bf=null;return}
  if(window.PickUp&&PickUp.on()){G.bf=PickUp.spot(S,G);if(G.bf)return}
  G.bf=G.scene==='out'?{scene:'out',x:Math.min(OW*T-12,P.x+18),y:P.y}:G.scene==='home'?{scene:'home',x:Math.min(226,P.x+22),y:Math.max(112,P.y)}:null}
-async function pickUp(){if(window.PickUp&&PickUp.on()&&PickUp.row(S.day)){const r=await PickUp.play(S.day);UI.close();
+async function pickUp(){if(window.PickUp&&PickUp.on()&&PickUp.row(S.day)){if(window.Cooking&&Cooking.dinner)await Cooking.dinner();const r=await PickUp.play(S.day);if(window.Snippets)await Snippets.night(S.day);UI.close();// that evening's snippet, once
   // a night alone: he goes, she walks home by herself (the bed works without him)
   if(r&&r.alone){S.pickDone=S.day;G.bf=null;save();
    // a sad night: no walk across town after the card, she is in her room and the night goes on (player review, 17 Dec)
@@ -376,7 +375,7 @@ function dayList(){const k=S.day+'|'+JSON.stringify(S.order||0);
 const due=id=>{if(S.phase!=='tasks')return false;const L=dayList();return L.indexOf(id,S.visit)>=S.visit};
 function bringForward(id){if(S.phase!=='tasks')return;const L=dayList(),j=L.indexOf(id,S.visit);if(j<=S.visit)return;L.splice(j,1);L.splice(S.visit,0,id);S.order={day:S.day,list:L.slice()};save();hud()}
 const lessonHere=due;
-// A lesson place that is a person outdoors (Grandpa Lau, Auntie Fong; plans/january-polish.md 1a): the D.SHOPS id is the
+// A lesson place that is a person outdoors (Grandpa Lau, Auntie Fong; plans/01-january/january-polish.md 1a): the D.SHOPS id is the
 // person's id in the place file, or the person's shop field. Talking to them starts the lesson; the arrow is over them.
 const lessonOf=q=>q&&(lessonHere(q.id)?q.id:q.shop&&lessonHere(q.shop)?q.shop:null);
 function personFor(id){const pl=window.Places&&Places.current&&Places.current();return id&&pl?(pl.people||[]).find(q=>(q.id===id||q.shop===id)&&!(q.when&&!q.when())):null}
@@ -385,7 +384,7 @@ function himAtHome(){return freeNear('home',196,132)}
 // The street lesson: Lily steps out in front of her flowers stall (Town.LILY), so the stall shows no seller meanwhile
 // (places/kinds.js asks Town.sellerAway) and js/alive.js keeps the walking Lily home.
 Town.sellerAway=b=>b.npc==='passer-lily'&&lessonHere('street');
-// Lily waits somewhere new each visit, where the visit's words are (plans/january-polish.md item 3): the pocket park,
+// Lily waits somewhere new each visit, where the visit's words are (plans/01-january/january-polish.md item 3): the pocket park,
 // the pier, the mailbox, her flower stand or Banyan Square. Places are Town.spots ids; 'stand' is Town.LILY.
 const LILY_SPOTS=[{id:'pocket-park',w:['tree','grass','ball','bird','dog']},{id:'pier',w:['sea','sky','cloud','wind'],at:[49,40]},
  {id:'mailbox',w:['letter'],at:[11,30]},{id:'stand',w:['flower','sun','rain']},{id:'banyan',w:['moon','star','people','cat','bike'],at:[39,24]}];
@@ -493,6 +492,7 @@ function boot(){load();if(window.Places){const id=(S.at&&S.at.p&&(Places.isOpen?
  if(first.length){G.busy=true;first.reduce((p,f)=>p.then(()=>f()).then(()=>UI.close()),Promise.resolve()).then(()=>{G.busy=false;boot2()},()=>{G.busy=false;boot2()});return}boot2()}
 function boot2(){if(window.Welcome)Welcome.check();// after days away, Auntie Fong at the door (life/welcome.js)
  if(S.phase==='asleep'&&!S.finished&&today()!==S.napDate){S.day++;S.phase='new';S.carry=false}hud();
+ if(window.Snippets&&Snippets.load)Snippets.load();
  if(S.phase==='new')run(beginDay);else if(S.phase==='asleep'){G.inBed=true;P.x=112;P.y=140;run(dayDone)}else{restorePlace();placeBF();if(S.phase==='tasks'&&window.Welcome&&Welcome.due())run(async()=>{await Welcome.play();tellQuest()});else tellQuest()}
  setInterval(savePlace,2000);addEventListener('pagehide',savePlace);document.addEventListener('visibilitychange',savePlace);
  // left open overnight with the card already closed: the morning starts when the page comes back or at her next tap

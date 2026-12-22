@@ -1,4 +1,4 @@
-/* EnglishTown fun break: Fountain Toss (Central Square, March). plans/march-plan.md, "Fun breaks".
+/* EnglishTown fun break: Fountain Toss (Central Square, March). plans/03-march/march-plan.md, "Fun breaks".
    Seen from above: the round fountain pool, a stone lily pad drifting in the middle. She aims and throws: a tap on the pool
    throws at that point, or she moves the aim ring (arrows, W A S D, the joystick) and throws with E or the THROW button. The coin takes a moment to fly, the lily keeps drifting, and the
    wind (the arrow and the blowing leaves) pushes the coin on the way. So she has to lead the lily and allow for the wind.

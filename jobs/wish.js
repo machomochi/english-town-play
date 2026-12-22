@@ -22,7 +22,7 @@ function wait(ms){return new Promise(r=>setTimeout(r,TEST?Math.min(ms,20):ms))}
 
 Wish.open=async function(){const s=S();if(!s)return;if(typeof s.wish!=='string')s.wish='';
  const cur=Wish.item(),left=items().filter(it=>!owned(s,it.id));
- if(!F()){await UI.say('Wish tree',cur?'You are saving for the '+low(cur)+'.':'Make a wish!','nar');return}
+ if(!F()){await UI.say('Wish tree',cur?"You're saving for the "+low(cur)+'.':'Make a wish!','nar');return}
  try{
   const sc=F().screen({name:'Wish tree',title:'Wish tree'});
   const bar=it=>{const p=F().h('div','et-panel wish-card',null,sc.area);F().h('div','wish-name',it.name,p);
@@ -30,8 +30,8 @@ Wish.open=async function(){const s=S();if(!s)return;if(typeof s.wish!=='string')
    const n=F().h('div','wish-n',null,p);if(window.Icons)n.appendChild(Icons.el('coin',2));F().h('span',null,Math.min(s.coins,it.price)+' / '+it.price,n);return p};
   if(cur){bar(cur);
    const enough=s.coins>=cur.price;
-   const line=enough?'You have enough for the '+low(cur)+'! You can buy it now.':'You are saving for the '+low(cur)+'. You need '+(cur.price-s.coins)+' more coins.';
-   sc.say(line,{voice:'nar',spoken:enough?line:'You are saving for the '+low(cur)+'.'});
+   const line=enough?'You have enough for the '+low(cur)+'! You can buy it now.':"You're saving for the "+low(cur)+'. You need '+(cur.price-s.coins)+' more coins.';
+   sc.say(line,{voice:'nar',spoken:enough?line:"You're saving for the "+low(cur)+'.'});
    const r=await F().choose(sc,[{key:'k',text:'Keep my wish.',ok:true},{key:'c',text:'Change my wish.'}],{kind:'reply',any:true});
    sc.area.textContent='';if(r.picked.key==='k')return;}
   if(!left.length){sc.say('You have everything! New things are coming soon.',{voice:'nar'});await sc.cont('OK');return}

@@ -1,8 +1,8 @@
 /* March: "Yes, yes, yes" (plans/story.md, March; Daniel likes it, 17 December). Central Square, the downtown of the new
    city, one minibus stop east of Market Lane. They still live in the flat by Market Lane (home), and Fai's tea
    restaurant (chaa) is still there; everything else is on the square. Old Town stays closed.
-   81 words over 30 days (plans/march-plan.md); days and places: plans/levels.md, "March"; build list: plans/march-plan.md
-   section 11 and what is built: plans/march-build.md.
+   81 words over 30 days (plans/03-march/march-plan.md); days and places: plans/levels.md, "March"; build list: plans/03-march/march-plan.md
+   section 11 and what is built: plans/03-march/march-build.md.
    Loads after levels/levels.js and levels/words-03.js. It only registers the month (Levels.add): nothing here changes
    DATA until March is the live month, so January and February play exactly as before.
 
@@ -18,11 +18,11 @@
   var SHOPS = {
     terrace:  place({ name: 'TERRACE CAFE', title: 'Terrace Café', npc: 'Ms Grace', voice: 'grace', kokoro: 'bf_emma', art: 'boutique-owner',
                       go: 'Go to the Terrace Café at the Grand Hotel.', goPic: '', goWord: 'tray' }),
-    staff:    place({ name: 'STAFF ROOM', title: 'Staff room', npc: 'Nora', voice: 'nora', kokoro: 'af_river', art: 'barista',
+    staff:    place({ name: 'STAFF ROOM', title: 'Staff room', npc: 'Nora', voice: 'nora', kokoro: 'af_river', art: 'student',
                       go: 'Go to the staff room. The door is round the side of the hotel.', goPic: '', goWord: 'uniform' }),
     lobby:    place({ name: 'FRONT DESK', title: 'Hotel front desk', npc: 'Mr Hugo', voice: 'hugo', kokoro: 'bm_george', art: 'office-man',
                       go: 'Go to the front desk of the Grand Hotel.', goPic: '', goWord: 'guest' }),
-    library:  place({ name: 'ENGLISH CORNER', title: 'English Corner', icon: 'house', npc: 'Miss Bell', voice: 'bell', kokoro: 'bf_isabella', art: 'nurse',
+    library:  place({ name: 'ENGLISH CORNER', title: 'English Corner', icon: 'house', npc: 'Miss Bell', voice: 'bell', kokoro: 'bf_isabella', art: 'may',
                       go: 'Go to English Corner at the library.', goPic: '', goWord: 'teacher' }),
     terminus: place({ name: 'MINIBUS TERMINUS', title: 'Minibus Terminus', npc: 'Mr Shum', voice: 'shum', kokoro: 'am_eric', art: 'driver',
                       go: 'Go to the ticket booth at the Minibus Terminus.', goPic: '', goWord: 'minibus' }),
@@ -32,7 +32,7 @@
                       go: 'Go to the post office on Bank Street.', goPic: '', goWord: 'postcard' }),
     fountain: place({ name: 'THE FOUNTAIN', title: 'The fountain', icon: 'house', npc: 'Finn', voice: 'finn', kokoro: 'am_liam', art: 'passer-bo',
                       go: 'Go to the fountain. Finn is singing.', goPic: '', goWord: 'fountain' }),
-    // February's tea restaurant in Market Lane: in March she comes as a customer (plans/march-plan.md, section 3)
+    // February's tea restaurant in Market Lane: in March she comes as a customer (plans/03-march/march-plan.md, section 3)
     chaa:     place({ name: 'TEA RESTAURANT', title: 'Tea restaurant', npc: 'Fai', voice: 'fai', kokoro: 'bm_lewis', art: 'waiter',
                       go: "Take the minibus back to Market Lane. Fai's tea restaurant.", goPic: '', goWord: 'bill' })
   };
@@ -40,7 +40,7 @@
   // ---------- the days of the week (day 1 is a Monday: 1 March 2027 really is one) ----------
   function S() { return window.ET && ET.S ? ET.S() : {}; }
   function today() { return Levels.weekday ? Levels.weekday(S().day || 1) : 'Monday'; }
-  // Tuesday and Thursday are always offered together (plans/march-plan.md, section 5)
+  // Tuesday and Thursday are always offered together (plans/03-march/march-plan.md, section 5)
   var PAIR = { Monday: 'Sunday', Tuesday: 'Thursday', Wednesday: 'Monday', Thursday: 'Tuesday', Friday: 'Saturday', Saturday: 'Sunday', Sunday: 'Saturday' };
   function her() { var n = String(S().name || 'Chloe').trim().split(/\s+/)[0] || 'Chloe'; return n.charAt(0).toUpperCase() + n.slice(1); }
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -56,7 +56,7 @@
   // A talk task whose words change with the day or her name: the fields are read when the talk starts (js/main.js talk()).
   function live(o, f) { Object.keys(f).forEach(function (k) { Object.defineProperty(o, k, { enumerable: true, configurable: true, get: f[k] }); }); return o; }
 
-  // ---------- the evening talk at each place (plans/march-plan.md, "Talk tasks"; wrong choices from its section 5) ----------
+  // ---------- the evening talk at each place (plans/03-march/march-plan.md, "Talk tasks"; wrong choices from its section 5) ----------
   // A task shows once she knows the word in `needs`. `no`: near misses that teach (two grammar slips with the right words,
   // at most one wrong meaning, never a random word). "Give me coffee." is the one correct-but-rude wrong choice (section 5).
   var HI = /\b(hello|hi|hey)\b/i, TH = /\bthank\s+you\b|\bthanks\b(?!\s+you)/i, BYE = /\b(bye|goodbye)\b/i;
@@ -130,7 +130,7 @@
         re: function () { return new RegExp('^\\W*' + her().toUpperCase().replace(/[^A-Z]/g, '').split('').join('[\\s.,-]*') + '\\W*$', 'i'); },
         hint: function () { return spelt(her()) + '.'; },
         no: function () { return [swapLetter(her(), 0) + '.', swapLetter(her(), 1) + '.', swapLetter(her(), 2) + '.']; } }),
-      { id: 'change', label: 'Ask for change', pic: '', re: /\bcan\s+i\s+have\s+(some\s+)?change\b/i, ask: 'Here is your card. Anything else?', ok: 'Of course. Five tens.', hint: 'Can I have change, please?', needs: 'change',
+      { id: 'change', label: 'Ask for change', pic: '', re: /\bcan\s+i\s+have\s+(some\s+)?change\b/i, ask: "Here's your card. Anything else?", ok: 'Of course. Five tens.', hint: 'Can I have change, please?', needs: 'change',
         no: ['I can have change, please?', 'Can have change, please?', 'Can I have changes, please?'] },
       bye('Victor', 'Thank you. Have a nice day.', 'Goodbye.')],
     post: [hi('Rose', 'Hello, love! Writing home?', 'Lovely.'),
@@ -148,7 +148,7 @@
         no: ['This is me boyfriend.', 'He is I boyfriend.', 'This my boyfriend.'] },
       meet("I'm Finn. I sing here every day.", 'Nice to meet you too!'),
       bye('Finn', 'This one is for you!', 'Bye! Come back tomorrow!')],
-    chaa: [{ id: 'hi', label: 'Say good evening to Fai', pic: '🙋', re: /\b(good\s+evening|hello|hi)\b/i, ask: 'Good evening! Tonight you are the customer. Sit!', ok: 'Here is the menu.', hint: 'Good evening!',
+    chaa: [{ id: 'hi', label: 'Say good evening to Fai', pic: '🙋', re: /\b(good\s+evening|hello|hi)\b/i, ask: 'Good evening! Tonight you\'re the customer. Sit!', ok: "Here's the menu.", hint: 'Good evening!',
         no: ['Good morning!', 'Good night!', 'Bye!'] },
       { id: 'order', label: 'Order politely', pic: '', re: /\bi'?d\s+like\b|\bi\s+would\s+like\b/i, ask: 'What would you like?', ok: 'Very polite! Ms Grace taught you that.', hint: "I'd like a soup, please.", needs: 'want',
         no: ['I like a soup, please.', "I'd like one bowl soup, please.", 'Give me soup.'] },
@@ -163,7 +163,7 @@
 
   // People in the story who teach no lesson (plans/story.md, March, "The people"): stand-ins until their art and voices exist.
   var PEOPLE = {
-    tom:    { name: 'Tom', voice: 'tom', role: 'a tourist at the hotel, lost all month (days 4, 6, 20, 29)', art: 'student', kokoro: 'am_michael' },
+    tom:    { name: 'Tom', voice: 'tom', role: 'a tourist at the hotel, lost all month (days 4, 6, 20, 29)', art: 'look-3', kokoro: 'am_michael' },
     anna:   { name: 'Anna', voice: 'anna', role: 'a tourist at the hotel, with Tom', art: 'passer-lily', kokoro: 'af_nova' },
     jin:    { name: 'Old Mr Jin', voice: 'jin', role: 'plays five in a row at the City Garden chess tables (fun break, day 5)', art: 'passer-lee', kokoro: 'bm_fable' },
     lau:    { name: 'Mr Lau', voice: 'mrlau', role: 'the landlord, downstairs (rent on days 10, 20 and 30)', art: 'clerk', kokoro: 'am_onyx' },
@@ -192,7 +192,7 @@
     'I speak Chinese and English.', "I don't know.", 'See you on Tuesday.', 'I live in the city.', 'Card, please.'];
   // His morning text (lines.csv rows of format text, month 3, win over these): [what he says, her reply, word id].
   // Replies use only words she has by then. Changed from the story's drafts so she only answers with words she knows:
-  // "Me too!" (12) and "I love you." (30) stay, "I don't know." (13) became "Sorry!" (noted in plans/march-build.md).
+  // "Me too!" (12) and "I love you." (30) stay, "I don't know." (13) became "Sorry!" (noted in plans/03-march/march-build.md).
   var TEXTS = [
     ['Big day! Mum says Ms Grace is strict but fair. Smile!', 'Okay!', 'okay'],
     ['How was the hotel? Tell me tonight.', 'Okay!', 'okay'],
