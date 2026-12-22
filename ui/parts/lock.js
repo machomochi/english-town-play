@@ -3,12 +3,16 @@
    "See you on 25 December" card over the loading film's first picture, and nothing else of the game loads: the rest of
    index.html is turned into hidden text, so no script runs and her save is not touched. From that moment it opens as
    always. Checks run by a test browser (navigator.webdriver) are let through, so the playthrough check still works.
+   Daniel's test copy (Daniel, 22 Dec: "copy test sooner for admin, me only"): the same link with ?daniel=1 added
+   (for example index.html?daniel=1) skips the lock, only for that open; nothing is remembered on the device, so the
+   plain link stays closed for everyone, on any phone. ?daniel=1 also shows his mini-game runs (minigames/hisbest.js).
    To open it early, or to move the date: change OPEN below, or take this file's <script> line out of index.html.
    Plain script, the first one in index.html's <head>. Runs offline from file://. */
 (function () {
   'use strict';
   var OPEN = Date.UTC(2026, 11, 24, 16, 0, 0);   // 25 Dec 2026, 00:00 in Taiwan (UTC+8)
-  if (Date.now() >= OPEN || navigator.webdriver) { return; }
+  var DANIEL = /[?&]daniel=1(&|$)/.test(String(location.search || ''));
+  if (Date.now() >= OPEN || navigator.webdriver || DANIEL) { return; }
   window.ET_LOCKED = true;
   var css = 'html,body{margin:0;height:100%;background:#1c1917;overflow:hidden}' +
     '.lk{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;' +
