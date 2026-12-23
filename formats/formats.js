@@ -139,7 +139,7 @@
     var Z = window.GOALS_ZH, L = (D() && D().LEVEL) || {};
     // her own choice on first launch (ui/parts/firstrun.js sets <html data-lang>) wins over the level's setting
     var pref = document.documentElement.getAttribute('data-lang');
-    if (!Z || (pref ? pref !== 'zh' : L.objectiveLang !== 'zh')) { return ''; }
+    if (!Z || L.help === 'off' || L.objectiveLang === '' || (pref ? pref !== 'zh' : L.objectiveLang !== 'zh')) { return ''; }   // from April on (objectiveLang '') a goal is English, whatever she chose in January: some were Chinese, some not
     var en = plain(text).trim();
     if (Z[en]) { return Z[en]; }
     if (!zhRe) {
@@ -166,6 +166,18 @@
       if (fits()) { return; }
     }
     gz.style.whiteSpace = 'normal'; gz.style.lineHeight = '1.2';
+  }
+  // the objective in the room it has: Chinese by whole font pixels, English (April on) a size smaller at a time on a phone
+  // until it is two lines at most. At its full size it was a tower of four lines, under the sound buttons (text check, 23 Dec)
+  function goalFit(g) {
+    var gz = g.querySelector('.ls-goal-zh'), gt = g.querySelector('.ls-goal-t');
+    if (gz) { zhFit(gz); return; }
+    g.style.fontSize = ''; g.classList.remove('ls-goal-sm');
+    if (!gt || !document.body.classList.contains('phone')) { return; }
+    for (var px = 21; px >= 15; px--) {
+      if (px < 21) { g.style.fontSize = px + 'px'; g.classList.add('ls-goal-sm'); }
+      if (gt.offsetHeight <= 44) { return; }
+    }
   }
   function zhPx() {
     var dpr = window.devicePixelRatio || 1, u = (window.UIKit && UIKit.unit) || 2;
@@ -209,6 +221,7 @@
       var gt = h('span', 'ls-goal-t', null, sc.goalEl);
       if (window.UIKit) { UIKit.rich(gt, text); } else { gt.textContent = plain(text); }
       if (picId && !nopic(picId)) { picInto(picId, h('span', 'ls-goal-pic', null, sc.goalEl)); }
+      goalFit(sc.goalEl);
     };
     if (o.goal) { sc.goal(o.goal, o.goalPic); }
     sc.area = h('div', 'ls-area', null, box);
@@ -218,12 +231,14 @@
     // it then starts just right of the bar, as wide as the room left (a smaller Chinese size if it needs one).
     function clearBar() {
       var g = sc.goalEl;
+      // placed while the box still had a mini-game's full width (Master Liu's faces, 23 Dec): the strip ran off the box, cut at its edge
+      if (g.dataset.bar) { var most = Math.max(120, box.offsetWidth - parseFloat(g.style.left) - 8); if (parseFloat(g.style.maxWidth) > most) { g.style.maxWidth = most + 'px'; goalFit(g); } }
       if (g.style.display === 'none' || (g.style.transform === 'none' && !g.dataset.bar)) { return; }
       var gr = g.getBoundingClientRect(), tr = top.getBoundingClientRect();
       if (!gr.width || gr.left >= tr.right + 4 || gr.top >= tr.bottom) { return; }
       var b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1, x = Math.round((tr.right - b.left) / k + 8);
       g.dataset.bar = 1; g.style.left = x + 'px'; g.style.transform = 'none'; g.style.maxWidth = Math.max(120, box.offsetWidth - x - 8) + 'px';
-      var gz = g.querySelector('.ls-goal-zh'); if (gz) { zhFit(gz); }
+      goalFit(g);
     }
     sc.goalEl.clearBar = clearBar;
     function fitGoal() {
@@ -332,9 +347,10 @@
   /* ---------- her lines' list: centred between the place bar and the dialogue panel (Daniel, 16 Dec) ---------- */
   function placeList(wrap) {
     // a long word's letters go six in a row (ls-wide) only when they would lie on the sentence itself: a wide board covers
-    // more of the scene (an overheard chat, the picture of the morning quiz), so the panel's empty edge comes first
+    // more of the scene (an overheard chat, the picture of the morning quiz), so the panel's empty edge comes first,
+    // and beside a chat the letters go five in a row and a little smaller instead (ls-five)
     function wide(top, k) {
-      if (!wrap.classList.contains('ls-recall') || box.querySelector('.ls-listen')) { return false; }
+      if (!wrap.classList.contains('ls-recall')) { return false; }
       var ln = box.querySelector('.ls-panel .ls-line'), l = ln && ln.getBoundingClientRect();
       return !!l && l.height > 0 && top + (4 + wrap.offsetHeight) * k > l.top;
     }
@@ -345,8 +361,8 @@
       var b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1;
       var t = top.getBoundingClientRect(), q = p.getBoundingClientRect(), tb = q.top - 14 * k;   // the name tab sticks out of the panel
       // a long line on a small phone leaves too little height: the list closes up instead of lying on her first words (text check, 23 Dec)
-      wrap.classList.remove('ls-tight', 'ls-wide');
-      var room = (tb - t.bottom) / k; if (wrap.offsetHeight + 4 > room) { wrap.classList.add('ls-tight'); if (wide(t.bottom, k)) { wrap.classList.add('ls-wide'); } }
+      wrap.classList.remove('ls-tight', 'ls-wide', 'ls-five');
+      var room = (tb - t.bottom) / k; if (wrap.offsetHeight + 4 > room) { wrap.classList.add('ls-tight'); if (wide(t.bottom, k)) { wrap.classList.add(box.querySelector('.ls-listen') ? 'ls-five' : 'ls-wide'); } }
       var hgt = wrap.offsetHeight, y = (t.bottom - b.top) / k + Math.max(4, (room - hgt) / 2);
       wrap.style.top = Math.round(y) + 'px'; wrap.style.bottom = 'auto';
       // on a small phone the centred objective would run over the list: it then starts just right of the list instead
@@ -356,8 +372,18 @@
         var gr = g.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
         if (gr.left < wr.right + 8 * k && gr.bottom > wr.top) {   // and clear of the place bar with its progress squares, with the room to the right edge for its words (a long goal in April ran over them)
           var gx = Math.round(Math.max((wr.right - b.left) / k + 10, gr.top < t.bottom ? (t.right - b.left) / k + 8 : 0));
+          // long answers leave the goal a strip beside them (March: a tower one character wide, May: five short lines under the
+          // speaker buttons): it then keeps the row right of the place bar, and the list goes under it, if there is room
+          if (box.offsetWidth - gx - 8 < 290) {
+            var bx = Math.round((t.right - b.left) / k + 8);
+            g.style.left = bx + 'px'; g.style.transform = 'none'; g.style.maxWidth = box.offsetWidth - bx - 8 + 'px'; g.dataset.bar = 1;
+            goalFit(g);
+            var gb = (g.getBoundingClientRect().bottom - b.top) / k + 4, end = (tb - b.top) / k;
+            if (gb + wrap.offsetHeight > end) { wrap.classList.add('ls-tight'); }
+            if (gb + wrap.offsetHeight <= end + 14) { wrap.style.top = Math.round(Math.max(gb, y)) + 'px'; return; }
+          }
           g.style.left = gx + 'px'; g.style.transform = 'none'; g.style.maxWidth = Math.max(120, box.offsetWidth - gx - 8) + 'px'; g.dataset.bar = 1;
-          var gzh = g.querySelector('.ls-goal-zh'); if (gzh) { zhFit(gzh); }
+          goalFit(g);
         }
         else if (g.clearBar) { g.clearBar(); }   // still clear of the place bar (screen(), clearBar)
       }

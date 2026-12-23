@@ -31,12 +31,12 @@
       var row = F.h('div', 'et-msg' + (l.who === 'B' ? ' them' : ''), null, chat);
       var port = F.h('span', 'et-port s', null, row);
       // from March on the second speaker is a person of the story too (Kit and Mr Fang), so they show their face; before that a customer is just a customer
-      var vc = l.who === 'A' ? va : window.ET && ET.S && ET.S() && (ET.S().month | 0) >= 3 ? voices[1] || '' : '', A = window.Actors, wa = vc && window.Speaker && Speaker.CAST[vc] && !Speaker.CAST[vc].face && A && A.WHO && A.WHO[Speaker.CAST[vc].art];
-      if (wa && wa.world) {   // another world's person (tools/costume.py) has no painted portrait: the head of their talking sheet
+      var vc = l.who === 'A' ? va : window.ET && ET.S && ET.S() && (ET.S().month | 0) >= 3 ? voices[1] || '' : '', A = window.Actors, wa = vc && window.Speaker && Speaker.CAST[vc] && !Speaker.CAST[vc].face && !(DATA.LEVEL && DATA.LEVEL.heads && DATA.LEVEL.heads[vc]) && A && A.WHO && A.WHO[Speaker.CAST[vc].art];
+      if (wa && wa.world) {   // another world's person (tools/costume.py) has no painted portrait (May's have: DATA.LEVEL.heads): the head of their talking sheet
         var hc = F.h('canvas', null, null, port), hi = new Image(); hc.width = hc.height = 34; hc.setAttribute('aria-hidden', 'true');
         hi.onload = function () { var g = hc.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(hi, 7, wa.up || 0, 34, 34, 0, 0, 34, 34); };
         hi.src = 'assets/characters/char-' + Speaker.CAST[vc].art + '-talk.png';
-      } else if (vc && window.Speaker && Speaker.CAST[vc]) { var im = F.h('img', null, null, port); im.alt = ''; im.onerror = function () { this.replaceWith(F.icon('person', 2)); }; var cv = Speaker.CAST[vc]; im.src = 'assets/characters/' + (cv.face ? 'face-' + cv.face : 'portrait-' + cv.art) + '.png'; }  // a town person's painted face when they have one (no portrait for their sprite)
+      } else if (vc && window.Speaker && Speaker.CAST[vc]) { var im = F.h('img', null, null, port); im.alt = ''; im.onerror = function () { this.replaceWith(F.icon('person', 2)); }; im.src = 'assets/characters/' + Speaker.head(vc) + '.png'; }  // a town person's painted face when they have one (no portrait for their sprite)
       else { port.appendChild(F.icon('person', 2)); }
       var b = F.h('span', 'et-bub', null, row);
       var shown = F.fill(l.text, v);
@@ -68,7 +68,6 @@
       var rows = [].slice.call(chat.children), key = null;
       masks.forEach(function (m) { if (m.dataset.key) { key = m.parentNode.parentNode; } });
       chat.style.visibility = ''; rows.forEach(function (r) { r.style.display = ''; });
-      if (done) { return; }
       var over = function () { return chat.scrollHeight > chat.clientHeight + 1; };
       rows.filter(function (r) { return r !== key; }).forEach(function (r) { if (over()) { r.style.display = 'none'; } });
       if (over()) { chat.style.visibility = 'hidden'; }
@@ -93,7 +92,7 @@
         onWrong: function () { sc.react('oops'); return play(true); }
       });
     }).then(function (r) {
-      done = true; window.removeEventListener('resize', tidy); if (ro) { ro.disconnect(); } tidy();
+      done = true; window.removeEventListener('resize', tidy); if (ro) { ro.disconnect(); } tidy(); setTimeout(tidy, 500);   // on a phone the three lines may not fit beside her answer either: whole lines only
       masks.forEach(function (m) { m.textContent = m.dataset.word; m.className = 'et-new'; });
       sc.react('happy', r.first ? 'star' : null);
       sc.show('Yes! *' + F.cap(F.wt(w)) + '*.');

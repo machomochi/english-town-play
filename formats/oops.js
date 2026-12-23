@@ -20,7 +20,7 @@
       return sc.her(F.fill(t.answer, { w: w, give: give })).then(function () {
         sc.react('oops');
         sc.pic(w);
-        return sc.say(F.fill(t.then || 'Oh, sorry!', { w: w }));
+        return sc.say(F.fill(t.then || 'Oh, sorry!', { w: w, give: give }));
       }).then(function () { sc.react('happy', 'heart'); return sc.cont('OK!'); })
         .then(function () { return { ok: r.first, missed: r.first ? [] : [w] }; });
     });

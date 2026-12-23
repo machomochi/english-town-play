@@ -472,7 +472,8 @@
     var playing = !!rt && rt.state === 'play';
     mg.classList.toggle('on', !!rt);
     // while a mini-game runs, its picture moves left of the round buttons (phone.css), so they never cover a person or a card
-    stage.classList.toggle('ph-mg', !!rt && !rt.view);
+    // a game with none of the three (Kite Flying, Drum Run) keeps the whole picture, not an empty dark strip (text check, 23 Dec)
+    stage.classList.toggle('ph-mg', !!rt && !rt.view && !(rt.game.hearHint === false && rt.game.hintKey === false && (ctl(rt) === 'slide' || ctl(rt) === 'four')));
     mg.dataset.game = rt ? rt.name : '';
     mg.classList.toggle('play', playing);
     if (rt && rt.view) { mHear.hidden = mHint.hidden = mAct.hidden = true; for (var b in bus) { bus[b].hidden = true; } }

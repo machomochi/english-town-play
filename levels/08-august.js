@@ -9,6 +9,30 @@
   'use strict';
   var D = window.DATA; if (!D || !window.Levels) { return; }
   var G = ['listen', 'match', 'catch', 'spell'];
+  // The new words, by the day and the place that teach them (as June does): all 68, each in an intro line of
+  // curriculum/lines/08-lessons.csv, and never asked before that visit. The six months of Miss Ho's half calendar come on
+  // day 5, the other six on day 9; the clock words before Mr Song's clocks (day 7) and Mr Tan's board (day 13).
+  var TEACH = [[1, 'dock', 'evening lake wedding'], [1, 'teahouse', 'tonight always'], [1, 'phone', 'alone will'],
+    [2, 'home', 'wakeup getup'], [2, 'clocks', 'morning afternoon day'], [2, 'station', 'timetable until'],
+    [3, 'teahouse', 'every never'], [3, 'classroom', 'calendar date month year'],
+    [4, 'station', 'before after'], [4, 'home', 'shower brush'], [4, 'phone', 'start finish plan goingto'],
+    [5, 'classroom', 'january february march april may june'], [5, 'clocks', 'half past'], [5, 'tower', 'tower bell'],
+    [6, 'dock', 'leave arrive'], [6, 'phone', 'pickup once twice'], [7, 'home', 'gotobed'], [7, 'clocks', 'quarter night'],
+    [8, 'tower', 'end dark'], [8, 'phone', 'learn study'], [8, 'teahouse', 'usually sometimes'],
+    [9, 'station', 'first last'], [9, 'classroom', 'july august september october november december'],
+    [10, 'teahouse', 'each'], [10, 'phone', 'lets travel maybe'], [11, 'station', 'thousand'], [12, 'tower', 'second third'], [13, 'home', 'lamp']];
+  var MW = (D.MONTH_WORDS || {})[8], DAY = {}, AT = {}, ORDER = {};
+  TEACH.forEach(function (t) { t[2].split(' ').forEach(function (w) { DAY[w] = t[0]; AT[w] = t[1]; (ORDER[t[1]] = ORDER[t[1]] || []).push(w); }); });
+  if (MW && MW.order) {
+    // a word added to the curriculum later is still taught: at its own place, on that place's next visit
+    Object.keys(MW.order).forEach(function (s) { MW.order[s].forEach(function (w) { if (!DAY[w]) { DAY[w] = 1; AT[w] = s; (ORDER[s] = ORDER[s] || []).push(w); } }); });
+    MW.order = ORDER;
+  }
+  // what a visit teaches: the place's words due by today that she doesn't know yet (a word with no card waits). Six at most,
+  // because the months come six at a time, three to a line.
+  function newWords(shop, S, day) {
+    return (ORDER[shop] || []).filter(function (w) { var W = D.WORDS[w]; return W && W.pic !== false && DAY[w] <= day && !(S.known || {})[w]; }).slice(0, 6);
+  }
   // kokoro: the proposed Kokoro voice (game/tools/make_voices.py); art: the person's sprite (char-sw-<id>-walk.png)
   function place(o) { return Object.assign({ icon: 'shop', words: [], games: G.slice(), talk: [], goPic: '' }, o); }
   var SHOPS = {
@@ -67,7 +91,7 @@
         ['Me! I going to be first.', "Me! I'm going be first.", "Me! I'm going to first."], { needs: 'first' }),
       task('every', 'Tell Mr Tan what you do every day', 'I clean this platform every day. What do you do every day?', 'I work at the tea house every day.', 'Every day! Good. A station likes that.',
         ['I works at the tea house every day.', "I'm work at the tea house every day.", 'I work at the tea house every days.'], { needs: 'every' }),
-      task('next', 'Ask Mr Tan about the next train', 'Good evening, miss! How can I help you?', 'When is the next train?', "That's a very good question. Nobody has asked me in years.",
+      task('next', 'Ask Mr Tan about the next train', 'Good evening, miss! How can I help you?', 'When is the next train?', "That's a very good question. Nobody asks me that.",
         ['When the next train is?', 'When is next train?', 'When does the next train?'], { day: 2 }),
       task('monday', 'Tell Mr Tan what day it is', 'So, teacher. What day is it today?', 'Today is Monday. I say so.', "Monday! I'm going to write that on the board.",
         ['Today is on Monday. I say so.', 'Today Monday. I say so.', 'Today is the Monday. I say so.'], { day: 7 }),
@@ -101,7 +125,7 @@
         ['My father is gone, but the morning always come.', 'My father gone, but the morning always comes.', 'My father is gone, but the morning is always comes.'], { day: 19 }),
       task('window', 'Show Mr Song your window', "There's a new light down there. Is that your window?", "Yes, it's the third window above the tea house.", 'I see it. A small light goes a long way.',
         ["Yes, it's the three window above the tea house.", "Yes, it's the window third above the tea house.", "Yes, it's third window above the tea house."], { day: 25 }),
-      task('wife', "Tell Mr Song who is on Daniel's boat", 'An old woman, with a suitcase? What are you telling me?', "It's your wife. She's going to come home.", "If tomorrow comes and she isn't there, she's gone. Tonight, she's only late.",
+      task('wife', "Tell Mr Song who is on Daniel's boat", 'An old woman, with a suitcase? What are you telling me?', "It's your wife. She's going to come home.", "Maybe tomorrow comes, and she isn't on the boat. Tonight, she's only late.",
         ["It's your wife. She going to come home.", "It's your wife. She's going come home.", "It's your wife. She's going to comes home."], { day: 27 }),
       task('eight', 'Set the hands of the big clock', 'The key is turning! You set the hands. What time is it going to be?', "It's going to be eight o'clock.", "Eight o'clock. After forty years. Go and call him, my dear!",
         ["It going to be eight o'clock.", "It's going be eight o'clock.", "It's going to eight o'clock."], { day: 29 }),
@@ -125,7 +149,7 @@
         ['I finish in half past six.', 'I finish at six past half.', 'I finish on half past six.'], { needs: 'finish' }),
       task('plan', 'Tell Dot your plan with Daniel', "And when he gets here? What's the plan?", "We're going to have dinner together.", 'Lovely. Two bowls, love, not one.',
         ['We going to have dinner together.', "We're going have dinner together.", "We're going to having dinner together."], { needs: 'plan' }),
-      task('want', 'Tell Dot who you want to call', 'Telephone exchange! Who do you want to call, love?', 'I want to call Daniel, please.', "Booth two, love. If he calls while you're asleep, I'll write it down.",
+      task('want', 'Tell Dot who you want to call', 'Telephone exchange! Who do you want to call, love?', 'I want to call Daniel, please.', "Booth two, love. And when you sleep, I'll write down what he says.",
         ['I want call Daniel, please.', 'I want to calling Daniel, please.', 'I want to call to Daniel, please.'], { day: 1 }),
       task('weeks', 'Do the sum with Dot', 'One day here is one week for him. So how long is thirty days?', 'Thirty days is thirty weeks.', "Oh, love. That's more than half a year.",
         ['Thirty days is thirteen weeks.', 'Thirty day is thirty week.', 'Thirty days is thirty week.'], { day: 4 }),
@@ -145,8 +169,8 @@
         ['Sometimes, but never in night.', 'Sometimes, but never on night.', 'Sometime, but never at the night.'], { needs: 'never' }),
       task('tray', 'Help Master Lin with the tray', 'Can you take this tray to table five?', "Of course. I'll take it now.", "Thank you. Slowly! Nobody's in a hurry here.",
         ['Of course. I will to take it now.', "Of course. I'll taking it now.", "Of course. I'll takes it now."], { needs: 'will' }),
-      task('left', 'Say when Mrs Song left', 'So Auntie Fan told you the old story. When did Mrs Song leave?', 'She left in the evening, at seven.', "On the seven o'clock boat. Yes. More tea?",
-        ['She left at the evening, in seven.', 'She left in the evening, on seven.', 'She left on the evening, at seven.'], { day: 6 }),
+      task('boat', "Say when Mrs Song's boat leaves", 'So now you know the old story. When does her boat leave?', 'It leaves in the evening, at seven.', "The seven o'clock boat. Yes. More tea?",
+        ['It leaves at the evening, in seven.', 'It leaves in the evening, on seven.', 'It leave in the evening, at seven.'], { day: 6 }),
       task('days', "Say what you're teaching the children", 'The children are so loud today! What are you teaching them?', "I'm teaching them the days, from Monday to Sunday.", 'Monday? What a nice word. Is it a kind of tea?',
         ['I teaching them the days, from Monday to Sunday.', "I'm teach them the days, from Monday to Sunday.", "I'm teaching they the days, from Monday to Sunday."], { day: 8 }),
       task('eat', "Tell Master Lin what you're going to do", "You don't eat. You don't sleep. What are you going to do tonight?", "I'm going to call him again tonight.", 'Good. But first, noodles. You can pay me never.',
@@ -230,6 +254,44 @@
   // Until those rows are written, one plain line, so the month opens for building (?month=8).
   if (!TEXTS.length) { TEXTS = PLAN.map(function () { return ["Good morning, love. I'm on my way.", 'Okay!', 'okay']; }); }
 
+  // Snippets (plans/08-august/snippets.md): a painted moment with one line, once, after a job at `at` or on the evening `night`.
+  // soon: 1 = its painting is not made yet, so the game skips it.
+  var SNIPPETS = [
+    { id: 'snip-m8-dock', at: 'dock', soon: 1 },
+    { id: 'snip-m8-phone', night: 2, soon: 1 },
+    { id: 'snip-m8-station', at: 'station', from: 7, to: 7, soon: 1 },
+    { id: 'snip-m8-classroom', at: 'classroom', from: 9, soon: 1 },
+    { id: 'snip-m8-home', at: 'home', from: 4, soon: 1 },
+    { id: 'snip-m8-dock-2', at: 'dock', from: 11, to: 25, soon: 1 },
+    { id: 'snip-m8-phone-2', night: 16, soon: 1 },
+    { id: 'snip-m8-home-2', night: 25, soon: 1 },
+    { id: 'snip-m8-tower', night: 28, soon: 1 },   // the call on the tower is that evening's call
+    { id: 'snip-m8-dock-3', night: 30, soon: 1 }
+  ];
+
+  // Which lesson rows may play, only while August is the live month (formats/lessons.js reads every row through Formats.rows):
+  // - June's North Station, May's tea house and July's phone have the same place ids as ours: their rows stay out;
+  // - a row whose answer has one of August's words waits until that word has been taught;
+  // - some rows only fit later in the story (FROM: the first day): nobody in town knows a day by its name before she teaches them;
+  // - a Help out row belongs to its day (setclock from day 7, the timetable from day 13, the big clock on day 29). Lessons
+  //   only opens Help out for a row with no day, so today's row is handed over without its day, and the others stay out.
+  var F = window.Formats, rowsOf = F && F.rows;
+  var FROM = { 'sw-dock-x3': 11, 'sw-classroom-r1': 5, 'sw-classroom-r4': 5 };
+  function taught(w, day, visit) { return !DAY[w] || DAY[w] < day || (DAY[w] === day && PLAN[day - 1].indexOf(AT[w]) <= visit); }
+  if (rowsOf) {
+    F.rows = function (fit) {
+      if (Levels.live() !== 8 || !window.LINES) { return rowsOf(fit); }
+      var S = window.ET && ET.S && ET.S(), day = Math.min(30, (S && S.day) || 1), visit = S && S.phase !== 'tasks' ? 9 : (S && S.visit) || 0;
+      return LINES.lines.map(function (r) {
+        if (!SHOPS[r.shop] || r.format === 'text' || r.format === 'intro') { return r; }
+        if (r.month !== 8) { return r.shop === 'home' ? r : null; }
+        if (r.format === 'help') { return r.day === day ? Object.assign({}, r, { day: 0 }) : null; }
+        if (day < (FROM[r.id] || 0)) { return null; }
+        return r.day || !r.answer || F.wordsIn(r.answer.replace(/\{\w+\}/g, ' ')).every(function (w) { return taught(w, day, visit); }) ? r : null;
+      }).filter(function (r) { return r && fit(r); });
+    };
+  }
+
   Levels.add(8, {
     name: 'August',
     story: "Seven o'clock",
@@ -238,13 +300,27 @@
     weekday1: 2,                   // day 1 is a Tuesday, so day 7 is the Monday she gives Mr Tan, and day 21 is Monday again
     shops: SHOPS,
     people: PEOPLE,
+    newWords: newWords,
     plan: PLAN,
     gift: { day: 30, shop: 'clocks' },   // the brass cog from the tower clock
-    // away: nobody is with her in the morning, all month (formats/lessons.js); alone: nobody is in her room either.
-    // help: no Chinese help line by default from May on (plans/subtitle-fade-plan.md); no objectiveLang, so the goals are English.
-    level: { places: ['stillwater'], away: [1, 30], alone: true, help: 'off' },
+    level: {
+      places: ['stillwater'], away: [1, 30], alone: true,   // nobody is with her in the morning, all month, nor in her room (formats/lessons.js)
+      help: 'off', objectiveLang: '',                // no Chinese help line from May on (plans/subtitle-fade-plan.md); the goals are English
+      notes: true,                                   // her mobile has no signal here: Dot writes down what he says, on paper (formats/text.js)
+      rent: false,                                   // she carries trays for Master Lin, and sleeps over the tea house for it
+      // One call is five coins. Dot tells her on day 4 what a long one costs, a whole night; on day 28 she gives it to Mr Song and his wife.
+      saving: { name: 'A long call', total: 500, step: 20, from: 5, by: 28 },
+      // The bag (plans/inventory.md). The ticket "One seat", the clock key, the tin of tea and the brass cog are in the bag's
+      // own file (life/bag-things.js), because they stay with her after August.
+      bag: [
+        { id: 'notes8', from: 1, morning: true, word: 'paper', name: "Daniel's little notes", line: 'He hides them in my things. This one was in my sock!' },
+        { id: 'calendar8', from: 5, out: 9, word: 'calendar', name: 'half a calendar', line: 'January to June. I have to find the other half!' },
+        { id: 'ring8', from: 29, out: 30, word: 'ring', name: "Iris's ring", line: "It's from an old clock. I'm only keeping it until ten." }
+      ]
+    },
     missions: MISSIONS,
     texts: TEXTS,
+    snippets: SNIPPETS,
     pickup: window.AUGUST_PICKUP,  // her evening call (game/ui/parts/calldaniel.js); none loaded: the old evening
     ready: false
   });

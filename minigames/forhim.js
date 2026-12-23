@@ -36,22 +36,24 @@ const PRES={hat:['g1','A straw hat!','hat','walk','hs'],drum:['g1','A big red dr
 const PIC=id=>/^(tea|beer|noodles)$/.test(id)?A+'item-dish-'+id+'.png':A+'item-present-'+id+'.png';
 /* the people she shops for: him first, always */
 const FOR=[['him','A present for him!',0],['sun','A present for Madam Sun!',1],['ben','A present for Ben!',0],['mei','A present for Mrs Mei!',1],['oldbo','A present for Old Bo!',0],['lily','A present for Lily!',1],['liu','A present for Grandpa Liu!',0]];
+/* what the story says about him (plans/05-may/story.md, days 22 to 24): his page never says the opposite */
+const HIM={tea:1,noodles:1,quiet:1,read:1,hat:1,beer:0,sing:0};
 const THANKS='Thank you!',ROOF=['mat','blue','red','gold'],FRONT=['cloth','wood','mat','plum'];
 
 /* one notebook page and its street. facts: {topic: 1 or 0}; stalls: [{id, ask:[topics on the page], fit}]; far ones first ask what is a no */
-function makePage(lv,she,word){const nS=[0,5,6,7][lv],nL=[0,4,5,6][lv],all=Object.keys(PRES).filter(id=>PRES[id][4].indexOf(she?'s':'h')>=0),tp=id=>[PRES[id][2],PRES[id][3]],by=id=>PRES[id][0];
- for(let tryN=0;tryN<1500;tryN++){const want=tryN<500&&word?all.filter(id=>tp(id).some(t=>TOP[t][0]===word)):all,T=pick(want.length?want:all),[a,b]=tp(T),F={};F[a]=F[b]=1;
+function makePage(lv,she,word,sure){sure=sure||{};const nS=[0,5,6,7][lv],nL=[0,4,5,6][lv],all=Object.keys(PRES).filter(id=>PRES[id][4].indexOf(she?'s':'h')>=0),tp=id=>[PRES[id][2],PRES[id][3]],by=id=>PRES[id][0];
+ for(let tryN=0;tryN<1500;tryN++){const can=all.filter(id=>!tp(id).some(t=>sure[t]===0)),want=tryN<500&&word?can.filter(id=>tp(id).some(t=>TOP[t][0]===word)):can,T=pick(want.length?want:can),[a,b]=tp(T),F={};F[a]=F[b]=1;
   /* two that nearly fit: they share one line with the right one and break one other line */
   const near=shuffle(all.filter(id=>id!==T&&tp(id).filter(t=>t===a||t===b).length===1)),N=[],used={};used[by(T)]=1;
-  for(const id of near){if(N.length>1)break;const o=tp(id).find(t=>t!==a&&t!==b);if(used[by(id)])continue;N.push(id);used[by(id)]=1;F[o]=0;}if(N.length<2)continue;
+  for(const id of near){if(N.length>1)break;const o=tp(id).find(t=>t!==a&&t!==b);if(used[by(id)]||sure[o]===1)continue;N.push(id);used[by(id)]=1;F[o]=0;}if(N.length<2)continue;
   /* more lines: things this person does not like, need or do, and (from level 2) perhaps one more thing that is true and asked by nobody */
-  const rest=shuffle(Object.keys(TOP).filter(t=>F[t]==null&&all.some(id=>tp(id).indexOf(t)>=0)));let free=lv>1&&Math.random()<0.6?rest.pop():null;
-  while(Object.keys(F).length<nL-(free?1:0)&&rest.length)F[rest.pop()]=0;if(free)F[free]=1;if(Object.keys(F).length!==nL)continue;
+  const rest=shuffle(Object.keys(TOP).filter(t=>F[t]==null&&all.some(id=>tp(id).indexOf(t)>=0)));let free=lv>1&&Math.random()<0.6?rest.find(t=>sure[t]!==0)||null:null;const no=rest.filter(t=>t!==free&&sure[t]!==1);
+  while(Object.keys(F).length<nL-(free?1:0)&&no.length)F[no.pop()]=0;if(free)F[free]=1;if(Object.keys(F).length!==nL)continue;
   const far=shuffle(all.filter(id=>id!==T&&N.indexOf(id)<0&&!used[by(id)]&&tp(id).some(t=>F[t]===0)&&!tp(id).some(t=>F[t]===1))),X=[];for(const id of far){if(X.length>=nS-3)break;if(used[by(id)])continue;used[by(id)]=1;X.push(id);}
   if(X.length<nS-3)continue;const st=shuffle([T].concat(N,X));if(st[0]===T||st.indexOf(T)===1&&Math.random()<0.6)continue;
   return {she,fit:T,near:N,facts:F,lines:shuffle(Object.keys(F)),stalls:st.map(id=>{let q=tp(id).filter(t=>F[t]!=null);if(id===T||q.length<2)q=shuffle(q);else if(Math.random()<0.75)q.sort((x,y)=>F[y]-F[x]);else q=shuffle(q);return {id,ask:q,fit:id===T};})};}
  return null;}
-MiniGames.forhim={makePage,TOP,PRES};
+MiniGames.forhim={makePage,TOP,PRES,HIM};
 
 MiniGames.titles.forhim='A Present for Him';
 MiniGames.register('forhim',function(){
@@ -68,7 +70,7 @@ MiniGames.register('forhim',function(){
  g.here=function(){return this.live()&&Math.abs(this.cam-this.at)<0.02?this.st[this.at]:null;};
 
  /* ---------- one person to shop for ---------- */
- g.newTrip=function(t){const rt=this.rt,lv=this.level,who=t.demo?FOR[0]:this.order[this.n++%this.order.length],pg=makePage(t.demo?1:lv,!!who[2],t.word.id);if(!pg){rt.endTurn();this.ph='gap';this.w=0.1;return;}
+ g.newTrip=function(t){const rt=this.rt,lv=this.level,who=t.demo?FOR[0]:this.order[this.n++%this.order.length],pg=makePage(t.demo?1:lv,!!who[2],t.word.id,who[0]==='him'?HIM:null);if(!pg){rt.endTurn();this.ph='gap';this.w=0.1;return;}
   this.who=who;this.page=pg;this.st=pg.stalls.map((s,i)=>Object.assign(s,{k:0,seen:0,out:false,hop:0,shake:0,by:PRES[s.id][0],roof:ROOF[(i+this.n)%4],front:FRONT[(i*3+this.n)%4],ans:[]}));if(t.demo){const T=this.st.find(s=>s.fit),o=this.st.filter(s=>!s.fit&&s.ask.length&&!pg.facts[s.ask[0]]);this.st=[o[0]||this.st.find(s=>!s.fit),T].concat(this.st.filter(s=>s!==T&&s!==o[0])).slice(0,5);}
   this.cam=-1.5;this.at=0;this.tiles=[];this.lit=null;this.fly=null;this.open=1;this.slide=1;this.ph='in';this.w=0.8;this.ri=-1;this.act=0;this.peek=0;this.arrived=false;this.nextQ=0;this.nudge=0;rt.caption(who[1].replace(/^A present for /,'For ').replace('!',''),2.4);S.speak(rt,[['nar',who[1]]]);};
  g.shut=function(){return this.level===3&&!(this.rt.turn&&(this.rt.turn.demo||this.rt.turn.hint&&this.peek>0))&&this.ph==='shop'&&!(this.peek>0);};
@@ -144,12 +146,12 @@ MiniGames.register('forhim',function(){
   /* what the notebook has said to this stall so far */
   s.ans.forEach((ok,j)=>{const bx=x+(66+j*19-9*s.ans.length)*z-8,by=T+8*z;step(c,bx,by,17,17,INK);step(c,bx+1,by+1,15,15,ok?'#2f9e68':'#cf4436');if(ok)P.tick(c,bx+5,by+6,1.2);else for(let q=0;q<5;q++){R(c,bx+4.5+q*1.7,by+4.5+q*1.7,2.2,2.2,'#fff');R(c,bx+11.3-q*1.7,by+4.5+q*1.7,2.2,2.2,'#fff');}});};
  g.back=function(c,t){const v=this.rt.vw,im=pic(ROOM),n=Math.max(2,this.st.length),W=640+v.l+v.r,free=Math.max(0,1280-W),pf=Math.min(0.42*this.sp,free/(n+0.6)),x0=-v.l-Math.max(0,Math.min(free,(this.cam+0.8)*pf));this.bx=x0;if(!im){R(c,-v.l,0,W,v.H,'#d8c49a');return;}
-  c.imageSmoothingEnabled=false;const s=c.getTransform().a||2,X=Math.round(x0*s)/s;c.drawImage(im,X,0);if(v.H>480){c.save();c.translate(X,960);c.scale(1,-1);c.drawImage(im,0,0);c.restore();}
+  c.imageSmoothingEnabled=false;const s=c.getTransform().a||2,X=Math.round(x0*s)/s;c.drawImage(im,X,0);for(let y=480,k=1;y<v.H;y+=220,k++){/* a tablet held upright: only the paving goes on, there and back */c.save();if(k%2){c.translate(X,y+220);c.scale(1,-1);}else c.translate(X,y);c.drawImage(im,0,260,im.naturalWidth,220,0,0,im.naturalWidth,220);c.restore();}
   for(const p of this.people){const q=pic(WALK(p.id));if(!q)continue;const x=X+p.x,y=198+p.y*4;if(x<-v.l-30||x>670+v.r)continue;P.shadow&&P.shadow(c,x,y-2,11);c.drawImage(q,Math.floor(p.x/9+1200)%4*48,(p.v>0?2:1)*64,48,64,Math.round(x-24),y-64,48,64);}
   c.globalAlpha=0.17;R(c,-v.l,0,W,v.H,'#fff2d0');c.globalAlpha=1;};
  /* a stick of incense that burns down: the time she has */
  g.stick=function(c,t){const k=S.left(this.rt);if(k==null)return;const y=5+this.top,x=210,w=104;wood(c,x,y,w,28);const L_=(w-30)*k,low=k<0.25;R(c,x+10,y+12,w-22,3,'#4a2814');R(c,x+10,y+11,L_,5,INK);R(c,x+10,y+12,L_,3,low&&Math.sin(t*12)>0?'#ff8a75':'#d9a15c');R(c,x+10+L_,y+10.5,4,6,'#ff7a3c');R(c,x+11+L_,y+11.5,2,3,'#ffe08a');for(let i=0;i<4;i++){const q=(t*0.8+i/4)%1;c.globalAlpha=(1-q)*0.7;R(c,x+11+L_+Math.sin(t*3+i*2)*2,y+9-q*9,2.5,2,'#fff4dc');}c.globalAlpha=1;};
- g.book=function(c,t){const rt=this.rt,pg=this.page;if(!pg)return;const h=this.bookH(),off=this.slide*(h+30),y=this.fl-h+off,x=4,shut=this.shut(),all=pg.lines.map(k=>line(k,!!pg.facts[k],pg.she));let fs=this.fs;while(fs>14&&Math.max(...all.map(s=>textW(c,s,fs)))>195)fs-=0.5;
+ g.book=function(c,t){const rt=this.rt,pg=this.page;if(!pg)return;const h=this.bookH(),off=this.slide*(h+30),y=this.fl-h+off,x=4,shut=this.shut(),all=pg.lines.map(k=>line(k,!!pg.facts[k],pg.she));let fs=this.fs;while(fs>12.5&&Math.max(...all.map(s=>textW(c,s,fs)))>195)fs-=0.5;
   if(shut){this.img(c,IT('cover'),x,this.fl-62+off,1);text(c,'Notebook',x+154,this.fl-14+off,14,INK,'center');}
   else{this.img(c,IT('book'),x,y-6,1);if(this.fl-y>138)R(c,x+3,y+138,262,this.fl-y,'#f3e6cb');pg.lines.forEach((k,i)=>{const s=all[i],yy=y+12+i*this.lh,on=this.lit&&(this.lit.t===k||this.lit.t2===k),fade=this.level===3&&!(rt.turn&&rt.turn.demo)&&(this.ph==='read'&&i>this.ri||this.ph==='in');
     if(on){const bad=this.lit.bad;c.globalAlpha=bad?1:0.65+0.35*Math.sin(t*8);step(c,x+65,yy-this.lh/2-0.5,Math.min(207,textW(c,s,fs)+10),this.lh,bad?'#f7b0a0':'#ffd86a');c.globalAlpha=1;}

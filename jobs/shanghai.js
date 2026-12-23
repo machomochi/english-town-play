@@ -28,7 +28,7 @@
     words: ['soap', 'towel', 'toothbrush', 'toothpaste', 'shampoo', 'tissue', 'charger', 'pen', 'paper', 'snack', 'any', 'another', 'different', 'same', 'cost', 'get'], offer: 'Good afternoon, miss! Did you lose your bag? Do you want to buy some new things?', yes: 'Yes, please!', no: 'Not today, thank you.' });
   // ---------- fun breaks: no English in the way, a stamp and a best score ----------
   if (window.Breaks && Breaks.list) {
-    [{ id: 'sh-ballroom', game: 'ballroom', day: 17, spot: { id: 'dancefloor' }, title: 'Ballroom Steps', boss: 'Mr Bao', voice: 'shbao',
+    [{ id: 'sh-ballroom', game: 'ballroom', day: 18, spot: { id: 'dancefloor' }, title: 'Ballroom Steps', boss: 'Mr Bao', voice: 'shbao',
         offer: "The floor is empty and the band is bored. Do you want to dance?" },
       { id: 'sh-tramrun', game: 'tramrun', day: 11, spot: { id: 'tramstop' }, title: 'Catch the Tram', boss: 'The conductor', voice: 'shtram',
         offer: "You missed it, miss! It's slow on the corner. Can you run?" },

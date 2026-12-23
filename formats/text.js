@@ -73,7 +73,8 @@
     var slots = F.h('span', 'ls-slots', null, build);
     want.forEach(function () { F.h('span', 'ls-slot', null, slots); });
     var row = F.h('div', 'ls-tiles', null, comp);
-    var send = window.UIKit ? UIKit.button({ label: note ? 'Give it to the water boy' : 'Send', icon: 'go', kind: 'red' }) : F.h('button', null, note ? 'Give it to the water boy' : 'Send');
+    var give = note && (typeof (window.DATA && DATA.LEVEL || {}).notes === 'string' ? DATA.LEVEL.notes : 'Leave an answer');   // notes: 'Give it to the water boy' (April)
+    var send = window.UIKit ? UIKit.button({ label: note ? give : 'Send', icon: 'go', kind: 'red' }) : F.h('button', null, note ? give : 'Send');
     send.dataset.go = 1; send.disabled = true; send.classList.add('off');
     UI.answer = want.slice();
     var got = [], first = true;

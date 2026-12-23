@@ -99,7 +99,7 @@ function titleBadge(c,rt){const h=HB.runs(rt.name);
 /* the result card: her points on the left of the card, his on the right; medals; a stamp for a new one */
 function resultBadge(c,rt){const hb=rt._hb||{},pts=hb.final;if(pts==null&&!DANIEL)return;const h=HB.runs(rt.name);
  if(DANIEL){if(pts==null)return;side(c,2,'Your run',num(c,rt,pts),null);wtxt(c,'Saved',20,92,'#7fe0b0',9);return;}
- if(!h.runs.length){side(c,2,'Points',num(c,rt,pts),null);return;}
+ if(!h.runs.length){side(c,2,rt._funO&&rt._funO.label||'Points',num(c,rt,pts),null);return;}
  side(c,2,'You',num(c,rt,pts),null);side(c,282,his(),num(c,rt,h.runs[0]),FACE);
  const n=h.runs.length;medals(c,300-n*6+3,124,n,HB.mine(rt.name).vs);
  if(hb.medal){const s=['','Bronze!','Silver!','Gold!'][3-n+hb.medal]||'Bronze!';R(c,282,139,36,16,K);R(c,283,140,34,14,'#d2483c');

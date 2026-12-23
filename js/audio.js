@@ -5,7 +5,8 @@ let cur=null,ac=null;
 const Snd={muted:false,voice:null,
  turn:0,// goes up whenever a line starts or is stopped: a chain of lines ends when somebody else has spoken in between (a line that was cut off only resolves after its 8 s)
  stop(){Snd.turn++;if(cur){try{cur.pause()}catch(e){}cur=null}try{speechSynthesis.cancel()}catch(e){}},
- tts(text,slow){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=slow?.6:.85;
+// ¥300 is read as "300 yuan": the sign alone comes out as "yen"
+ tts(text,slow){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(String(text).replace(/¥(\d+)/g,'$1 yuan'));u.lang='en-US';u.rate=slow?.6:.85;
    const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang)&&v.localService)||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
    let done=false;const end=()=>{if(!done){done=true;res()}};u.onend=u.onerror=end;setTimeout(end,1500+text.length*120);speechSynthesis.speak(u)}catch(e){res()}})},
  // Says one line. voice is a key from the voice manifest ("nar", "ben", ...). Resolves when it ends.

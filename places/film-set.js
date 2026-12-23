@@ -272,15 +272,7 @@ if(window.Town){Town.drawers=Town.drawers||{};Town.drawers.filmtent=function(c,b
    const m=26;r(c,m+10,-16,3,16,K);Pix.ellipse(c,m+11,-2,8,2,K);r(c,m-1,-56,25,42,K);r(c,m,-55,23,40,'#2f6c5a');r(c,m,-55,6,40,'#3d8a7a');r(c,m+9,-55,5,40,GOLD[1]);r(c,m,-36,23,4,RED[2]);r(c,m-6,-54,8,24,K);r(c,m-5,-53,6,22,'#3d8a7a');r(c,m+22,-54,8,24,K);r(c,m+23,-53,6,22,'#26594a');Pix.disc(c,m+11,-61,5,K);Pix.disc(c,m+11,-61,4,'#dca079');
    line(c,-1,top+16,-14,-2,2,'#a98b72');line(c,W,top+16,W+13,-2,2,'#a98b72');r(c,-17,-5,5,6,K);r(c,W+12,-5,5,6,K);r(c,3,-6,W-6,5,'rgba(60,40,30,.3)')});
   c.drawImage(cv,-20,-164);const w=View.text(b.name,27,'#ffffff').width+20,y=-124;o(c,Math.round(W/2-w/2),y,w,28,'#5e3a24');r(c,Math.round(W/2-w/2)+1,y+1,w-2,2,'#8a5a32');View.label(c,b.name,W/2,y+14,27,'#faeb66','#2a1a12');if(glow)r(c,W/2-4,-80,42,4,'#f1d413')}}
-/* the tent inside: robes on rails, a tall mirror, a sewing machine, armour on stands, Mrs Poon behind her cutting table */
-spr('film-robes',{fw:2,w:90,h:96,ox:8,by:2,solid:true,key:o=>String(o.n||0),paint(c,op){for(const x of[0,60])post(c,x,-84,0,3,STEEL);r(c,-3,-86,70,5,K);r(c,-2,-85,68,2,STEEL[3]);const Q=[[RED[2],GOLD[2],'#c97a98','#3d8a7a',RED[1]],['#2b5a9a','#cfe8dc','#e8bc42','#7a4a8a','#2f6c5a']][(op.n||0)%2];
-  Q.forEach((k,i)=>{const x=5+i*11;r(c,x-1,-81,13,66,K);r(c,x,-80,11,64,k);r(c,x,-80,3,64,sh(k,.25));r(c,x+8,-80,3,64,sh(k,-.25));r(c,x+4,-80,3,18,'#f3efe2');r(c,x,-52,11,4,sh(k,-.45));r(c,x,-20,11,3,GOLD[2]);r(c,x+4,-84,2,4,STEEL[1])})}});
-spr('film-armour',{fw:1,w:56,h:88,ox:12,by:2,solid:true,paint(c){r(c,14,-26,4,26,K);Pix.ellipse(c,16,-2,11,3,K);Pix.ellipse(c,16,-3,10,2,WOOD[1]);r(c,0,-62,33,42,K);r(c,1,-61,31,40,STEEL[1]);for(let j=0;j<8;j++)for(let i=0;i<6;i++){r(c,2+i*5,-60+j*5,4,4,j%2?STEEL[2]:'#8b7a4a');r(c,2+i*5,-60+j*5,4,1,STEEL[3])}r(c,1,-40,31,4,RED[2]);r(c,13,-41,7,6,GOLD[2]);for(const x of[-7,30]){r(c,x,-62,10,16,K);r(c,x+1,-61,8,14,STEEL[2]);r(c,x+1,-61,8,2,GOLD[2])}helmet(c,16,-66)}});
-if(window.Rooms&&Rooms.ROOM&&Rooms.small){const R=Rooms.small({id:'tent',name:'Costumes',kind:'filmtent',wall:'#f1e6cc',band:'#8e1c22',npc:FilmSet.who?FilmSet.who('poon'):'grandma'});
- R.floor='plank';R.fc=['#c8945c','#b8844e','#a87444'];R.wall='#f1e6cc';R.wall2='#e2d3b0';R.trim='#a92a30';
- R.things=[{p:'counter',x:8,y:4,w:2,h:1},{p:'counter',x:10,y:4,w:2,h:1},{p:'cloth',x:10.7,y:4,w:1.2,h:1,on:'counter',dy:1},{p:'film-robes',x:5.2,y:3.1,w:2,h:.8,n:0},{p:'film-robes',x:12.8,y:3.1,w:2,h:.8,n:1},{p:'film-robes',x:5.2,y:5.8,w:2,h:.8,n:1},
-  {p:'sewing',x:5.3,y:8.2,w:1,h:.6},{p:'chair',x:6.5,y:8.3,w:.5,h:.6},{p:'mirror',x:14,y:5.2,w:.8,h:.6},{p:'film-armour',x:13.8,y:8.7,w:1,h:.7},{p:'film-armour',x:12.3,y:8.7,w:1,h:.7},{p:'mat',x:9.3,y:10.2,w:1.4,h:.6}];
- R.walls=[{p:'sign',x:9.65,y:.6,w:.7,h:.4,text:'Costumes'},{p:'rail',x:7.6,y:1.6,w:1.2,h:.4}];Rooms.ROOM.tent=R}
+/* the tent inside: a painted room, central-square-rooms.js */
 /* ---------- the first showing ---------- */
 // what is on the screen: painted once each, 208 by 117 px
 const PICS=[c=>{// 1: the title over the moon
@@ -324,7 +316,6 @@ const st=()=>window.ET&&ET.S&&ET.S();
 // the people of the film have their own pictures (places/film-people.js); until those are there somebody else stands in
 const STAND={kit:'passer-lily',fang:'office-man',poon:'grandma',soldier:'waiter','soldier-2':'student','soldier-3':'look-3',vivian:'boutique-owner',lady:'passer-lily',general:'look-10',maid:'passer-lily','him-soldier':'waiter'};
 const who=FilmSet.who=id=>window.Actors&&Actors.WHO&&Actors.WHO[id]?id:STAND[id]||id;
-if(window.Rooms&&Rooms.ROOM&&Rooms.ROOM.tent)Rooms.ROOM.tent.npc=who('poon');
 const base={things:PL.things.slice(),people:PL.people.slice(),exits:PL.exits.slice(),areas:PL.areas.slice(),B:PL.B.slice(),lost:PL.lost.slice(),alive:PL.alive,spots:PL.spots.slice()};
 const say=(id,w,line,v)=>window.UI&&UI.say?UI.say(w,line,v||'nar',''):Promise.resolve();
 // the spots of the set. Each has a short line of its own until a job or a story step gives it something to do.

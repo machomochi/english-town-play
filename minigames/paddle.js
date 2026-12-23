@@ -49,7 +49,7 @@ function R2(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x*2)/2,Math.rou
 const PX0=112,LVA=[null,{laps:2,rivals:[0.086,0.079]},{laps:3,rivals:[0.094,0.088]},{laps:4,rivals:[0.104,0.099]}];   /* April's three courses, longer than a lap */
 const april=()=>!!(MiniGames.tang&&MiniGames.tang.on());
 
-MiniGames.titles.paddle='Paddle Boat Race';
+MiniGames.titles.paddle='Dragon Boat Race';
 MiniGames.register('paddle',function(){const APR=april(),BY=APR?152:140;
  const g={voice:'nar',controls:'four',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:APR?'DRAGON BOAT RACE':'PADDLE BOAT RACE',hearHint:false,hintKey:false,
   card:APR?{host:'Jay',who:MiniGames.tang.face('jay'),goal:'Beat the drum left, right, left, right. Come home first!'}:{host:'Mr Reed',goal:'Paddle left, right, left, right. Be first round the island!'}};

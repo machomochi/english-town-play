@@ -219,6 +219,26 @@
     Levels.use = function () { var n = use.apply(Levels, arguments); D.TOWN.days = n === 6 ? wetDays : dryDays; return n; };   // (another month gets its own list back)
   }
 
+  // Snippets (plans/06-june/snippets.md): a painted moment with one line, once, after a job at `at` or on the evening `night`.
+  var SNIPPETS = [
+    { id: 'snip-m6-station', at: 'station' },
+    { id: 'snip-m6-lane', at: 'lane' },
+    { id: 'snip-m6-taxi', at: 'taxi' },
+    { id: 'snip-m6-sun', at: 'sun', from: 6 },
+    { id: 'snip-m6-gpo', at: 'gpo' },
+    { id: 'snip-m6-home', at: 'home' },
+    { id: 'snip-m6-eve-12', night: 12 },
+    { id: 'snip-m6-lane-2', at: 'lane', from: 13, to: 13 },
+    { id: 'snip-m6-sunlift', at: 'sunlift' },
+    { id: 'snip-m6-paramount', at: 'paramount' },
+    { id: 'snip-m6-wharf', at: 'wharf', from: 18 },
+    { id: 'snip-m6-attic', at: 'attic' },
+    { id: 'snip-m6-eve-21', night: 21 },
+    { id: 'snip-m6-eve-24', night: 24 },
+    { id: 'snip-m6-pawn', at: 'pawn' },
+    { id: 'snip-m6-eve-30', night: 30 }
+  ];
+
   Levels.add(6, {
     name: 'June', story: 'June', place: 'shanghai', home: 'shanghai', weekday1: 'Tuesday',
     // objectiveLang is '' on purpose: January's 'zh' would carry over (Levels.apply), and June's goals are English.
@@ -245,7 +265,8 @@
         { id: 'tickets6', from: 27, out: 30, pic: 'tickets', name: 'two tickets', line: 'The Morning Star. Day thirty, at night.' }
       ]
     },
-    shops: SHOPS, people: {}, plan: PLAN, gift: { day: 30, shop: 'wharf' }, newWords: newWords,
-    missions: MISSIONS, texts: TEXTS, pickup: PICKUP, snippets: [], ready: false
+    shops: SHOPS, people: {}, plan: PLAN, gift: { day: 30, shop: 'wharf' },   // the brass sun from her uniform: Mr Ma left it for her with Mr Ho (dress/looks.js)
+    newWords: newWords,
+    missions: MISSIONS, texts: TEXTS, pickup: PICKUP, snippets: SNIPPETS, ready: false
   });
 })();

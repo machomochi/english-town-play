@@ -1,5 +1,5 @@
-/* EnglishTown: the insides of Central Square's six places she goes into (March): the Terrace Café, the Grand Hotel's lobby,
-   the bank, the post office, English Corner at the library, and the staff room. Painted rooms (js/core/rooms.js, "painted
+/* EnglishTown: the insides of Central Square's seven places she goes into (March): the Terrace Café, the Grand Hotel's lobby,
+   the bank, the post office, English Corner at the library, the staff room, and the film's costume tent. Painted rooms (js/core/rooms.js, "painted
    rooms"), drawn free by code: assets/world/march-room-<id>.png, made by tools/draft/march/rooms-*.py; the numbers here and
    there belong together. A painting is 640x360; floor, solid, talk, people, arrow and host x,y are in map units (half of
    that); front, fronts and host.base are in painting pixels.
@@ -65,6 +65,15 @@
     fronts: [[0, 254, 76, 106, 172]], frontsPic: 'assets/world/march-room-staff-fronts.png',
     people: [{ who: 'waiter', x: 80, y: 128, dir: 'up', turn: 'right', seed: 2 }, { who: 'passer-lily', x: 238, y: 128, dir: 'up', turn: 'left', seed: 6 },
       { who: 'driver', x: 264, y: 141, dir: 'left', turn: 'down', seed: 3 }] });
+
+  // The costume tent on the film set (Mrs Poon; film-set.js draws it from outside)
+  // The cloth is tied back and the film's gate stands outside; robes on a rail, helmets and wigs on the shelf, silk rolled up
+  // under the cutting table, a dressing mirror with bulbs. Fronts: a trunk of silks, Daniel's armour (number 3). Two extras:
+  // one is choosing a robe, one is a soldier already and looks at himself in the mirror.
+  room('tent', 'poon', { host: { x: 160, y: 100, pic: 'assets/characters/face-poon.png', size: 46, base: 147 }, roam: [146, 188],
+    solid: [[0, 162, 46, 180], [281, 104, 320, 118], [284, 166, 320, 180], [58, 118, 74, 130], [252, 116, 268, 128]],
+    fronts: [[0, 240, 106, 114, 173], [564, 208, 76, 146, 174]], frontsPic: 'assets/world/march-room-tent-fronts.png',
+    people: [{ who: 'passer-lee', x: 66, y: 129, dir: 'left', turn: 'down', seed: 5 }, { who: 'soldier-2', x: 260, y: 127, dir: 'right', turn: 'down', seed: 3 }] });
 
   setTimeout(function () { IDS.forEach(function (id) { var R = ROOM[id]; View.img(R.pic); if (R.frontsPic) { View.img(R.frontsPic); } View.img(R.host.pic || 'assets/characters/soft-' + R.host.bust + '.png'); }); }, 0);
 

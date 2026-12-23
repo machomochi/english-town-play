@@ -29,7 +29,7 @@
       function face(p, parent) {
         var c = window.Speaker && Speaker.CAST && Speaker.CAST[p.voice], f = UI.el('span', '', 'wbk-face', parent);
         if (!c) { f.appendChild(Icons.el('book', 2)); return; }
-        var im = document.createElement('img'); im.alt = ''; im.draggable = false; im.src = 'assets/characters/' + (c.face ? 'face-' + c.face : 'portrait-' + c.art) + '.png';
+        var im = document.createElement('img'); im.alt = ''; im.draggable = false; im.src = 'assets/characters/' + Speaker.head(p.voice) + '.png';
         im.onerror = function () { im.remove(); f.appendChild(Icons.el('person', 2)); }; f.appendChild(im);
       }
       places.forEach(function (p, i) {

@@ -108,7 +108,12 @@
     var p = b.at(), cv = document.getElementById('cv'), y = layer(), q, w, h, x, t; if (!p || !cv || !y) { drop(b); return; }
     q = View.toScreen(p[0], p[1]); x = cv.offsetLeft + q[0] / View.W * cv.offsetWidth; t = cv.offsetTop + q[1] / View.H * cv.offsetHeight; w = b.e.offsetWidth; h = b.e.offsetHeight;
     if (x < -40 || x > y.clientWidth + 40) { b.e.style.visibility = 'hidden'; return; } b.e.style.visibility = '';
-    b.e.style.left = Math.round(Math.max(w / 2 + 6, Math.min(y.clientWidth - w / 2 - 6, x))) + 'px'; b.e.style.top = Math.round(Math.max(h + 6, t)) + 'px';
+    x = Math.max(w / 2 + 6, Math.min(y.clientWidth - w / 2 - 6, x)); t = Math.max(h + 6, t);
+    // never under the hearts or the round menu: it goes just below them (text check, 23 Dec: "Please! They are tired" was half hidden)
+    var st = y.parentElement, r0 = y.getBoundingClientRect(), k = y.clientWidth ? r0.width / y.clientWidth : 1;
+    [].forEach.call(st.querySelectorAll('.hud, .tools, .mission-note'), function (o) { var r = o.getBoundingClientRect(), L0 = (r.left - r0.left) / k, R0 = (r.right - r0.left) / k, B0 = (r.bottom - r0.top) / k;
+      if (r.width && x + w / 2 > L0 - 4 && x - w / 2 < R0 + 4 && t - h < B0 + 4) { t = Math.max(t, B0 + h + 6); } });
+    b.e.style.left = Math.round(x) + 'px'; b.e.style.top = Math.round(t) + 'px';
   }
   function bubbles() { var t = performance.now(); bubs.slice().forEach(function (b) { if (t > b.end || (panel() && !b.many)) { drop(b); } else { seat(b); } }); }
   function clearBubs() { bubs.slice().forEach(drop); }

@@ -68,24 +68,29 @@
   /* ---------- the big character ---------- */
   var live = [];   // figures with running timers, cleaned when they leave the page
   function figure(id) {
-    var c = CAST[id] || {};
+    var c = CAST[id] || {}, L = window.DATA && DATA.LEVEL, own = L && L.heads && L.heads[id];
+    if (own) { c = Object.assign({}, c, { face: own }); }   // a month in another world with painted faces of its own (May)
     var el = h('div', 'sp-who');
     el.setAttribute('aria-hidden', 'true');
     el.dataset.who = id;
     var fig = h('div', 'sp-fig');
     // another world's people (tools/costume.py; js/core/actors.js Actors.world): their own talking sprite, close up, in that
     // world's clothes; Chloe and Daniel too while their month dresses them (DATA.LEVEL.costume)
-    var A = window.Actors, cos = A && A.costume && A.costume(id === 'bf' ? 'him' : id === 'her' ? 'her' : '') || (!c.face && A && A.WHO && A.WHO[c.art] && A.WHO[c.art].world ? c.art : null);
+    var A = window.Actors, cos = own ? null : A && A.costume && A.costume(id === 'bf' ? 'him' : id === 'her' ? 'her' : '') || (!c.face && A && A.WHO && A.WHO[c.art] && A.WHO[c.art].world ? c.art : null);
     // face: a town person's painted face (assets/characters/face-<face>.png), still, the same face as on their mini-game
     // card; it wins over the art's strip, so Mrs Yip never talks with Coco's face (Daniel, 18 Dec: names, faces and sprites match).
     var soft = !c.face && SOFT.indexOf(c.art) >= 0, strip = soft || (!c.face && BUSTS.indexOf(c.art) >= 0);
-    if (cos) { strip = true; soft = false; fig.classList.add('strip', 'cos'); fig.style.backgroundImage = 'url("' + ART + 'char-' + cos + '-talk.png")'; }
+    // a month may have her and him in all six looks as well (LEVEL.looks, May: tools/draft/bianjing/moods.py)
+    var six = !!(own && L.looks && L.looks.indexOf(id) >= 0);
+    if (six) { strip = soft = true; fig.classList.add('strip', 'soft'); fig.style.backgroundImage = 'url("' + ART + 'soft-' + own + '.png")'; }
+    else if (cos) { strip = true; soft = false; fig.classList.add('strip', 'cos'); fig.style.backgroundImage = 'url("' + ART + 'char-' + cos + '-talk.png")'; }
     else if (c.face) { var fimg = h('img'); fimg.alt = ''; fimg.draggable = false; fimg.src = ART + 'face-' + c.face + '.png'; fimg.style.imageRendering = 'auto'; fig.appendChild(fimg); }
     else if (strip) { fig.classList.add('strip'); if (soft) { fig.classList.add('soft'); } fig.style.backgroundImage = 'url("' + ART + (soft ? 'soft-' : 'bust-') + c.art + '.png")'; }
     else if (c.art) { var img = h('img'); img.alt = ''; img.draggable = false; img.onerror = function () { img.remove(); }; img.src = ART + 'portrait-' + c.art + '.png'; fig.appendChild(img); }   // (no portrait of that sprite, like Tom's: the name alone, never a broken picture)
     var emo = h('div', 'sp-emote');
     el.appendChild(emo); el.appendChild(fig);
-    var f = { el: el, id: id, strip: strip, talking: 0, mood: 0, timer: null, blinkAt: 0 };
+    var f = { el: el, id: id, strip: strip, talking: 0, mood: 0, base: 0, timer: null, blinkAt: 0 };
+    if (six && L.low && L.low(id)) { f.mood = f.base = 5; }   // the days after a fight: a sad face to start from, and a small smile at most
     function frame(n) { if (cos) { fig.style.backgroundPosition = (((n > 3 ? 0 : n) * 48 + 6) / 1.56) + '% ' + (A.WHO[cos].up || 0) / .28 + '%'; } else if (strip) { fig.style.backgroundPosition = (n * 20) + '% 0'; } }
     f.frame = frame;
     // Mouth while the voice plays: closed, half, open, half at about 7 frames a second. Still art: a 2-unit bob.
@@ -97,7 +102,7 @@
       f.timer = setInterval(function () {
         if (!el.isConnected) { stop(); return; }
         i++;
-        if (strip) { frame(f.mood || seq[i % 4]); }
+        if (strip && !f.base) { frame(f.mood || seq[i % 4]); }
         else if (!STILL) { el.classList.toggle('up', i % 2 === 1); }
       }, 143);
       function stop() { if (f.talking !== tok) { return; } f.talking = 0; clearInterval(f.timer); f.timer = null; el.classList.remove('up'); frame(f.mood || 0); }
@@ -107,10 +112,10 @@
     // Happy: face, one small hop. Oops: face, a small head shake. Back to neutral after a moment.
     f.react = function (kind) {
       if (TEST) { return; }
-      f.mood = kind === 'happy' ? 4 : kind === 'oops' ? 5 : 0;
+      f.mood = kind === 'happy' ? (f.base ? 0 : 4) : kind === 'oops' ? 5 : f.base;
       frame(f.mood);
       if (!STILL) { el.classList.remove('hop', 'shake'); void el.offsetWidth; el.classList.add(kind === 'happy' ? 'hop' : 'shake'); }
-      setTimeout(function () { f.mood = 0; if (!f.talking) { frame(0); } el.classList.remove('hop', 'shake'); }, 1100);
+      setTimeout(function () { f.mood = f.base; if (!f.talking || f.base) { frame(f.base); } el.classList.remove('hop', 'shake'); }, 1100);
     };
     f.emote = function (name) {
       if (!name) { return; }
@@ -128,7 +133,7 @@
         frame(1); setTimeout(function () { if (!f.talking && !f.mood) { frame(0); } }, 130);
       }, 3200 + Math.floor(Math.random() * 1800));
     }
-    frame(0);
+    frame(f.base);
     live.push(f);
     return f;
   }
@@ -239,5 +244,11 @@
     });
   };
 
-  window.Speaker = { CAST: CAST, BUSTS: BUSTS, SOFT: SOFT, colour: colour, EMOTE: EMOTE, who: who, name: displayName, figure: figure, say: say, dim: dim, wordFromEmoji: wordFromEmoji, NOPIC: NOPIC };
+  // The small face beside a name (Today's mission, the word book, the bag, the diary): the picture's name in assets/characters.
+  // A month in another world gives its own with DATA.LEVEL.heads, voice to face file: { fong: 'bj-sun' } is face-bj-sun.png.
+  function head(id) {
+    var c = CAST[id], H = window.DATA && DATA.LEVEL && DATA.LEVEL.heads, own = H && H[id];
+    return own ? 'face-' + own : !c ? '' : c.face ? 'face-' + c.face : c.art ? 'portrait-' + c.art : '';
+  }
+  window.Speaker = { CAST: CAST, head: head, BUSTS: BUSTS, SOFT: SOFT, colour: colour, EMOTE: EMOTE, who: who, name: displayName, figure: figure, say: say, dim: dim, wordFromEmoji: wordFromEmoji, NOPIC: NOPIC };
 })();

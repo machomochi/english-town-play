@@ -637,7 +637,8 @@ Runner.prototype.drawCard=function(c){
  playButton(c,148,106,t);
 };
 /* the card's Chinese line: curriculum/goals-zh.csv (window.GOALS_ZH) first, the game's own line until that has a row */
-function cardZh(cd){const Z=global.GOALS_ZH;return (Z&&Z[cd.goal])||cd.zh||'';}
+// From April on (objectiveLang '') the card is English like the lesson goals: April showed Chinese on some cards and not on others.
+function cardZh(cd){const Z=global.GOALS_ZH,L=(global.DATA&&DATA.LEVEL)||{};if(L.objectiveLang===''||L.help==='off')return '';return (Z&&Z[cd.goal])||cd.zh||'';}
 /* Play: the same word on every device, with the E cap only when she is using keys (Controls spec, row 16) */
 function playButton(c,bx,by,t){const bw=116,bh=20,on=Math.sin(t*4)>0.6,k=keysHints();frame(c,bx,by,bw,bh,on?'#25917f':'#1f7a6c');
  txt(c,'Play',bx+bw/2-(k?12:0),by+bh/2,'#fff',13.5);if(k)keycap(c,bx+bw/2+12,by+3,'E',true,false,t);}

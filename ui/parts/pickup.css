@@ -42,6 +42,8 @@ body.phone .box.lesson.pickup > .pu-cap { font-size: max(15px, calc(var(--u) * 1
 .box.lesson.pu-night > .pu-with { right: calc(var(--u) * 10); }
 .box.lesson.pu-night.pu-with-talks .ls-panel > .sp-tab { right: calc(var(--u) * 10 + var(--sp-bust) / 2); }
 .box.lesson.pickup > .pu-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* the night on the boat (May, day 30): the river fills the whole screen, not only the lesson box */
+.box.lesson.pu-night.pu-sea > .pu-pic { inset: auto; left: 50%; top: 50%; width: calc(100vw + 8px); height: calc(100vh + 8px); transform: translate(-50%, -50%); }
 /* the light on the night she waits outside the gate: a paper lantern on a pole, not a street lamp */
 .pu-apart .pu-lamp > .pu-post { background: #6b4028; box-shadow: inset calc(var(--u) * 2) 0 0 #a06a40; }
 .pu-apart .pu-lamp > .pu-head { left: calc(var(--u) * 18); bottom: calc(var(--u) * 176); width: calc(var(--u) * 22); height: calc(var(--u) * 26); background: #c4262e;

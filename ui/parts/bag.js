@@ -46,7 +46,7 @@
   // A person's painted face: by voice (ui/parts/speaker.js), else January's face files, else a portrait.
   function faceOf(voice, id, who, cls, parent) {
     var c = window.Speaker && Speaker.CAST && Speaker.CAST[voice || id], w = UI.el('span', '', 'bag-face ' + (cls || ''), parent), im = document.createElement('img');
-    var list = c ? [c.face ? 'face-' + c.face : 'portrait-' + c.art] : FACES.test(id) ? ['face-' + id] : ['portrait-' + who, 'face-' + id];
+    var list = c ? [Speaker.head(voice || id)] : FACES.test(id) ? ['face-' + id] : ['portrait-' + who, 'face-' + id];
     im.alt = ''; im.draggable = false;
     im.onerror = function () { list.shift(); if (list.length) { im.src = 'assets/characters/' + list[0] + '.png'; } else { im.remove(); w.appendChild(icon('person', 2)); } };
     im.src = 'assets/characters/' + list[0] + '.png'; w.appendChild(im); return w;
@@ -83,6 +83,7 @@
   }
   // her wish: the thing itself; no wish yet: the tree that takes one, while it can be reached and there is something left to wish for
   function wishNote(parent, s, close) {
+    if (window.Actors && Actors.costume && Actors.costume('her')) { return; }   // another world's clothes: her wish waits at home
     var it = window.Wish && Wish.item ? Wish.item() : null, W = window.Wardrobe;
     if (it) {
       var cv = document.createElement('canvas');

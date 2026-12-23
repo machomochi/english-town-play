@@ -3,12 +3,13 @@
    make-up (Lumi), her face (free, hers from the start) and accessories (DATA.ITEMS, worn as before through S.worn).
    Names use the month's words where they can ("Pink dress", "Red coat", "Short hair"). Prices: plans/economy.md.
 
-   Saves: S.look = {hair, hairCol, top, coat, bottom, shoes, socks, eyes, lips, cheeks, marks} (item ids, null = none)
+   Saves: S.look = {hair, hairCol, top, coat, bottom, shoes, socks, eyes, lips, cheeks, marks, tang} (item ids, null = none)
           S.looks = [ids she owns]. Both are added here when missing, so old saves keep working.
    Looks.get(id), Looks.ITEMS, Looks.SLOTS, Looks.TABS
    Looks.repair(S)        fixes S.look and S.looks (unknown ids, things she doesn't own)
    Looks.owns(S, id), Looks.wear(S, id), Looks.buy(S, id) → true when paid
    Looks.give(id)         the story or a surprise hands her something (owned, not worn)
+   Looks.costume(S, slot, id)  another world's clothes: the sheet she walks in there (April's: LEVEL.closet = 'tang')
    Plain script, registers window.Looks. Accessory items are added to DATA.ITEMS here, before main.js reads saves. */
 (function(){
 'use strict';
@@ -17,6 +18,9 @@ Looks.HAIR_BLACK=['#0e1213','#0e1213','#181e2e','#302321','#424532'];// her own 
 Looks.TIE_RED=['#3a0c10','#5a191c','#861f21','#9e3b34','#b2191b'];
 // slot → what it is, in the order the wardrobe shows them
 Looks.SLOTS=['hair','hairCol','top','coat','bottom','socks','shoes','eyes','lips','cheeks','marks'];
+// The clothes of another world, one slot each: worn and sold only in that month (DATA.LEVEL.closet names the slot), so her own
+// clothes wait in the save and come back with her.
+Looks.WORLDS=['tang'];
 const NONE={coat:1,socks:1,lips:1,cheeks:1,marks:1};// slots that can be empty (tap the worn one again)
 // The wardrobe's tabs: icon grid name, the slots in it.
 Looks.TABS=[{id:'hair',name:'Hair',slots:['hair','hairCol']},{id:'clothes',name:'Clothes',slots:['top','coat']},
@@ -95,15 +99,23 @@ const I=[
  {id:'lips-red',slot:'lips',name:'Red lipstick',price:40,col:'#d2343a',shop:'lumi'},
  {id:'lips-purple',slot:'lips',name:'Purple lipstick',price:40,col:'#9a4a9a',shop:'lumi'},
  {id:'blush-pink',slot:'cheeks',name:'Pink blush',price:30,col:'#f07a9a',shop:'lumi'},
- {id:'blush-red',slot:'cheeks',name:'Red blush',price:30,col:'#e0504a',shop:'lumi'}];
+ {id:'blush-red',slot:'cheeks',name:'Red blush',price:30,col:'#e0504a',shop:'lumi'},
+ // Chang'an, April: Coco's silk shop. sheet: the whole picture of her in it (tools/costume.py); pin: there is one with the hairpin too
+ {id:'tang-work',slot:'tang',name:'Blue work clothes',price:0,sheet:'tang-her',pin:'hairpin',shop:'silkshop'},
+ {id:'tang-pink',slot:'tang',name:'Pink dress',price:160,sheet:'tang-her-pink',pin:'hairpin',shop:'silkshop'},
+ {id:'tang-yellow',slot:'tang',name:'Yellow dress',price:160,sheet:'tang-her-yellow',pin:'hairpin',shop:'silkshop'},
+ {id:'tang-green',slot:'tang',name:'Green dress',price:180,sheet:'tang-her-green',pin:'hairpin',shop:'silkshop'},
+ {id:'tang-riding',slot:'tang',name:'Riding coat and hat',price:220,sheet:'tang-her-riding',shop:'silkshop'}];
 Looks.ITEMS=I;
 const BY={};I.forEach(it=>BY[it.id]=it);
 Looks.get=id=>BY[id]||null;
-Looks.DEFAULT={hair:'pony',hairCol:'black-hair',top:'shirt',coat:null,bottom:'shorts',socks:null,shoes:'sneakers',eyes:'eyes-dark',lips:null,cheeks:null,marks:null};
+Looks.DEFAULT={hair:'pony',hairCol:'black-hair',top:'shirt',coat:null,bottom:'shorts',socks:null,shoes:'sneakers',eyes:'eyes-dark',lips:null,cheeks:null,marks:null,tang:'tang-work'};
 Looks.isDefault=l=>!l||Looks.SLOTS.every(k=>(l[k]||null)===(Looks.DEFAULT[k]||null));
 Looks.free=it=>!it.price;
 Looks.owns=(S,id)=>{const it=BY[id];return!!it&&(Looks.free(it)||(S.looks||[]).includes(id))};
 Looks.inSlot=slot=>I.filter(it=>it.slot===slot);
+// the sheet of what she wears in that world (or of one thing, id), with the keepsake in her hair when she has it on
+Looks.costume=(S,slot,id)=>{const it=BY[id||(S&&S.look&&S.look[slot])]||BY[Looks.DEFAULT[slot]];return it.sheet+(it.pin&&S&&Array.isArray(S.worn)&&S.worn.includes(it.pin)?'-pin':'')};
 
 /* ---------- accessories: worn over her (js/core/actors.js and game/dress/wardrobe.js draw them) ---------- */
 // Added to DATA.ITEMS so the save keeps them and the make-up desk, hat stand and Lumi's rack show them too.
@@ -116,7 +128,11 @@ Looks.THINGS=[{id:'cap',name:'Red cap',pic:'',price:60,furniture:'hat-stand',sho
  // March's prize: the gold name badge from Ms Grace at the Terrace, on day 29 (plans/03-march/story.md). old: not shown at her make-up desk before she has it.
  {id:'badge',name:'Gold name badge',pic:'',price:0,prize:'March',old:true,furniture:'makeup-desk',gift:"Stand still. There! Now the guests know your name."},
  // April's prize: Lady Wei's own hairpin, on day 27 (plans/04-april/story.md). old: not shown at her make-up desk before she has it.
- {id:'hairpin',name:"Lady Wei's hairpin",pic:'',icon:'assets/outfits/icon-hairpin.png',price:0,prize:'April',old:true,furniture:'makeup-desk',gift:"Don't move. There! It looks lovely on you, Chloe."}];
+ {id:'hairpin',world:'tang',name:"Lady Wei's hairpin",pic:'',icon:'assets/outfits/icon-hairpin.png',price:0,prize:'April',old:true,furniture:'makeup-desk',gift:"Don't move. There! It looks lovely on you, Chloe."},
+ // May's prize: the blue ribbon Mistress Ye ties in her hair on day 24, like the one on his straw hat (plans/05-may/story.md). old: as above.
+ {id:'blueribbon',name:'Blue ribbon',pic:'',icon:'assets/outfits/icon-blueribbon.png',price:0,prize:'May',old:true,furniture:'makeup-desk',gift:"One ribbon for his hat, and one for your hair!"},
+ // June's prize: the small brass sun from her uniform, which Mr Ma leaves for her at the steamer office, day 30 (plans/06-june/story.md). old: as above.
+ {id:'sunpin',name:'Little brass sun',pic:'',icon:'assets/outfits/icon-sunpin.png',price:0,prize:'June',old:true,furniture:'makeup-desk',gift:"Mr Ma left this for you, Chloe. It's your little sun!"}];
 (function addThings(){const D=window.DATA;if(!D||!D.ITEMS)return;Looks.THINGS.forEach(t=>{if(!D.ITEMS.some(x=>x.id===t.id))D.ITEMS.push(t)})})();
 // The things that sit on her head: only one at a time.
 Looks.HEAD=['beret','cap','hat'];
@@ -125,7 +141,7 @@ Looks.HEAD=['beret','cap','hat'];
 Looks.repair=function(S){if(!S||typeof S!=='object')return;
  const own=Array.isArray(S.looks)?S.looks.filter(id=>typeof id==='string'&&BY[id]&&!Looks.free(BY[id])):[];S.looks=[...new Set(own)];
  const l=S.look&&typeof S.look==='object'&&!Array.isArray(S.look)?S.look:{};const out={};
- for(const k of Looks.SLOTS){const id=l[k];out[k]=(typeof id==='string'&&BY[id]&&BY[id].slot===k&&Looks.owns(S,id))?id:(Looks.DEFAULT[k]||null)}
+ for(const k of Looks.SLOTS.concat(Looks.WORLDS)){const id=l[k];out[k]=(typeof id==='string'&&BY[id]&&BY[id].slot===k&&Looks.owns(S,id))?id:(Looks.DEFAULT[k]||null)}
  S.look=out;return S};
 Looks.wear=function(S,id){const it=BY[id];if(!it||!Looks.owns(S,id))return false;Looks.repair(S);
  if(S.look[it.slot]===id&&NONE[it.slot])S.look[it.slot]=null;else S.look[it.slot]=id;return true};

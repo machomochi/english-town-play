@@ -34,6 +34,25 @@
     goldenpool: place('him-hat', { icon: 'map', name: 'THE GOLDEN POOL', title: 'The Golden Pool', npc: 'Daniel', voice: 'bf', like: 'him', go: 'Go to the Golden Pool, outside the west gate.', goWord: 'row' })
   };
 
+  // The first thing each person says when she comes in (js/alive.js, greet): `first` on her first visit where "Hello! Welcome!" is
+  // wrong (Daniel does not welcome her to a picnic), then these take turns. Home starts with the quiet one: days 13 and 18 use it.
+  var HELLO = {
+    home: { first: 'Hey! Come up, come up!', daily: ["Oh, hi. You're back.", 'Hey, you! Come and sit down.', 'Hi, you! You smell like soup.'] },
+    goldenpool: { first: "Here! I'm here, by the water!" }, drhu: { first: 'Come in. Sit here, please.' },
+    suns: { daily: ["You're here! Good. Table two is hungry.", "Quick, quick! It's a busy day!", 'Ah, my quick girl! Come in!'] },
+    bjkitchen: { daily: ['You! Good. Hold this onion.', "Come in, come in! Don't touch the soup.", 'Shh! The soup is thinking.'] },
+    nightmkt: { daily: ['Hey, friend! Sit, sit!', 'You again! Are you hungry?', 'Hello, hello! Hot noodles here!'] },
+    teahouse: { daily: ["Hey! It's you! Tea?", 'Good, a guest! Sit anywhere.', 'Shh! My mother is asleep.'] },
+    incense: { daily: ['Come in, dear! It smells good today.', "Oh, it's you, dear! Sit, sit."] },
+    robes: { daily: ['There you are! Stand up. Let me look.', "Come in, come in! Don't sit on the robes."] },
+    jeweller: { daily: ['Ah, young lady! Look, look!', "Hello, miss. Don't be shy. Looking is free!"] },
+    sangsyard: { daily: ["Hey! You're here! Listen to this.", 'Come, come! Sit in front!'] },
+    shadow: { daily: ['Come in, come in. Quiet, please.', "Ah, it's you! The lamp is on."] },
+    templemkt: { daily: ['Hey, my friend! Everything is cheap today!', "Look who's here! Birds? Hats? Fish?"] },
+    wharf: { daily: ['Hey! Careful on the boards!', 'Hello, hello! A good wind today!'] }
+  };
+  Object.keys(HELLO).forEach(function (id) { SHOPS[id].hello = HELLO[id]; });
+
   // ---------- the evening talk at each place ----------
   // A task shows once she knows the word in `needs` (day: only that day). Nobody marks a taste right or wrong: the label tells
   // her what to say, and `no` holds the slips a Mandarin speaker really makes ("I very like it", "He like", "He doesn't likes",
@@ -105,7 +124,7 @@
         ['Yes. I like a lot it.', 'Yes. I very like it.', 'Yes. I like it very.'])),
       days(14, 30, t('fish', "Say it is fresh, but you don't like fish", 'but', 'And this fish? It is very fresh!', "Yes, but I don't like fish.", 'Ha! More for me.',
         ['Yes, but I not like fish.', 'Yes, but I no like fish.', "Yes, but I don't likes fish."])),
-      t('him21', 'Say the bowl is for Daniel', '', 'Two bowls again. Who is the other one for?', "It's for Daniel.", 'At last! He is at the end table.',
+      t('him21', 'Say the bowl is for Daniel', '', 'Two hot bowls. Who is the big one for?', "It's for Daniel.", 'Good. Take it to him. He is at table four.',
         ['It for Daniel.', "It's to for Daniel.", "It's for Daniel's."], { day: 21 }),
       t('noodles23', 'Say he likes noodles', '', 'Your Daniel eats fast! Does he like noodles?', 'Yes. He likes noodles.', "But he doesn't like beer. Look at his face!",
         ['Yes. He like noodles.', 'Yes. He is like noodles.', 'Yes. He likes a noodles.'], { day: 23 }),
@@ -139,6 +158,10 @@
     jeweller: [hi('Mr Guo', 'Look, look! Looking is free.', 'Take your time. The bridge is not going away.'),
       t('looking', 'Say you are only looking', '', 'Do you want to buy something?', "No. I'm only looking.", 'Good. I like people with good eyes.',
         ['No. I only looking.', "No. I'm only look.", "No. I'm looking only at."]),
+      t('green9', 'Say the green robe is fine', '', 'So much green! Is it your colour?', "It's fine. I like it.", "You say 'fine' a lot, miss.",
+        ['It fine. I like it.', "It's fine. I like.", "It's fine. I very like it."], { day: 9 }),
+      t('go12', 'Say you need to go now', '', 'Not one thing for you? Really?', 'No, thank you. I need to go.', 'Go, go! Love first, then gold.',
+        ['No, thank you. I need go.', 'No, thank you. I needs to go.', 'No, thank you. I need to going.'], { day: 12 }),
       t('necklace', 'Say the necklace is beautiful', 'beautiful', 'Look at this necklace. It is from the south.', "It's beautiful!", 'Yes. And it is very, very old.',
         ['It beautiful!', "It's a beautiful!", "It's very beauty!"]),
       t('cute', 'Say the little cat is so cute', 'cute', 'And this one? A little silver cat.', "It's so cute!", 'It has one blue eye. Can you see it?',
@@ -193,7 +216,7 @@
   function person(id, voice, name, role, kokoro) { var p = window.BIANJING_CAST && BIANJING_CAST.people[id]; return Object.assign({ name: name, voice: voice, role: role, art: 'song-' + id, like: (p && p.like) || 'clerk' }, kokoro ? { kokoro: kokoro } : {}); }
   var PEOPLE = {
     qing:    person('qing', 'coco', 'Qingzhao', 'a young wife of nineteen who always says what she likes (the poet Li Qingzhao, before anyone knew her name)'),
-    ming:    person('ming', 'tony', 'Mingcheng', 'her husband, a student; pawns his coat to buy old rubbings'),
+    ming:    person('ming', 'bjming', 'Mingcheng', 'her husband, a student; pawns his coat to buy old rubbings'),
     zhang:   person('zhang', 'ho', 'Master Zhang', 'the painter on the bridge; his long picture has no name yet'),
     wang:    person('wang', 'wu', 'Old Wang', 'the water carrier who lends Daniel two of his lanes'),
     clerk:   person('clerk', 'wong', 'The boat clerk', 'sells the seats at the wharf'),
@@ -242,15 +265,16 @@
   // Where he waits each evening (ui/parts/pickup.js; the spots are the `wait` map of places/bianjing.js; the nights are in
   // story.md, "His evening", and the lines are the pickup-m5-d<day> rows). Days 12 to 19 she goes up alone: they share the room,
   // and they are polite. sad: the sad picture (12, the fight; 15, two bowls and one of them cold). with: who stands beside him.
-  // hold: his first wages (4), a cup of something cold (10, 22), and his list (17, 18).
+  // hold: his first wages (4), the lantern he looks for the parrot with (9), a cup of something cold (10, 22), and his list (17, 18). secret: tonight's line in the diary is not for
+  // him (9, 11), so the diary asks her to say it out loud, not to him.
   var PICKUP = {
     1: { at: 'wharf' }, 2: { at: 'well' }, 3: { at: 'bridge' }, 4: { at: 'bridge', hold: 'coin' }, 5: { at: 'templegate' },
-    6: { at: 'well', sleep: true }, 7: { at: 'storyfence' }, 8: { at: 'tailor', with: 'song-ye' }, 9: { at: 'lantern' }, 10: { at: 'noodles', with: 'song-fai', hold: 'tea' },
-    11: { at: 'clinic' }, 12: { at: 'incense', with: 'song-mei', alone: true, sad: true }, 13: { at: 'noodles', alone: true }, 14: { at: 'well', alone: true },
+    6: { at: 'well', sleep: true }, 7: { at: 'storyfence' }, 8: { at: 'tailor', with: 'song-ye' }, 9: { at: 'lantern', hold: 'lantern', secret: true }, 10: { at: 'noodles', with: 'song-fai', hold: 'tea' },
+    11: { at: 'clinic', secret: true }, 12: { at: 'incense', with: 'song-mei', alone: true, sad: true }, 13: { at: 'noodles', alone: true }, 14: { at: 'well', alone: true },
     15: { at: 'noodles', with: 'song-fai', prop: 'bowls', alone: true, sad: true }, 16: { at: 'oxyard', alone: true }, 17: { at: 'wharf', with: 'song-qiao', hold: 'page', alone: true },
     18: { at: 'kitchen', with: 'song-oldbo', hold: 'page', alone: true }, 19: { at: 'tailorwindow', alone: true }, 20: { at: 'bridgerail' }, 21: { at: 'noodles', with: 'song-fai', prop: 'bowls' },
     22: { at: 'teahouse', with: 'song-ben', hold: 'tea' }, 23: { at: 'wineshop', with: 'song-m1' }, 24: { at: 'templegate' }, 25: { at: 'pool' }, 26: { at: 'kitchen', with: 'song-oldbo' },
-    27: { at: 'sangsyard', with: 'song-lily' }, 28: { at: 'wharf', with: 'song-qiao' }, 29: { at: 'incensewindow', with: 'song-mei' }, 30: { at: 'bridge', with: 'song-zhang' }
+    27: { at: 'sangsyard', with: 'song-lily' }, 28: { at: 'wharf', with: 'song-qiao' }, 29: { at: 'incensewindow', with: 'song-mei' }, 30: { at: 'bridge' }
   };
   Object.keys(PICKUP).forEach(function (d) { PICKUP[d].place = BJ; });
 
@@ -282,7 +306,12 @@
   // The night market shuts for two hours before dawn, so its stalls and Sang's Yard are open while she looks for him.
   var CITY = window.Places && Places.get && Places.get(BJ);
   var LATE = ((CITY && CITY.B) || []).filter(function (b) { return b.late && b.open; }).map(function (b) { return b.id; });
-  ['nightmkt', 'sangsyard'].forEach(function (id) { if (LATE.indexOf(id) < 0) { LATE.push(id); } });
+  ['nightmkt', 'sangsyard', 'jeweller'].forEach(function (id) { if (LATE.indexOf(id) < 0) { LATE.push(id); } });
+
+  // Pictures of the places and faces of the people, for Today's mission and the word book (ui/parts/mission.js, speaker.js head).
+  var LOOK = {}, HEADS = { get bf() { return COSTUME.him === 'song-him-hat' ? 'bj-him-hat' : 'bj-him'; }, get her() { return 'bj-' + COSTUME.her.slice(5); }, unclebo: 'bj-oldbo', fong: 'bj-sun', ben: 'bj-ben', yip: 'bj-ye', may: 'bj-mei', kwok: 'bj-guo', lau: 'bj-liu', lily: 'bj-lily',
+    tam: 'bj-jay', fai: 'bj-fai', amy: 'bj-hu', ho: 'bj-zhang', coco: 'bj-qing', bjming: 'bj-ming', chan: 'bj-qiao', wu: 'bj-wang', wong: 'bj-clerk' };
+  Object.keys(SHOPS).forEach(function (id) { LOOK[id] = 'assets/may/bld-' + id + '.png'; });
 
   Levels.add(5, {
     name: 'May',
@@ -296,12 +325,19 @@
     // Coins, no rent. objectiveLang is '' on purpose: January's 'zh' would carry over (Levels.apply), and May's goals are English.
     level: {
       places: [BJ], costume: COSTUME, objectiveLang: '',
+      walks: { 'pickup-m5-d12-a4': 'bridgerail' },   // day 12: from Mrs Mei's shop out onto the bridge, where they fight (ui/parts/pickup.js)
+      look: LOOK, heads: HEADS,      // the houses and faces of Bianjing on Today's mission, in the word book, the bag and the diary
+      // Chloe and Daniel talk, blink and change their look (ui/parts/speaker.js); low: from the fight on the bridge (the evening of
+      // day 12) to the two bowls (15) both start from a sad face, and a right answer gets a small smile, no laugh
+      looks: ['bf', 'her'], low: function () { var s = save(), d = s ? s.day : 0; return d > 12 && d < 16 || d === 12 && s.phase === 'nap'; },
       help: 'off',                   // no Chinese help lines from May on (plans/subtitle-fade-plan.md); evenings, story screens and snippets keep theirs
       notes: true,                   // no phone here: his morning text is a paper note (formats/text.js)
       late: LATE,                    // open in the evening (js/main.js, Town.isOpen)
+      nights: true,                  // every night has its caption in bed, the nights with him too (js/main.js, nap)
       // Two seats on Old Qiao's boat: the jar is empty until the first pay day (day 4), then 20 coins go in after each day's
       // work, and it is full when Madam Sun pays her on the morning of day 28. Shown at the bottom of Today's mission and in her
       // bag ("Boat: 240 of 600 coins", ui/parts/mission.js).
+      boat: 30,   // the last evening ends on Old Qiao's boat: no walk home and no bed (ui/parts/pickup.js, away)
       saving: { name: 'Boat', total: 600, step: 20, first: 4, by: 28 },
       rent: false,                   // Madam Sun gives them the room
       // The bag (plans/inventory.md). Master Zhang's sketch is the keepsake, so it is in the bag's own file, not here.

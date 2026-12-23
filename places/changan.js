@@ -74,17 +74,17 @@
     { id: 'silkshop', name: 'Silk shop', ca: 'shop', goods: 'silk', cloth: '#b0527a', x: 48, y: 1, w: 6, h: 4, dx: 51, open: 1, npc: who('tang-coco', 'boutique-owner'), who: 'Coco', voice: 'silkcoco', say: 'Welcome! Red is lucky, and blue is new.' },
     { id: 'photo', name: 'Painting shop', ca: 'shop', goods: 'paint', cloth: '#3f6a7a', x: 55, y: 1, w: 7, h: 4, dx: 58, open: 1, npc: who('tang-liu', 'office-man'), who: 'Master Liu', voice: 'liu', say: 'Please stand still. This is a good face.' },
     { id: 'jeweller', name: 'Jeweller', ca: 'shop', shutters: 1, x: 64, y: 1, w: 6, h: 4, dx: 67, say: 'The shutters are down. The jeweller is away this month.' },
-    { id: 'teashop', name: 'Tea shop', ca: 'shop', goods: 'tea', cloth: '#6f9a48', x: 47, y: 7, w: 6, h: 4, dx: 50, open: 1, who: 'Tea seller', say: 'Hot tea, with a little salt!' },
-    { id: 'brushshop', name: 'Brush shop', ca: 'shop', goods: 'brush', cloth: '#5a7ab0', x: 54, y: 7, w: 5, h: 4, dx: 56, open: 1, who: 'Brush seller', say: 'Soft brushes, good paper. Look all you like.' },
+    { id: 'teashop', name: 'Tea shop', ca: 'shop', goods: 'tea', cloth: '#6f9a48', x: 47, y: 7, w: 6, h: 4, dx: 50, open: 1, who: 'Tea seller', voice: 'st5', say: 'Hot tea, with a little salt!' },
+    { id: 'brushshop', name: 'Brush shop', ca: 'shop', goods: 'brush', cloth: '#5a7ab0', x: 54, y: 7, w: 5, h: 4, dx: 56, open: 1, who: 'Brush seller', voice: 'st1', say: 'Soft brushes, good paper. Look all you like.' },
     // Vermilion Bird Avenue
     { id: 'drumtower', name: 'Drum tower', ca: 'drumtower', x: 35, y: 22, w: 5, h: 3, dx: 37, mark: -58, say: 'The drums shut the gates at the end of the day.' },
     { id: 'mingdegate', name: 'South gate', ca: 'southgate', x: 32, y: 41, w: 11, h: 4, dx: 37, dy: 40, open: 1, who: 'A guard', voice: 'guard', mark: -150, say: ['Show me your pass, please. No pass, no gate.', 'This gate is shut, miss.'] },
     // West Market
     { id: 'parkclinic', name: 'Medicine Hall', ca: 'shop', goods: 'herbs', cloth: '#4c7436', x: 3, y: 18, w: 7, h: 4, dx: 6, open: 1, npc: who('tang-dran', 'nurse'), who: 'Doctor An', voice: 'dran', say: 'Come in and sit down. How are you today?' },
-    { id: 'wineshop', name: 'Wine shop', ca: 'shop', goods: 'wine', cloth: '#842620', x: 12, y: 18, w: 5, h: 4, dx: 14, open: 1, who: 'Wine seller', say: 'Good wine, from a long way away!' },
-    { id: 'noodlestall', name: 'Noodles', ca: 'cloth', goods: 'noodles', cloth: '#d3a355', x: 24, y: 18, w: 5, h: 3, dx: 26, open: 1, npc: who('tang-10', 'waiter'), who: 'Noodle man', say: 'Hot noodles! Sit down, sit down.' },
+    { id: 'wineshop', name: 'Wine shop', ca: 'shop', goods: 'wine', cloth: '#842620', x: 12, y: 18, w: 5, h: 4, dx: 14, open: 1, who: 'Wine seller', voice: 'st6', say: 'Good wine, from a long way away!' },
+    { id: 'noodlestall', name: 'Noodles', ca: 'cloth', goods: 'noodles', cloth: '#d3a355', x: 24, y: 18, w: 5, h: 3, dx: 26, open: 1, npc: who('tang-10', 'waiter'), who: 'Noodle man', voice: 'st8', say: 'Hot noodles! Sit down, sit down.' },
     { id: 'fruit', name: 'Fruit stall', ca: 'cloth', goods: 'fruit', cloth: '#5c7fa6', x: 10, y: 24, w: 4, h: 3, dx: 12, open: 1, npc: who('tang-zhou', 'driver'), who: 'Old Zhou', voice: 'zhou', say: 'Sweet fruit! Smell this one.' },
-    { id: 'spicestall', name: 'Spices', ca: 'cloth', goods: 'spice', cloth: '#d3a355', x: 18, y: 24, w: 4, h: 3, dx: 20, open: 1, npc: who('tang-4', 'barista'), who: 'Spice seller', say: 'Yellow, red, brown. They all smell good.' },
+    { id: 'spicestall', name: 'Spices', ca: 'cloth', goods: 'spice', cloth: '#d3a355', x: 18, y: 24, w: 4, h: 3, dx: 20, open: 1, npc: who('tang-4', 'barista'), who: 'Spice seller', voice: 'st3', say: 'Yellow, red, brown. They all smell good.' },
     { id: 'breadstall', name: 'Bread stall', ca: 'cloth', goods: 'bread', cloth: '#e4d4b4', x: 25, y: 24, w: 4, h: 3, dx: 27, open: 1, npc: who('tang-motherluo', 'grandma'), who: 'Mother Luo', voice: 'motherluo', say: 'Hot bread, my girl! Take one.' },
     { id: 'westgate', name: 'West gate', ca: 'none', x: 0, y: 23, w: 1, h: 1, dx: 1, dy: 24, open: 1, who: 'A guard', voice: 'guard', mark: 0, say: ['No pass, no gate. Sorry, miss.', 'The camels have a pass. You do not.'] },
     // Barracks and polo field
@@ -149,10 +149,10 @@
     { id: 'gongsun', who: who('tang-gongsun', 'passer-lily'), x: 20, y: 9, dir: 'right', name: 'Madam Gongsun', voice: 'gongsun', say: say('Slow hands, quick feet.', 'Watch my sword, not my face.') },
     { id: 'sis1', who: who('tang-sis1', 'student'), x: 12, y: 41, dir: 'right', name: 'Sister One', voice: 'sis1', say: say('Sit down. You are red, I am black.', 'I am the oldest, so I am first.') },
     { id: 'five', who: who('tang-five', 'passer-bo'), x: 11, y: 39, dir: 'down', name: 'Little Five', voice: 'five', say: say('Look, A-Luo! I am taller today!', 'I am number five. I am the last one.') },
-    { id: 'monk', who: who('tang-6', 'passer-lee'), x: 29, y: 41, dir: 'left', name: 'The monk', say: say('Good morning. It is quiet here.', 'I sweep, and the leaves come back.') },
-    { id: 'waterseller', who: who('tang-5', 'barista'), x: 39, y: 20, dir: 'left', name: 'Water seller', say: say('Cold water! One coin!') },
-    { id: 'storyteller', who: who('tang-6', 'passer-lee'), x: 34, y: 34, dir: 'right', name: 'The storyteller', say: say('Sit down! This is a story about a ring.', 'The General is brave. His wife is sad.') },
-    { id: 'cameldriver', who: who('tang-8', 'driver'), x: 4, y: 24, dir: 'right', name: 'Camel driver', say: say('This one is Honey. She is slow, and she bites.', 'We are a long way from home.') },
+    { id: 'monk', who: who('tang-6', 'passer-lee'), x: 29, y: 41, dir: 'left', name: 'The monk', voice: 'monk', say: say('Good morning. It is quiet here.', 'I sweep, and the leaves come back.') },
+    { id: 'waterseller', who: who('tang-5', 'barista'), x: 39, y: 20, dir: 'left', name: 'Water seller', voice: 'st7', say: say('Cold water! One coin!') },
+    { id: 'storyteller', who: who('tang-6', 'passer-lee'), x: 34, y: 34, dir: 'right', name: 'The storyteller', voice: 'teller', say: say('Sit down! This is a story about a ring.', 'The General is brave. His wife is sad.') },
+    { id: 'cameldriver', who: who('tang-8', 'driver'), x: 4, y: 24, dir: 'right', name: 'Camel driver', voice: 'camel', say: say('This one is Honey. She is slow, and she bites.', 'We are a long way from home.') },
     { id: 'qiao', who: who('tang-qiao', 'driver'), x: 72, y: 28, dir: 'right', name: 'Old Qiao', voice: 'qiao', say: say('My boat is old, but she is dry.', 'Bian is far. The water knows the way.'), when: function () { return CAK.gateOpen(); } }
   ];
   // the engine draws everybody in the list, so he waits off the map while the gate is shut

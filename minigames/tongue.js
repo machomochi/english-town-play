@@ -84,7 +84,7 @@ MiniGames.register('tongue',function(){
   if(k==='C')return ['I','like',"don't",'it','no'].concat(lv>1?['not','very']:[],lv>2?['am','really']:[]);return ['Yes,','No,','I','do',"don't",'like'].concat(lv>1?['am','not']:[],lv>2?['it']:[]);};
  g.ask=function(){const rt=this.rt,t=rt.turn;this.line=this.q();this.tray=shuffle(this.tiles()).map(s=>({s,on:0}));this.lay();this.seq=[];this.ph='ask';this.act=0;t.clock=this.clk;t.said=this.line;this.speak(this.line,BOV,t.slow||rt.dir.slow);this.popT=0.3;};
  g.live=function(){const t=this.rt.turn;return this.ph==='ask'&&!!t&&!t.done&&!this.fix&&!(this.rt.lockT>0)&&!this.rt.ending;};
- g.canEat=function(){return !!(this.bowl&&this.bowl.spoon&&this.bowl.x<0.05&&!this.fly&&!this.rt.ending&&(this.ph==='taste'||this.live()));};
+ g.canEat=function(){return !!(this.bowl&&this.bowl.spoon&&this.bowl.x<0.05&&!this.fly&&this.eating==null&&!this.rt.ending&&(this.ph==='taste'||this.live()));};
  g.onHear=function(){const rt=this.rt;if(this.ph==='ask')this.speak(this.line,BOV,true);else if(this.talk)S.speak(rt,[[this.talk.v,this.talk.s]],true);};
  g.onHint=function(){if(!this.live())return;this.rt.hint();this.show=1;if(this.kind==='D')this.peek=3;if(!this.nextTile())this.clear();};
 

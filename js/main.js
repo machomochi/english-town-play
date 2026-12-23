@@ -224,7 +224,9 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
  // The task's picture without emoji (text check, 15 Dec): the word card whose emoji matches, else a pixel icon, else none.
  const TICON={'🙋':'person','👋':'person','🤕':'person','😊':'heart','❤️':'heart','❤':'heart','✅':'tick','🎨':'star','☀️':'sun','📱':'phone','👜':'bag'};
  // A task with no picture of its own shows the card of the word it needs (23 Dec: it took the first word with no emoji, a sunrise for "Large or medium?").
- const taskPic=(e,d,t)=>{const sp=UI.el('span','','ico tpic',d),W=D.WORDS,own=t&&typeof t.needs==='string'&&W[t.needs]?(W[t.needs].col?'colour':t.needs):'',id=e?Object.keys(W).find(k=>W[k]&&!W[k].col&&W[k].p===e)||(TICON[e]?'':own):own;
+ // No picture and no word named (greetings and thanks in Chang'an, her film lines): the card for that kind of task.
+ const TID={hi:'hello',thanks:'thankyou',bye:'bye',tea:'tea',what:'understand',again:'again',seats:'chair'},kind=t=>/^line\d/.test(t.id)?'say':TID[t.id]||'say';
+ const taskPic=(e,d,t)=>{const sp=UI.el('span','','ico tpic',d),W=D.WORDS,own=t&&typeof t.needs==='string'&&W[t.needs]?(W[t.needs].col?'colour':t.needs):t&&t.id?kind(t):'',id=e?Object.keys(W).find(k=>W[k]&&!W[k].col&&W[k].p===e)||(TICON[e]?'':own):own;
   if(id){const im=document.createElement('img');im.alt='';im.draggable=false;im.onerror=()=>im.remove();im.src='assets/cards/card-'+id+'.png';sp.appendChild(im)}
   else if(window.Icons&&TICON[e]&&(!Icons.names||Icons.names.indexOf(TICON[e])>=0))sp.appendChild(Icons.el(TICON[e],2))};
  const draw=()=>{tl.innerHTML='';tasks.forEach(t=>{const d=UI.el('div','','task'+(done[t.id]?' done':'')+(t===next()?' now':''),tl);if(window.Icons){const bx=UI.el('span','','et-box',d);if(done[t.id])bx.appendChild(Icons.el('tick',1));taskPic(t.pic,d,t)}else UI.el('span',(done[t.id]?'☑ ':'☐ ')+t.pic+' ','ico',d);UI.el('span',t.label,'',d)})};
@@ -258,7 +260,7 @@ draw();offer();npc(next().ask);setTimeout(focus,30)})}
 
 /* ---------- home: nap, clothes ---------- */
 // Tonight's page in the diary (ui/parts/diary.js) replaces the old summary; the old card stays as the fallback.
-function summary(){S.diary[S.day]={date:today(),words:S.todayWords.slice(),stars:S.todayStars,line:D.MISSIONS[S.day-1]||'',heard:S.missionDone>=S.day,night:(window.PickUp&&PickUp.on()&&((PickUp.done(S)&&PickUp.night(S.day))||PickUp.row(S.day))||{}).id||''};save();
+function summary(){S.diary[S.day]={date:today(),words:S.todayWords.slice(),stars:S.todayStars,line:D.MISSIONS[S.day-1]||'',heard:S.missionDone>=S.day,night:(window.PickUp&&PickUp.on()&&(((PickUp.done(S)||everyNight())&&PickUp.night(S.day))||PickUp.row(S.day))||{}).id||''};save();
  if(window.Diary)return Diary.tonight({day:S.day,onSaid:()=>{if(S.missionDone<S.day){S.missionDone=S.day;S.coins+=3;S.diary[S.day].heard=true;save();hud()}}});
  return new Promise(res=>{UI.open(true);{const h=UI.head('Day '+S.day);const r=UI.el('span','','',h);UI.stars(r,Math.round(S.todayStars/3),3);const t=UI.el('span','','',r);UI.pix(t,'star','★ ');t.appendChild(document.createTextNode(' '+S.todayStars))}
  const row=UI.el('div','','row words');S.todayWords.forEach(id=>{const b=UI.el('button','','opt',row);UI.pic(id,false,b);UI.el('span',D.WORDS[id].t,'',b);b.onclick=()=>Snd.say(D.WORDS[id].t)});
@@ -290,7 +292,9 @@ function dayDone(){if(S.finished)return monthDone();let wake=null;
  return new Promise(res=>{wake=()=>{if(!document.hidden&&newDay())res('next')};document.addEventListener('visibilitychange',wake);addEventListener('pageshow',wake);addEventListener('focus',wake);UI.open(true);UI.head('Day '+S.day);{const pc=UI.el('div','','pic');if(window.Icons&&Icons.el){pc.style.cssText='display:grid;place-items:center';pc.appendChild(Icons.el('moon',6))}else pc.textContent='🌙'}UI.el('div','See you tomorrow!','big');const c=UI.el('div','','center');
   const ok=UI.el('button','OK','',c);ok.dataset.go=1;ok.onclick=()=>res(newDay()?'next':null);const nx=UI.el('button','Helper: next day now','',c);nx.id='next-now';nx.style.fontSize='.6em';nx.onclick=()=>res('next');
   Snd.say('See you tomorrow!','bf')}).then(r=>{document.removeEventListener('visibilitychange',wake);removeEventListener('pageshow',wake);removeEventListener('focus',wake);return r==='next'?nextDay():null})}
-async function nap(){G.inBed=true;await Alive.dim();const alone=window.PickUp&&PickUp.done(S);if(alone&&PickUp.night(S.day))await PickUp.bed(S.day);else if(!alone)await UI.say(CONFIG.boyfriendName,'Good night!','bf','🌙');await summary();Alive.undim();
+// a month whose every night has its own caption (May, LEVEL.nights), not only the nights alone: it follows his "Good night!"
+const everyNight=()=>!!((D.LEVEL||{}).nights&&window.PickUp&&PickUp.night(S.day));
+async function nap(){G.inBed=true;await Alive.dim();const alone=window.PickUp&&PickUp.done(S);if(alone&&PickUp.night(S.day))await PickUp.bed(S.day);else if(!alone){await UI.say(CONFIG.boyfriendName,'Good night!','bf','🌙');if(everyNight())await PickUp.bed(S.day)}await summary();Alive.undim();
  // rent day (from February, life/rent.js): she pays, or the month starts again (the page reloads)
  if(window.Rent&&await Rent.night()==='lost')return;
  // a night's sleep fills her hearts again (Daniel, 18 Dec); the clinic and food are for the day itself

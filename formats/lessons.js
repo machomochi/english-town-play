@@ -46,10 +46,13 @@
   function has(list, x) { return (list || []).indexOf(x) >= 0; }
   // Rows with a day (callbacks between people: Ben sends her for bread, Mrs Lee knows) play only on that day, first
   // in the practice (dayRows); his texts keep their own day lookup.
-  function shopRows(shop, format) { var own = shop === 'home' && format !== 'teach' && homeHost(); return F.rows(function (r) { return r.shop === shop && r.format === format && (own ? r.month === month() : r.month <= month()) && (!r.day || (format === 'text' && r.month === month())); }); }
-  function dayRows(shop, day) { return F.rows(function (r) { return r.shop === shop && r.day === day && r.format !== 'text' && r.month === month(); }); }
+  function shopRows(shop, format) { var own = format !== 'teach' && (shop === 'home' ? homeHost() : ownKeeper(shop)); return F.rows(function (r) { return r.shop === shop && r.format === format && (own ? r.month === month() : r.month <= month()) && (!r.day || (format === 'text' && r.month === month())); }); }
+  function dayRows(shop, day) { return F.rows(function (r) { return r.shop === shop && r.day === day && r.format !== 'text' && r.format !== 'help' && r.month === month(); }); }
   // A month whose home has its own keeper (own: true in the level file; April: Auntie Feng's kitchen) plays only its own rows
   // there, in that keeper's voice; everywhere else home is Daniel, as before.
+  // the same for any other place with another keeper that month (own: true): July's café is Mimi's, so none of Ben's lines or his game
+  // (from July on: the older months are built and checked with the old rows)
+  function ownKeeper(shop) { var h = (D().SHOPS || {})[shop]; return month() >= 7 && !!(h && h.own); }
   function homeHost() { var h = (D().SHOPS || {}).home; return month() >= 4 && h && h.own && h.voice ? h.voice : null; }
   function month() { return (D().LEVEL && D().LEVEL.month) || 1; }
   function pickFrom(list, seed) { return list.length ? list[Math.abs(seed | 0) % list.length] : null; }
@@ -99,7 +102,8 @@
     if (format === 'help') { var r2 = rows[0]; return r2 ? Object.assign({}, r2) : null; }
     // slot formats: line, oops, listen
     var cands = [];
-    rows.forEach(function (r) { (r.slot || []).forEach(function (w) { if (can(r, w)) { cands.push({ r: r, w: w, f: has(focus, w) }); } }); });
+    var done = function (w) { return !!(window.Memory && Memory.mastered(w)); };   // in a gap she is asked for the word itself: never one she has mastered
+    rows.forEach(function (r) { (r.slot || []).forEach(function (w) { if (can(r, w) && !done(w)) { cands.push({ r: r, w: w, f: has(focus, w) }); } }); });
     if (format === 'oops' || format === 'listen' || format === 'order') { cands = cands.filter(function (c) { return c.r.slot.length > 1; }); }
     if (!cands.length) { var r3 = format === 'order' ? pickFrom(fixed, seed) : null; return r3 ? Object.assign({}, r3) : null; }
     // prefer words not practised yet this visit, then today's focus words
@@ -224,7 +228,9 @@
     if (story.length) { practice = practice.concat(story); last = story[story.length - 1].format; }
     extra.forEach(function (fmt) {
       var t = build(fmt, shop, known, focus, (info.day || 1) + n, used, info.known, n);
-      if (t && fmt === 'help') { t.game = helpGame(shop, n); }
+      if (t && fmt === 'help') {   // a help row with today's day on it asks in its own words (May, day 30)
+        t = Object.assign({}, F.rows(function (r) { return r.shop === shop && r.format === 'help' && r.month === month() && !!r.day && r.day === info.day; })[0] || t); t.game = helpGame(shop, n);
+      }
       if (t && fmt !== last) { practice.push(t); last = fmt; }
     });
     // About me (ui/parts/aboutme.js, formats/me.js): now and then a question about her own life opens the practice
@@ -262,7 +268,7 @@
       var phrase = shopRows('home', 'teach').filter(function (r) { return !r.slot && has(r.new, w) && !used[r.id] && !(out && /\b(I|I'm|me|my)\b/.test(r.line)); })[0];
       var pic = shopRows('home', 'teach').filter(function (r) { return r.slot && has(r.slot, w); })[0];
       var t = phrase ? Object.assign({}, phrase) : pic ? Object.assign({}, pic, { w: w, id: pic.id + '-' + w }) : null;
-      if (t && W[w]) { used[t.id] = 1; t.review = w; if (out) { t.goal = 'Daniel is out. Practise by yourself.'; } turns.push(t); }
+      if (t && W[w]) { used[t.id] = 1; t.review = w; if (out) { t.goal = 'Daniel is out. Practise by yourself.'; } else if ((homeHost() || 'bf') !== 'bf' && /^Daniel /.test(t.goal || '')) { t.goal = 'Answer {name}.'; } turns.push(t); }   // the General's house: Auntie Feng asks, not Daniel
     });
     if (out && !turns.length) { return Promise.resolve({ score: 0, total: 0, missed: [], coins: 0, none: true }); }
     return runTurns(turns, { known: known, focus: words, pool: known }, 'home', out ? { who: '', voice: 'nar' } : { cat: true });

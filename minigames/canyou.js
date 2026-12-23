@@ -55,7 +55,8 @@ MiniGames.register('canyou',function(){
  Object.defineProperty(g,'controls',{get:()=>g.ph==='do'?'four':'tap'});
  g.JOBS=JOBS;
  g.makeWords=function(list,ctx,opts){this.level=clamp((opts&&opts.level)|0||1,1,3);const ws=S.take(list,ctx,{n:9,month:5,only:w=>!!JOBS[w.id]});Object.keys(JOBS).forEach(id=>{if(!ws.some(w=>w.id===id))ws.push(Object.assign({isNew:false},S.word(id)||{id,t:id}));});
-  ws.forEach(w=>{w.isNew=!!w.isNew;w.draw=(c,x,y,s)=>this.icon(c,w.id,x,y,12*s);});return ws;};
+  /* can, can't, do and help keep their own word card; the jobs show the thing she did */
+  ws.forEach(w=>{w.isNew=!!w.isNew;if(w.pic===true&&/^(can|cant|do|help)$/.test(w.id)){delete w.draw;return;}w.draw=(c,x,y,s)=>this.icon(c,w.id,x,y,12*s);});return ws;};
  g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);this.ph='gap';this.w=0.4;this.j=null;this.tk=null;this.tiles=[];this.line=null;this.her=null;this.cry=[];this.t=0;this.act=0;this.glow=0;this.near=6;this.sail=0;this.sailTo=0;this.mast=0;this.herAt={x:560,y:0,wet:0};this.fx=[];this.drift=0;this.v=1;this.dark=0;this.seen={};this.gone=0;this.nod=0;this.out=0;this.hi=0;
   this.rip=[];for(let i=0;i<30;i++)this.rip.push({u:Math.random()*2-1,p:Math.random(),l:Math.random()});
   if(this.level===1)['swim','drive','read'].forEach(k=>{this.seen[k]=1;});

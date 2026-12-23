@@ -9,7 +9,7 @@
      - From level 2 the later clocks run while she works: a red hand goes round and the minute creeps on, so a slow answer has to be
        put right again.
      - Time up: the hands swing home by themselves.
-     - The cuckoo comes out in the middle of it. At the end every clock on the wall strikes together.
+     - The cuckoo comes out in the middle of it. At the end every clock on the wall swings to seven, Stillwater's hour, and they strike together.
    Levels: 1 o'clock and half past, the time written under the clock; 2 quarter past and quarter to, written in the first half;
    3 any five minutes, only heard, sometimes the other way round ("eight forty"). Near times come one after the other: ten past four,
    then ten to four.
@@ -201,7 +201,7 @@ MiniGames.register('setclock',function(){
  g.finish=function(){this.st='over';this.q=null;this.big=null;this.hold=null;this.reply=null;this.ot=0;this.oi=0;this.od=false;this.birdAt=null;};
  g.end=function(dt){
   const rt=this.rt;this.ot+=dt;this.light=Math.min(1,this.light+dt*0.8);
-  while(this.oi<6&&this.ot>0.35+this.oi*0.24){const k=this.cl[this.oi],p=CL[this.oi];k.wob=0.6;k.ring=1.6;const f=[523,587,659,784,880,1046][this.oi];Sound.tone(f,1.1,'sine',0.07);Sound.tone(f*2,0.6,'sine',0.025);for(let i=0;i<6;i++)rt.parts.push(new P.FX.Px(p.x,p.y-this.cut,(Math.random()-0.5)*80,-30-Math.random()*50,0.4,i%2?'#ffe08a':'#fff'));this.oi++;}
+  while(this.oi<6&&this.ot>0.35+this.oi*0.24){const k=this.cl[this.oi],p=CL[this.oi];k.wob=0.6;k.ring=1.6;k.wh={h0:k.h,m0:k.m,h1:7,m1:0,t:0};const f=[523,587,659,784,880,1046][this.oi];Sound.tone(f,1.1,'sine',0.07);Sound.tone(f*2,0.6,'sine',0.025);for(let i=0;i<6;i++)rt.parts.push(new P.FX.Px(p.x,p.y-this.cut,(Math.random()-0.5)*80,-30-Math.random()*50,0.4,i%2?'#ffe08a':'#fff'));this.oi++;}
   if(this.ot>1.9&&!this.od){this.od=true;this.bird={t:0};this.answer(SAY.fin,6);S.speak(rt,[[V,SAY.fin]]);}
   if(this.ot>3.6&&this.od&&!(rt.talkT>0)&&!this.oe){this.oe=true;rt.endRound();}};
 
@@ -278,14 +278,16 @@ MiniGames.register('setclock',function(){
   step(c,x,y-1,o.w,25,INK);step(c,x+1.5,y+0.5,o.w-3,22,'#8a4f28');R(c,x+3,y+1,o.w-6,1.5,'#c98a4d');R(c,x+3,y+19,o.w-6,2,'#5a2f16');
   step(c,x+9,y+3,o.w-18,16,'#4a2a10');step(c,x+10,y+4,o.w-20,14,go&&a>0.5?'#ffe9a0':'#efc566');text(c,'Done',cx,y+11.5,14,INK,'center');};
  g.draw=function(c,t){
-  const rt=this.rt,v=rt.vw,l=-v.l,W=Math.ceil(v.W)+1;S.back(this,c,BACK,{y:70,low:30,fill:'#8a5a34'});
+  const rt=this.rt,v=rt.vw,l=-v.l,W=Math.ceil(v.W)+1;S.back(this,c,BACK,{y:70,low:30,fill:'#5b301d',over:TM.gold});
   for(const o of BGC)small(c,o[0],o[1]-this.cut,o[2],o[3],(o[4]+this.beat*0.05)%60,o[5]);
   for(const m of this.motes){c.globalAlpha=0.35+0.3*Math.sin(m.p*2);R(c,Math.round(m.x),Math.round(m.y),1,1,'#fff0b8');}c.globalAlpha=1;
   if(this.st==='lit'&&this.stT<0.4||this.st==='fly'||this.st==='ask'||this.st==='ok'){}
   this.cl.forEach(k=>this.wallClock(c,k,t));this.cuckoo(c);
   const talk=rt.speaking>0||rt.talkT>0.1;S.host(c,'sw-song',this.sx,this.bl+44-L.hopY(this.nod>0?this.nod:0),2,{talk,t});
   /* the bench in front of him */
-  const im=pic(BENCH);if(im){const y=this.bl-40;for(const[x,f]of[[0,0],[-640,1],[640,1]]){if(x<0&&l>=0||x>0&&W+l<=640)continue;c.save();c.translate(x+(f?640:0),y);if(f)c.scale(-1,1);if(f)c.drawImage(im,0,40,640,60,0,40,640,60);else c.drawImage(im,0,0);c.restore();}}
+  const im=pic(BENCH);if(im){const y=this.bl-40;for(const[x,f]of[[0,0],[-640,1],[640,1]]){if(x<0&&l>=0||x>0&&W+l<=640)continue;c.save();c.translate(x+(f?640:0),y);if(f)c.scale(-1,1);if(f)c.drawImage(im,0,40,640,60,0,40,640,60);else c.drawImage(im,0,0,640,100,0,0,640,100);c.restore();}
+   /* the little movement on its stand runs, a tooth at a tick */
+   const e=this.beat*1.6,q=Math.floor((Math.floor(e)+Math.min(1,(e%1)*5))*4),f=q%12,sh=(x,y,s,X,Y)=>c.drawImage(im,x,y,s,s,X,y0+Y,s,s),y0=y;sh(f*32,100,32,216,8);sh(384+(q*2)%12*16,100,16,239,7);sh(384+(q*2)%12*16,116,16,239,23);}
   else{R(c,l,this.bl,W,200,'#8a5128');R(c,l,this.bl,W,2,INK);}
   this.bigClock(c,t);this.button(c,t);this.tag(c);
   if(this.hold&&this.hold.m==='drag'&&S.holdY()>0&&this.big&&this.big.k>=1){const z=SZ[this.z];this.lens(c,this.big,pic(bigPic(this.big.i,this.z)),z,CL[this.big.i].hands,this.hold);}

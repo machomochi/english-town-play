@@ -26,9 +26,11 @@
   var SHEET = {}, ROW = { down: 0, left: 1, right: 2, up: 3 };
   function sheet(id) { if (!SHEET[id]) { try { SHEET[id] = new Image(); SHEET[id].src = 'assets/characters/char-tang-' + id + '-walk.png'; } catch (e) { return null; } } var im = SHEET[id]; return im && im.complete && im.naturalWidth ? im : null; }
   ['her', 'her-bed', 'him', 'him-bare', 'soldier', 'feng', 'ladywei', 'qiao'].forEach(sheet);
+  // Chloe in the clothes she picked in her wardrobe (js/core/actors.js has those pictures already)
+  function picked() { var id = window.Actors && Actors.costume && Actors.costume('her'); return id && window.View && View.img ? View.img('assets/characters/char-' + id + '-walk.png') : null; }
   // who stands with their feet at (x, y); o: {f: frame, s: whole-number size, rows: how many rows of the sprite from the top, shadow}
   function who(c, id, dir, x, y, o) {
-    o = o || {}; var im = sheet(id), s = o.s || 1, n = o.rows || 64; if (!im) { return; }
+    o = o || {}; var im = (id === 'her' && picked()) || sheet(id), s = o.s || 1, n = o.rows || 64; if (!im) { return; }
     if (o.shadow !== false && n === 64) { oval(c, x, y - 1, 13 * s, 4 * s, 'rgba(42,26,18,.32)'); }
     c.imageSmoothingEnabled = false;
     c.drawImage(im, (o.f || 0) * 48, ROW[dir] * 64, 48, n, x - 24 * s, y - 63 * s, 48 * s, n * s);

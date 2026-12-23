@@ -17,10 +17,10 @@
   'use strict';
   var RECORD = 'nightly';
   var TEST = !!window.TEST;
-  var LAST_DAY = 12;
   var PAGES = [];   // pages other files add (page(p)), each with its own tab after Days and Words
   function D() { return window.DATA; }
   function S() { return (window.ET && ET.S && ET.S()) || {}; }
+  function lastDay() { return (D().DAYS || []).length || 30; }   // the month's own number of days
   function h(tag, cls, text, parent) {
     var e = document.createElement(tag);
     if (cls) { e.className = cls; }
@@ -49,7 +49,7 @@
   function get(key) { return db().then(function (d) { return new Promise(function (res) { var q = d.transaction('rec').objectStore('rec').get(key); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }); }).catch(function () { return null; }); }
   function keys() { return db().then(function (d) { return new Promise(function (res) { var q = d.transaction('rec').objectStore('rec').getAllKeys(); q.onsuccess = function () { res(q.result || []); }; q.onerror = function () { res([]); }; }); }).catch(function () { return []; }); }
   function canRecord() { return !TEST && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
-  function recordsTonight(day) { return RECORD === 'nightly' || day === 1 || day === LAST_DAY; }
+  function recordsTonight(day) { return RECORD === 'nightly' || day === 1 || day === lastDay(); }
   var playing = null;
   function playBlob(rec) {
     if (!rec || !rec.blob) { return; }
@@ -127,7 +127,7 @@
     stickers(page, words);
   }
   function stickers(parent, words) {
-    var grid = h('div', 'dy-stickers', null, parent);
+    var grid = h('div', 'dy-stickers' + (words.length > 6 ? ' many' : ''), null, parent);   // seven words and more: four in a row, so the third row is never cut off under his two lines
     words.forEach(function (id) {
       var w = D().WORDS[id];
       var b = h('button', 'dy-sticker', null, grid); b.type = 'button';
@@ -170,15 +170,16 @@
       var r = bk.right;
       h('div', 'dy-sub', 'My voice', r);
       var big = h('div', 'dy-line', null, r);
-      K().rich(big, line);
+      K().rich(big, line); if (line.length > 40) { big.classList.add('long'); }   // two sentences (April on): smaller, so the buttons below stay on the page
       var snd = K().soundButtons(function () { say(line); }, function () { say(line, true); });
       snd.classList.add('dy-snd'); r.appendChild(snd);
       var unkeys = null;
       if (canRecord() && recordsTonight(day)) { unkeys = spaceKeys(recorder(r, 'day-' + day, line)); }
       // Say it to him: K, +3 coins, once a day. On a night he isn't home (ui/parts/pickup.js) she says it out loud alone.
-      var away = !!(window.PickUp && PickUp.entry && (PickUp.entry(day) || {}).alone);
+      // The same when the line is a secret from him (May's parrot).
+      var pe = window.PickUp && PickUp.entry && PickUp.entry(day) || {}, away = !!(pe.alone || pe.secret);
       var him = h('div', 'dy-him', null, r);
-      var src = window.Speaker && Speaker.CAST && Speaker.CAST.bf ? 'assets/characters/portrait-' + Speaker.CAST.bf.art + '.png' : '';
+      var src = window.Speaker && Speaker.CAST && Speaker.CAST.bf ? 'assets/characters/' + Speaker.head('bf') + '.png' : '';
       if (!away) { him.appendChild(K().portrait(src, 's')); }
       h('span', 'dy-him-t', away ? 'Say it out loud.' : 'Say it to him.', him);
       var kb = K().button({ key: 'K', label: '+3', icon: 'coin' });
@@ -241,10 +242,21 @@
         if (!at) { h('div', 'dy-sub', 'Your first page comes tonight.', bk.left); }
         else { dayPage(bk.left, at, diary[at] || {}); }
         var nums = h('div', 'dy-days', null, bk.left);
-        for (var d = 1; d <= LAST_DAY; d++) {
+        // as many days as fit in the row, the open page's day in the middle, and an arrow at each end that turns to the page before or after
+        var last = lastDay(), turn = function (x) { return function () { at = x; draw(); }; }, side = function (icon, x) {
+          var a = h('button', 'dy-day dy-turn' + (x ? '' : ' off'), icon, nums); a.type = 'button'; a.setAttribute('aria-label', icon === '<' ? 'Page before' : 'Next page');
+          if (x) { a.addEventListener('click', turn(x)); } else { a.disabled = true; }
+          return a;
+        };
+        var prev = days.filter(function (d) { return d < at; }).pop(), next = days.filter(function (d) { return d > at; })[0], from = 1, fit;
+        var first = side('<', prev), gap = parseFloat(getComputedStyle(nums).columnGap) || 3;
+        fit = Math.max(3, Math.floor((nums.clientWidth + gap) / (first.offsetWidth + gap)) - 2);
+        if (fit < last) { from = Math.min(Math.max(1, (at || 1) - Math.floor(fit / 2)), last - fit + 1); } else { fit = last; }
+        for (var d = from; d < from + fit; d++) {
           var b = h('button', 'dy-day' + (d === at ? ' on' : diary[d] ? ' done' : ' off'), String(d), nums); b.type = 'button';
-          if (diary[d]) { b.addEventListener('click', (function (x) { return function () { at = x; draw(); }; })(d)); } else { b.disabled = true; }
+          if (diary[d]) { b.addEventListener('click', turn(d)); } else { b.disabled = true; }
         }
+        side('>', next);
         thenAndNow(bk.right);
       }
       function thenAndNow(r) {
@@ -265,7 +277,7 @@
         h('div', 'dy-sub small', 'Words', r);
         var p1 = K().progress(known, total); r.appendChild(p1.el);
         h('div', 'dy-sub small', 'Stars', r);
-        var p2 = K().progress(s.stars || 0, LAST_DAY * 9); r.appendChild(p2.el);
+        var p2 = K().progress(s.stars || 0, lastDay() * 9); r.appendChild(p2.el);
       }
       function drawWords() {
         var known = Object.keys(s.known || {}).filter(function (id) { return D().WORDS[id]; });

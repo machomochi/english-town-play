@@ -25,6 +25,8 @@
      apart(day)      a month where they sleep apart (DATA.LEVEL.apart, April): the evening ends with a goodbye at the gate,
                      she walks home by herself and nobody is carried. apart: {boat: 30} is the one night that ends on the boat
      boat(day)       that night: from the snippet straight into the boat, no walk and no bed
+     away(day)       the same end for a month where they live together (DATA.LEVEL.boat: 30, May): the talk ends with "To the boat!",
+                     and the night's caption stands over the month's own boat picture (STORY_SCENES '<month>-boat')
    Extra lines, in months that have them (ids ...-a1 before, ...-z1 after, played in that order): rows of format 'before' and
    'after' stand round the day's row, rows of format 'bed' come before the night's caption. One tap goes on from each.
    Plain script, textContent only, no network. ?test=1: UI.answer, data-w and data-go as every lesson screen. */
@@ -53,7 +55,8 @@
     return lines().filter(function (r) { return r.shop === 'pickup' && r.format === fmt && r.month === m && +r.day === +day; }).sort(function (a, b) { return n(a) - n(b); });
   }
   PU.apart = function () { return !!(D().LEVEL && D().LEVEL.apart); };
-  PU.boat = function (day) { var a = D().LEVEL && D().LEVEL.apart; return !!(a && a.boat && +a.boat === +day); };
+  PU.boat = function (day) { var a = D().LEVEL && D().LEVEL.apart, e = PU.entry(day); return !!(a && a.boat && +a.boat === +day) || !!(e && e.boat); };   // or one evening says it: boat: true in the pickup list (July, day 30)
+  PU.away = function (day) { var l = D().LEVEL; return !PU.apart() && !!(l && l.boat && +l.boat === +day); };
   // the lamp picture's line: tonight's own (alone-dN, player review 17 Dec: the same card every night felt copy-pasted), else the month's
   PU.aloneRow = function (day) { var m = month(), own = day && find('alone', day); if (own) { return own; } return lines().filter(function (r) { return r.id === 'pickup-alone' && r.month === m; })[0] || lines().filter(function (r) { return r.id === 'pickup-alone'; })[0] || null; };
 
@@ -163,6 +166,14 @@
     spear: function (c, x, y, side) { x += side < 0 ? -9 : 7; y -= 34; R(c, x + 1, y - 58, 5, 115, INK); R(c, x + 2, y - 48, 3, 104, '#8a5a32'); R(c, x + 2, y - 48, 1, 104, '#c08a4e'); R(c, x - 1, y - 62, 9, 12, INK); R(c, x + 2, y - 66, 3, 5, INK); R(c, x + 3, y - 65, 1, 4, '#e8eaee'); R(c, x + 1, y - 61, 5, 8, '#c9ccd2'); R(c, x + 1, y - 61, 2, 8, '#fafafa'); R(c, x, y - 52, 7, 6, INK); R(c, x + 1, y - 51, 5, 7, '#ce2e32'); R(c, x + 2, y - 44, 3, 3, '#ce2e32'); },
     broom: function (c, x, y, side) { x += side < 0 ? -9 : 7; y -= 10; R(c, x + 1, y - 38, 5, 46, INK); R(c, x + 2, y - 37, 3, 45, '#8a5a32'); R(c, x + 2, y - 37, 1, 45, '#c08a4e'); R(c, x - 4, y - 58, 15, 21, INK); R(c, x - 3, y - 57, 13, 16, '#e0bd6a'); [-1, 3, 7].forEach(function (d) { R(c, x + d, y - 57, 1, 16, '#a8843e'); }); R(c, x - 2, y - 43, 11, 3, '#ce2e32'); },
     sandwich: function (c, x, y) { y -= 13; R(c, x - 1, y - 6, 14, 12, INK); R(c, x, y - 5, 12, 3, '#e8c888'); R(c, x, y - 5, 12, 1, '#f6e2b4'); R(c, x, y - 2, 12, 2, '#6fae4e'); R(c, x, y, 12, 1, '#e0563c'); R(c, x, y + 1, 12, 1, '#f2d24a'); R(c, x, y + 2, 12, 3, '#e8c888'); },
+    // a paper lantern held up on a short stick, with its light (May, day 9: he looks for the parrot on every roof)
+    lantern: function (c, x, y, side) {
+      var d = side < 0 ? -1 : 1, lx = x + d * 10 + (d < 0 ? 0 : 2); y -= 26;
+      [[26, '#ffd98a22'], [17, '#ffd98a33']].forEach(function (g) { for (var i = -g[0]; i < g[0]; i += 2) { var w = Math.round(Math.sqrt(g[0] * g[0] - i * i) / 2) * 2; R(c, lx - w, y - 4 + i, w * 2, 2, g[1]); } });
+      for (var k = 0; k < 11; k++) { R(c, x + d * k, y + 10 - k * 3, 4, 4, INK); R(c, x + d * k + 1, y + 11 - k * 3, 2, 3, '#8a5a32'); }
+      R(c, lx - 1, y - 20, 2, 5, INK); R(c, lx - 8, y - 14, 16, 20, INK); R(c, lx - 10, y - 11, 20, 14, INK);
+      R(c, lx - 6, y - 12, 12, 16, '#ffe9a8'); R(c, lx - 8, y - 9, 16, 10, '#ffe9a8'); R(c, lx - 3, y - 9, 6, 10, '#fff8dc'); R(c, lx - 6, y - 12, 12, 2, '#ce2e32'); R(c, lx - 6, y + 2, 12, 2, '#ce2e32'); R(c, lx - 1, y + 6, 2, 5, '#ce2e32');
+    },
     tea: function (c, x, y) { [0, 5].forEach(function (d) { R(c, x + d - 1, y - 1, 5, 6, INK); R(c, x + d, y, 3, 4, '#fafafa'); R(c, x + d, y, 3, 1, '#c08a4e'); }); },
     letter: function (c, x, y) { R(c, x - 1, y - 1, 8, 6, INK); R(c, x, y, 6, 4, '#fafafa'); R(c, x + 1, y + 1, 4, 1, '#d8d0c0'); R(c, x + 4, y, 2, 1, '#ce2e32'); },
     takeaway: function (c, x, y) { R(c, x - 1, y - 2, 8, 8, INK); R(c, x, y - 1, 6, 6, '#fafafa'); R(c, x + 1, y + 1, 4, 1, '#ce2e32'); R(c, x + 2, y - 4, 2, 2, INK); },
@@ -229,8 +240,15 @@
       if (z && nx >= 11.9) { z.style.fontSize = nx + 'px'; continue; }
       break;
     }
+    if (month() > 2 && sc.lineEl && sc.lineEl.textContent && c.getBoundingClientRect().bottom > low + 2) { c.style.visibility = 'hidden'; }   // still on the sound buttons at its smallest (March's day 19, his long last line): she has read it
   }
-  function fitLater(sc) { var f = function () { fitCap(sc); }; requestAnimationFrame(f); setTimeout(f, 400); setTimeout(f, 900); }
+  // A long line makes the panel taller: everybody in the scene goes up with it, as the hear-again buttons do, and stays behind
+  // it (April's day 1, 23 Dec: half of Sergeant Guo lay on top of the words).
+  function lift(sc) {
+    var box = document.getElementById('box'), p = sc.panel; if (!p || p.parentNode !== box || !p.offsetHeight) { return; }
+    box.querySelectorAll(':scope > .ls-stand').forEach(function (x) { x.style.bottom = 'calc(' + p.offsetHeight + 'px - var(--u) * 2)'; });
+  }
+  function fitLater(sc) { var f = function () { lift(sc); fitCap(sc); }; requestAnimationFrame(f); setTimeout(f, 400); setTimeout(f, 900); }
   // the Chinese under the line in the dialogue panel
   function lineZh(sc, en) {
     var z = zh(en), px = PU.zhPx(false, sc.lineEl), el = sc.puZh; el.textContent = z; el.style.display = z ? '' : 'none'; el.style.fontSize = px + 'px';
@@ -251,7 +269,7 @@
     sc.puCap = h('div', 'pu-cap et-panel', null, box);
     sc.puZh = h('div', 'pu-line-zh', null, sc.lineEl.parentNode); sc.puZh.lang = 'zh-Hans'; sc.puZh.style.display = 'none';
     if (e.with && CAST[e.with] && window.Speaker) {   // the keeper in the scene stands beside him and says nothing
-      var w = h('div', 'ls-stand pu-with', null, box); w.appendChild(Speaker.figure(CAST[e.with]).el);
+      var w = h('div', 'ls-stand pu-with', null, box); if (sc.panel && sc.panel.parentNode === box) { box.insertBefore(w, sc.panel); } w.appendChild(Speaker.figure(CAST[e.with]).el);
     }
     var before = more('before', day), after = more('after', day), apart = PU.apart(), boat = PU.boat(day);
     if (apart) { box.classList.add('pu-apart'); }
@@ -263,6 +281,7 @@
     fitLater(sc);
     var onResize = function () { if (!sc.puCap.isConnected) { window.removeEventListener('resize', onResize); return; } fitLater(sc); };
     window.addEventListener('resize', onResize);
+    if (window.ResizeObserver && sc.panel) { var ro = new ResizeObserver(function () { if (!sc.puCap.isConnected) { ro.disconnect(); return; } lift(sc); fitCap(sc); }); ro.observe(sc.panel); }   // as the words make it grow
     var opts = F.shuffle([{ key: plain(r.answer), text: r.answer, ok: true }].concat((r.options || []).slice(0, 2).map(function (s) { return { key: plain(s), text: s, ok: false }; })));
     return wait(1400).then(function () { return before.length ? talk(sc, before) : null; }).then(function () {
       if (before.length) { turn(sc, 'bf'); if (boat) { box.querySelectorAll('.pu-with').forEach(function (x) { x.remove(); }); sc.puFigs = {}; onSea('I am'); } }
@@ -288,10 +307,11 @@
       return (r.then ? go(sc, 'Next', 'next') : Promise.resolve()).then(function () { return talk(sc, after, true); });
     }).then(function () {
       if (apart && !e.sad) { return goodbye(sc, box, day, e, boat); }
-      if (!e.sad) { return sc.cont(e.alone ? 'OK' : "Let's go home!", 'next'); }
+      if (e.alone && !e.sad && (D().LEVEL || {}).nights && PU.aloneRow(day)) { return goodbye(sc, box, day, e, boat); }   // May: what she sees last, on every night she goes up alone
+      if (!e.sad) { return sc.cont(e.alone ? 'OK' : PU.away(day) ? 'To the boat!' : "Let's go home!", 'next'); }
       if (window.Snippets && Snippets.nightDue(day)) { return sc.cont('OK', 'next'); }   // tonight's painting follows (snippets.js), so no street lamp card
       return sad(sc, box, day, e);
-    }).then(function () { if (sea) { sea.stop(); } if (window.Speaker) { Speaker.dim(false); } return { alone: !!e.alone || (apart && !boat), sad: !!e.sad, boat: boat }; });
+    }).then(function () { if (sea) { sea.stop(); } if (window.Speaker) { Speaker.dim(false); } return { alone: !!e.alone || (apart && !boat), sad: !!e.sad, boat: boat || PU.away(day) }; });
   };
 
   /* ---------- the extra lines ---------- */
@@ -308,7 +328,7 @@
       f = sc.puFigs && sc.puFigs[id];
       if (!f) {
         if (spot === 'pu-with') { box.querySelectorAll('.pu-with').forEach(function (x) { x.remove(); }); }   // one person beside him at a time
-        f = Speaker.figure(id); var w = h('div', 'ls-stand ' + spot, null, box); w.appendChild(f.el);
+        f = Speaker.figure(id); var w = h('div', 'ls-stand ' + spot, null, box); if (sc.panel && sc.panel.parentNode === box) { box.insertBefore(w, sc.panel); } w.appendChild(f.el);
         sc.puFigs = sc.puFigs || {}; if (spot === 'pu-with') { Object.keys(sc.puFigs).forEach(function (k) { if (k !== 'her') { delete sc.puFigs[k]; } }); } sc.puFigs[id] = f;
       }
     }
@@ -321,10 +341,19 @@
     return f;
   }
   function herName() { var n = (window.Speaker && Speaker.name('her')) || ''; return n && n !== 'Name' ? n : 'Chloe'; }
+  // An extra line can take the two of them on to another place of the wait map: DATA.LEVEL.walks = { row id: place id } (May, day 12:
+  // the quarrel starts in the incense shop and goes on on the bridge). The caption belongs to the first place, so it goes.
+  function walkOn(sc, id) {
+    var to = ((D().LEVEL || {}).walks || {})[id], E = window.ET, b = to && E && E.G && E.G.bf, w = b && waitPoint(to, b.day); if (!w) { return; }
+    var at = free(w.tx * 16 + 8, w.ty * 16 + 12), me = free(w.tx * 16 - 12, w.ty * 16 + 12);
+    b.x = at.x; b.y = at.y; b.keeper = null; E.P.x = me.x; E.P.y = me.y; E.P.dir = 'right';
+    document.querySelectorAll('#box .pu-with').forEach(function (x) { x.remove(); }); sc.puCap.style.display = 'none';
+  }
   // rows one after the other, each with one tap to go on; last: the last one goes straight on (the goodbye has its own button)
   function talk(sc, rows, last) {
     return rows.reduce(function (p, r, i) {
       return p.then(function () {
+        walkOn(sc, r.id);
         var f = turn(sc, r.who); lineZh(sc, r.line);
         var said = sc.say(r.line, { voice: r.who, fig: f });
         fitLater(sc);
@@ -340,7 +369,7 @@
     if (own) {
       return go(sc, 'Next', 'next').then(function () {
         turn(sc, 'nar'); sc.puCap.style.display = 'none';
-        lineZh(sc, own); var said = sc.say(own, { voice: 'nar', fig: null }); return wait(TEST ? 0 : 500).then(function () { return go(sc, 'Go home', 'next'); }).then(function () { return said && null; });
+        lineZh(sc, own); var said = sc.say(own, { voice: 'nar', fig: null }); fitLater(sc); return wait(TEST ? 0 : 500).then(function () { return go(sc, 'Go home', 'next'); }).then(function () { return said && null; });
       });
     }
     return go(sc, 'Good night', 'next').then(function () {
@@ -378,10 +407,12 @@
     // the dark room with one pillow empty is the picture; the caption is the panel's line, with its Chinese under it
     sc.puZh = h('div', 'pu-line-zh', null, sc.lineEl.parentNode); sc.puZh.lang = 'zh-Hans';
     if (PU.apart()) { return bedApart(sc, box, day, r); }
+    var X = window.STORY_SCENES || {}, sea = PU.away(day) && X[month() + '-boat'] ? picture(box, X[month() + '-boat']) : null;
+    if (sea) { box.classList.add('pu-sea'); }
     sc.show(plain(r.goal)); lineZh(sc, r.goal);
     return wait(500).then(function () { return sc.say(plain(r.goal), { voice: 'nar', fig: null }); })
       .then(function () { return sc.cont('Good night', 'next'); })
-      .then(function () { if (window.Speaker) { Speaker.dim(false); } });
+      .then(function () { if (sea) { sea.stop(); } if (window.Speaker) { Speaker.dim(false); } });
   };
   // A night in the maids' room (April): the 'bed' rows first, if the day has any, over their own picture; then the caption;
   // then the line she says to herself. The one night on the boat has the boat's picture behind it.

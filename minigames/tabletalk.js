@@ -154,7 +154,7 @@ MiniGames.register('tabletalk',function(){
    if(q.got)this.dish(c,q.got,q.fix?x-22:x,T+36+(this.z>1?6:0),this.z>1?1.25:1);if(q.fix)this.dish(c,q.fix,x+26,T+40+(this.z>1?6:0),this.z>1?1.25:1);
    /* how patient: the face by their shoulder */
    if(turn&&!turn.demo&&this.ph!=='in'&&q.said){const p=q.mood!=null&&(q.got||q.shake>0)?q.mood:S.left(rt);if(p!=null)P.face(c,Math.round(x+k*74),Math.round(T-20),p,1.15);}
-   const keep=rt.written(turn)&&(this.level===1||turn&&(turn.demo||turn.hint)||rt.dir.slow);if(!q.got&&q.said&&this.ph!=='call'&&(keep||q.show>0&&(rt.written(turn)||q.show>4))||(this.ph==='eat'&&q.show>4))this.slip(c,q,x);});
+   /* a wrong plate in front of them stands where the note is: the note comes back when the plate goes */const over=this.name&&this.dishes.some((d,j)=>d.dy<-30&&Math.abs(this.slotX(j)+d.dx-x)<60);const keep=!over&&rt.written(turn)&&(this.level===1||turn&&(turn.demo||turn.hint)||rt.dir.slow);if(!q.got&&q.said&&this.ph!=='call'&&(keep||!over&&q.show>0&&(rt.written(turn)||q.show>4))||(this.ph==='eat'&&q.show>4))this.slip(c,q,x);});
   /* her tray */
   const tr=pic(TRAY),z=this.z,ty=this.trayY;if(tr){const cap=30,w=Math.min(612,612);if(z===1)c.drawImage(tr,14,ty);else{const mid=612-2*cap*z;c.drawImage(tr,0,0,cap,70,14,ty,cap*z,70*z);c.drawImage(tr,cap,0,mid/z,70,14+cap*z,ty,mid,70*z);c.drawImage(tr,612-cap,0,cap,70,14+w-cap*z,ty,cap*z,70*z);}}
   const h=this.held;

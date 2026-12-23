@@ -81,12 +81,15 @@
   // place id: its picture in assets/world. A place not listed (February's stalls) shows its word card instead.
   var BUILDING = { lumi: 'building-boutique', bus: 'building-stop', mart: 'building-shop', street: 'building-flowers', sleep: 'prop-bed' };
   'cafe clinic home bakery noodles farmhouse tailor barber school lau fong'.split(' ').forEach(function (k) { BUILDING[k] = 'building-' + k; });
+  // DATA.LEVEL.look: { place id: picture file } for the houses of a month in another world (levels/05-may.js)
+  function look(id) { var L = ((D() && D().LEVEL) || {}).look; return (L && L[id]) || ''; }
   function building(id, parent, cls, fallback) {
     var w = document.createElement('span'); w.className = 'ms-b ' + (cls || ''); parent.appendChild(w);
     function none() { w.textContent = ''; w.classList.add('nob'); fallback(w); }
-    if (!BUILDING[id]) { none(); return w; }
+    var own = ((D() && D().LEVEL) || {}).places ? look(id) : '';   // a month in another world: its own house, never January's
+    if (!BUILDING[id] && !own || id !== 'sleep' && ((D() && D().LEVEL) || {}).places && !own) { none(); return w; }
     var im = document.createElement('img'); im.alt = ''; im.draggable = false; im.onerror = none;
-    im.src = 'assets/world/' + BUILDING[id] + '.png';
+    im.src = own || 'assets/world/' + BUILDING[id] + '.png';
     im.onload = function () { if (im.clientWidth > im.naturalWidth) { im.classList.add('small'); } };
     w.appendChild(im); return w;
   }
@@ -95,7 +98,7 @@
     var sp = window.Speaker, c = sp && sp.CAST && sp.CAST[voice]; if (!c || !c.art) { return null; }
     var w = document.createElement('span'); w.className = 'ms-who';
     var im = document.createElement('img'); im.alt = ''; im.draggable = false;
-    im.src = 'assets/characters/' + (c.face ? 'face-' + c.face : 'portrait-' + c.art) + '.png';
+    im.src = 'assets/characters/' + sp.head(voice) + '.png';
     im.onerror = function () { w.remove(); };
     w.appendChild(im); parent.appendChild(w);
     var n = sp.name ? sp.name(voice) : c.name;
@@ -125,7 +128,7 @@
       function draw(t, i) {
         shown = i; card.textContent = '';
         var text = i === d.now || !listed ? (q.text || t.label) : t.label, spoken = i === d.now || !listed ? (q.say || q.text) : t.label;
-        var pic0 = UI.el('div', '', 'ms-pic' + (t.id === 'sleep' || !BUILDING[t.id] ? ' in' : ''), card);
+        var pic0 = UI.el('div', '', 'ms-pic' + (t.id === 'sleep' || !(BUILDING[t.id] || look(t.id)) ? ' in' : ''), card);
         building(t.id, pic0, 'big', function (w) { pic(t.pic || q.pic || '', w, 'big', t.word); });
         if (t.voice) { person(t.voice, pic0); }
         var tx = UI.el('div', '', 'ms-t', card);

@@ -65,7 +65,7 @@ function polo(){if(PO.bg)return PO;const T=MiniGames.tang,{mk,outl,blob,roof,fro
  return PO;}
 const april=()=>!!(MiniGames.tang&&MiniGames.tang.on());
 
-MiniGames.titles.frisbee='Frisbee with Max';
+MiniGames.titles.frisbee='Polo Practice';
 MiniGames.register('frisbee',function(){const APR=april(),SAY=APR?PLINES:LINES,F=APR?Object.assign({},FIELD,{y0:56}):FIELD;
  const g={voice:APR?'guo':'wu',controls:'tap',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:APR?'POLO PRACTICE':'FRISBEE WITH MAX',hearHint:false,hintKey:false,
   card:APR?{host:'Sergeant Guo',who:MiniGames.tang.face('guo'),goal:'Kick the ball to Number Three. Watch the wind!'}:{host:'Mr Dean',goal:'Throw where Max can catch it. Mind the wind!'}};

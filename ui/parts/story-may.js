@@ -172,10 +172,11 @@
     kept(c, 'wharf', function (q) { fall(q, 0, 128, '#9cc3d4', '#f2e6c4'); R(q, '#f2e6c4', 0, 128, W, 232); town(q, 134, .36, '#cdbfb2', .58, 7); });
     water(c, 134, t, 'day'); boat(c, 430, 184, t, { mast: 1, qiao: false });
     kept(c, 'quay', function (q) { R(q, '#8a6a48', 0, 178, W, 182); for (var x = 0; x < W; x += 22) { R(q, '#a07c54', x, 180, 20, 180); R(q, '#b88f62', x, 180, 20, 2); R(q, '#6e5236', x + 20, 178, 2, 182); } R(q, K, 0, 177, W, 2); pic(q, 'bld-wharf', 148, 186, 1); pic(q, 'prop-bj-fareboard', 268, 192, 1); });
-    if (k) { // "They had none.": two people, one empty purse, and a moth
+    if (k) { // "They had nine.": two people, one flat purse, nine coins in a row, and a moth
       wash(c, 'rgba(60,44,70,.35)', 'source-over'); big(c, 'her', 250, 300, .62); big(c, 'him', 382, 302, .62);
       var y = 96 + wave(t, 600, 1); for (var n = 0; n < 40; n++) { var pw = n < 30 ? Math.round(5 + 15 * Math.sin(Math.min(1, (n + 3) / 24) * Math.PI / 2)) : Math.round(20 - (n - 30) * .9); R(c, K, 316 - pw - 1, y + n, pw * 2 + 3, 1); R(c, '#b0763e', 316 - pw, y + n, pw * 2 + 1, 1); R(c, '#d8a468', 316 - pw + 2, y + n, 5, 1); R(c, '#8a5830', 316 + pw - 5, y + n, 5, 1); }
       R(c, '#c23a2e', 302, y + 31, 29, 3); R(c, '#c23a2e', 330, y + 33, 2, 14); R(c, '#c23a2e', 300, y + 33, 2, 10); oval(c, 316, y + 40, 12, 3, K); oval(c, 316, y + 40, 10, 2, '#4a2c1a'); R(c, '#e8c890', 312, y + 14, 9, 1); R(c, '#e8c890', 312, y + 14, 1, 9);
+      for (n = 0; n < 9; n++) { var nx = 264 + n * 13, ny = 158; oval(c, nx, ny + 1, 6, 6, K); oval(c, nx, ny, 6, 6, K); oval(c, nx, ny, 5, 5, '#c89a4a'); oval(c, nx - 1, ny - 1, 4, 4, '#e0b860'); R(c, K, nx - 1, ny - 1, 3, 3); }
       var f = still() ? 0 : Math.floor(t / 130) % 2, mx = 318 + (still() ? 8 : Math.round(Math.sin(t / 420) * 14)), my = 156 + (still() ? 0 : Math.round(Math.cos(t / 310) * 5)); R(c, '#f4ecd8', mx - 6, my - (f ? 4 : 1), 5, f ? 6 : 3); R(c, '#f4ecd8', mx + 2, my - (f ? 4 : 1), 5, f ? 6 : 3); R(c, K, mx - 1, my - 2, 3, 6);
     } else {
       who(c, 'qiao', 'left', 372, 208); who(c, 'her', 'right', 310, 210); who(c, 'him', 'right', 338, 214);
@@ -234,7 +235,7 @@
     if (/Bianjing/.test(s)) { return qiaoSays(c, t); }
     if (/richest/.test(s)) { return richest(c, t); }
     if (/six hundred/.test(s)) { return wharf(c, t, 0); }
-    if (/none/.test(s)) { return wharf(c, t, 1); }
+    if (/had nine/.test(s)) { return wharf(c, t, 1); }
     if (/Madam Sun/.test(s)) { return pinned(c, t); }
     if (/pay day/.test(s)) { return evening(c, t, { on: [[6, 'him', 'down']] }); }
     if (/buy you/.test(s)) { return present(c, t, 0); }
@@ -356,6 +357,17 @@
     stars(c, t, 26, 60); water(c, 134, t, 'dusk'); boat(c, 306, 196, t, { mast: 1, her: 'right', him: 'left', herId: 'her-blue', himId: 'him-hat', lamp: 1, look: 'right' }); ripples(c, 306, 192, t, '#e8a678'); gleam(c, 396, 198, 40, 'rgba(255,190,110,.7)', t, 12);
     for (var i = 0; i < 5; i++) { var gx = 470 + i * 16 + (still() ? 0 : t / 90 % 60), gy = 66 + Math.abs(i - 2) * 6, f = still() ? i % 2 : Math.floor(t / 240 + i) % 2; R(c, '#2a2040', gx, gy + f, 4, 1); R(c, '#2a2040', gx + 4, gy + 1 - f, 1, 1); R(c, '#2a2040', gx + 5, gy + f, 4, 1); }
   }
+  // the last night of the month (ui/parts/pickup.js, away): two bags, one lamp, and the city small behind them
+  function awayBoat(c, t) {
+    kept(c, 'away', function (q) {
+      fall(q, 0, 100, '#14163a', '#8a5478'); fall(q, 98, 134, '#8a5478', '#e8987c'); R(q, '#e8987c', 0, 132, W, 228); light(q, 150, 118, 170, 'rgba(255,190,120,.42)');
+      for (var x = 0; x < W; x++) { var h = 7 + 6 * Math.sin(x / 71 + 1) + 4 * Math.sin(x / 19); R(q, '#4a3462', x, 134 - h, 1, h); }
+      q.save(); q.beginPath(); q.rect(0, 0, 330, 136); q.clip(); town(q, 134, .2, '#3a2a54', .72, 3, 1); q.restore();
+      var cv = document.createElement('canvas'), z; cv.width = W; cv.height = H; z = cv.getContext('2d'); bow(z, 150, 100, .26); z.globalCompositeOperation = 'source-atop'; R(z, 'rgba(52,34,78,.55)', 0, 0, W, H); q.drawImage(cv, 0, 0);
+    });
+    stars(c, t, 34, 70); water(c, 134, t, 'dusk'); for (var i = 0; i < 7; i++) { var lx = 24 + i * 44; light(c, lx, 126, 12, 'rgba(255,180,90,.7)', still() ? .8 : .6 + .3 * Math.sin(t / 420 + i * 2)); gleam(c, lx, 137, 22, 'rgba(255,190,110,.6)', t, 4); }
+    boat(c, 372, 206, t, { mast: 1, her: 'left', him: 'left', herId: 'her-blue', himId: 'him-hat', lamp: 1, look: 'right' }); ripples(c, 372, 202, t, '#e8a678');
+  }
   function lookBack(c, t) {
     kept(c, 'back', function (q) { fall(q, 0, 120, '#0e1230', '#33305c'); R(q, '#33305c', 0, 120, W, 240); town(q, 132, .3, '#1c1c40', .88, 3); var cv = document.createElement('canvas'), z; cv.width = W; cv.height = H; z = cv.getContext('2d'); bow(z, 386, 74, .36); z.globalCompositeOperation = 'source-atop'; R(z, 'rgba(22,20,54,.66)', 0, 0, W, H); q.drawImage(cv, 0, 0); });
     stars(c, t, 60, 100); water(c, 132, t, 'night');
@@ -388,6 +400,8 @@
     if (/looked back/.test(s)) { return lookBack(c, t); }
     return comeBack(c, t);
   };
+
+  S['5-boat'] = function (c, t) { awayBoat(c, t); };
 
   /* ---------- the photo on the chest, in the room over the restaurant ---------- */
   var PHOTO = new Image(); PHOTO.src = 'assets/story/photo.jpg';

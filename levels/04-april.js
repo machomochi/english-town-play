@@ -270,8 +270,10 @@
     gift: { day: 27, shop: 'pavilion' },   // Lady Wei's hairpin, from her own hair
     // Coins, no rent. objectiveLang is '' on purpose: January's 'zh' would carry over (Levels.apply), and April's goals are English.
     level: {
-      places: [CH], costume: { her: 'tang-her', him: 'tang-him' }, objectiveLang: '',
-      notes: true,                 // no phone here: his morning text is a paper note, and the water boy carries her answer (formats/text.js)
+      places: [CH], objectiveLang: '',
+      // what they wear: Daniel's armour, and the clothes she picks in her wardrobe (closet: their slot in dress/looks.js; Coco sells them at the silk shop)
+      closet: 'tang', costume: { get her() { var s = window.ET && window.ET.S && window.ET.S(); return window.Looks ? window.Looks.costume(s, 'tang') : 'tang-her'; }, him: 'tang-him' },
+      notes: 'Give it to the water boy',   // no phone here: his morning text is a paper note, and the water boy carries her answer (formats/text.js)
       apart: { boat: 30 },         // she sleeps in the maids' room, he in the barracks: goodbyes, no carrying; day 30 ends on the boat (ui/parts/pickup.js)
       // The bag (plans/inventory.md). Lady Wei's hairpin is the keepsake, so it is in the bag's own file, not here.
       rent: false,                 // she sleeps in the General's house

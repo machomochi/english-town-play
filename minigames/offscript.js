@@ -21,7 +21,7 @@ const C='assets/characters/';
 /* ---------------- the people ---------------- */
 /* base: the townsperson the Tang sheet is made from (used until the sheet is there); m: a man; hd: how much lower the head is */
 const WHO={
- her:{sheet:'tang-her',base:'her'},
+ her:{get sheet(){const id=window.Actors&&Actors.costume&&Actors.costume('her')||'';return id.startsWith('tang-her')?id:'tang-her'},base:'her'},// in the clothes she picked in her wardrobe
  feng:{sheet:'tang-feng',base:'look-5',v:'feng',n:'Auntie Feng',hd:3,room:'kitchen',line:'A-Luo! You are late!',stamp:'pot'},
  coco:{sheet:'tang-coco',base:'boutique-owner',v:'silkcoco',n:'Coco',room:'silk',line:'Good morning! Green silk for your lady?',stamp:'silk'},
  an:{sheet:'tang-dran',base:'nurse',v:'dran',n:'Doctor An',room:'medicine',line:'Next, please! Show me your tongue.',stamp:'leaf'},
@@ -35,7 +35,7 @@ const WHO={
 const EYES={her:[-3,4,-47,'#ecb688'],feng:[-3,4,-46,'#ecb688'],coco:[-3,4,-48,'#ecb688'],an:[-3,4,-49,'#ecb688'],wei:[-4,4,-48,'#ecb688'],li:[-4,3,-48,'#ecb688'],luo:[-3,4,-46,'#ecb688'],guard:[-3,3,-48,'#ecb688'],guard2:[-3,3,-48,'#ecb688'],him:[-3,4,-48,'#ecb688'],five:[-4,3,-38,'#ecb688'],sis:[-4,4,-48,'#ecb688'],zhou:[-6,2,-50,'#ecb688'],yu:[-4,4,-48,'#ecb688'],guo:[-3,3,-48,'#ecb688']};
 /* the Tang sheets that are in the game (tools/costume.py makes them); a name that is not here is drawn with its base */
 const READY=['tang-her','tang-feng','tang-coco','tang-dran','tang-ladywei','tang-generalli','tang-motherluo','tang-soldier','tang-him','tang-five','tang-sis2','tang-zhou','tang-kiteyu','tang-guo'];
-const sheet=id=>C+'char-'+(READY.indexOf(WHO[id].sheet)>=0?WHO[id].sheet:WHO[id].base);
+const sheet=id=>{const s=WHO[id].sheet;return C+'char-'+(id==='her'||READY.indexOf(s)>=0?s:WHO[id].base)};
 
 /* ---------------- the scenes ---------------- */
 /* a clue: [who, the word on the tile, whose (you: the listener, i: Chloe, a and b: the others, ab: both), what is seen, the answer nobody wrote, wrong words when the game can't choose them] */

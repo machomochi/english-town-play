@@ -121,7 +121,7 @@ MiniGames.register('polebalance',function(){
  /* the acrobat, his feet on x,y; f: 0 calm, 1 oh, 2 laughing; l and r: his arms */
  g.man=function(c,x,y,r,f,l,q){const im=pic(A+'man.png');if(!im)return;c.save();c.translate(x,y);c.rotate(r);c.scale(MK,MK);smooth(c);arm(c,'man',50,28,-40,-398+182,l,false,1);arm(c,'man',50,28,40,-398+182,q,true,1);c.drawImage(im,f*184,0,184,400,-92,-398,184,400);c.restore();c.imageSmoothingEnabled=false;};
  g.girl=function(c,x,y,r,f,l,q){const im=pic(A+'girl.png');if(!im)return;c.save();c.translate(x,y);c.rotate(r);c.scale(GK,GK);smooth(c);arm(c,'girl',44,20,-21,-342+160,l,false,1);arm(c,'girl',44,20,21,-342+160,q,true,1);c.drawImage(im,f*135,0,135,344,-67,-342,135,344);c.restore();c.imageSmoothingEnabled=false;};
- g.chloe=function(c,t){const im=pic(A+'chloe.png');if(!im)return;const b=this.world(),down=this.ph==='down'||this.ph==='mount'&&this.falls>0,pr=this.ph==='down'&&this.pole?this.pole.r:this.ph==='mount'?0:this.th,x=b.x-14,go=Math.abs(this.w)>0.12&&this.ph==='up',st=go?Math.abs(Math.sin(this.clock*11))*2.4:0,r=-pr*0.16+(go?Math.sin(this.clock*11)*0.02:0);
+ g.chloe=function(c,t){const im=pic(A+'chloe.png');if(!im)return;const b=this.world(),down=this.ph==='down'||this.ph==='mount'&&this.falls>0,pr=this.ph==='down'&&this.pole?this.pole.r:this.ph==='mount'?0:this.th,x=b.x-9.5,go=Math.abs(this.w)>0.12&&this.ph==='up',st=go?Math.abs(Math.sin(this.clock*11))*2.4:0,r=-pr*0.16+(go?Math.sin(this.clock*11)*0.02:0);
   c.save();c.globalAlpha=0.34;c.fillStyle='#2a1018';c.beginPath();c.ellipse(x,FLOOR,27,7,0,0,7);c.fill();c.restore();
   c.save();c.translate(x,FLOOR-st);c.rotate(r);c.scale(CK,CK);smooth(c);const oh=Math.abs(this.th)>0.3||this.ph==='down'&&this.t0<1.2;
   arm(c,'chloe',50,24,-30,-398+182,(this.ph==='up'?1.25+this.u*0.35+pr*0.9+(oh?Math.sin(this.clock*17)*0.25:0):this.ph==='bow'?2.1+Math.sin(t*9)*0.3:0.5),false,1);
@@ -129,7 +129,7 @@ MiniGames.register('polebalance',function(){
   /* the pole, the board on it, and her hand round it */
   const fx=b.x+r*-54,fy=b.y-st;c.save();c.translate(fx,fy);c.rotate(pr);smooth(c);R(c,-3.6,-POLE,7.2,POLE,INK);R(c,-2.6,-POLE,5.2,POLE,'#d8b45e');R(c,-1.8,-POLE,1.6,POLE,'#f4dc92');R(c,1.4,-POLE,1.2,POLE,'#a87e36');for(let i=1;i<5;i++)R(c,-3.2,-i*14,6.4,1.6,'#7a5722');c.restore();TH(c,40,20,40,7,fx+Math.sin(pr)*POLE,fy-Math.cos(pr)*POLE,pr,0.86,20,4);
   c.save();c.translate(x,FLOOR-st);c.rotate(r);c.scale(CK,CK);smooth(c);arm(c,'chloe',50,24,40,-398+182,Math.PI-pr*0.9-0.42,true,1);c.drawImage(im,(oh?1:0)*164,0,164,400,-82,-398,164,400);c.restore();c.imageSmoothingEnabled=false;
-  TH(c,88,20,26,12,fx,fy+3,r,0.9,13,6);};
+  TH(c,88,20,26,16,fx-0.5,fy-1.5,r,0.62,13,1);};
  g.thing=function(c,q,t){const k=q.k,up=this.ph==='up'||this.ph==='bow',bad=this.ph==='up'&&Math.abs(this.th)>0.25,wv=Math.sin(this.clock*16)*0.35;
   if(k==='man'){const chair=up&&this.n>=3,f=this.ph==='down'||bad?1:this.ph==='bow'||this.cheer>0.45?2:0,tl=this.th*1.5;let l=1.36+tl,r=1.36-tl;if(chair){l=2.78;r=2.78;}else if(bad){l+=wv;r-=wv;}if(this.ph==='down'){l=1.5+wv*2;r=1.5-wv*2;}if(this.ph==='bow'&&!chair){l=r=2.3+Math.sin(t*9)*0.25;}this.man(c,q.x,q.y+(up?0:3),q.r,f,l,r);}
   else if(k==='girl'){const f=this.ph==='down'||bad?1:this.ph==='bow'||this.cheer>0.4?2:0,tl=this.th*1.7;let l=1.25+tl,r=1.25-tl;if(bad){l+=wv;r-=wv;}if(this.ph==='down')l=r=1.8+wv*2;if(this.ph==='bow')l=r=2.2+Math.sin(t*9+1)*0.3;this.girl(c,q.x,q.y+1,q.r,f,l,r);}

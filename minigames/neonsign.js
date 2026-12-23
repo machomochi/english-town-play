@@ -14,7 +14,7 @@
 'use strict';
 if(!window.MiniGames||!MiniGames.stage)return;
 const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,Sound,pic}=L,{R,step,text,textW,panel,wood,INK,GOLD}=P;
-const A='assets/world/june-neonsign',CH='assets/characters/char-',MA='shma';
+const A='assets/world/june-neonsign',CH='assets/characters/char-',MA='shma',HER='shher';
 const D=[[0,-1],[1,0],[0,1],[-1,0]],opp=s=>(s+2)%4,key=(x,y)=>x+','+y; /* sides: 0 up, 1 right, 2 down, 3 left */
 
 /* ---------- the signs ---------- */
@@ -137,7 +137,7 @@ MiniGames.register('neonsign',function(){
  g.makeBoard=makeBoard;g.trace=trace;g.turnsLeft=turns;g.LV=LV;g.WORDS=WORDS;
  g.makeWords=function(list,ctx,opts){this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));return [];};
  g.init=function(rt){this.rt=rt;MiniGames.fun(rt,this,{better:'more',unit:s=>s+' people looked up'});this.frame(rt);
-  S.preload([A+'.png',A+'-lights.png',A+'-street.png',A+'-street-lights.png',CH+MA+'-walk.png',CH+'her-walk.png','assets/world/june-prop-tram.png'].concat(POOL.map(p=>CH+p+'-walk.png')));
+  S.preload([A+'.png',A+'-lights.png',A+'-street.png',A+'-street-lights.png',CH+MA+'-walk.png',CH+HER+'-walk.png','assets/world/june-prop-tram.png'].concat(POOL.map(p=>CH+p+'-walk.png')));
   this.used=[];this.signs=[];this.people=0;this.fixed=0;this.crowd=[];this.fin=new S.Finger(this);this.parts=[];this.talk=null;this.n=-1;this.act=0;this.hold=0;
   const lv=LV[this.level];this.plan=lv.map((s,i)=>{let w=s.w;if(!w){const o=WORDS[s.n].filter(x=>!this.used.includes(x)&&!(x==='BAGS'&&this.used.includes('TEA')));w=pick(o);}this.used.push(w);return {spec:s,word:w};});
   this.next();};
@@ -285,7 +285,7 @@ MiniGames.register('neonsign',function(){
   if(b.away){const u=Math.floor(b.t*14)%2;r(-4,-3,8,3,'#0e1320');r(-3,-3,6,2,'#6f7374');r(3,-4,3,3,'#6f7374');if(u)r(-3,-8,5,5,'#8c8f92');else r(-3,-1,5,4,'#5f5f66');return;}
   const n=Math.floor(b.t*1.3)%5===0?1:0;r(-5,-5,9,5,'#0e1320');r(-7,-3,3,2,'#0e1320');r(1,-9+n,5,5,'#0e1320');r(-4,-5,7,4,'#7d8296');r(-4,-5,7,1,'#b3b3ba');r(-3,-3,4,1,'#5f5f66');r(2,-8+n,3,4,'#5d7a8c');r(3,-7+n,1,1,'#0e1320');r(5,-6+n,2,1,'#d47b42');r(-1,0,1,2,'#d47b42');r(1,0,1,2,'#d47b42');};
  g.who=function(c,who,x,y,row,fr){const im=pic(CH+who+'-walk.png');P.shadow(c,x,y-2,11);if(im)c.drawImage(im,(fr||0)*48,row*64,48,64,Math.round(x-24),Math.round(y-63),48,64);};
- g.folk=function(c,t){const y=this.fl-7,run=this.ph==='run'&&this.boom,hop=run?L.hopY(0.3+0.3*Math.sin(t*9)):0;this.who(c,MA,52,y,this.ph==='run'?3:0);this.who(c,'her',592,y-(run?Math.abs(Math.sin(t*8))*5:0),this.ph==='run'||this.ph==='play'?3:0);
+ g.folk=function(c,t){const y=this.fl-7,run=this.ph==='run'&&this.boom,hop=run?L.hopY(0.3+0.3*Math.sin(t*9)):0;this.who(c,MA,52,y,this.ph==='run'?3:0);this.who(c,HER,592,y-(run?Math.abs(Math.sin(t*8))*5:0),this.ph==='run'||this.ph==='play'?3:0);
   if(this.ph==='dark'){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=0.16;const p=this.wrongPiece()||{x:this.B.cols/2,y:2},x=this.cx(p.x),yy=this.cy(p.y);c.fillStyle='#fff0b8';c.beginPath();c.moveTo(66,y-34);c.lineTo(x-26,yy-14);c.lineTo(x+26,yy+20);c.fill();c.globalAlpha=0.25;c.beginPath();c.arc(x,yy,C2(this.C),0,7);c.fill();c.restore();}
   if(this.talk&&this.talk.t>0){const s=this.talk.s,w=textW(c,s,14)+34;S.beside(c,this.rt,{x:82,y:this.fl-52,ty:14,lines:[{s}],shown:true});}};
  /* how wide a letter stands in a small sign (I is narrow) */

@@ -39,7 +39,7 @@ const SAY={start:["I'm on the blue boat. Are you ready?",'Hi! My boat is very fa
 MiniGames.register('dragonboat',function(){
  const g={view:{minH:288},voice:HIM,controls:'four',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:'DRAGON BOAT RACE',card:{host:' Daniel ',face:FACE,/* the spaces keep this month's face: the runner puts his modern one on every card of 'Daniel' */goal:'You are the drummer! Tap the drums in the rings.'}};
  g.makeWords=function(list,ctx,opts){this.level=clamp((opts&&opts.level)|0||1,1,3);return [];};
- g.init=function(rt){this.rt=rt;MiniGames.fun(rt,this,{better:'less',unit:s=>s.toFixed(1)+' seconds'});this.frame(rt);this.lv=LV[this.level];this.size();
+ g.init=function(rt){this.rt=rt;MiniGames.fun(rt,this,{better:'less',label:'Time',unit:s=>s.toFixed(1)+' seconds'});this.frame(rt);this.lv=LV[this.level];this.size();
   S.preload([MAY+'scene-pool.png',MAY+'bld-goldenpool.png',A+'crew.png',A+'drum.png',A+'prize.png',A+'beats.png',FACE].concat(['red','tail','blue','gold'].map(n=>A+n+'-'+this.kn+'.png')));
   this.me={x:0,v:0};this.riv=[{n:'blue',x:0,v:0,sd:-1,who:11,k:0,ph:0.3},{n:'gold',x:0,v:0,sd:1,who:12,k:-0.05,ph:2.1}];this.flow=0.35;this.combo=0;this.bestCombo=0;this.boost=0;
   this.now=-3.2;this.time=0;this.ph='ready';this.notes=[];this.beats=[];this.nt=0;this.bar=0;this.t0=0;this.flowZ=0;this.arm=[0,0];this.oar=[1,1];this.fx=[];this.pops=[];this.talk=null;this.said={};this.surge=0;this.shake=0;this.tn=0;this.idle=0;this.order=[];this.place=1;this.slowmo=1;this.shot=null;this.hits=0;this.count=4;this.rung=[0,0];this.missed=0;this.late=0;this.over=false;this.fast=[];this.tip=0;this.pulse=0;this.b0=null;
@@ -136,7 +136,7 @@ MiniGames.register('dragonboat',function(){
     ln(up[0],up[1],b[0],b[1],INK,px*0.022+1.6);ln(m[0],m[1],b[0],b[1],INK,px*0.062+2);ln(up[0],up[1],m[0],m[1],'#dcae6a',px*0.022);ln(m[0],m[1],b[0],b[1],o.blade,px*0.062);ell(q,h[0],h[1],px*0.026,px*0.022,'#e8b48a');
     if(b[3]>0.5&&z>0.8){q.globalAlpha=0.85;q.fillStyle='#f2fff8';const l=px*0.15;q.fillRect(Math.round(b[0]-l/2),Math.round(b[1]-1),Math.ceil(l),Math.max(1,Math.round(px*0.02)));q.globalAlpha=1;}}}
   if(!o.sheet){const T=TAB['tail'+this.kn];spr(q,A+'tail-'+this.kn+'.png',0,0,T[2],T[3],T[0]+Math.sin(t*3)*1.5,T[1],T[2],T[3]);}};
- g.draw=function(c,t){const v=this.rt.vw,lx=Math.ceil(v.l),W=Math.ceil(v.W)+2,H=Math.ceil(v.H),k=K_();S.back(this,c,MAY+'scene-pool.png',{low:0});
+ g.draw=function(c,t){const v=this.rt.vw,lx=Math.ceil(v.l),W=Math.ceil(v.W)+2,H=Math.ceil(v.H),k=K_();S.back(this,c,MAY+'scene-pool.png',{low:230});
   let B=this.buf;if(!B||B.width!==W||B.height!==H){B=this.buf=document.createElement('canvas');B.width=W;B.height=H;}
   const q=B.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,H);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.setTransform(1,0,0,1,lx,0);const go=this.ph==='ready'?0.1:this.me.v;
   if(this.shake>0)q.translate(Math.round(Math.sin(t*70)*2*this.shake*5),Math.round(Math.cos(t*83)*1.5*this.shake*5));

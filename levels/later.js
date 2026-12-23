@@ -35,10 +35,12 @@
       'minigames/witness.js', 'minigames/underbench.js', 'minigames/whichboy.js', 'minigames/pinclue.js', 'minigames/liftgirl.js', 'minigames/lostfound.js', 'minigames/ahfu.js', 'minigames/newbag.js',
       'minigames/ballroom.js', 'minigames/tramrun.js', 'minigames/zongzi.js', 'minigames/neonsign.js', 'jobs/shanghai.js', 'life/shanghai.js', 'ui/parts/story-june.js', 'levels/06-june.js'],
     /* July: Sunny Island */
-    7: ['levels/words-07.js', 'places/sunny-island.js', 'minigames/anything.js', 'minigames/traycheck.js', 'minigames/devbench.js', 'minigames/weatherboard.js', 'minigames/kencam.js',
-      'minigames/slipwall.js', 'minigames/remember.js', 'minigames/shells.js', 'minigames/crabs.js', 'minigames/sandcastle.js', 'jobs/sunny-island.js', 'life/sunny-island.js', 'levels/07-july.js'],
-    /* August: Stillwater (minigames/timekit.js is the month's shared clock, dates and people; more to come: plans/08-august/build.md) */
-    8: ['levels/words-08.js', 'minigames/timekit.js', 'minigames/holdline.js', 'jobs/stillwater.js', 'levels/08-august.js'],
+    7: ['levels/words-07.js', 'places/sunny-island-cast.js', 'places/sunny-island-art.js', 'places/sunny-island-props.js', 'places/sunny-island-rooms.js', 'places/sunny-island.js', 'minigames/anything.js', 'minigames/traycheck.js', 'minigames/devbench.js', 'minigames/weatherboard.js', 'minigames/kencam.js',
+      'minigames/slipwall.js', 'minigames/remember.js', 'minigames/shells.js', 'minigames/crabs.js', 'minigames/sandcastle.js', 'jobs/sunny-island.js', 'life/sunny-island.js', 'ui/parts/story-july.js', 'levels/07-july.js'],
+    /* August: Stillwater (minigames/timekit.js is the month's shared clock, dates and people; plans/08-august/build.md) */
+    8: ['levels/words-08.js', 'places/stillwater-cast.js', 'places/stillwater-art.js', 'places/stillwater-rooms.js', 'places/stillwater.js', 'minigames/timekit.js', 'minigames/setclock.js', 'minigames/timetable.js',
+      'minigames/towncal.js', 'minigames/holdline.js', 'minigames/badline.js', 'minigames/weddingday.js', 'minigames/windclock.js', 'minigames/teapick.js', 'minigames/skipstone.js', 'minigames/lamplight.js', 'minigames/latesw.js',
+      'jobs/stillwater.js', 'life/stillwater.js', 'ui/parts/calldaniel.js', 'ui/parts/story-august.js', 'levels/08-august.js'],
     /* September: Kite Hill */
     9: ['levels/words-09.js', 'places/kite-hill.js', 'minigames/mydiary.js', 'minigames/stallday.js', 'minigames/whathappened.js', 'minigames/stepstory.js', 'minigames/kiteshop.js', 'minigames/thennow.js', 'minigames/bells.js',
       'minigames/toporanges.js', 'minigames/bicycle.js', 'minigames/marbles.js', 'minigames/kite-kh.js', 'jobs/kite-hill.js', 'life/kite-hill.js', 'levels/09-september.js'],

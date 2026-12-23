@@ -298,8 +298,14 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
   if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);marks.push({left:W0.left+(vx-2)*sc,right:W0.left+(vx+15)*sc,top:W0.top+(vy-24)*sc,bottom:W0.top+(vy+2)*sc})}
   const spot=TM.spread(stops,k,28);
   stops.forEach((o,i)=>{const[vx,vy]=toV(spot[i][0],spot[i][1]);marks.push({left:W0.left+(vx-14)*sc,right:W0.left+(vx+14)*sc,top:W0.top+(vy-14)*sc,bottom:W0.top+(vy+18)*sc})});
-  const placed=[];
+  const placed=[],tidy=!!(window.Places&&Places.current&&Places.current().tidyMap);
   plates.filter(o=>!o.s.classList.contains('area')).concat(plates.filter(o=>o.s.classList.contains('area'))).forEach(o=>{if(o.s.style.display==='none')return;let r=o.s.getBoundingClientRect();
+   // a crowded place (tidyMap in its place file): each plate takes the nearest free spot, never on another plate, her pin, the flag,
+   // a numbered stop or the buttons; a spot's plate that finds none is left out (its name still shows when she points at it)
+   if(tidy&&!o.s.classList.contains('area')){const free=(x,y)=>{const q={left:r.left+x-sc,right:r.right+x+sc,top:r.top+y-sc,bottom:r.bottom+y+sc};return q.left>=W0.left&&q.right<=W0.right&&q.top>=W0.top&&q.bottom<=W0.bottom&&!placed.some(z=>hit(q,z))&&!marks.some(z=>hit(q,z))&&!busy.some(z=>hit(q,z))};
+    let best=null;for(let y=-40;y<=32;y+=2)for(let x=-36;x<=36;x+=4){const d=Math.abs(y)*1.3+Math.abs(x);if((!best||d<best[2])&&free(x*sc,y*sc))best=[x,y,d]}
+    if(best){o.s.style.left='calc('+o.s.style.left+' + '+best[0]*sc+'px)';o.s.style.top='calc('+o.s.style.top+' + '+best[1]*sc+'px)';placed.push(o.s.getBoundingClientRect());return}
+    if(o.s.classList.contains('spot')){o.s.style.display='none';return}}
    // keep every plate whole on the screen
    const m=3*sc,sx=Math.max(0,W0.left+m-r.left)-Math.max(0,r.right-(W0.right-m)),sy=Math.max(0,W0.top+m-r.top)-Math.max(0,r.bottom-(W0.bottom-m));
    if(sx||sy){o.s.style.left='calc('+o.s.style.left+' + '+sx+'px)';o.s.style.top='calc('+o.s.style.top+' + '+sy+'px)';r=o.s.getBoundingClientRect()}

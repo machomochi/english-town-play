@@ -245,7 +245,7 @@
       else if (cap.mode === 'none' && !today('cap') && dist(C.x, C.y) > 230) { cap.mode = 'lie'; }   // he was quicker: she can try again
     },
     draw: function (t, s) {
-      var C = CAPS[s.day]; if (!C || !dayTime(s) || !near(C.x, C.y, 260, 190)) { return; } var im = pic('cap');
+      var C = CAPS[s.day]; if (!C || !dayTime(s) || !near(C.x, C.y, 260, 190)) { return; } var im = pic('cap'); if (!im) { return; }
       if (s.day === 17) { stand(prop('flowerpot'), C.x - 14, C.y - 2, 0); stand(prop('flowerpot-1'), C.x + 14, C.y - 2, 0); }
       if (s.day === 18) { stand(pic('crate'), C.x, C.y + 1.5, 0); }
       if (cap.mode === 'held' && im) { var x = ET.P.x + (ET.P.dir === 'left' ? -9 : 9), y = ET.P.y; View.queue(y + (ET.P.dir === 'up' ? -.2 : .2), function (c) { View.at(c, x, y - 12); c.drawImage(im, -12, -10); View.world(c); }); return; }
@@ -371,7 +371,7 @@
       r(c, 0, 0, 168, 158, '#e5d3b7'); r(c, 0, 0, 168, 4, '#c99130');
       for (f = Math.floor(pos); f <= Math.ceil(pos) + 1; f++) {   // the floors slide past the open door
         if (f < 1 || f > 5) { continue; } y = 146 + Math.round((pos - f) * 100); c.save(); c.beginPath(); c.rect(28, 46, 112, 100); c.clip(); r(c, 28, y - 92, 112, 92, WALLS[f - 1]); r(c, 28, y - 92, 112, 3, '#f3f5f6'); r(c, 28, y - 22, 112, 22, '#a98b72'); r(c, 28, y - 22, 112, 2, '#5f5146'); r(c, 28, y, 112, 8, '#5f5146'); r(c, 28, y, 112, 2, '#dfd8c6');
-        for (i = 0; i < 3; i++) { r(c, 30 + i * 40, y - 88, 30, 16, 'rgba(255,255,255,.25)'); } r(c, 52, y - 74, 64, 16, K); r(c, 53, y - 73, 62, 14, '#5a191c'); View.pixText(c, f + ' ' + GOODS[f - 1], 84, y - 66, f === 5 ? 1 : 2, '#faeb66'); c.restore();
+        for (i = 0; i < 3; i++) { r(c, 30 + i * 40, y - 66, 30, 34, 'rgba(255,255,255,.25)'); } r(c, 52, y - 90, 64, 16, K); r(c, 53, y - 89, 62, 14, '#5a191c'); View.pixText(c, f + ' ' + GOODS[f - 1], 84, y - 82, f === 5 ? 1 : 2, '#faeb66'); c.restore();
       }
       if (off !== null && gone < 1) { gone = Math.min(1, gone + dt * .8); }
       sprite(c, 'shman1', off === null ? 'up' : 'down', 112, 146 + (off === null ? 0 : Math.round(off * 100 * Math.min(1, gone * 2))) - 4, 1); if (off !== null && gone > .5 && Math.abs(off) > .12) { icon(c, 'what', 114, 50 + Math.round(off * 100)); }
@@ -530,19 +530,19 @@
     // the red boat of the post office wins, every time, and it is always close; her drum brings her own boat nearer
     function place(l, k) { var red = l === 'red', slow = red ? 0 : l === mine ? .055 - Math.min(.035, good * .004) : l === 'green' ? .075 : .1; return Math.max(0, k * (1 - slow) + Math.sin(k * 9 + LANES.map(function (q) { return q[0]; }).indexOf(l) * 2) * .02 * (1 - k)); }
     function view(c) {
-      var t = now() - t0, k = Math.min(1.06, t / len), run = 1500, cam = Math.min(run - 212, place('red', k) * run - 120), i, x, still2 = STILL;
+      var t = now() - t0, k = Math.min(.97, t / len), run = 1500, cam = Math.min(run - 250, place('red', k) * run - 90), i, x, still2 = STILL;
       r(c, 0, 0, 320, 150, '#907861'); r(c, 0, 0, 320, 18, '#cfe0dc'); for (i = -1; i < 9; i++) { x = i * 44 - Math.round(cam * .35) % 44; r(c, x, 4 + i % 2 * 3, 40, 14, '#8c8f92'); r(c, x, 2 + i % 2 * 3, 40, 3, '#3a4557'); r(c, x + 7, 9 + i % 2 * 3, 6, 5, '#4c4b50'); r(c, x + 24, 9 + i % 2 * 3, 6, 5, '#4c4b50'); }
       r(c, 0, 18, 320, 10, '#dfd8c6'); r(c, 0, 18, 320, 1, '#f3f5f6'); r(c, 0, 26, 320, 3, '#8a8073'); for (i = -1; i < 12; i++) { r(c, i * 30 - Math.round(cam * .8) % 30, 19, 1, 7, '#c4bba6'); }
       sprite(c, 'shhim', 'down', 900 - cam * .8, 27, 1); icon(c, 'dumpling', 906 - cam * .8, 0);   // on the other bank, alone, with a rice dumpling he is not eating
       for (i = 0; i < 40; i++) { x = (i * 83 - Math.round(cam) % 340 + 680) % 340 - 10; r(c, x, 32 + (i * 29) % 116, 8 + i % 3 * 4, 1, i % 3 ? '#b89a72' : '#74604c'); }
-      x = run - cam + 96; if (x < 330) { for (i = 0; i < 12; i++) { r(c, x + (i % 2) * 4, 30 + i * 10, 4, 5, '#f3f5f6'); r(c, x + ((i + 1) % 2) * 4, 30 + i * 10, 4, 5, '#b2191b'); } }
+      x = run - cam; if (x < 330) { for (i = 0; i < 12; i++) { r(c, x + (i % 2) * 4, 30 + i * 10, 4, 5, '#f3f5f6'); r(c, x + ((i + 1) % 2) * 4, 30 + i * 10, 4, 5, '#b2191b'); } }
       LANES.forEach(function (l, n) {
         var bx = Math.round(place(l[0], k) * run - cam), by = 76 + n * 34 + (still2 ? 0 : Math.round(Math.sin(t * 5 + n) * 1)), a = prop('dragonboat'), b = pic('boat-' + l[0]), st = Math.floor(t * 3.2 + n) % 2; if (!a || !b) { return; }
         c.drawImage(a, bx, by - 74); crew.forEach(function (w, j) { var im = View.img('assets/characters/char-' + w + '-walk.png'); if (im) { c.drawImage(im, 0, 128, 48, 44, bx + 24 + j * 18 + st * 2, by - 58 + st, 48, 44); } }); c.drawImage(b, bx, by - 74);
         for (var j = 0; j < 8; j++) { r(c, bx + 18 + j * 24 - (st ? 6 : 0), by - 2 + j % 2, 9, 1, '#e5d3b7'); } r(c, bx - 6 - st * 4, by - 3, 12, 1, '#e5d3b7');
         if (l[0] === mine) { r(c, bx + 92, by - 72, 12, 9, K); r(c, bx + 93, by - 71, 10, 7, '#fffbe8'); r(c, bx + 96, by - 63, 4, 3, K); r(c, bx + 97, by - 69, 2, 3, '#b2191b'); }
       });
-      if (k >= 1.05 && !over1) { over1 = 1; done(); } if (t - beat * .62 > 0 && !over1) { beat++; note(beat % 4 === 0 ? 92 : 74, 0, .08, .22); tap = t; }
+      if (k >= .95 && !over1) { over1 = 1; done(); } if (t - beat * .62 > 0 && !over1) { beat++; note(beat % 4 === 0 ? 92 : 74, 0, .08, .22); tap = t; }
     }
     async function done() {
       if (ui.over()) { return; } ui.buttons([{ t: 'OK', q: 1 }]); if (mine === 'red') { sfx('star'); ui.set('boat-win'); await said('boat-win'); return; }
@@ -601,7 +601,7 @@
   var SUN7 = { 6: 1, 13: 2, 20: 3, 27: 4 }, bandS = { beat: 0, next: 0, fast: 1, solo: -1, until: 0 }, BX = 880, BY = 144;
   var TUNE = [72, 0, 76, 79, 77, 0, 76, 74, 72, 0, 74, 76, 74, 0, 67, 0, 69, 0, 72, 76, 74, 0, 72, 69, 67, 69, 71, 74, 72, 0, 0, 0], BASS = [48, 55, 53, 55, 48, 55, 50, 55, 53, 57, 50, 57, 55, 50, 48, 43];
   function bandOn(s) { return dayTime(s) && !!SUN7[s.day]; }
-  var couple = actor('couple', 'shman3', 'shman3', 'An old couple', null), LISTEN = [['shlady2', 50.6, 10.2], ['shboy1', 51.7, 10.5], ['shman1', 59.4, 10.4]].map(function (q, i) { var a = actor('listen' + i, q[0], q[0], '', null); a.home = [q[1], q[2]]; return a; }); couple.own = 1;
+  var couple = actor('couple', 'shman3', 'shman3', 'An old couple', null), LISTEN = [['shlady2', 49.4, 10.4], ['shboy1', 52.5, 10.7], ['shman1', 59.4, 10.4]].map(function (q, i) { var a = actor('listen' + i, q[0], q[0], '', null); a.home = [q[1], q[2]]; return a; }); couple.own = 1;
   pop({
     tick: function (dt, s, t) {
       if (!bandOn(s)) { away(couple); LISTEN.forEach(away); return; } at(couple, 57.4, 10.3); LISTEN.forEach(function (q) { at(q, q.home[0], q.home[1], 'up'); });
@@ -641,10 +641,10 @@
   function atStairs() { return ET.G.scene === 'sun' && !lessonAt('sun') && ET.P.x > 214 && ET.P.x < 268 && ET.P.y > 112 && ET.P.y < 146; }
   pop({ room: function (sc, s, t, dt) {
     if (sc === 'attic' && mem().photo3) { View.queue(2, function (c) { atticFrame(c); }); return []; } if (sc !== 'sun') { if (stair.her) { ET.G.busy = false; } stair.day = ''; stair.her = 0; return []; } var out1 = [], n = s.day < 9 ? 1 : s.day < 14 ? 2 : s.day < 20 ? 3 : 4, k = s.day + '|' + visit(s), sis = n === 4, p;
-    if (stair.day !== k) { stair = { t: 0, k: 0, up: 1, rides: 0, day: k, her: 0, wait: 1.2, said: 0 }; }
+    if (stair.day !== k && !stair.her) { stair = { t: 0, k: 0, up: 1, rides: 0, day: k, her: 0, wait: 1.2, said: 0 }; }
     if (stair.her) {   // she rides it herself
-      stair.her += dt; var a = stair.her, h = a < 4 ? a / 4 : a < 6.4 ? 1 : Math.max(0, 1 - (a - 6.4) / 2.6), q = slope(Math.min(.86, h * .62)); ET.P.x = q[0]; ET.P.y = q[1]; ET.P.dir = a < 6.4 ? 'right' : 'left'; ET.P.moving = false;
-      if (a > 3.6 && !stair.line) { stair.line = 1; bubble('moving-ride', function () { return [ET.P.x - 34, ET.P.y - 8]; }); } if (a > 9) { stair.her = 0; stair.line = 0; ET.G.busy = false; ET.P.x = 238; ET.P.y = 132; ET.P.dir = 'down'; if (!mem().coin.stairs) { mark('stairs'); coin('stairs'); } }
+      stair.her += dt; var a = stair.her, h = a < 4 ? a / 4 : a < 6.4 ? 1 : Math.max(0, 1 - (a - 6.4) / 2.6), q = slope(Math.min(.86, h * .48)); ET.P.x = q[0]; ET.P.y = q[1]; ET.P.dir = a < 6.4 ? 'right' : 'left'; ET.P.moving = false;
+      if (a > 3.6 && !stair.line) { stair.line = 1; bubble('moving-ride', function () { return [ET.P.x - 66, ET.P.y - 10]; }); } if (a > 9) { stair.her = 0; stair.line = 0; ET.G.busy = false; ET.P.x = 238; ET.P.y = 132; ET.P.dir = 'down'; if (!mem().coin.stairs) { mark('stairs'); coin('stairs'); } }
       return [];
     }
     if (!stairOn(s) || lessonAt('sun')) { return []; }
@@ -688,13 +688,13 @@
   function atticFrame(c) { var p = pic('photos'); if (!p) { return; } View.screen(c); r(c, 387, 87, 22, 16, '#c9b292'); c.drawImage(p, 304, 34, 152, 74, 388, 88, 20, 14); View.world(c); }
 
   /* ====================================================== 14. a lost toy train */
-  var toyBoy = actor('toyboy', 'shboy2', 'shboy2', 'A small boy', toyTalk), BEDS = [[51.2, 9.4], [57.9, 9.3], [60, 12.2], [56, 10.6]], toy = { i: 0, wait: 0, a: 0, run: 0 }, RAIL = { x: 880, y: 124, rx: 116, ry: 44 };
+  var toyBoy = actor('toyboy', 'shboy2', 'shboy2', 'A small boy', toyTalk), BEDS = [[51.2, 9.4], [53.4, 10.6, 1], [56.6, 10.6, 1], [57.9, 9.3], [60, 12.2], [56, 10.6], [53.4, 10.6, 1]], toy = { i: 0, wait: 0, a: 0, run: 0 }, RAIL = { x: 880, y: 124, rx: 116, ry: 44 };
   function toyLost(s) { return dayTime(s) && s.day >= 3 && s.day <= 11 && !mem().toyDone; }
   pop({
     tick: function (dt, s, t) {
       if (mem().toyDone && dayTime(s)) { toy.a += dt * .62; } if (!toyLost(s)) { if (toy.stay && dayTime(s) && mem().toyDone && now() - toy.stay < 40) { faceHer(toyBoy); return; } away(toyBoy); return; }
       if (toyBoy.x < 0) { at(toyBoy, BEDS[0][0], BEDS[0][1], 'up'); } if (panel()) { toyBoy.moving = false; return; } if (dist(toyBoy.x * T + 8, toyBoy.y * T + 14) < 34 || bubs.length && near(toyBoy.x * T, toyBoy.y * T, 60, 60)) { faceHer(toyBoy); return; }
-      if (toy.wait > 0) { toy.wait -= dt; toyBoy.dir = 'up'; toyBoy.moving = false; return; } var b = BEDS[(toy.i + 1) % 4]; if (step(toyBoy, b[0], b[1], 34, dt)) { toy.i++; toy.wait = 2.4; toyBoy.dir = 'up'; }
+      if (toy.wait > 0) { toy.wait -= dt; toyBoy.dir = 'up'; toyBoy.moving = false; return; } if (bandOn(s)) { at(toyBoy, BEDS[0][0], BEDS[0][1], 'up'); toy.i = 0; return; } var b = BEDS[(toy.i + 1) % 7]; if (step(toyBoy, b[0], b[1], 34, dt)) { toy.i++; if (!b[2]) { toy.wait = 2.4; toyBoy.dir = 'up'; } }
     },
     draw: function (t, s) {
       var im = pic('train'), f = STILL ? 0 : Math.floor(t * 7) % 2, m = mem(); if (!im) { return; }

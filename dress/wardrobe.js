@@ -5,6 +5,9 @@
    doesn't own shows its price, she can try it on in the mirror, and buy it right there ("Buy it for 120?").
    A shop opens on its own goods, and its person greets her and thanks her in their voice.
 
+   In a month that dresses her in another world's clothes (DATA.LEVEL.costume), the screen shows and sells only that world's
+   (DATA.LEVEL.closet names their slot in looks.js; without it, just what she has on). Her own clothes wait in the save.
+
    Wardrobe.open({tab, shop, furniture, pick}) → Promise, resolves when she closes it (OK or Esc); pick: the id of a thing to show first
    Also: the new accessories (cap, hat, bow, glasses) are drawn over her here (wraps Actors.worn),
    and the shop counters of the barber, tailor and shoe shop offer a look (wraps Visits.counter).
@@ -22,7 +25,11 @@ W.SHOPS={lumi:{who:'Coco',voice:'coco',tab:'clothes',hi:'Hello! Do you want to t
   ask:'Would you like to try on some clothes?'},
  barber:{who:'Mr Kwok',voice:'kwok',tab:'hair',hi:'Hello! Take a seat. Which hairstyle would you like?',ask:'Would you like a new hairstyle today?'},
  tailor:{who:'Mrs Yip',voice:'yip',tab:'clothes',hi:'Hello! Have a look. Coats, skirts and pants.',ask:'Would you like to see my coats and skirts?'},
- shoes:{who:'Uncle Ming',voice:'ming',tab:'legs',hi:'Hello! Which shoes do you like?',ask:'Would you like to try on some shoes?'}};
+ shoes:{who:'Uncle Ming',voice:'ming',tab:'legs',hi:'Hello! Which shoes do you like?',ask:'Would you like to try on some shoes?'},
+ // Chang'an (April): the same Coco, at the silk shop in the East Market
+ silkshop:{who:'Coco',voice:'silkcoco',tab:'clothes',hi:'This is my best silk! Which one do you like?',ask:'I have some new dresses. Do you want to try one on?'}};
+W.lines=()=>THANKS.concat('Thank you!');// (for the recordings, tools/month-lines.js)
+// THANKS is said by the shop person when she buys something
 const THANKS=['Here you are. It looks great on you!','Thank you! You look lovely.','Here you go. Very nice!'];
 const FURN_TAB={wardrobe:'clothes','makeup-desk':'face','hat-stand':'things','bag-hooks':'things','shoe-rack':'legs',rack:'clothes'};
 
@@ -91,6 +98,7 @@ W.thing=(id,cvs,m)=>thingArt(id).then(s=>{if(!s||!cvs.isConnected||!cvs.getBound
 W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S(),Lk=L(),UI=window.UI;
  if(!S||!Lk||!UI||!window.Paperdoll||!Paperdoll.ready()){res();return}
  addIcons();Lk.repair(S);S.worn=Array.isArray(S.worn)?S.worn:[];S.owned=Array.isArray(S.owned)?S.owned:[];
+ const cos=window.Actors&&Actors.costume&&Actors.costume('her')||'',world=cos?(DATA.LEVEL.closet||'costume'):'';// another world's clothes
  const shop=o.shop&&W.SHOPS[o.shop]?o.shop:null,SH=shop?W.SHOPS[shop]:null;
  const st={tab:o.tab||(o.furniture&&FURN_TAB[o.furniture])||(SH&&SH.tab)||'clothes',dir:'down',sel:0,zone:'grid',trial:null,ask:null,note:'',noteT:0};
  UI.open(true);const box=$('box');box.classList.add('closeup','dressup');
@@ -108,16 +116,20 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  const turnBy=k=>{st.dir=DIRS[(DIRS.indexOf(st.dir)+k+4)%4];if(window.Snd)Snd.beep('tap')};
  tl.onclick=ev=>{ev.stopPropagation();turnBy(1)};tr.onclick=ev=>{ev.stopPropagation();turnBy(-1)};cv.onclick=ev=>{ev.stopPropagation();turnBy(1)};
  // which tabs: a shop shows only the tabs with its goods
- const TABS=Lk.TABS.filter(t=>!shop||itemsOf(t).length);
+ const TABS=world?[{id:'clothes',name:'Clothes',slots:[world]},{id:'things',name:'Things',slots:['things']}].filter(t=>itemsOf(t).length):Lk.TABS.filter(t=>!shop||itemsOf(t).length);
  if(!TABS.some(t=>t.id===st.tab))st.tab=TABS[0].id;
- function itemsOf(t){let list=[];for(const s of t.slots){if(s==='things'){const D=window.DATA;list=list.concat((D&&D.ITEMS||[]).filter(it=>(!it.old||S.owned.includes(it.id))&&(!shop||it.shop===shop||(shop==='lumi'&&it.price>0&&!it.shop))).map(it=>({thing:true,it})))}
+ function itemsOf(t){let list=[];for(const s of t.slots){if(s==='costume')list.push({thing:false,it:{id:'costume',slot:s,name:'My clothes',price:0,sheet:cos}});
+   else if(s==='things'&&world)list=list.concat((DATA.ITEMS||[]).filter(it=>it.world===world&&!shop&&S.owned.includes(it.id)).map(it=>({thing:true,it})));
+   else if(s==='things'){const D=window.DATA;list=list.concat((D&&D.ITEMS||[]).filter(it=>(!it.old||S.owned.includes(it.id))&&(!shop||it.shop===shop||(shop==='lumi'&&it.price>0&&!it.shop))).map(it=>({thing:true,it})))}
    else list=list.concat(Lk.inSlot(s).filter(it=>!shop||it.shop===shop).map(it=>({thing:false,it})))}return list}
  const tabBtns=TABS.map(t=>{const b=el('button','et-btn dr-tab',tabs);
   b.appendChild(icon('dr-'+(t.id==='clothes'?'dress':t.id==='legs'?'skirt':t.id==='things'?'hat':t.id),2));el('span','',b,t.name);
   b.onclick=ev=>{ev.stopPropagation();st.tab=t.id;st.sel=0;st.zone='grid';st.ask=null;build();if(window.Snd)Snd.beep('tap')};return b});
  // what she sees in the mirror: her look, or the thing she is trying on
- const owns=x=>x.thing?S.owned.includes(x.it.id):Lk.owns(S,x.it.id);
- const wearing=x=>x.thing?S.worn.includes(x.it.id):S.look[x.it.slot]===x.it.id;
+ const owns=x=>x.thing?S.owned.includes(x.it.id):x.it.slot==='costume'||Lk.owns(S,x.it.id);
+ const wearing=x=>x.thing?S.worn.includes(x.it.id):x.it.slot==='costume'||S.look[x.it.slot]===x.it.id;
+ // her whole picture in another world's clothes (one thing, or what she has on)
+ const cosSrc=(it,kind)=>'assets/characters/char-'+(it&&it.slot!=='costume'?Lk.costume(S,world,it.id):world==='costume'?cos:Lk.costume(S,world))+'-'+kind+'.png';
  function lookNow(){const l=Object.assign({},S.look);if(st.trial&&!st.trial.thing)l[st.trial.it.slot]=st.trial.it.id;return l}
  function wornNow(){let w=S.worn.slice();if(st.trial&&st.trial.thing){const id=st.trial.it.id,g=GROUPS.find(g=>g.includes(id));if(g)w=w.filter(x=>!g.includes(x));if(!w.includes(id))w.push(id)}return w}
  // the cards
@@ -126,9 +138,10 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  // part for every card in a slot, so the pictures line up, and every one fits wholly inside its part (frame pixels, 48x64,
  // measured from the parts). The picture is then trimmed to her drawn pixels, scaled by a whole number and centred.
  const AREA={hair:[8,0,34,45],hairCol:[8,0,34,45],eyes:[12,2,26,27],lips:[12,2,26,27],cheeks:[12,2,26,27],marks:[12,2,26,27],
-  top:[9,1,30,57],coat:[9,1,30,57],bottom:[11,30,30,32],socks:[13,47,26,17],shoes:[13,47,26,17]};
+  world:[8,0,32,53],top:[9,1,30,57],coat:[9,1,30,57],bottom:[11,30,30,32],socks:[13,47,26,17],shoes:[13,47,26,17]};
  function cardPic(x,cvs){const r=cvs.getBoundingClientRect();if(!r.width||!r.height)return;
   if(x.thing){W.thing(x.it.id,cvs,.12);return}
+  if(world){const src=cosSrc(x.it,'talk');cvs.dataset.src=src;load(src).then(im=>{if(im&&cvs.isConnected&&cvs.dataset.src===src)fitIn(cvs,im,...AREA.world,.03,-.04)});return}
   const look=Object.assign({},S.look);look[x.it.slot]=x.it.id;const f=Paperdoll.frame(look,'down','talk');if(!f)return;
   const b=inked(f.getContext('2d'),AREA[x.it.slot]||[0,0,48,64]);fitIn(cvs,f,b[0],b[1],b[2],b[3],.03,b[3]>40?-.04:0)}// (a tall picture stands a little to the left, clear of the price)
  // the cards are redrawn when their size changes (turning the phone, a new window size), so they stay crisp
@@ -151,8 +164,8 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
   const asking=!!st.ask;yes.style.display=no.style.display=asking?'':'none';msg.style.display=asking?'':'none';nm.style.display=ok.style.display=asking?'none':'';
   if(asking){msg.textContent='';el('span','',msg,'Buy it for ');msg.appendChild(icon('coin',2));el('span','et-num',msg,String(st.ask.it.price));el('span','',msg,'?')}}
  function note(t){st.note=t;st.noteT=performance.now()+2600;refresh();setTimeout(refresh,2700)}
- function pick(x){st.ask=null;const id=x.it.id;
-  if(owns(x)){st.trial=null;if(x.thing)W.wearThing(S,id);else Lk.wear(S,id);if(window.Snd)Snd.beep('tap');sayName(x.it.name);save();refresh();return}
+ function pick(x){st.ask=null;const id=x.it.id;if(x.it.slot==='costume'){sayName(x.it.name);refresh();return}
+  if(owns(x)){st.trial=null;if(x.thing){W.wearThing(S,id);cardSize=''}else Lk.wear(S,id);if(window.Snd)Snd.beep('tap');sayName(x.it.name);save();refresh();return}
   st.trial=x;sayName(x.it.name);
   if(!x.it.price){note(x.it.prize?'Finish '+x.it.prize+' to win it.':'Not for sale.');return}
   if((S.coins|0)<x.it.price){if(window.Snd)Snd.beep('no');note('You need '+x.it.price+' coins.');return}
@@ -160,7 +173,7 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  function answer(y){const x=st.ask;st.ask=null;if(!x){refresh();return}
   if(y){let paid=false;if(x.thing){if(!S.owned.includes(x.it.id)&&(S.coins|0)>=x.it.price){S.coins-=x.it.price;S.owned.push(x.it.id);W.wearThing(S,x.it.id);if(!S.worn.includes(x.it.id))W.wearThing(S,x.it.id);paid=true}}
    else if(Lk.buy(S,x.it.id)){Lk.wear(S,x.it.id);if(S.look[x.it.slot]!==x.it.id)Lk.wear(S,x.it.id);paid=true}
-   if(paid){st.trial=null;if(window.Snd){Snd.beep('star');Snd.say(SH?THANKS[(Math.random()*THANKS.length)|0]:'Thank you!',SH?SH.voice:'coco')}save();build();return}}
+   if(paid){st.trial=null;if(window.Snd){Snd.beep('star');Snd.say(SH?THANKS[(Math.random()*THANKS.length)|0]:'Thank you!',SH?SH.voice:world==='tang'?'silkcoco':'coco')}save();build();return}}
   st.trial=null;if(window.Snd)Snd.beep('tap');refresh()}
  yes.onclick=ev=>{ev.stopPropagation();answer(true)};no.onclick=ev=>{ev.stopPropagation();answer(false)};
  let done=false,raf=0;const close=()=>{if(done)return;done=true;cancelAnimationFrame(raf);if(RO)RO.disconnect();UI.close();res()};ok.onclick=ev=>{ev.stopPropagation();close()};
@@ -179,10 +192,10 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  // the mirror: her, turning on a tap, blinking now and then
  const c=View.crisp(cv,64,76);
  // Painting a frame costs a little, so the mirror repaints only when something changed.
- let lastKey='';const loop=()=>{if(done)return;if(!cv.isConnected){done=true;if(RO)RO.disconnect();res();return}const k=JSON.stringify([lookNow(),wornNow().map(id=>id+!!View.img('assets/characters/wear-'+id+'.png')),st.dir,cv.clientWidth,cv.clientHeight]);// (again when a worn thing's picture has loaded)
+ let lastKey='';const loop=()=>{if(done)return;if(!cv.isConnected){done=true;if(RO)RO.disconnect();res();return}const wim=world&&View.img(cosSrc(st.trial&&!st.trial.thing?st.trial.it:null,st.dir==='down'?'talk':'walk')),k=JSON.stringify([!!wim,lookNow(),wornNow().map(id=>id+(!world&&!!View.img('assets/characters/wear-'+id+'.png'))),st.dir,cv.clientWidth,cv.clientHeight]);// (again when a worn thing's picture has loaded)
   if(k!==lastKey){lastKey=k;c.fit();
-  const look=lookNow(),f=st.dir==='down'?Paperdoll.frame(look,'down','talk'):Paperdoll.frame(look,st.dir,0);
-  c.fillStyle='rgba(40,24,30,.28)';c.fillRect(18,69,28,3);if(f){c.save();c.translate(32,71);c.drawImage(f,-24,-63,48,64);if(window.Actors)Actors.worn(c,wornNow(),st.dir,0,false);c.restore()}}
+  const look=lookNow(),f=world?null:st.dir==='down'?Paperdoll.frame(look,'down','talk'):Paperdoll.frame(look,st.dir,0);
+  c.fillStyle='rgba(40,24,30,.28)';c.fillRect(18,69,28,3);if(wim)c.drawImage(wim,0,st.dir==='down'?0:{left:1,right:2,up:3}[st.dir]*64,48,64,8,8,48,64);if(f){c.save();c.translate(32,71);c.drawImage(f,-24,-63,48,64);if(window.Actors)Actors.worn(c,wornNow(),st.dir,0,false);c.restore()}}
   raf=requestAnimationFrame(loop)};
  build();
  // opened from a piece of furniture whose things share a tab (the bag hooks and the hat stand both open Things): start at

@@ -3,7 +3,7 @@
    own people in Tang dress, made by tools/costume.py. Plain script, loaded only with April's files (levels/later.js).
    Registers window.CHANGAN_CAST = {people: {id: {name, art, face}}, street: [sheets]}.
    The pictures are asked for only when somebody is drawn, or when April goes live (Actors.world), never in other months.
-   Chloe and Daniel: `level: {costume: {her: 'tang-her', him: 'tang-him'}}` in April's level file (js/core/actors.js). */
+   Chloe and Daniel: `costume` in April's level file (js/core/actors.js); hers follows what she picks in her wardrobe. */
 (function () {
   'use strict';
   var P = {
@@ -31,7 +31,7 @@
   var street = ['tang-soldier'], n;
   for (n = 1; n <= 10; n++) { street.push('tang-' + n); }
   window.CHANGAN_CAST = { people: P, street: street };
-  var sheets = ['tang-her', 'tang-him', 'tang-him-bare', 'tang-ladywei-bride'].concat(Object.keys(P).map(function (id) { return P[id].art; }), street);
+  var sheets = ['tang-her', 'tang-her-pin', 'tang-her-pink', 'tang-her-pink-pin', 'tang-her-yellow', 'tang-her-yellow-pin', 'tang-her-green', 'tang-her-green-pin', 'tang-her-riding', 'tang-him', 'tang-him-bare', 'tang-ladywei-bride'].concat(Object.keys(P).map(function (id) { return P[id].art; }), street);
   if (window.Actors && Actors.world) { Actors.world(4, sheets); Actors.WHO['tang-five'].up = 13; ['tang-feng', 'tang-motherluo', 'tang-gongsun', 'tang-3'].forEach(function (id) { Actors.WHO[id].up = 4; }); }   // up: a small person's close-up on the talk screen starts this many rows lower
   var CAST = window.Speaker && Speaker.CAST;
   if (CAST) { Object.keys(P).forEach(function (id) { if (!CAST[id]) { CAST[id] = { name: P[id].name, art: P[id].art }; } }); }

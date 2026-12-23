@@ -91,7 +91,7 @@
     { id: 'bj-lanterns', name: 'Lantern stall', x: 67, y: 22, w: 4, h: 4, dx: 69, open: 1, npc: 'kid', say: ['Big ones, small ones, red ones!', 'My father makes them, and I sell them.'] },
     { id: 'bj-tea', name: 'Cold drinks', x: 72, y: 22, w: 4, h: 4, dx: 74, open: 1, npc: 'm2', say: ['A cold drink? It is sweet and good.', 'Everyone needs a cold drink today.'] },
     // Golden Pool (only from day 25: its gate is shut before)
-    { id: 'goldenpool', name: 'Golden Pool hall', x: 4, y: 30, w: 8, h: 5, dx: 8, open: 1, npc: 'm3', say: ['Welcome! You can see all the boats here.', 'The red dragon is fast. The blue one is slow.'] },
+    { id: 'goldenpool', name: 'Golden Pool hall', x: 4, y: 30, w: 8, h: 5, dx: 8, open: 1, npc: 'm3', say: ['Welcome! You can see all the boats here.', 'The blue dragon is fast. The red one is beautiful.'] },
     { id: 'bj-poolgate', name: 'Golden Pool gate', x: -9, y: -9, w: 1, h: 1, dx: 24, dy: 28, open: 1, npc: 'guard', mark: 0, say: ['The gate opens on day twenty-five, miss.', 'Come back for the dragon boats!'] },
     // the Rainbow Bridge and the Wharf
     { id: 'jeweller', name: "Mr Guo's stall", x: 35, y: 31, w: 4, h: 2, dx: 37, open: 1, npc: 'guo', say: ['Please look. Do you like this ring?', 'Everything here is old, and so am I.'] },
@@ -145,6 +145,8 @@
   function person(id, who, x, y, dir, say, name) { var p = cast[who]; return { id: id, who: p.art, x: x, y: y, dir: dir, name: name || p.name, voice: p.voice, say: say }; }
   // somebody who is only here on the temple market's days (the engine draws the whole list, so on other days he stands off the map)
   function marketDay(p) { var x = p.x, on = function () { return MARKET.indexOf(BJ.day()) >= 0; }; p.when = on; Object.defineProperty(p, 'x', { enumerable: true, get: function () { return on() ? x : -99; } }); return p; }
+  // the parrot hangs in the lane from day 9 on (life/bianjing.js): until then his neighbour talks about something else
+  function parrotDays(p, before) { var later = p.say; Object.defineProperty(p, 'say', { enumerable: true, get: function () { return BJ.day() > 9 ? later : before; } }); return p; }
   var people = [
     // Temple Market
     person('bjp-fortune', 'm3', 6, 10, 'down', ['Sit down. I can see a river.', 'Everyone wants to know. Do you?'], 'The fortune teller'),
@@ -164,7 +166,7 @@
     person('bjp-fan1', 'm1', 66, 9, 'up', ['Sit here. You can see everything.', 'She sings well. I come every night.'], 'A man from the wine shop'),
     // Sun's Lane
     person('bjp-wang', 'wang', 28, 25, 'up', ['Fresh water! I walk all day long.', 'This well is good. The river is not.']),
-    person('bjp-neighbour', 'w3', 31, 16, 'left', ['Do you hear the parrot? He never stops!', 'Everyone knows everyone in this lane.']),
+    parrotDays(person('bjp-neighbour', 'w3', 31, 16, 'left', ['Do you hear the parrot? He never stops!', 'Everyone knows everyone in this lane.']), ['Are you the new girl from Sun\'s? Welcome!', 'Everyone knows everyone in this lane.']),
     person('bjp-scholar', 'm3', 44, 19, 'right', ['I drink tea and I write.', 'Ben makes good tea, but he talks a lot.']),
     person('bjp-fisher', 'm4', 46, 29, 'down', ['The big boats come in the morning.', 'I like this river. It gives me fish.']),
     // West Gate Road
@@ -225,21 +227,27 @@
   };
 
   /* ================= where he waits in the evening (story.md, "His evening") =================
-     by place, and m5d1 to m5d30 point at them; tx ty is where he stands, `with` is where she stands beside him */
+     by place, and m5d1 to m5d30 point at them; tx ty is where he stands, `with` is where the evening's third person stands: beside
+     him, never on the tile in front of him (they covered him from the neck down) */
   function w2(tx, ty, bx, by, where) { return { tx: tx, ty: ty, with: { tx: bx, ty: by }, where: where }; }
   var wait = {
-    wharf: w2(50, 34, 50, 35, 'the wharf'), well: w2(30, 24, 30, 25, 'the well in the lane'), bridge: w2(38, 34, 37, 34, 'the top of the bridge'), bridgerail: w2(35, 36, 36, 36, 'the bridge'), templegate: w2(11, 13, 10, 13, 'the temple gate'), storyfence: w2(61, 7, 62, 7, "the fence of Sang's Yard"),
-    tailor: w2(52, 16, 52, 17, "the tailor's door"), tailorwindow: w2(50, 16, 50, 17, "the tailor's window"), lantern: w2(42, 18, 43, 18, 'the lantern in the lane'), noodles: w2(61, 18, 61, 19, "Fai's stall"), clinic: w2(35, 16, 35, 17, "Dr Hu's door"), incense: w2(30, 16, 30, 17, 'the incense shop'),
-    incensewindow: w2(28, 16, 28, 17, "Mrs Mei's window"), oxyard: w2(12, 24, 13, 24, 'the ox yard'), kitchen: w2(45, 27, 46, 27, 'the kitchen door'), teahouse: w2(47, 16, 47, 17, 'the tea house'), wineshop: w2(23, 19, 23, 20, 'the wine shop'), pool: w2(9, 36, 9, 35, 'the Golden Pool'), sangsyard: w2(69, 9, 68, 9, "Sang's Yard")
+    wharf: w2(50, 34, 51, 34, 'the wharf'), well: w2(30, 24, 30, 25, 'the well in the lane'), bridge: w2(38, 34, 37, 34, 'the top of the bridge'), bridgerail: w2(35, 36, 36, 36, 'the bridge'), templegate: w2(11, 13, 10, 13, 'the temple gate'), storyfence: w2(61, 7, 62, 7, "the fence of Sang's Yard"),
+    tailor: w2(52, 16, 51, 16, "the tailor's door"), tailorwindow: w2(50, 16, 50, 17, "the tailor's window"), lantern: w2(43, 17, 42, 17, 'the lantern in the lane'), noodles: w2(61, 18, 60, 18, "Fai's stall"), clinic: w2(35, 16, 35, 17, "Dr Hu's door"), incense: w2(30, 16, 29, 16, 'the incense shop'),
+    incensewindow: w2(28, 16, 29, 16, "Mrs Mei's window"), oxyard: w2(12, 24, 13, 24, 'the ox yard'), kitchen: w2(45, 27, 46, 27, 'the kitchen door'), teahouse: w2(47, 16, 46, 16, 'the tea house'), wineshop: w2(23, 19, 22, 19, 'the wine shop'), pool: w2(9, 36, 9, 35, 'the Golden Pool'), sangsyard: w2(69, 9, 68, 9, "Sang's Yard")
   };
   ['wharf', 'well', 'bridge', 'bridge', 'templegate', 'well', 'storyfence', 'tailor', 'lantern', 'noodles', 'clinic', 'incense', 'noodles', 'well', 'noodles', 'oxyard', 'wharf', 'kitchen', 'tailorwindow', 'bridgerail', 'noodles', 'teahouse', 'wineshop', 'templegate', 'pool', 'kitchen', 'sangsyard', 'wharf', 'incensewindow', 'bridge'].forEach(function (k, n) { wait['m5d' + (n + 1)] = wait[k]; });
 
-  var P = Places.add({ id: 'bianjing', title: 'Bianjing', month: 5, until: 5, W: W, H: H, ground: g, paved: '', beyond: '#7f9c8c', areas: areas, B: B, things: T, people: people, exits: exits, spots: spots, wait: wait, crowd: crowd,
+  var P = Places.add({ id: 'bianjing', title: 'Bianjing', month: 5, until: 5, tidyMap: true, W: W, H: H, ground: g, paved: '', beyond: '#7f9c8c', areas: areas, B: B, things: T, people: people, exits: exits, spots: spots, wait: wait, crowd: crowd,
     start: { tx: 51, ty: 35 }, lost: [[11, 10], [45, 10], [58, 13], [46, 17], [22, 21], [64, 19], [29, 30], [38, 35], [67, 42], [36, 28]], alive: alive, art: { home: null, cafe: null, clinic: null, mart: null, lumi: null }, city: { x: .5, y: .5 },
     // cart ruts down the earth streets, as lists of tile points (bianjing-art.js paints them)
     ruts: [[[4.5, 19], [6, 20.4], [14, 20.7], [22, 20.4], [27, 20.6], [28, 23], [27, 26], [28, 28], [28, 32], [28, 36], [29, 38]], [[1, 28], [8, 27.8], [18, 28.1], [27, 28]], [[27, 10], [34, 10], [38, 10.1]], [[43, 10.1], [50, 10.2], [57, 10.8], [64, 13], [70, 13.2], [78, 13]], [[47, 38.5], [48, 40], [49, 42.6], [56, 43.2], [66, 43], [78, 43.2]], [[28, 17.6], [36, 17.4], [44, 18], [53, 18]], [[57, 19], [66, 19.2], [78, 19]], [[1, 13.6], [1, 13.6]]],
     // lantern light on the water at night: tile, and 1 for a red lamp
     shine: [[33, 29], [36, 29, 1], [40, 29], [46, 33], [54, 33], [66, 33], [59, 29], [68, 29], [75, 29], [35, 41, 1], [38, 41], [42, 41, 1]] });
+
+  // someone who stands with him tonight is not at their own place a few steps away as well (two Fais at one stall)
+  Object.defineProperty(P, 'crowd', { enumerable: true, configurable: true, get: function () {
+    var b = window.ET && ET.G && ET.G.bf, k = b && b.keeper; if (!k) { return crowd; }
+    return crowd.filter(function (p) { return 'song-' + p[0] !== k.who || Math.abs(p[1] - k.x / 16) > 8; }); } });
 
   /* ---------- what changes with the day ---------- */
   var gateB = B.filter(function (b) { return b.id === 'bj-poolgate'; })[0], poolExit = exits[3], crowdOn = [], seen = '', now = function () { return day() + (BJ.evening() ? 'e' : 'd'); };
@@ -251,7 +259,7 @@
       ((window.ET && ET.B) || B).concat(gateB).forEach(function (b) { if (b.id === 'bj-poolgate') { b.dy = o.pool ? -9 : 28; } }); poolExit.x = o.pool ? -9 : 24;
       if (window.Town && Town.place === 'bianjing' && Town.solid) { ['24,29', '25,29'].forEach(function (k) { key = k; if (o.pool) { Town.solid.delete(key); } else { Town.solid.add(key); } });
         // nobody walks through the evening's people
-        crowdOn.forEach(function (k) { Town.solid.delete(k); }); crowdOn = []; if (BJ.evening()) { crowd.forEach(function (p) { var k = p[1] + ',' + p[2]; if (!Town.solid.has(k)) { Town.solid.add(k); crowdOn.push(k); } }); } }
+        crowdOn.forEach(function (k) { Town.solid.delete(k); }); crowdOn = []; if (BJ.evening()) { P.crowd.forEach(function (p) { var k = p[1] + ',' + p[2]; if (!Town.solid.has(k)) { Town.solid.add(k); crowdOn.push(k); } }); } }
     } };
   Bianjing.check();
   var load = Places.load; Places.load = function (id) { var p = load.apply(this, arguments); if (p && Town.place === 'bianjing') { Bianjing.check(); } return p; };

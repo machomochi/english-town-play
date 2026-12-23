@@ -412,9 +412,9 @@ function drawPatients(t){regPassers();const list=TOWN().patients||[],P=ET().P,W=
    ====================================================================== */
 function shopOf(w){const SH=D().SHOPS;for(const id in SH)if(SH[id].words.includes(w))return id;return null}
 // The first thing a shopkeeper says on a visit.
-A.greet=function(id){const S=ST(),m=mem(),sh=D().SHOPS[id],G=TOWN().greet||{},g=G[id]||{},n=(S.vis&&S.vis[id])||0;let line='Hello! Welcome!';
+A.greet=function(id){const S=ST(),m=mem(),sh=D().SHOPS[id],G=TOWN().greet||{},g=sh&&sh.hello||G[id]||{},n=(S.vis&&S.vis[id])||0;let line='Hello! Welcome!';   // hello: a later month's own lines (levels/05-may.js)
  try{
- if(!n)return line;
+ if(!n)return g.first||line;
  // a thank-you for a lost thing she found
  const th=m.thanks[id];if(th&&D().WORDS[th]){delete m.thanks[id];save();const TW=D().WORDS[th],l=TW.thing?fill(g.thanks||'You found the {word}! Thank you!',{word:TW.t}):(g.thanksAny||'You found it! Thank you so much!');if(canSay(l)){A.greetPic=TW.p||null;return l}}
  // what she asked for last time

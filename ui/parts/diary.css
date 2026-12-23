@@ -20,6 +20,7 @@
 .dy-pic > .et-swatch { width: calc(var(--u) * 28); height: calc(var(--u) * 28); box-shadow: 0 0 0 var(--u) var(--et-ink); }
 .dy-word { font-weight: 700; font-size: calc(var(--u) * 11); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
 .dy-line { font-size: calc(var(--u) * 22); line-height: 1.25; font-weight: 700; }
+.dy-line.long { font-size: calc(var(--u) * 17); text-wrap: balance; }
 .dy-snd { align-self: flex-start; }
 .dy-rec { display: flex; align-items: center; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 30); }
 .dy-strip { display: inline-flex; align-items: center; gap: calc(var(--u) * 6); }
@@ -42,6 +43,10 @@
    tonight's words was cut off. 32 px is still a whole multiple on the phone's screen (96 dots on a 3x iPhone). */
 body.phone .dy-pic { width: 32px; height: 32px; }
 
+/* seven new words and more: four in a row */
+.dy-stickers.many { gap: calc(var(--u) * 6) calc(var(--u) * 4); }
+.box.diary .dy-stickers.many button.dy-sticker { width: calc(25% - var(--u) * 3); }
+
 /* a mastered word (js/core/memory.js): gold edge and a small gold star in the corner */
 .box.diary button.dy-sticker{position:relative}
 .box.diary button.dy-sticker.gold{outline:2px solid #f2b632;outline-offset:1px}
@@ -51,5 +56,6 @@ body.phone .dy-pic { width: 32px; height: 32px; }
 body.phone .dy-date, body.phone .dy-word, body.phone .dy-note { font-size: max(12px, calc(var(--u) * 11)); }
 body.phone .box.diary button.dy-sticker { padding-left: 0; padding-right: 0; }
 body.phone .dy-word { letter-spacing: -.3px; }   /* "seventeen" keeps its last letter on the line (text check, 23 Dec) */
+body.phone .dy-line.long { font-size: calc(var(--u) * 14.5); line-height: 1.2; }   /* three lines (May) pushed Send and Sleep off the bottom of the page */
 body.phone .dy-night { font-size: max(12px, calc(var(--u) * 11)); line-height: 1.25; }
 .dy-night > span { text-wrap: balance; }

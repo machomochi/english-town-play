@@ -84,7 +84,7 @@ function plural(j,n){const u=j.unit||['order','orders'];return n+' '+(n===1?u[0]
 // Talk to the boss, maybe work a shift; the screen is closed again at the end.
 Jobs.offer=async function(id,who,o){try{return await offer(id,who,o)}finally{try{if(window.UI&&UI.isOpen)UI.close()}catch(e){}}};
 async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;const s=S();if(!s)return false;
- const st=Jobs.state(id),name=who||j.boss||'',title=j.title||'';
+ const st=Jobs.state(id),name=j.own&&j.boss||who||j.boss||'',title=j.title||'';
  /* play just for fun: one question, then the game; the jar is hers */
  if(j.pay===false){
   const v=j.voice;const k=await ask(name,title,j.offer||'Do you want to play?',[j.yes||"Yes, let's play!",j.no||'Maybe later.'],'',v);if(k!==0){await tell(name,title,j.later||'Okay! Come back any time.','OK',v);return true}
@@ -92,7 +92,7 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
   if(window.Errand)Errand.worked(id);// today's errand (errand.js) is done
   const c=Math.max(0,Math.min(10,r.coins|0));s.coins+=c;st.n++;if(r.stars>=2&&!r.failed&&st.lv<3&&++st.good>=2){st.lv++;st.good=0}
   miss(s,r.missed);hud();save();
-  const said=r.stars>=3?'Wow, that was great!':r.stars>=2?'Well done!':'Good try! Again next time?';await tell(name,title,said+(c?' You found '+c+' coins.':''),'Bye!',v,said);return true}
+  const said=r.stars>=3?'Wow, that was great!':r.stars>=2?'Well done!':'Good try! Again next time?';await tell(name,title,said+(c?' You found '+c+(c===1?' coin.':' coins.'):''),'Bye!',v,said);return true}
  /* paid work: the boss offers, she picks how busy (once she has earned it) */
  const L=Jobs.LEVELS,mult=Jobs.mult((window.Places&&Places.get(j.place)&&Places.get(j.place).month)||1),pay=lv=>Math.round(L[lv].pay*mult);
  const choices=[];for(let lv=st.lv;lv>=1;lv--)choices.push(lv);
