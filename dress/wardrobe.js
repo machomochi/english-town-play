@@ -33,8 +33,8 @@ W.lines=()=>THANKS.concat('Thank you!');// (for the recordings, tools/month-line
 const THANKS=['Here you are. It looks great on you!','Thank you! You look lovely.','Here you go. Very nice!'];
 const FURN_TAB={wardrobe:'clothes','makeup-desk':'face','hat-stand':'things','bag-hooks':'things','shoe-rack':'legs',rack:'clothes'};
 
-/* ---------- accessories: groups, so she wears one hat and one pair of glasses at a time ---------- */
-const GROUPS=[['beret','cap','hat'],['kucci','shades','glasses'],['bagb','bagr']];
+/* ---------- accessories: groups, so she wears one hat, one pair of glasses, one pin and one bow at a time ---------- */
+const GROUPS=[['beret','cap','hat'],['kucci','shades','glasses'],['bagb','bagr'],['hairpin','sunpin'],['bow','blueribbon']];
 W.wearThing=function(S,id){S.worn=Array.isArray(S.worn)?S.worn:[];if(S.worn.includes(id)){S.worn=S.worn.filter(x=>x!==id);return false}
  const g=GROUPS.find(g=>g.includes(id));if(g)S.worn=S.worn.filter(x=>!g.includes(x));S.worn.push(id);return true};
 

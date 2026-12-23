@@ -33,8 +33,9 @@ const THAT='That says',SAY={intro:'Every place in this town has a clock here, an
  fin:'Listen to that, my dear! Every clock is right again.'};
 const GOOD=['Perfect!',"That's right.",'Very good.','Lovely work.'];
 /* the times he can ask for: each one recording. h is the hour the clock is in: twenty to nine is 8:40 */
-const FIVES={5:[2,5,8,11],25:[3,6,9,12],35:[1,4,7,10],55:[2,6,8,11]},DIG=[[8,40],[4,10],[3,50],[7,20],[6,5],[9,25],[2,45],[10,15],[5,30],[11,35],[1,20],[12,10],[7,55],[4,45]];
-const TIMES=[];for(let h=1;h<=12;h++)for(const m of[0,30,15,45,10,20,40,50,5,25,35,55])if(m%15===0||(m%10===0?h>1&&h<11:FIVES[m].indexOf(h)>=0))TIMES.push({h,m});DIG.forEach(d=>TIMES.push({h:d[0],m:d[1],dig:true}));
+/* not every hour has every minute, to keep the recordings few: the hour he says is one of these, for past and for to alike */
+const QHRS=[1,2,3,4,6,7,9,10],THRS=[3,4,6,8,9],FIVES={5:[2,5,9],25:[3,6],35:[5,8],55:[2,6,8]},DIG=[[8,40],[4,10],[3,50],[7,20],[6,5],[9,25],[2,45],[10,15],[5,30],[4,45]];
+const TIMES=[];for(let h=1;h<=12;h++)for(const m of[0,30,15,45,10,20,40,50,5,25,35,55]){const w=m>30?h%12+1:h;if(m%30===0||(m%15===0?QHRS.indexOf(w)>=0:m%10===0?THRS.indexOf(w)>=0:FIVES[m].indexOf(h)>=0))TIMES.push({h,m});}DIG.forEach(d=>TIMES.push({h:d[0],m:d[1],dig:true}));
 const say=q=>TM.say(q.h,q.m,q.dig?{way:'digits'}:null)+'.',known=(h,m)=>TIMES.some(t=>!t.dig&&t.h===h&&t.m===m);
 const kindOf=q=>q.dig?'dig':q.m===0?'oclock':q.m===30?'half':q.m===15?'qpast':q.m===45?'qto':q.m<30?'past':'to';
 const hourWord=q=>HRS[(!q.dig&&q.m>30?q.h:q.h-1)%12];

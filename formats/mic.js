@@ -45,7 +45,48 @@
     var cur = null;   // the running turn
     function tell(t, ok, ms) {
       said.textContent = t; said.className = 'ls-heard on' + (ok ? ' ok' : '');
-      clearTimeout(tell.t); tell.t = setTimeout(function () { said.className = 'ls-heard'; }, ms || 1800);
+      clearInterval(tell.w); spot(); requestAnimationFrame(spot);
+      tell.w = setInterval(function () { if (!said.isConnected) { clearInterval(tell.w); return; } spot(); }, 200);   // someone may come in, or the words grow, while it shows
+      clearTimeout(tell.t); tell.t = setTimeout(function () { clearInterval(tell.w); said.className = 'ls-heard'; }, ms || 1800);
+    }
+    // The bubble stands beside the one who speaks, in free room: never on a face, the sound buttons, her answers or the
+    // words at the top (QA, 23 Dec: "I didn't hear you. That's okay!" lay over both people in the evening). It keeps its
+    // place while that place is free. FACES first: when nothing else fits, only those and what she can tap stay clear.
+    var FACES = '.ls-stand .sp-who, .ls-cat, .ls-snd, .ls-opts, .sp-tab', REST = '.ls-goal, .ls-top, .pu-cap, .ls-recall-top, .ls-area > *, .pu-lamp';
+    function spot() {
+      var box = document.getElementById('box'), panel = said.parentNode;
+      if (!box || !panel || panel !== sc.panel || !said.offsetHeight) { return; }
+      var b = box.getBoundingClientRect(), p = panel.getBoundingClientRect(), k = panel.offsetWidth ? p.width / panel.offsetWidth : 1;
+      var rects = function (sel) {
+        return [].map.call(box.querySelectorAll(sel), function (e) { return e.offsetHeight && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.pu-gone') ? e.getBoundingClientRect() : null; }).filter(function (r) { return r && r.width; });
+      };
+      var hard = rects(FACES), all = hard.concat(rects(REST)), g = 5 * k;
+      var free = function (x, y, w, h, list) {
+        return x >= b.left + g && x + w <= b.right - g && y >= b.top + g && y + h <= p.top - g &&
+          !list.some(function (r) { return x < r.right + g && x + w > r.left - g && y < r.bottom + g && y + h > r.top - g; });
+      };
+      var put = function (x, y, h) { said.style.right = 'auto'; said.style.left = (x - p.left) / k + 'px'; said.style.bottom = (p.bottom - y - h) / k + 'px'; };
+      var now = said.getBoundingClientRect();
+      if (said.dataset.at === said.textContent && free(now.left, now.top, now.width, now.height, all)) { return; }
+      var who = rects('.ls-stand .sp-who').filter(function (r) { return r.left > b.left + b.width / 2; });
+      var edge = who.length ? Math.min.apply(null, who.map(function (r) { return r.left; })) : b.right, best = null, fs = parseFloat(getComputedStyle(said).fontSize) || 16;
+      [all, hard].some(function (list) {
+        [22, 14, 10.5].map(function (em) { return Math.round(em * fs); }).forEach(function (mw, n) {   // one line if it can, then narrower on two or three
+          said.style.maxWidth = mw + 'px'; said.style.right = 'auto'; said.style.left = '0'; var r = said.getBoundingClientRect();
+          for (var y = p.top - r.height - 8 * k; y > b.top; y -= 8 * k) {
+            for (var x = b.right - r.width - g; x > b.left; x -= 8 * k) {
+              if (!free(x, y, r.width, r.height, list)) { continue; }
+              var cost = Math.abs(edge - x - r.width) + (p.top - y - r.height) * .8 + n * 50 * k;
+              if (!best || cost < best.c) { best = { c: cost, x: x, y: y, h: r.height, mw: mw }; }
+              break;
+            }
+          }
+        });
+        return !!best;
+      });
+      said.dataset.at = said.textContent;
+      if (best) { said.style.maxWidth = best.mw + 'px'; put(best.x, best.y, best.h); }
+      else { said.style.cssText = ''; }   // no free room at all: over the speaker, as before
     }
     btn.addEventListener('click', function (ev) { ev.stopPropagation(); if (cur) { cur.listen(-1); } });
 

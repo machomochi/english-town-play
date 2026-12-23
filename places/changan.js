@@ -195,7 +195,7 @@
     pool: w2(57, 41, 58, 41, 'the pool'), gardenwall: w2(18, 9, 18, 10, 'the garden wall'), halldoor: w2(13, 7, 12, 7, 'the great hall'), breadstall: w2(26, 28, 27, 28, 'the bread stall'), chunming: w2(69, 22, 69, 23, 'the east gate'),
     bridge: w2(75, 22, 76, 22, 'the canal bridge'), lawn: w2(52, 41, 53, 41, 'the lawn'), canal: w2(73, 27, 73, 26, 'the canal') };
 
-  var P = Places.add({ id: 'changan', title: "Chang'an", month: 4, until: 4, W: W, H: H, ground: g, paved: '', beyond: '#c2a06c', areas: areas, B: B, things: T, people: people, exits: exits, spots: spots, wait: wait,
+  var P = Places.add({ id: 'changan', title: "Chang'an", month: 4, until: 4, tidyMap: true, W: W, H: H, ground: g, paved: '', beyond: '#c2a06c', areas: areas, B: B, things: T, people: people, exits: exits, spots: spots, wait: wait,
     start: { tx: 4, ty: 10 }, lost: [[8, 12], [35, 12], [50, 6], [22, 16], [17, 25], [52, 23], [11, 38], [23, 43], [49, 36], [38, 33]], alive: alive, art: { home: null, cafe: null, clinic: null, mart: null, lumi: null }, city: { x: .5, y: .5 } });
 
   // the Chunming Gate: open on day 26 and from day 30, shut on every other

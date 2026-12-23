@@ -145,7 +145,8 @@
     return { text: w ? t + ' at ' + w : t, pic: '❤️', target: 'bf', say: t + '.' };
   };
   // what the evening is called: she picks him up, or only meets him where they sleep apart (April)
-  PU.verb = function () { return PU.apart() ? 'Meet ' + name() : 'Pick ' + name() + ' up'; };
+  // (or as the night's own entry says it: verb: 'Call', August)
+  PU.verb = function () { var S = window.ET && ET.S && ET.S(), e = S && PU.entry(S.day); return e && e.verb ? e.verb + ' ' + name() : PU.apart() ? 'Meet ' + name() : 'Pick ' + name() + ' up'; };
   // where he waits tonight, as the mission says it ("the pier", "your door"): the wait entry's `where`, else the
   // building's or spot's name (player review, 17 Dec: she had to open the map to find him)
   PU.where = function (day) {
@@ -258,6 +259,7 @@
   }
   PU.play = function (day) {
     var F = window.Formats, r = PU.row(day), e = PU.entry(day) || {};
+    if (e.call && window.CallDaniel) { return CallDaniel.play(day); }   // August: she calls him (ui/parts/calldaniel.js)
     if (!F || !r || !window.UI) { return window.UI ? UI.say(name(), "Let's go home!", 'bf', '❤️') : Promise.resolve(); }
     // on a night he is still in costume (wear) the talk box shows him in it too, helmet and all
     var me = window.Speaker && Speaker.CAST && Speaker.CAST.bf, suit = me && e.wear && Speaker.CAST[e.wear], old = me && me.face;

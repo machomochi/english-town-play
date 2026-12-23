@@ -203,8 +203,8 @@ body.phone .box.lesson .ls-panel > .ls-snd > .et-btn { width: var(--snd); min-wi
 .ls-mic > .ls-mic-key { position: absolute; right: calc(100% + var(--u) * 6); left: auto; top: 50%; transform: translateY(-50%); }
 @keyframes ls-mic { 0%, 70%, 100% { transform: scale(1); } 85% { transform: scale(1.07); } }
 @media (prefers-reduced-motion: reduce) { .box.lesson button.ls-mic.on { animation: none; } }
-/* what the mic heard, in her pale blue, just above the panel over the speaker */
-.ls-panel > .ls-heard { position: absolute; right: calc(var(--u) * 10); bottom: calc(100% + var(--u) * 24); display: none; max-width: calc(var(--u) * 300); z-index: 3;
+/* what the mic heard, in her pale blue, just above the panel beside the speaker (mic.js spot finds the free room) */
+.ls-panel > .ls-heard { position: absolute; right: calc(var(--u) * 10); bottom: calc(100% + var(--u) * 24); display: none; width: max-content; box-sizing: border-box; text-wrap: balance; max-width: calc(var(--u) * 300); z-index: 3;
   padding: calc(var(--u) * 4) calc(var(--u) * 10); background: var(--et-white); color: var(--et-ink); font-weight: 700; font-size: calc(var(--u) * 14); line-height: 1.3;
   box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), 0 calc(var(--u) * 4) 0 0 #0005; }
 .ls-panel > .ls-heard.on { display: block; }

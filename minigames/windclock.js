@@ -21,20 +21,20 @@ const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,Sound,pi
 
 /* ---------------- words and lines ---------------- */
 const V='song',MING='kidboy',MEI='kidgirl',PAUL='paul',TAN='tan';
-const NUM=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen'];
+const NUM=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen'];
 const IDS=[[],['first','second','third','last','before','after','half'],['first','second','third','last','before','after','half','quarter','once'],['first','second','third','last','before','after','once','twice','quarter','past']];
 const POS=['first','second','third','last'];
 const KINDS=['big','small','red','blue','green'];
 const inAt=(k,p)=>'The '+k+' wheel goes in '+p+'.',goes=k=>'The '+k+' wheel goes in',before=k=>'before the '+k+' one.',after=k=>'after the '+k+' one.',that=k=>"That's the "+k+' one.';
-const turn=n=>'Turn the key '+NUM[n]+' times.',MORE=['','And then once more.','And then twice more.','And then three more times.'],stopped=n=>"That's only "+NUM[n]+'.',over=n=>"That's "+NUM[n]+' already.';
+const turn=n=>'Turn the key '+NUM[n]+' times.',MORE=['','And then once more.','And then twice more.','And then three more times.'],ONLY="That's only",ALR="That's already",stopped=n=>ONLY+' '+NUM[n]+'.',over=n=>ALR+' '+NUM[n]+'.';
 const SET='Set the hands to',LISTEN='Listen to the bell, and count.',ASK={count:'How many times did it ring?',time:'So what time is it?',before:'What time was it one hour before that?',after:'What time is it one hour after that?'};
 const SAY={jam:"Oh! It's stuck.",late:'Look, like this.',key:'All the wheels are in! Now we turn the big key.',tick:'Tap when it goes tick, and lock it when I say.',hands:'Both weights are up! Now, the hands and the bell.',
  fin1:"Now set the clock to eight o'clock.",fin2:"It still says seven o'clock. Set it one hour later.",fin3:"It was seven o'clock for forty years. Set it to one hour after that.",
  go:'Ready, everyone? Paul, let it go!',eight:"It's eight o'clock.",bye:'Good night, everyone. See you tomorrow!'};
 const GOOD=['Good!','Just right.','Very good, my dear.'],TURNS=['It turns!','They fit!'];
 const KID=[[MING,'Here are the first wheels!'],[MEI,'More wheels, Mr Song!'],[MING,'These are the last ones!']],MEN=[[PAUL,"We're ready!"],[TAN,'One more weight to go.']],BELL=[MING,"I'll ring it!"],DARK=[MEI,"Look, it's dark! There are stars!"];
-/* the times he can ask for, by level: [h, m] */
-const TIMES=[[],[[3,0],[5,0],[6,0],[9,0],[10,0],[2,30],[4,30],[6,30],[8,30],[9,30],[11,30]],[[2,15],[4,15],[6,15],[9,15],[2,45],[4,45],[6,45],[9,45],[5,30],[7,30],[10,30]],[[3,20],[8,40],[4,10],[4,50],[6,25],[5,35],[9,5],[8,55],[2,40],[7,20],[10,15],[3,45]]];
+/* the times he can ask for, by level: [h, m]; all of them are recordings that Set the Clock has too */
+const TIMES=[[],[[3,0],[5,0],[6,0],[9,0],[10,0],[2,30],[4,30],[6,30],[8,30],[9,30],[11,30]],[[2,15],[4,15],[6,15],[9,15],[2,45],[8,45],[6,45],[9,45],[5,30],[7,30],[10,30]],[[3,20],[8,40],[4,10],[5,50],[6,25],[5,35],[9,5],[8,55],[2,40],[6,20],[10,15],[3,45]]];
 const sayT=(h,m)=>TM()?TM().say(h,m):'',oclock=h=>NUM[(h+11)%12+1]+" o'clock";
 
 /* ---------------- places: the long room, in its own art pixels ---------------- */
@@ -67,7 +67,7 @@ MiniGames.register('windclock',function(){
   this.rt=rt;this.fin=new S.Finger(this);S.preload(Object.values(IMG));['song','paul','tan','boy','girl'].forEach(k=>S.preload(S.hostPics('sw-'+k)));S.preload(CROWD.map(p=>S.hostPics(p[0]==='her'?'her':'sw-'+p[0])[0]));S.preload(S.hostPics('her'));
   this.n=0;this.sets=0;this.keys=0;this.rail=[];this.travel=0;this.spin=0;this.q=null;this.used={};this.cam={x:0,a:0,b:0,t:1,d:1};this.up=0;this.upTo=0;this.dark=0;
   this.cart=null;this.hold=null;this.pp=0;this.amp=0;this.cnt=0;this.show=0;this.wt=[0,0];this.tilt=0;this.tiltTo=0;this.kick=0;this.hand={h:7,m:0};this.sh={h:7/12,m:0};this.reply=null;this.hop={};this.loose=[];this.ring=[];this.birds=null;this.big=null;this.coach=0;this.done1={};this.shakeT=0;this.dust=[];this.out=null;this.cloth=0;this.cutT=0;this.sq=false;this.struck=0;this.turned=false;this.kick2=0;this.w={paul:{x:HUB[0]-62},tan:{x:HUB[0]+62}};for(const k in this.w)this.w[k].to=this.w[k].x;
-  this.st='gap';this.stT=0.5;this.act=0;this.beat=-9;this.plates=null;this.strokes=null;this.who={};this.stage='wheels';this.onView(rt.vw);};
+  this.st='gap';this.stT=0.5;this.act=0;this.beat=-9;this.plates=null;this.strokes=null;this.who={};this.stage='wheels';this.lead=null;this.bells=0;this.onView(rt.vw);};
 
  /* ================= the picture on any screen ================= */
  g.onView=function(v){const f=this.fl=Math.round(v.H-(v.bot||0));this.cy0=FLOOR-f;this.cy1=Math.max(-360,Math.round(-190-v.H/2));if(this.fin)this.fin.stop();if(this.hold){this.hold=null;}this.lay();};
@@ -167,7 +167,7 @@ MiniGames.register('windclock',function(){
 
  /* ================= 2. the great key ================= */
  g.newKey=function(){
-  const lv=this.level,k=this.keys,n0=lv===1?[5,6,7,8,9]:lv===2?[7,8,9,10,11]:[7,8,9,10,11],b=pick(n0.filter(x=>x!==this.lastN)),m=lv===1?0:lv===2?(k?1:0):k?2:pick([1,3]);this.lastN=b;this.cnt=0;this.beat=-9;this.quiet=0;this.locked=false;
+  const lv=this.level,k=this.keys,n0=lv===1?[5,6,7,8,9]:lv===2?[7,8,9,10,11]:[7,8,9,10,11],b=pick(n0.filter(x=>x!==this.lastN)),m=lv===1?0:lv===2?(k?1:0):k?2:pick([1,3]);this.lastN=b;this.cnt=0;this.beat=-9;this.quiet=0;this.locked=false;if(!k)this.lead=MEN[0];
   const lines=[this.line(turn(b))];if(m)lines.push(this.line(MORE[m]));
   return {type:'key',base:b,more:m,n:b+m,words:(m===1?['once']:m===2?['twice']:[]).concat([NUM[b]]).concat(m===3?['three']:[]),lines};};
  g.period=function(){return Math.max(0.6,[0,1.02,0.92,0.84][this.level]/Math.max(0.85,Math.min(1.35,this.rt.speed()*0.85)));};
@@ -181,7 +181,7 @@ MiniGames.register('windclock',function(){
   const q=this.q,rt=this.rt,x=this.sx(HUB[0]+72),y=this.sy(322);if(!this.cnt)return;
   if(this.cnt===q.n){this.lockIt();this.right(x,y+10);this.talk(V,pick(GOOD),1.3);return;}
   Sound.tone(150,0.2,'triangle',0.08,90);const c=this.cnt,w=q.more&&c===q.base?q.words[0]:c<q.n?NUM[q.base]:q.words[0];
-  this.wrong(x,y+10,w,[c<q.n?stopped(c):over(c)].concat(...q.lines.map(l=>l.parts)),c<q.n?stopped(c):over(c));};
+  this.wrong(x,y+10,w,[c<q.n?ONLY:ALR,NUM[c]+'.'].concat(...q.lines.map(l=>l.parts)),c<q.n?stopped(c):over(c));};
 
  /* ================= 3. the hands and the bell ================= */
  g.newHands=function(eight,want){
@@ -195,7 +195,7 @@ MiniGames.register('windclock',function(){
   const w=H.m===q.m?q.words[1]:q.words[0],s="That's "+sayT(H.h,H.m)+'.';this.wrong(x,y,w,[].concat(...q.lines.map(l=>l.parts)));this.reply={v:V,s,t:2.6};};
  g.newBell=function(want){
   const lv=this.level;let n=lv===1?3+Math.floor(Math.random()*5):lv===2?5+Math.floor(Math.random()*5):4+Math.floor(Math.random()*7);if(n===this.lastB)n+=n>6?-2:2;this.lastB=n;
-  const ask=want==='before'||want==='after'?want:lv===1?(this.bells?'time':'count'):lv===2?(this.bells?pick(['before','after']):'time'):pick(this.lastAsk==='before'?['after']:['before']);this.bells=(this.bells||0)+1;this.lastAsk=ask;
+  const ask=want==='before'||want==='after'?want:lv===1?(this.bells?'time':'count'):lv===2?(this.bells?pick(['before','after']):'time'):pick(this.lastAsk==='before'?['after']:['before']);this.bells=(this.bells||0)+1;if(this.bells===1){this.lead=BELL;this.hop.boy=0.45;}this.lastAsk=ask;
   const ans=ask==='before'?n-1:ask==='after'?n+1:n,near=ask==='before'?[n,n+1,n-2]:ask==='after'?[n,n-1,n+2]:[n-1,n+1,n+2],w=k=>ask==='count'?NUM[k]:oclock(k),opts=[ans].concat(near).sort((a,b)=>a-b).map(k=>({v:k,s:w(k)}));
   return {type:'bell',n,ask,ans,opts,words:ask==='before'||ask==='after'?[ask,'hour']:ask==='time'?['oclock',NUM[n]]:[NUM[n]],lines:[this.line(ASK[ask])],rung:false};};
  g.bong=function(big){const v=big?1:0.55,T=(f,d,vol,dl)=>Sound.tone(f,d,'sine',vol*v,null,dl);T(131,big?2.6:1.5,0.17);T(262,big?2.1:1.2,0.1);T(311,1.4,0.07);T(392,1.2,0.05);T(523,0.8,0.045);Sound.tone(1570,0.05,'square',0.02*v);
@@ -454,7 +454,7 @@ MiniGames.register('windclock',function(){
  /* every line they can say, for the voice builder (tools/minigame-lines.js) */
  g.allLines=function(){
   const o=[],n=s=>o.push([V,s]);KINDS.forEach(k=>{POS.forEach(p=>n(inAt(k,p)));n(goes(k));n(before(k));n(after(k));n(that(k));});
-  for(let i=5;i<=11;i++)n(turn(i));MORE.slice(1).forEach(n);for(let i=3;i<=13;i++)n(stopped(i));for(let i=6;i<=14;i++)if(NUM[i])n(over(i));
+  for(let i=5;i<=11;i++)n(turn(i));MORE.slice(1).forEach(n);n(ONLY);n(ALR);for(let i=1;i<=15;i++)n(NUM[i]+'.');
   n(SET);const T=TM();if(T)[].concat(TIMES[1],TIMES[2],TIMES[3]).forEach(t=>n(T.say(t[0],t[1])+'.'));n(LISTEN);Object.values(ASK).forEach(n);Object.values(SAY).forEach(n);GOOD.concat(TURNS).forEach(n);
   KID.concat(MEN,[BELL,DARK]).forEach(p=>o.push(p.slice()));return o;};
  return g;

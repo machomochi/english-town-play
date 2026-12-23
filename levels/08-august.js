@@ -34,7 +34,8 @@
     return (ORDER[shop] || []).filter(function (w) { var W = D.WORDS[w]; return W && W.pic !== false && DAY[w] <= day && !(S.known || {})[w]; }).slice(0, 6);
   }
   // kokoro: the proposed Kokoro voice (game/tools/make_voices.py); art: the person's sprite (char-sw-<id>-walk.png)
-  function place(o) { return Object.assign({ icon: 'shop', words: [], games: G.slice(), talk: [], goPic: '' }, o); }
+  // own: each place has its own keeper here, so only August's lines play in it (formats/lessons.js, ownKeeper)
+  function place(o) { return Object.assign({ own: true, icon: 'shop', words: [], games: G.slice(), talk: [], goPic: '' }, o); }
   var SHOPS = {
     dock:      place({ name: 'THE DOCK', title: 'The dock', icon: 'house', npc: 'Iris', voice: 'iris', kokoro: 'af_bella', art: 'sw-iris',
                        go: 'Go to the dock. Iris is on her bench.', goWord: 'lake' }),
@@ -51,7 +52,7 @@
     teahouse:  place({ name: 'EVENING TEA HOUSE', title: 'The Evening Tea House', npc: 'Master Lin', voice: 'lin', kokoro: 'bm_fable', art: 'sw-lin',
                        go: 'Go to the Evening Tea House. Master Lin needs you.', goWord: 'tea' }),
     // her room over the tea house: this month nobody is there, so it takes the place of January's home (Levels.apply, own)
-    home:      place({ own: true, name: 'YOUR ROOM', title: 'Your room', icon: 'house', npc: 'Your room', voice: 'nar', art: '',
+    home:      place({ name: 'YOUR ROOM', title: 'Your room', icon: 'house', npc: 'Your room', voice: 'nar', art: '',
                        go: 'Go up to your room over the tea house.', goWord: 'bed' })
   };
 

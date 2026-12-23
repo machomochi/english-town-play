@@ -104,10 +104,10 @@ const LONG_BACK=['pony','hair-long','hair-braid'];// hair that hangs over the ba
 // Gemini's drawings of each thing on her (tools/wear_gen.py -> assets/characters/wear-<id>.png, her walk sheet's layout,
 // Daniel 19 Dec: the code drawings "look pixelated"). Drawn frame for frame over her; the code drawings below are only
 // the stand-in while a picture loads or if one is missing.
-const WEAR_ORDER=['bagb','bagr','scarf','glasses','shades','kucci','flower','bow','beret','cap','hat'];
+const WEAR_ORDER=['bagb','bagr','scarf','glasses','shades','kucci','flower','hairpin','sunpin','bow','blueribbon','beret','cap','hat'];// (hairpin, sunpin, blueribbon: April's to June's prizes, tools/hair_things.py)
 Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length||costume('her'))return;dir=dir||'down';if(!SKULL[dir])dir='down';const bob=moving&&(Math.floor(step||0)%2)?1:0;
  const hatOn=worn.includes('cap')||worn.includes('hat')||worn.includes('beret'),row={down:0,left:1,right:2,up:3}[dir],col=moving?Math.floor(step||0)%4:0,drawn={};
- for(const id of WEAR_ORDER){if(!worn.includes(id)||(id==='bow'&&hatOn))continue;const im=View.img('assets/characters/wear-'+id+'.png');if(im){c.drawImage(im,col*48,row*64,48,64,-24,-63,48,64);drawn[id]=1}}
+ for(const id of WEAR_ORDER){if(!worn.includes(id)||((id==='bow'||id==='blueribbon')&&hatOn))continue;const im=View.img('assets/characters/wear-'+id+'.png');if(im){c.drawImage(im,col*48,row*64,48,64,-24,-63,48,64);drawn[id]=1}}
  const o=[-24,-63+bob],X=HEAD[dir][0]-24,Y=HEAD[dir][1]-63+bob,has=id=>worn.includes(id)&&!drawn[id],side=dir==='left'?-1:dir==='right'?1:0;
  const S=window.ET&&ET.S&&ET.S(),hair=(S&&S.look&&S.look.hair)||'pony';
  // bags first: the strap goes over her shoulder and across her body, the bag hangs at her hip

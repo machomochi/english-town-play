@@ -283,7 +283,8 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
  const known=b=>TM.hasSeen(b.id)||(g&&g.id===b.id);
  const nm=b=>UI.nice?UI.nice(b.word||b.name):(b.word||b.name);
  p.B.forEach(b=>{if(known(b))plate(nm(b),(b.x+b.w/2)*k,(b.y+b.h)*k+Math.round(k*.9),'',b.id)});
- p.spots.forEach(s=>{if(s.name&&(TM.hasSeen('spot:'+s.id)||(g&&g.id===s.id)||s.always))plate(UI.nice(s.name),(s.x+(s.w||1)/2)*k,(s.y+(s.h||1))*k+Math.round(k*.6),'spot',s.id)});
+ // (a spot with the same name as the building beside it is named once)
+ p.spots.forEach(s=>{if(s.name&&!p.B.some(b=>known(b)&&nm(b)===UI.nice(s.name)&&Math.abs(b.x-s.x)<9&&Math.abs(b.y-s.y)<9)&&(TM.hasSeen('spot:'+s.id)||(g&&g.id===s.id)||s.always))plate(UI.nice(s.name),(s.x+(s.w||1)/2)*k,(s.y+(s.h||1))*k+Math.round(k*.6),'spot',s.id)});
  p.areas.forEach(a=>{if(a.name&&TM.hasSeen('area:'+a.id)&&!plates.some(o=>o.s.textContent===a.name)){const at=areaSpot(p,a);plate(a.name,at[0]*k,at[1]*k,'area',a.id);plates[plates.length-1].alt=at[2].map(x=>x*k)}});
  if(e.S&&e.S().vis&&e.S().vis.bus&&p.T.DRIVER&&p.T.DRIVER.tx>=0&&!p.spots.some(s=>/bus/.test(s.id)))plate('Bus',(p.T.DRIVER.tx+.5)*k,(p.T.DRIVER.ty+1)*k+Math.round(k*.6),'spot','bus');
  p.exits.forEach(x=>{if(!TM.exitOpen(x)||!x.name)return;const w=x.w||1,h=x.h||1,X=(x.x+w/2)*k,Y=(x.y+h/2)*k;

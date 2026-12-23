@@ -129,8 +129,8 @@
   function hand(c, x, feet, k, t, sleeve) {
     var a = still() ? (k % 3) - 1 : Math.round(Math.sin(t / 190 + k * 1.4) * 2), top = feet - (k > 2 ? 38 : 44), i, hx;
     for (i = 0; i < 11; i++) { hx = x + 8 + Math.round(i * 0.55 + a * i / 11); R(c, '#2a1c20', hx - 1, top + 12 - i, 5, 2); }
-    for (i = 0; i < 11; i++) { hx = x + 8 + Math.round(i * 0.55 + a * i / 11); R(c, i < 7 ? sleeve || '#d8cdbc' : '#f0c9a0', hx, top + 12 - i, 3, 1); }
-    hx = x + 14 + a; R(c, '#2a1c20', hx - 1, top - 2, 6, 6); R(c, '#f0c9a0', hx, top - 1, 4, 4);
+    for (i = 0; i < 11; i++) { hx = x + 8 + Math.round(i * 0.55 + a * i / 11); R(c, i < 8 ? sleeve || '#d8cdbc' : '#f0c9a0', hx, top + 12 - i, 3, 1); }
+    hx = x + 14 + a; R(c, '#2a1c20', hx - 1, top - 1, 5, 5); R(c, '#f0c9a0', hx, top, 3, 3);
   }
   function storm(c, t) {
     var im = art('storm'), s = still() ? 0 : t / 1000, flash = !still() && (Math.floor(t / 90) % 53 === 4 || Math.floor(t / 90) % 53 === 6), i;
@@ -183,7 +183,7 @@
 
   /* ---------- the ending ---------- */
   function forgetting(c, t) {   // the band plays on, and Daniel stands beside it with his back to home
-    var im = art('band'); if (im) { c.drawImage(im, 0, 96, W, 264, 0, 0, W, 264); R(c, '#6a4e58', 0, 264, W, 96); }
+    var im = art('band'); if (im) { c.drawImage(im, 0, 96, W, 264, 0, 0, W, 264); for (var y = 264; y < H; y += 16) { c.drawImage(im, 0, 344, W, 16, y % 32 ? 0 : -40, y, W + 40, 16); } }
     [['si-band1', 0, 262], ['si-bao', 0, 320], ['si-band2', 0, 374]].forEach(function (q, k) { person(c, q[0], q[1], q[2], (k === 1 ? 199 : 190) - (!still() && Math.floor(t / 300 + k) % 3 === 0 ? 2 : 0), '#2a1c30'); });
     person(c, 'si-him', 0, 430, 198 + breathe(t, 2), '#2a1c30'); person(c, 'si-her', 2, 176, 200, '#2a1c30');
   }
