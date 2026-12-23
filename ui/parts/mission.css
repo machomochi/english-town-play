@@ -47,4 +47,5 @@
 body.phone .ms-pic { height: calc(var(--u) * 112); }
 body.phone .box.mission > .more { margin-top: calc(var(--u) * 6); }
 body.phone .ms-way { margin-top: calc(var(--u) * 10); }
+body.phone .ms-t { padding-right: max(calc(var(--u) * 42), calc(var(--u) * 2 + 51px)); }   /* clear of the speaker button, which is never under 43px here */
 body.phone .box .ms-t button.ico, body.phone .box.mission > .more > button { min-height: 43px; min-width: 43px; }
