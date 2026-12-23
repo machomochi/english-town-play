@@ -68,7 +68,9 @@ Places.current=()=>Places.get(window.Town&&Town.place);
 
 /* The month she is in: January for now (the level files set Places.month when later months exist). */
 Places.month=()=>window.ET&&ET.S&&ET.S().month||1;
-Places.isOpen=id=>{const p=Places.get(id),m=Places.month();return !!p&&m>=(p.month||1)&&!(p.until&&m>p.until)};
+/* A month in another world (April on, plans/the-year.md) names its own places in its level file, level:{places:['sunny-island']}:
+   then only those are open, and the minibus, the city page and the way to a lesson leave Market Lane and the square out. */
+Places.isOpen=id=>{const p=Places.get(id),m=Places.month(),only=window.DATA&&DATA.LEVEL&&DATA.LEVEL.places;if(Array.isArray(only))return !!p&&only.indexOf(id)>=0;return !!p&&m>=(p.month||1)&&!(p.until&&m>p.until)};
 Places.exitOpen=e=>!!e&&Places.month()>=(e.month||99)&&Places.isOpen(e.to);
 /* Where she is when nothing else says: the newest place open this month (Old Town in January, Market Lane from
    February); Old Town while the month's own place file isn't built yet. */

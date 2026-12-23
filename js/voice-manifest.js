@@ -16981,5 +16981,12 @@ window.VOICE_MANIFEST={
 "nar|Two!": "nar/two-903b.mp3",
 "nar|Our first New Year in the big city.": "nar/our-first-new-year-in-the-big--659a.mp3",
 "nar|Payday!": "nar/payday-8aef.mp3",
-"nar|I bought the red bag with my own money.": "nar/i-bought-the-red-bag-with-my-o-16ea.mp3"
+"nar|I bought the red bag with my own money.": "nar/i-bought-the-red-bag-with-my-o-16ea.mp3",
+"lau|You stopped at my history books! Do you like old stories?": "lau/you-stopped-at-my-history-book-7154.mp3",
+"lau|Then take this one home. A sad day needs an old story.": "lau/then-take-this-one-home-a-sad--144d.mp3",
+"nar|Yes! I love them!": "nar/yes-i-love-them-91ce.mp3",
+"nar|Dad told me stories every night.": "nar/dad-told-me-stories-every-nigh-2e26.mp3",
+"nar|My favourite was the city with two markets.": "nar/my-favourite-was-the-city-with-c006.mp3",
+"bf|Dinner at Fai's tonight! And no more costume dramas. Kings, swords, everybody crying!": "bf/dinner-at-fai-s-tonight-and-no-273b.mp3",
+"bf|Okay, one more. But this time, don't fall asleep on my shoulder!": "bf/okay-one-more-but-this-time-do-a4e5.mp3"
 };

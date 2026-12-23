@@ -107,7 +107,9 @@
     var def = L[n];
     if (n > 1) {
       var shops = def.shops || {};
-      Object.keys(shops).forEach(function (id) { if (!D.SHOPS[id]) { D.SHOPS[id] = shops[id]; } });
+      // (own: true in a month's shop = the place has another keeper this month, like September's clinic: Nurse Fang, not Amy;
+      //  it stands in for the older entry while the month is live and keeps its older words)
+      Object.keys(shops).forEach(function (id) { var was = D.SHOPS[id]; if (!was || shops[id].own) { D.SHOPS[id] = was ? Object.assign({}, shops[id], { words: (shops[id].words || []).concat(was.words || []) }) : shops[id]; } });
       // the month's keepers and people talk with their own name and picture (ui/parts/speaker.js, by voice id)
       var CAST = window.Speaker && Speaker.CAST, cast = function (o) { if (CAST && o && o.voice && o.art && !CAST[o.voice]) { CAST[o.voice] = { name: o.npc || o.name, art: o.art }; } };
       Object.keys(shops).forEach(function (id) { cast(shops[id]); });

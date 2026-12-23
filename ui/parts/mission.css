@@ -1,0 +1,50 @@
+/* Today's mission (ui/parts/mission.js): one big "go here now" card, the day's stops in a row, the month's money, OK. */
+.stage .box.mission { width: calc(var(--u) * 540); max-width: calc(100% - var(--u) * 20); max-height: calc(100% - var(--u) * 10); overflow-y: auto; }
+.stage:has(> .box.mission:not([style*="none"])) > :is(.hud, .mission-note) { visibility: hidden; }   /* nothing half hidden behind the card */
+.stage .box.mission.mission > .nm { justify-content: flex-start; margin-bottom: calc(var(--u) * 10); }
+.box.mission > .nm > .ms-day { margin-left: auto; font-size: var(--et-px-btn); color: var(--et-wood); }
+.ms-now { display: flex; align-items: stretch; gap: calc(var(--u) * 14); }
+/* the picture: the real building on the town's own pavement, and who she will meet */
+.ms-pic { position: relative; flex: none; width: calc(var(--u) * 190); height: calc(var(--u) * 122); overflow: hidden; box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink);
+  background: linear-gradient(#0000 calc(100% - var(--u) * 22), var(--et-ink) 0, var(--et-ink) calc(100% - var(--u) * 21), #0000 0), linear-gradient(#bfe0ee calc(100% - var(--u) * 22), #cbb791 0); }
+.ms-pic.in { background: linear-gradient(#ead7ae calc(100% - var(--u) * 30), #c9864a 0); }
+.ms-b { display: grid; place-items: end center; line-height: 0; }
+.ms-b > img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto; }
+.ms-b.big { position: absolute; left: calc(var(--u) * 6); right: calc(var(--u) * 50); top: calc(var(--u) * 6); bottom: calc(var(--u) * 12); }
+.ms-b.big > img { width: 100%; height: 100%; object-position: bottom; }
+.ms-b.big:only-child { right: calc(var(--u) * 6); }
+.ms-b.nob { place-items: center; }
+.box.mission .ms-b.big.nob .mpic.mpix, .box.mission .ms-b.big.nob .mpic.mpix > img { width: 96px; height: 96px; image-rendering: pixelated; }
+.box.mission .ms-b.big.nob .mpic > .et-ic { transform: scale(2.5); }
+.ms-who { position: absolute; right: calc(var(--u) * 4); bottom: 0; width: calc(var(--u) * 74); height: calc(var(--u) * 78); line-height: 0; }
+.ms-who > img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; image-rendering: auto; filter: drop-shadow(0 0 1px #fffaf0) drop-shadow(0 0 1px #fffaf0); }
+.ms-who > b { position: absolute; left: 50%; bottom: calc(var(--u) * 4); transform: translateX(-50%); padding: calc(var(--u) * 2) calc(var(--u) * 6); font: 400 max(13px, var(--et-px-key))/1 var(--et-f-px); color: var(--et-white); background: var(--et-red); box-shadow: 0 0 0 var(--u) var(--et-ink); white-space: nowrap; }
+.ms-t { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding-right: calc(var(--u) * 42); }
+.ms-tag { font: 400 max(14px, var(--et-px-key))/1 var(--et-f-px); padding: calc(var(--u) * 3) calc(var(--u) * 7); margin-bottom: calc(var(--u) * 6); background: var(--et-paper-2); color: var(--et-wood); }
+.ms-tag.now { background: var(--et-gold); color: var(--et-ink); }
+.ms-tag.done { background: var(--et-teal-l); color: var(--et-teal-d); }
+.ms-line { font-size: calc(var(--u) * 18); font-weight: 700; line-height: 1.25; }
+.box.mission .ms-t .help-line { margin-top: calc(var(--u) * 5); }
+.box .ms-t button.ico { position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 2); margin: 0; }
+/* the day's way: a dashed path through the stops */
+.ms-way { position: relative; display: flex; justify-content: space-between; gap: calc(var(--u) * 10); margin-top: calc(var(--u) * 14); }
+.ms-way:empty { display: none; }
+.ms-way::before { content: ""; position: absolute; left: 8%; right: 8%; top: calc(var(--u) * 26); border-top: calc(var(--u) * 3) dashed var(--et-paper-3); }
+.box button.ms-stop { flex: 1 1 0; min-width: 0; margin: 0; min-height: calc(var(--u) * 72); padding: calc(var(--u) * 5) calc(var(--u) * 4) calc(var(--u) * 7); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); }
+.ms-stop .ms-b { height: calc(var(--u) * 42); width: 100%; }
+.ms-stop .ms-b > img { height: calc(var(--u) * 42); }
+.ms-stop .ms-n { font-size: max(13px, calc(var(--u) * 13)); line-height: 1.1; flex: 1; display: grid; place-items: center; text-align: center; max-width: 100%; }
+.ms-way:has(> :nth-child(5)) .ms-n { font-size: max(12px, calc(var(--u) * 12)); }
+.box button.ms-stop.now { background: #ffe9ad; }
+.box button.ms-stop.sel { outline: calc(var(--u) * 2) solid var(--et-gold); outline-offset: calc(var(--u) * 2); }
+.box button.ms-stop.done { background: var(--et-teal-l); }
+.ms-stop.done .ms-b { opacity: .55; }
+.ms-stop .ms-ok { position: absolute; right: calc(var(--u) * 5); top: calc(var(--u) * 5); width: calc(var(--u) * 15); height: calc(var(--u) * 12); }
+.box.mission > .more { align-items: center; margin-top: calc(var(--u) * 10); }
+.box.mission > .more > .foot-t { flex: 1; max-width: calc(var(--u) * 360); display: flex; flex-direction: column; align-items: flex-start; text-align: left; margin-right: auto; gap: calc(var(--u) * 3); font: 400 max(13px, calc(var(--u) * 13))/1.25 var(--et-f-read); }
+.box.mission > .more .et-bar { width: 100%; margin-top: calc(var(--u) * 2); }
+/* a short phone: everything a little lower, so OK never leaves the card */
+body.phone .ms-pic { height: calc(var(--u) * 112); }
+body.phone .box.mission > .more { margin-top: calc(var(--u) * 6); }
+body.phone .ms-way { margin-top: calc(var(--u) * 10); }
+body.phone .box .ms-t button.ico, body.phone .box.mission > .more > button { min-height: 43px; min-width: 43px; }

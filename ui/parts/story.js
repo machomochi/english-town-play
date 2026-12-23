@@ -11,12 +11,13 @@
 
    window.Story
      open()       main.js beginDay: the live month's opening, then its "before" screen if it has one, each once -> Promise
-     photo()      the framed photo of her and her dad (ui/parts/photo.js): today's line, English and Chinese -> Promise
+     photo()      the framed photo of her and her dad (ui/parts/photo.js): today's line, or once a month the one about
+                  his stories, English and Chinese -> Promise
      end()        main.js after the month is clear: the month's ending, once -> Promise
      play(id, o)  shows one screen whatever it has seen (builders, the diary) -> Promise; o.art: the painting's path
                   (a snippet, ui/parts/snippets.js: its snip-* row shows whole, like the photo, with Close)
      text(id)     {en, sentences[], zhs[] (each sentence's Chinese, '' if missing)} of a row, or null
-   Saves: S.story = {<row id>: 1}; added here when missing (main.js fresh() has story: {}).
+   Saves: S.story = {<row id>: 1} (frame-dad: the month it last showed); added here when missing (main.js fresh() has story: {}).
    Plain script, textContent only, no network, no emoji. ?test=1: no sound, waits at most 20 ms, buttons carry data-go. */
 (function () {
   'use strict';
@@ -409,12 +410,17 @@
     return once('story-m' + m, { more: fresh(b) }).then(function () { return once(b); });
   };
   // The framed photo by her bed: one line that follows the month (days 1-11, 12-20, a countdown on 21-24, day 25),
-  // and the last one from February on. Never saved: she can look at it every day.
+  // and the last one from February on. She can look at it every day. Once a month, when she has already read the day's
+  // line, her next look shows frame-dad instead: her father's stories (plans/the-year.md, "Seeds"). S.story keeps which
+  // lines she has read, and under frame-dad the month it last showed.
   ST.photoId = function () {
-    var s = S() || {}, d = +s.day || 1;
-    if (month() > 1 || d >= 25) { return 'frame-d25'; }
-    return d >= 21 ? 'frame-d' + d : d >= 12 ? 'frame-d12' : 'frame-d1';
+    var s = S() || {}, d = +s.day || 1, seen = (s.story && !Array.isArray(s.story) && s.story) || {};
+    var id = month() > 1 || d >= 25 ? 'frame-d25' : d >= 21 ? 'frame-d' + d : d >= 12 ? 'frame-d12' : 'frame-d1';
+    return seen[id] && seen['frame-dad'] !== month() && row('frame-dad') ? 'frame-dad' : id;
   };
-  ST.photo = function () { return ST.play(ST.photoId()); };
+  ST.photo = function () {
+    var id = ST.photoId(), s = S(); fresh(id);   // fresh() also makes S.story when it is missing or broken
+    return ST.play(id).then(function (r) { if (r && s && s.story) { s.story[id] = id === 'frame-dad' ? month() : 1; save(); } return r; });
+  };
   ST.end = function () { return once('story-m' + month() + '-end'); };
 })();

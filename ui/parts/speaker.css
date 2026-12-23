@@ -61,6 +61,8 @@
    The panel is warm paper with round corners, a thin bar in the speaker's colour at the left, and a round
    name tab in the same colour, centred under the face. */
 .sp-fig.strip.soft { image-rendering: auto; }
+/* another world's people: head and shoulders (36 of 48 pixels) of their talking sheet, crisp */
+.sp-fig.strip.cos { image-rendering: pixelated; background-size: 533.3333% auto; }
 .box.talk, .box.lesson > .ls-panel { background: #fdf7e8; border-radius: calc(var(--u) * 8);
   box-shadow: 0 0 0 calc(var(--u) * 2) #c9a77a, 0 0 0 calc(var(--u) * 3.5) #fdf7e8, 0 0 0 calc(var(--u) * 4.5) #8b6a45, 0 calc(var(--u) * 5) 0 calc(var(--u) * 4) #0003; }
 .box.talk.has-who::before, .box.lesson > .ls-panel::before { content: ""; position: absolute; left: calc(var(--u) * 8); top: calc(var(--u) * 12); bottom: calc(var(--u) * 12);

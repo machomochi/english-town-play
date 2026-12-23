@@ -21,13 +21,21 @@ for(let n=1;n<=12;n++)WHO['look-'+n]={walk:1,talk:1};
 // She carries him piggyback (art thread, 16 Dec): one sheet of the pair, frames 48x72 (fh), feet on the bottom line.
 WHO['her-carry']={walk:1,fh:72};
 Actors.WHO=WHO;
+// Another world's people (tools/costume.py): a month's cast file names its sheets here (Actors.world(4,['tang-feng',...])). They
+// are asked for only when somebody is drawn, or all at once when that month goes live, so the other months load nothing more.
+const WORLDS={};
+Actors.world=function(month,ids){WORLDS[month]=(WORLDS[month]||[]).concat(ids);ids.forEach(id=>{if(!WHO[id])WHO[id]={walk:1,talk:1,world:month}})};
+// The world's clothes on Chloe and Daniel, for the whole month: DATA.LEVEL.costume={her:'tang-her',him:'tang-him'} (set by the
+// month's level file). Her modern hat, bag and scarf stay off then. Without it (January to March) nothing changes.
+const costume=who=>{const L=window.DATA&&DATA.LEVEL&&DATA.LEVEL.costume,id=L&&L[who];return id&&WHO[id]&&!View.imgBad(path(id,'walk'))?id:null};
+Actors.costume=costume;
 // Which shop voice belongs to which person on screen (D.SHOPS[id].voice → person).
 Actors.BY_SHOP={cafe:'barista',clinic:'nurse',mart:'may',lumi:'boutique-owner',bus:'driver'};
 const path=(who,kind)=>'assets/characters/char-'+who+'-'+kind+'.png';
 // Her dressed sheet (game/dress/paperdoll.js) when she has changed her look; her own picture otherwise.
-const sheet=(who,kind)=>{if(who==='her'&&Actors.dressed){const d=Actors.dressed(kind);if(d)return d}return WHO[who]&&WHO[who][kind]?View.img(path(who,kind)):null};
+const sheet=(who,kind)=>{const cos=costume(who);if(cos)return View.img(path(cos,kind));if(who==='her'&&Actors.dressed){const d=Actors.dressed(kind);if(d)return d}return WHO[who]&&WHO[who][kind]?View.img(path(who,kind)):null};
 // Ask for every sheet at start, so nobody shows as a stand-in while the picture is still on its way (phone over the network).
-Actors.preload=()=>{for(const w in WHO)for(const k of['walk','talk'])if(WHO[w][k])View.img(path(w,k))};
+Actors.preload=()=>{const live=window.DATA&&DATA.LEVEL&&DATA.LEVEL.month;for(const w in WHO)for(const k of['walk','talk'])if(WHO[w][k]&&(!WHO[w].world||WHO[w].world===live))View.img(path(w,k))};
 setTimeout(Actors.preload,0);
 
 /* ---------- who is speaking ---------- */
@@ -97,7 +105,7 @@ const LONG_BACK=['pony','hair-long','hair-braid'];// hair that hangs over the ba
 // Daniel 19 Dec: the code drawings "look pixelated"). Drawn frame for frame over her; the code drawings below are only
 // the stand-in while a picture loads or if one is missing.
 const WEAR_ORDER=['bagb','bagr','scarf','glasses','shades','kucci','flower','bow','beret','cap','hat'];
-Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length)return;dir=dir||'down';if(!SKULL[dir])dir='down';const bob=moving&&(Math.floor(step||0)%2)?1:0;
+Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length||costume('her'))return;dir=dir||'down';if(!SKULL[dir])dir='down';const bob=moving&&(Math.floor(step||0)%2)?1:0;
  const hatOn=worn.includes('cap')||worn.includes('hat')||worn.includes('beret'),row={down:0,left:1,right:2,up:3}[dir],col=moving?Math.floor(step||0)%4:0,drawn={};
  for(const id of WEAR_ORDER){if(!worn.includes(id)||(id==='bow'&&hatOn))continue;const im=View.img('assets/characters/wear-'+id+'.png');if(im){c.drawImage(im,col*48,row*64,48,64,-24,-63,48,64);drawn[id]=1}}
  const o=[-24,-63+bob],X=HEAD[dir][0]-24,Y=HEAD[dir][1]-63+bob,has=id=>worn.includes(id)&&!drawn[id],side=dir==='left'?-1:dir==='right'?1:0;

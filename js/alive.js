@@ -711,23 +711,7 @@ function roomScreen(){const UI=window.UI,S=ST(),m=mem();return new Promise(res=>
 /* ======================================================================
    4. The word album: every word she learns becomes a sticker.
    ====================================================================== */
-function albumScreen(){const UI=window.UI,S=ST(),m=mem(),Dd=D();return new Promise(res=>{UI.open(true);const known=Object.keys(S.known||{}),all=Object.keys(Dd.WORDS);
- const gold=w=>!!(window.Memory&&Memory.mastered(w)),nGold=known.filter(gold).length;
- UI.head('My words  ·  '+known.length+' / '+all.length+(nGold?'  ·  Mastered '+nGold:''));const wrap=UI.el('div','','alive-album');let cards=[],sel=0;
- const inShop=new Set();Object.values(Dd.SHOPS).forEach(sh=>sh.words.forEach(w=>inShop.add(w)));const extra=known.filter(w=>Dd.WORDS[w]&&!inShop.has(w));
- const secs=Object.keys(Dd.SHOPS).map(id=>({id,sh:Dd.SHOPS[id]}));if(extra.length)secs.push({id:'more',sh:{name:'More words',goPic:'📒',words:extra}});
- secs.forEach(({id,sh})=>{const sec=UI.el('div','','alive-sec',wrap);const hd=UI.el('div','','alive-sec-h',sec);{const ic=UI.el('span','','ico',hd),nm=({cafe:'shop',lumi:'bag',clinic:'heart',bus:'map',mart:'shop',home:'house',street:'map',more:'book'})[id]||'book';if(window.Icons&&Icons.el)ic.appendChild(Icons.el(nm,2));else ic.textContent=sh.goPic}UI.el('span',({cafe:'Café'})[id]||(UI.nice?UI.nice(sh.name):sh.name),'',hd);
-  const n=sh.words.filter(w=>S.known[w]).length;if(id==='more')sh.words=sh.words.filter(w=>S.known[w]);UI.el('span',n+' / '+sh.words.length,'alive-n',hd);const grid=UI.el('div','','alive-grid',sec);
-  sh.words.forEach((w,i)=>{const have=!!S.known[w],fresh=have&&!m.album[w]&&(S.todayWords||[]).includes(w),wd=Dd.WORDS[w];const b=UI.el('button','','alive-st'+(have?'':' empty')+(fresh?' fresh':''),grid);
-   if(have){b.style.setProperty('--tilt',(((i*37)%7)-3)+'deg');const p=UI.el('span','','alive-pic alive-card',b);UI.pic(w,false,p);UI.el('span',wd.t,'alive-w',b);if(gold(w)){b.classList.add('gold');const g=UI.el('span','','alive-gold',b);if(window.Icons&&Icons.el)g.appendChild(Icons.el('star',1))}
-    b.onclick=()=>{sfx('pop');window.Snd&&Snd.say(wd.t);m.album[w]=1;b.classList.remove('fresh')}}
-   else{UI.el('span','?','alive-q',b);b.disabled=true}cards.push(b)})});
- known.forEach(w=>{});setTimeout(()=>{known.forEach(w=>m.album[w]=m.album[w]||0);},0);
- const cc=UI.el('div','','center');const x=iconBtn('tick','OK',cc);x.dataset.go=1;x.onclick=()=>{known.forEach(w=>m.album[w]=1);save();res()};sfx('page');
- const live=cards.filter(b=>!b.disabled);const focus=i=>{if(!live.length)return;sel=(i+live.length)%live.length;live.forEach(b=>b.classList.remove('sel'));live[sel].classList.add('sel');live[sel].scrollIntoView({block:'nearest'})};
- UI.onKey=k=>{if(k==='escape'||k==='b'){x.click();return true}if(k==='arrowright'||k==='d'){focus(sel+1);return true}if(k==='arrowleft'||k==='a'){focus(sel-1);return true}
-  if(k==='arrowdown'||k==='s'){focus(sel+6);return true}if(k==='arrowup'||k==='w'){focus(sel-6);return true}if((k==='e'||k===' ')&&live[sel]){live[sel].click();return true}};
- if(live.length)focus(0)})}
+const albumScreen=()=>WordBook.open({album:mem().album,save,sfx});   // the screen: ui/parts/wordbook.js
 // The book can only be opened while she walks freely: never during a game, a test, a lesson or any other screen.
 A.locks=0;A.lockBook=on=>{A.locks=Math.max(0,A.locks+(on?1:-1))};
 A.bookLocked=()=>{const e=ET();return !e||e.G.busy||!!(window.UI&&UI.isOpen)||A.locks>0||!!document.querySelector('#box.full[style*="flex"]')};

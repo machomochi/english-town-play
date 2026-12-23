@@ -4,7 +4,7 @@
    In her room: a small frame drawn on the bedside table of the painting (assets/world/room-home.png), in its buffer
    pixels, after whatever else hangs on the painting (life/calendar.js draws the wall calendar the same way).
    Walk to the table and press E, or tap the frame on a phone: the "Photo" spot (map units = painting pixels / 2) opens
-   today's line, in English with its own Chinese under it (Story.photo, ui/parts/story.js). Nothing is tested or saved.
+   today's line, in English with its own Chinese under it (Story.photo, ui/parts/story.js). Nothing is tested.
    He is never drawn as a living character: the photo is two small figures, one taller, drawn here, never from a photo.
    Load after life/calendar.js and ui/parts/story.js. Plain script, offline. */
 (function () {

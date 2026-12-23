@@ -59,6 +59,7 @@ window.ART={
  'prop-crates':'assets/world/prop-crates.png',
  'prop-capsule':'assets/world/prop-capsule.png',
  'prop-telescope':'assets/world/prop-telescope.png',
+ 'prop-books':'assets/world/prop-decor-books.png',
  'prop-boat':'assets/world/prop-boat.png',
  'prop-bush':'assets/world/prop-bush.png',
  'prop-flowers':'assets/world/prop-flowers.png',

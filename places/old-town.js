@@ -97,6 +97,8 @@ add('banyan',40,22,{w:2,h:2});
 // bushes and flower beds
 [[8,13],[19,12],[37,12],[3,24],[16,24],[34,24],[46,26],[78,28],[70,26],[2,37],[30,38],[44,35],[56,36]].forEach(([x,y])=>add('bush',x,y));
 [[13,12],[24,24],[38,14],[43,14],[36,26],[44,26],[22,26],[24,27],[67,35],[52,36]].forEach(([x,y])=>add('flowers',x,y));
+// Grandpa Lau's old history books, in two piles on the bench beside him (plans/the-year.md, "Seeds"; his moment is lau-s1, day 13)
+add('books',38.1,17,{lift:14,dy:1});add('books',38.7,17,{lift:14,dy:1});
 // stalls in Banyan Square: herbal tea and the newsstand
 add('stall-tea',37,24,{w:2,h:1,npc:1});add('stall-news',43,24,{w:2,h:1,npc:1});
 // the bus stop: sign, shelter bench, the minibus waiting on the road

@@ -1,5 +1,5 @@
 /* Today's mission: a paper note at the top right of the game. Click it or press T to open a popup
-   that says what to do now, with the day's three shops and going home as a tick list.
+   that says what to do now, with the day's stops as a row of small pictures she can tap (css: ui/parts/mission.css).
    Needs ui/ui.css, ui/icons.js, ui/kit.js, js/games.js (window.UI) and js/main.js (window.ET, loaded after this file).
    All text goes in with textContent. Safe from file://. */
 (function () {
@@ -33,19 +33,22 @@
     parent.appendChild(sp); return sp;
   }
 
+  function placeName(id, sh) { return id === 'cafe' ? 'Café' : window.UI && UI.nice ? UI.nice(sh.name || id) : sh.name || id; }
+
   // The day's list: each shop, then go home and sleep. done / now come from the saved game.
   function dayList(S) {
     var shops = (D().DAYS || [])[S.day - 1] || [];
     var list = shops.map(function (id, i) {
       var sh = D().SHOPS[id] || {};
       var done = S.phase === 'tasks' ? i < S.visit : (S.phase === 'nap' || S.phase === 'asleep');
-      return { label: (window.Levels && Levels.why && Levels.why(id, S.day)) || sh.go || id, pic: sh.goPic || '', word: sh.goWord || '', done: done };
+      return { label: (window.Levels && Levels.why && Levels.why(id, S.day)) || sh.go || id, pic: sh.goPic || '', word: sh.goWord || '', done: done,
+        id: id, voice: sh.voice || '', name: placeName(id, sh) };
     });
     // his evening (ui/parts/pickup.js): the pick-up line only once the visits are done, so she can't go early, with where he waits
     var pick = window.PickUp && PickUp.on() && (S.phase === 'nap' || S.phase === 'asleep');
     if (pick) { var who = window.UI && UI.nice ? UI.nice((window.CONFIG && CONFIG.boyfriendName) || 'him') : 'him', at = PickUp.where ? PickUp.where(S.day) : '';
-      list.push({ label: 'Pick ' + who + ' up' + (at ? ' at ' + at : ''), pic: '❤️', done: S.phase === 'asleep' || !!S.carry || PickUp.done(S) }); }
-    list.push({ label: 'Go home and sleep', pic: '🏠', done: S.phase === 'asleep' });
+      list.push({ label: 'Pick ' + who + ' up' + (at ? ' at ' + at : ''), pic: '❤️', id: 'pickup', voice: 'bf', name: who, done: S.phase === 'asleep' || !!S.carry || PickUp.done(S) }); }
+    list.push({ label: 'Go home and sleep', pic: '🏠', id: 'sleep', voice: '', name: 'Sleep', done: S.phase === 'asleep' });
     var now = S.phase === 'tasks' ? S.visit : S.phase === 'nap' ? shops.length + (pick && (S.carry || PickUp.done(S)) ? 1 : 0) : -1;
     return { list: list, now: now };
   }
@@ -62,6 +65,33 @@
     return r ? 'Rent: ' + r.amount + ' on day ' + r.day : '';
   }
 
+  /* ---------- pictures the game already has: the building and the person at each stop ---------- */
+  // place id: its picture in assets/world. A place not listed (February's stalls) shows its word card instead.
+  var BUILDING = { lumi: 'building-boutique', bus: 'building-stop', mart: 'building-shop', sleep: 'prop-bed' };
+  'cafe clinic home bakery noodles farmhouse tailor barber school lau fong'.split(' ').forEach(function (k) { BUILDING[k] = 'building-' + k; });
+  function building(id, parent, cls, fallback) {
+    var w = document.createElement('span'); w.className = 'ms-b ' + (cls || ''); parent.appendChild(w);
+    function none() { w.textContent = ''; w.classList.add('nob'); fallback(w); }
+    if (!BUILDING[id]) { none(); return w; }
+    var im = document.createElement('img'); im.alt = ''; im.draggable = false; im.onerror = none;
+    im.src = 'assets/world/' + BUILDING[id] + '.png';
+    w.appendChild(im); return w;
+  }
+  // the person there, from their talk portrait (ui/parts/speaker.js)
+  function person(voice, parent) {
+    var sp = window.Speaker, c = sp && sp.CAST && sp.CAST[voice]; if (!c || !c.art) { return null; }
+    var w = document.createElement('span'); w.className = 'ms-who';
+    var im = document.createElement('img'); im.alt = ''; im.draggable = false;
+    im.src = 'assets/characters/' + (c.face ? 'face-' + c.face : 'portrait-' + c.art) + '.png';
+    im.onerror = function () { w.remove(); };
+    w.appendChild(im); parent.appendChild(w);
+    var n = sp.name ? sp.name(voice) : c.name;
+    if (n) { var t = document.createElement('b'); t.textContent = n; w.appendChild(t); if (sp.colour) { t.style.background = sp.colour(voice); } }
+    return w;
+  }
+
+  // One card: where she goes now, with the building, the person and the reason. Under it the day's way, stop by stop
+  // (tap a stop to read why she goes there), then what the month is for and OK. Everything fits without scrolling.
   function open() {
     var ET = window.ET, UI = window.UI;
     if (!ET || !UI) { return Promise.resolve(); }
@@ -73,42 +103,53 @@
       var box = $('box');
       box.classList.add('mission');
       var head = UI.el('div', '', 'nm');
-      head.appendChild(window.Icons ? Icons.el('note', 2) : document.createTextNode('📝'));
+      head.appendChild(window.Icons ? Icons.el('note', 2) : document.createTextNode(''));
       UI.el('span', "Today's mission", '', head);
-      var sound = UI.icon(UI.el('button', '', 'ico', head), 'speaker', '🔊', 'Listen');
-      sound.onclick = function () { if (window.Snd) { Snd.say(q.say || q.text); } };
-      // what to do now, big
-      var now = UI.el('div', '', 'now');
-      pic(q.pic || '', now, 'big', q.word || (q.stop && (D().SHOPS[q.stop] || {}).goWord));
-      // the help language under the mission, as under what people say (player review, 18 Dec: the list was English only)
-      var nt = UI.el('div', '', 'now-t', now), ns = UI.el('span', q.text || '', '', nt);
-      if (window.HelpLang) { HelpLang.under(ns, q.text || ''); }
-      // the day's tick list
-      if (S.phase === 'tasks' || S.phase === 'nap' || S.phase === 'asleep') {
-        var d = dayList(S), ul = UI.el('div', '', 'list');
-        d.list.forEach(function (t, i) {
-          var row = UI.el('div', '', 'et-task' + (i === d.now ? ' now' : '') + (t.done ? ' done' : ''), ul);
-          var pt = UI.el('span', '', 'et-pt', row);
-          if (i === d.now && window.Icons) { pt.appendChild(Icons.el('cursor', 1, 'et-cur')); }
-          var bx = UI.el('span', '', 'et-box', row);
-          if (t.done) { if (window.Icons) { bx.appendChild(Icons.el('tick', 1)); } else { bx.textContent = '✓'; } }
-          pic(t.pic, row, '', t.word);
-          var rt = UI.el('div', '', 'et-task-t', row), rs = UI.el('span', t.label, '', rt);
-          if (window.HelpLang) { HelpLang.under(rs, t.label); }
-        });
+      UI.el('span', 'Day ' + S.day + ' of ' + ((D() && D().DAYS && D().DAYS.length) || 12), 'ms-day', head);
+      var listed = S.phase === 'tasks' || S.phase === 'nap' || S.phase === 'asleep', d = listed ? dayList(S) : { list: [], now: -1 };
+      var nowStop = d.list[d.now] || { label: q.text, pic: q.pic, word: q.word, id: q.stop || '', voice: (q.stop && (D().SHOPS[q.stop] || {}).voice) || '' };
+      var card = UI.el('div', '', 'ms-now'), shown = null;
+      function draw(t, i) {
+        shown = i; card.textContent = '';
+        var text = i === d.now || !listed ? (q.text || t.label) : t.label, spoken = i === d.now || !listed ? (q.say || q.text) : t.label;
+        var pic0 = UI.el('div', '', 'ms-pic' + (t.id === 'sleep' || !BUILDING[t.id] ? ' in' : ''), card);
+        building(t.id, pic0, 'big', function (w) { pic(t.pic || q.pic || '', w, 'big', t.word); });
+        if (t.voice) { person(t.voice, pic0); }
+        var tx = UI.el('div', '', 'ms-t', card);
+        UI.el('div', t.done ? 'Done' : i === d.now || !listed ? 'Go now' : 'Later today', 'ms-tag' + (t.done ? ' done' : i === d.now || !listed ? ' now' : ''), tx);
+        var ln = UI.el('div', text || '', 'ms-line', tx);
+        if (window.HelpLang) { HelpLang.under(ln, text || ''); }
+        var sound = UI.icon(UI.el('button', '', 'ico', tx), 'speaker', '', 'Listen');
+        sound.onclick = function () { if (window.Snd) { Snd.say(spoken); } };
+        way.querySelectorAll('.ms-stop').forEach(function (b, j) { b.classList.toggle('sel', j === i); });
       }
+      var way = UI.el('div', '', 'ms-way');
+      d.list.forEach(function (t, i) {
+        var b = UI.el('button', '', 'ms-stop' + (i === d.now ? ' now' : '') + (t.done ? ' done' : ''), way);
+        building(t.id, b, '', function (w) { pic(t.pic, w, '', t.word); });
+        UI.el('span', t.name, 'ms-n', b);
+        if (t.done && window.Icons) { b.appendChild(Icons.el('tick', 1, 'ms-ok')); }
+        b.onclick = function () { draw(t, i); };
+      });
+      draw(nowStop, d.now);
       var foot = UI.el('div', '', 'more');
-      var pl = $('pl');
       var fl = UI.el('div', '', 'foot-t', foot), am = aim(S);
-      var row = UI.el('div', '', 'foot-r', fl);
-      UI.el('span', (pl && pl.textContent ? pl.textContent + '  ·  ' : '') + 'Day ' + S.day + '/' + ((D() && D().DAYS && D().DAYS.length) || 12), 'day', row);
-      if (am) { UI.el('span', am, 'aim', row); if (window.HelpLang) { HelpLang.under(row, am); } }
+      if (am) {
+        var m = am.match(/(\d+) of (\d+)/), al = UI.el('div', am, 'aim', fl);
+        if (window.HelpLang) { HelpLang.under(al, am); }
+        if (m) { var bar = UI.el('div', '', 'et-bar', fl); UI.el('i', '', '', bar).style.width = Math.min(100, 100 * m[1] / m[2]) + '%'; }
+      }
       var ok = UI.el('button', 'OK', '', foot);
       ok.dataset.go = 1;
       var done = false;
       function close() { if (done) { return; } done = true; res(); }
       ok.onclick = close;
-      UI.onKey = function (k) { if (k === 'e' || k === 'enter' || k === 'escape' || k === ' ' || k === KEY) { close(); return true; } return true; };
+      UI.onKey = function (k) {
+        if (k === 'e' || k === 'enter' || k === 'escape' || k === ' ' || k === KEY) { close(); return true; }
+        var step = k === 'arrowright' || k === 'd' ? 1 : k === 'arrowleft' || k === 'a' ? -1 : 0, n = d.list.length;
+        if (step && n) { var i = ((shown < 0 ? 0 : shown) + step + n) % n; draw(d.list[i], i); }
+        return true;
+      };
       if (window.Snd && !window.TEST) { Snd.say(q.say || q.text); }
     });
   }

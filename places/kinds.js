@@ -174,6 +174,8 @@ def('washing',{fw:3,solid:false,draw(c,w){r(c,2,-58,3,58,K);r(c,w-5,-58,3,58,K);
   for(let i=10;i<w-14;i+=14){const col=['#ea5c5b','#85aacc','#faeb66','#f3f5f6','#e8a0b4','#67bb92'][Math.floor(h3(i,w,7)*6)];r(c,i,-54,11,14,K);r(c,i+1,-53,9,12,col);r(c,i+1,-53,9,2,sh(col,.3))}}});
 // Wooden crates the cats sleep on.
 def('crates',{draw(c){Pix.box(c,2,-26,28,8,18,'#c08a4e','#8a5a32');r(c,4,-14,24,1,'#6b4430');r(c,15,-18,1,16,'#6b4430')}});
+// A small pile of old books (Grandpa Lau's history books, on his bench).
+def('books',{solid:false,shadow:false,draw(c){['#852132','#3b8d4c','#2f6cb8'].forEach((col,i)=>{r(c,11,-3-i*3,10,3,K);r(c,12,-3-i*3,8,2,col)})}});
 // The hen house at the farm.
 def('henhouse',{fw:2,draw(c,w){Pix.box(c,4,-40,w-8,12,26,'#b2513a','#8a3a2a');r(c,w/2-6,-16,12,14,K);r(c,w/2-5,-15,10,13,'#3a2418');r(c,2,-48,w-4,10,K);r(c,3,-47,w-6,8,'#6f6a5e');
   for(let i=0;i<3;i++){r(c,8+i*16,-6,6,5,'#f3f5f6');r(c,12+i*16,-7,2,2,'#ea5c5b')}}});

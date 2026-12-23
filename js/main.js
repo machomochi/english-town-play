@@ -328,28 +328,7 @@ function showMap(){return new Promise(res=>{UI.open(true);{const h=UI.head('My y
   const pr=i<=((D.LEVEL&&D.LEVEL.month)||1)-1&&window.Belongings&&prizeItem(i);if(pr){const cv=document.createElement('canvas');cv.width=cv.height=96;cv.className='e pz';Belongings.drawItem(cv.getContext('2d'),pr,0,0,96,S.owned.includes(pr.id));d.appendChild(cv)}else UI.el('span','?','e q',d);
   const st=UI.el('span',i<cur?'Clear!':i===cur?(S.finished?'Clear!':'Day '+S.day+'/'+D.DAYS.length):'','',d);if(i>cur)UI.pix(st,'lock','',1)});
  UI.el('div','Words: '+known().length+' / '+Object.keys(D.WORDS).length+(window.Memory?'  ·  Mastered: '+Memory.counts().mastered:''),'center');const c=UI.el('div','','center');const x=UI.el('button','OK','',c);x.dataset.go=1;x.onclick=()=>res();UI.onKey=k=>{if(k==='escape'||k==='m'){res();return true}}})}
-function settings(){return new Promise(res=>{const s=AI.load();UI.open(true);UI.head('Settings (for the helper)');
- // the help language under what people say (ui/parts/helplang.js; Daniel, 18 Dec: Chinese by default, more languages later)
- if(window.HelpLang){const hr=UI.el('div','','row help-langs');UI.el('span','Help language','',hr);HelpLang.LANGS.forEach(l=>{const b=UI.el('button',l.name,'',hr);if(l.id==='zh')b.lang='zh-Hans';b.classList.toggle('on',HelpLang.lang()===l.id);b.onclick=()=>{HelpLang.set(l.id);S.lang=l.id;save();hr.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}})}
- const lab=(t,el)=>{const l=UI.el('label',t);l.appendChild(el);return el},mk=(tag,val,type)=>{const e=document.createElement(tag);if(type)e.type=type;if(val!=null)e.value=val;return e};
- const sel=lab('AI conversation',mk('select'));for(const id in CONFIG.providers){const o=UI.el('option',CONFIG.providers[id].label,'',sel);o.value=id}sel.value=s.provider;
- const url=lab('Address (base URL)',mk('input',s.baseUrl)),model=lab('Model name',mk('input',s.model)),key=lab('API key (saved only on this laptop)',mk('input',s.key,'password'));url.id='ai-url';model.id='ai-model';key.id='ai-key';sel.id='ai-provider';
- sel.onchange=()=>{const p=CONFIG.providers[sel.value];url.value=p.baseUrl||'';model.value=p.model||''};
- [url,model,key].forEach(i=>i.onkeydown=e=>e.stopPropagation());
- const row=UI.el('div','','row'),out=UI.el('div','','fb');const keep=()=>AI.save({provider:sel.value,baseUrl:url.value.trim(),model:model.value.trim(),key:key.value.trim()});
- // the sound switch, on every device (phones hide the top-right one to save room; ui-spec, Controls 22)
- UI.el('button','Save','',row).onclick=()=>{keep();out.textContent='Saved.'};
- UI.el('button','Test the AI','',row).onclick=async()=>{keep();out.textContent='Testing...';out.textContent=await AI.test()};
- // the mic diary (ui/parts/hear.js): what the mic heard on this device, to paste into the project
- if(window.Hear&&Hear.log)UI.el('button','Copy mic log','',row).onclick=()=>{const t=Hear.log(),n=t.split('\n').length-4;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{out.textContent='Mic log copied ('+Math.max(0,n)+' tries).'},()=>{out.textContent='';const a=UI.el('textarea','','',out);a.value=t;a.rows=6;a.select()})};
- // her game to another browser: WeChat, Safari and the Home Screen app each keep their own (ui/parts/movesave.js; break test 2, A3)
- if(window.MoveSave){const cp=UI.el('button','Copy my save','',row);cp.id='save-copy';cp.onclick=()=>MoveSave.panel($('box'),'copy');const ld=UI.el('button','Load a save','',row);ld.id='save-load';ld.onclick=()=>MoveSave.panel($('box'),'load')}
- const nd=UI.el('button','Start the next day now','',row);nd.id='next-day';nd.disabled=!(S.phase==='asleep'&&!S.finished);nd.onclick=()=>{S.napDate='';save();res('next')};
- // erasing takes a second, deliberate tap 1.5 to 8 s after the first (break test, 18 Dec: two taps 0.7 s apart wiped day 9)
- let armed=0;const rs=UI.el('button','Erase the saved game','',row);rs.onclick=()=>{const n=performance.now();if(!armed||n-armed>8000){armed=n;rs.textContent='Erase everything?';return}if(n-armed<1500)return;localStorage.removeItem(SAVE);(window.SaveCopy?SaveCopy.erase():Promise.resolve()).then(()=>location.reload(),()=>location.reload())};
- UI.el('div','The next day normally opens on the next real day, after the nap. With the AI off, shop people use built-in replies and no internet is needed.','small');
- const c=UI.el('div','','center');const snd=UI.el('button',Snd.muted?'Sound: off':'Sound: on','',c);snd.id='set-snd';snd.onclick=()=>{$('b-snd').click();snd.textContent=Snd.muted?'Sound: off':'Sound: on'};
- const x=UI.el('button','OK','',c);x.dataset.go=1;x.onclick=()=>{res()};UI.onKey=k=>{if(k==='escape'||k==='e'){res();return true}}})}
+const settings=()=>SettingsScreen.open();   // ui/parts/settings.js; gives 'next' when the next day should start now
 
 /* ---------- who or what is in front of her ---------- */
 function enter(id){if(window.Visits&&!Rooms.has(id))return run(()=>lessonHere(id)?visit(id):Visits.counter(id));G.scene=id;P.x=160;P.y=150;P.dir='up';hud();savePlace();const sh=D.SHOPS[id];if(sh&&id!=='home'&&quest().target!==id)Snd.say('Hello!',sh.voice)}
