@@ -18,7 +18,7 @@ const $=id=>document.getElementById(id);
 // Alive's own part of the saved game. main.js saves the whole S object, so this rides along.
 function mem(){const S=ST();if(!S)return{};if(!S.alive||typeof S.alive!=='object')S.alive={};const m=S.alive;
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);['found','album','ms','decor','place','said','thanks','ff'].forEach(k=>{if(!obj(m[k]))m[k]={}});return m}
-function save(){try{const S=ST();if(S)localStorage.setItem('englishtown.save.v1',JSON.stringify(S))}catch(e){}}
+function save(){try{const S=ST();if(S&&window.ET&&ET.loaded)localStorage.setItem('englishtown.save.v1',JSON.stringify(S))}catch(e){}}
 // January has 25 days now (levels/01-january.js); after the town's list of days runs out, its weather and posters start again from day 1.
 const dayIx=()=>{const S=ST(),n=(TOWN().days||[]).length||12;return S?Math.max(0,(S.day||1)-1)%n:0};
 const today=()=>(TOWN().days||[])[dayIx()]||{};

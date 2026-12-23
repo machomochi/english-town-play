@@ -31,7 +31,7 @@
 const NEED=300,IDLE=90000,MAXT=2,EARN=5,SAVE='englishtown.save.v1';
 const TEST=!!window.TEST;
 const DayCal={NEED,MAXT,EARN};window.DayCal=DayCal;
-const ET=()=>window.ET,S=()=>{const e=ET();return e&&e.S?e.S():null};
+const ET=()=>window.ET,S=()=>{const e=ET();return e&&e.S&&e.loaded?e.S():null};// not before main.js has read her save: on the start screen S is still an empty one, and storing its calendar wiped hers (22 Dec)
 const pad=n=>(n<10?'0':'')+n;
 const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const dateOf=k=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(k||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null};

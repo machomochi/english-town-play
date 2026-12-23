@@ -26,6 +26,7 @@
   function load(text) {
     var o = read(text); if (!o) { return false; }
     try { KEYS.forEach(function (k) { if (typeof o[k] === 'string') { localStorage.setItem(k, o[k]); } else { localStorage.removeItem(k); } }); } catch (e) { return false; }
+    if (window.ET) { ET.loaded = false; }   // the page reloads in a moment: until then this game's old save must not be written over the new one
     if (window.SaveCopy && !window.TEST) { SaveCopy.put(SAVE); }
     return true;
   }

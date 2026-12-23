@@ -329,6 +329,12 @@
   function go(L, first) {
     state.phase = 'download'; state.error = ''; buttons([]);
     var shownBar = false;
+    // Looking through the kept files can itself be slow (14,000 voice lines took a minute on Daniel's laptop, 23 Dec):
+    // "Play now" shows after the same 30 seconds, so this screen never traps her either.
+    setTimeout(function () {
+      if (state.phase !== 'download' || shownBar) { return; }
+      buttons([{ text: 'Play now', small: true, go: function () { if (first) { readyRes(true); } playNow(); } }]);
+    }, STALL_MS);
     download(L, function (p) {
       state.bytes = p.bytes; state.totalBytes = p.totalBytes; state.files = p.files; state.totalFiles = p.totalFiles; state.failed = p.failed;
       if (!p.totalFiles) { return; }

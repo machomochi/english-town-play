@@ -18,6 +18,7 @@ if(window.Memory)Memory.attach({S:()=>S,day:()=>window.Levels?Levels.yearDay(S.d
 function load(){let j=null;try{j=JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){}
  if(window.Levels)Levels.use(j&&typeof j==='object'?j.month:1);
  try{if(j&&typeof j==='object'&&j.v===1)S=repair(j)}catch(e){console.warn('Save could not be read, starting fresh.',e)}
+ ET.loaded=true;// her save is read: from here on it may be written
  if(!S.past||typeof S.past!=='object'||Array.isArray(S.past))S.past={};
  const lv=window.Levels?Levels.live():1;if(lv>(S.month|0||1)&&window.Levels){Levels.start(S,lv);save()}S.month=lv}
 // A damaged or hand-edited save must never stop the game: keep what makes sense, reset the rest.
@@ -36,7 +37,9 @@ function repair(j){const s=Object.assign(fresh(),j),f=fresh(),N=D.DAYS.length,is
 // Where she is standing is saved too, so closing or refreshing the game puts her back in the same place.
 const here=()=>({s:G.scene,x:Math.round(P.x),y:Math.round(P.y),d:P.dir,p:G.place||''});
 // a failed save shows a red strip at the top (ui/parts/savewarn.js; break test 2, B2: storage full was silent)
-function save(){try{S.at=here();localStorage.setItem(SAVE,JSON.stringify(S));if(window.SaveWarn)SaveWarn.ok();if(window.SaveCopy&&!window.TEST)SaveCopy.put(SAVE)}catch(e){if(window.SaveWarn)SaveWarn.fail()}}// SaveCopy: a second copy in IndexedDB (js/core/savecopy.js)
+// Nothing is written before her save has been read: on the start screen S is still an empty one, and a part that saved then
+// (the calendar, the town's little events when she switched to another app) put it over hers (22 Dec; checks/startsave.js)
+function save(){if(!window.ET||!ET.loaded)return;try{S.at=here();localStorage.setItem(SAVE,JSON.stringify(S));if(window.SaveWarn)SaveWarn.ok();if(window.SaveCopy&&!window.TEST)SaveCopy.put(SAVE)}catch(e){if(window.SaveWarn)SaveWarn.fail()}}// SaveCopy: a second copy in IndexedDB (js/core/savecopy.js)
 // Only her place is written here, so a half-played shop visit is never saved by accident.
 function savePlace(){try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(!j||typeof j!=='object')return;const a=here(),b=j.at||{};if(a.s===b.s&&a.x===b.x&&a.y===b.y)return;j.at=a;localStorage.setItem(SAVE,JSON.stringify(j));if(window.SaveWarn)SaveWarn.ok();if(window.SaveCopy&&!window.TEST)SaveCopy.put(SAVE)}catch(e){if(window.SaveWarn)SaveWarn.fail()}}
 function restorePlace(){const a=S.at;if(!a)return;try{const room=B.some(b=>b.id===a.s&&b.open);if(a.s!=='out'&&!room)return;
