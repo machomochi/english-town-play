@@ -77,7 +77,7 @@ async function payslip(j,name,rows,total,line,spoken){
 function play(j,level){return new Promise(res=>{const e=ET(),s=S();if(!window.MiniGames||!MiniGames.has||!MiniGames.has(j.game)){res(null);return}
  if(e&&e.G)e.G.mini=true;UI.open(true);
  const box=document.getElementById('box');
- MiniGames.start(j.game,{words:words(j),ctx:{known:s?Object.keys(s.known||{}):[],shopWords:j.words||[],voice:j.voice,place:j.skin},level,mount:box,autoplay:TEST,timeScale:TEST?4:1,silent:TEST,
+ MiniGames.start(j.game,{words:words(j),ctx:Object.assign({known:s?Object.keys(s.known||{}):[],shopWords:j.words||[],voice:j.voice,place:j.skin,day:s?s.day|0:0},typeof j.ctx==='function'?j.ctx(s):j.ctx),level,mount:box,autoplay:TEST,timeScale:TEST?4:1,silent:TEST,
   onDone:r=>{if(e&&e.G)e.G.mini=false;UI.close();res(r)}})})}
 function plural(j,n){const u=j.unit||['order','orders'];return n+' '+(n===1?u[0]:u[1])}
 

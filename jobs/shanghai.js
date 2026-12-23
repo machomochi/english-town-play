@@ -25,7 +25,7 @@
     words: ['take', 'driver', 'address', 'corner', 'opposite', 'nextto', 'infrontof', 'between', 'find', 'show'], offer: "I can pull, but I can't read a map. You read it, and tell me the way. Yes?", later: "Good. My legs say thank you." });
   // ---------- her own shopping: she keeps the change ----------
   job({ id: 'sh-newbag', at: { person: 'shclerk' }, pay: false, title: 'Fill the New Bag', boss: 'The shop girl', voice: 'shclerk', game: 'newbag',
-    words: ['soap', 'towel', 'toothbrush', 'toothpaste', 'pen', 'paper', 'snack', 'any', 'cost', 'get'], offer: 'Good afternoon, miss! Did you lose your bag? Do you want to buy some new things?', yes: 'Yes, please!', no: 'Not today, thank you.' });
+    words: ['soap', 'towel', 'toothbrush', 'toothpaste', 'shampoo', 'tissue', 'charger', 'pen', 'paper', 'snack', 'any', 'another', 'different', 'same', 'cost', 'get'], offer: 'Good afternoon, miss! Did you lose your bag? Do you want to buy some new things?', yes: 'Yes, please!', no: 'Not today, thank you.' });
   // ---------- fun breaks: no English in the way, a stamp and a best score ----------
   if (window.Breaks && Breaks.list) {
     [{ id: 'sh-ballroom', game: 'ballroom', day: 17, spot: { id: 'dancefloor' }, title: 'Ballroom Steps', boss: 'Mr Bao', voice: 'shbao',

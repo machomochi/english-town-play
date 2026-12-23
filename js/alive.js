@@ -21,7 +21,8 @@ function mem(){const S=ST();if(!S)return{};if(!S.alive||typeof S.alive!=='object
 function save(){try{const S=ST();if(S&&window.ET&&ET.loaded)localStorage.setItem('englishtown.save.v1',JSON.stringify(S))}catch(e){}}
 // January has 25 days now (levels/01-january.js); after the town's list of days runs out, its weather and posters start again from day 1.
 const dayIx=()=>{const S=ST(),n=(TOWN().days||[]).length||12;return S?Math.max(0,(S.day||1)-1)%n:0};
-const today=()=>(TOWN().days||[])[dayIx()]||{};
+// (a month may keep some of its days dry for the story: dry: [28] in its level, DATA.LEVEL.dry)
+const today=()=>{const d=(TOWN().days||[])[dayIx()]||{},S=ST(),dry=window.DATA&&DATA.LEVEL&&DATA.LEVEL.dry;return d.rain&&dry&&S&&dry.includes(S.day)?Object.assign({},d,{rain:false}):d};
 const knows=id=>{const S=ST();return !!(S&&S.known&&S.known[id])};
 
 /* ================= words she knows (for lines from data) ================= */
@@ -504,7 +505,9 @@ function talkToPasser(p){const t=now();const lines=(p.def.lines||['Hello!']).fil
 /* ======================================================================
    6. A town that changes because of her
    ====================================================================== */
-function checkMilestones(){const S=ST(),m=mem(),list=TOWN().changes||[];let got=null;
+// the changes are Old Town's (its cafe, Lumi, the park): the film square and the later worlds don't get their flags and fountains
+const changes=()=>{const p=window.Town&&Town.place;return p&&p!=='old-town'&&!(p==='market-lane'&&((ST().month|0)||1)<3)?[]:TOWN().changes||[]};
+function checkMilestones(){const S=ST(),m=mem(),list=changes();let got=null;
  for(const ch of list){if(m.ms[ch.id])continue;const ok=(ch.stars==null||S.stars>=ch.stars)&&(ch.day==null||(S.day>ch.day||S.day===ch.day&&S.phase!=='tasks'&&S.phase!=='new'))&&(ch.words==null||Object.keys(S.known||{}).length>=ch.words);
   if(ok){m.ms[ch.id]=2;if(ch.decor&&!m.decor[ch.decor])m.decor[ch.decor]=1;got=ch}}
  if(got)save();return got}
@@ -512,7 +515,7 @@ let toast=null;
 function updateToast(t){if(toast&&t>toast.until){toast.el.remove();toast=null}}
 function showToast(text,pic){const st=$('stage');if(!st)return;if(toast)toast.el.remove();const e=document.createElement('div');e.className='alive-toast';
  if(pic){const p=picIcon(pic);if(p)e.appendChild(p)}const s=document.createElement('span');s.textContent=text;e.appendChild(s);getLayer().appendChild(e);toast={el:e,until:now()+3.2}}
-function drawChanges(t){const m=mem();const list=TOWN().changes||[];
+function drawChanges(t){const m=mem();const list=changes();
  for(const ch of list){if(!m.ms[ch.id])continue;const fresh=m.ms[ch.id]===2;if(fresh&&ET().G.scene==='out'){m.ms[ch.id]=1;save();revealChange(ch)}drawChange(ch.id,t)}}
 function revealChange(ch){sfx('star');const x=(ch.at?ch.at[0]:20)*T+8,y=(ch.at?ch.at[1]:10)*T;setTimeout(()=>{sparkleAt(x,y,14);popWord(ch.say||'Look!',x,y-8,ch.pic||'✨');showToast('New! ',ch.pic||'✨');window.Snd&&Snd.say(ch.say||'Look!')},400)}
 function drawChange(id,t){const b=bld;

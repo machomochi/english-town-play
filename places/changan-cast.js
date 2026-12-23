@@ -31,8 +31,8 @@
   var street = ['tang-soldier'], n;
   for (n = 1; n <= 10; n++) { street.push('tang-' + n); }
   window.CHANGAN_CAST = { people: P, street: street };
-  var sheets = ['tang-her', 'tang-him'].concat(Object.keys(P).map(function (id) { return P[id].art; }), street);
-  if (window.Actors && Actors.world) { Actors.world(4, sheets); }
+  var sheets = ['tang-her', 'tang-him', 'tang-him-bare', 'tang-ladywei-bride'].concat(Object.keys(P).map(function (id) { return P[id].art; }), street);
+  if (window.Actors && Actors.world) { Actors.world(4, sheets); Actors.WHO['tang-five'].up = 13; ['tang-feng', 'tang-motherluo', 'tang-gongsun', 'tang-3'].forEach(function (id) { Actors.WHO[id].up = 4; }); }   // up: a small person's close-up on the talk screen starts this many rows lower
   var CAST = window.Speaker && Speaker.CAST;
   if (CAST) { Object.keys(P).forEach(function (id) { if (!CAST[id]) { CAST[id] = { name: P[id].name, art: P[id].art }; } }); }
 })();

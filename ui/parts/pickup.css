@@ -32,3 +32,17 @@ body.phone .box.lesson.pickup > .pu-cap { font-size: max(15px, calc(var(--u) * 1
 .dy-night > .pu-zh { font-family: "ET Pixel SC", monospace; font-style: normal; font-size: 12px; line-height: 1.25; -webkit-font-smoothing: none; }
 /* text check, 16 Dec: a long Chinese line wrapped with one character alone on the second line ("茶。"); wrap evenly */
 .pu-cap > .pu-en, .pu-cap > .pu-zh, .pu-line-zh { text-wrap: balance; }
+
+/* ---------- April: more than one voice in an evening, and the nights in the maids' room (pickup.js turn, bedApart) ---------- */
+.box.lesson.pickup > .pu-me { right: auto; left: calc(var(--u) * 10); }
+.box.lesson.pickup > .ls-stand { transition: filter .25s; }
+.box.lesson.pickup > .pu-dim { filter: brightness(.72) saturate(.8); }
+.box.lesson.pu-her-talks .ls-panel > .sp-tab { right: auto; left: calc(var(--u) * 10 + var(--sp-bust) / 2); transform: translateX(-50%); }
+.box.lesson.pu-with-talks .ls-panel > .sp-tab { right: calc(var(--u) * 10 + var(--sp-bust) * 1.3); }
+.box.lesson.pu-night > .pu-with { right: calc(var(--u) * 10); }
+.box.lesson.pu-night.pu-with-talks .ls-panel > .sp-tab { right: calc(var(--u) * 10 + var(--sp-bust) / 2); }
+.box.lesson.pickup > .pu-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* the light on the night she waits outside the gate: a paper lantern on a pole, not a street lamp */
+.pu-apart .pu-lamp > .pu-post { background: #6b4028; box-shadow: inset calc(var(--u) * 2) 0 0 #a06a40; }
+.pu-apart .pu-lamp > .pu-head { left: calc(var(--u) * 18); bottom: calc(var(--u) * 176); width: calc(var(--u) * 22); height: calc(var(--u) * 26); background: #c4262e;
+  box-shadow: inset calc(var(--u) * 6) 0 0 #e2564a, inset calc(var(--u) * -4) 0 0 #8c1a20, 0 calc(var(--u) * -3) 0 #2a1a12, 0 calc(var(--u) * 3) 0 #d9a441; }

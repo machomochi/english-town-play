@@ -22,6 +22,11 @@
      people(G)       the keeper standing beside him tonight, for the street drawing
      under(c, G)     what he holds or sits by (tea, a letter, chess, two bowls ...), feet-sorted, code-drawn
      caption(id)     {en, zh} of a row, for the diary
+     apart(day)      a month where they sleep apart (DATA.LEVEL.apart, April): the evening ends with a goodbye at the gate,
+                     she walks home by herself and nobody is carried. apart: {boat: 30} is the one night that ends on the boat
+     boat(day)       that night: from the snippet straight into the boat, no walk and no bed
+   Extra lines, in months that have them (ids ...-a1 before, ...-z1 after, played in that order): rows of format 'before' and
+   'after' stand round the day's row, rows of format 'bed' come before the night's caption. One tap goes on from each.
    Plain script, textContent only, no network. ?test=1: UI.answer, data-w and data-go as every lesson screen. */
 (function () {
   'use strict';
@@ -42,6 +47,13 @@
   function find(fmt, day) { var m = month(); for (var i = 0; i < lines().length; i++) { var r = lines()[i]; if (r.shop === 'pickup' && r.format === fmt && r.month === m && +r.day === +day) { return r; } } return null; }
   PU.row = function (day) { return find('pickup', day); };
   PU.night = function (day) { return find('night', day); };
+  // the extra lines of an evening, in the order of their ids (a1, a2 ... z1, z2)
+  function more(fmt, day) {
+    var m = month(), n = function (r) { return +(/(\d+)$/.exec(r.id) || [0, 0])[1]; };
+    return lines().filter(function (r) { return r.shop === 'pickup' && r.format === fmt && r.month === m && +r.day === +day; }).sort(function (a, b) { return n(a) - n(b); });
+  }
+  PU.apart = function () { return !!(D().LEVEL && D().LEVEL.apart); };
+  PU.boat = function (day) { var a = D().LEVEL && D().LEVEL.apart; return !!(a && a.boat && +a.boat === +day); };
   // the lamp picture's line: tonight's own (alone-dN, player review 17 Dec: the same card every night felt copy-pasted), else the month's
   PU.aloneRow = function (day) { var m = month(), own = day && find('alone', day); if (own) { return own; } return lines().filter(function (r) { return r.id === 'pickup-alone' && r.month === m; })[0] || lines().filter(function (r) { return r.id === 'pickup-alone'; })[0] || null; };
 
@@ -104,26 +116,33 @@
     return o;
   };
   // the street sprite of each person who can stand with him (js/core/actors.js)
-  var KEEPER = { ben: 'barista', coco: 'boutique-owner', bo: 'waiter', lau: 'passer-lee', fong: 'grandma', wong: 'driver', mother: 'grandma' };
+  var KEEPER = { ben: 'barista', coco: 'boutique-owner', bo: 'waiter', lau: 'passer-lee', fong: 'grandma', wong: 'driver', mother: 'grandma', finn: 'look-11', kit: 'kit' };
   // a keeper with no entry above uses the street art of the shop whose voice matches (February's places carry `art`)
-  function keeperArt(v) { if (KEEPER[v]) { return KEEPER[v]; } var S = D().SHOPS || {}; for (var k in S) { if (S[k] && S[k].voice === v && S[k].art) { return S[k].art; } } return v; }
+  function keeperArt(v) {
+    if (KEEPER[v]) { return KEEPER[v]; }
+    if (month() > 2 && window.Actors && Actors.WHO && Actors.WHO[v]) { return v; }   // a later month's person has a street picture of their own
+    var S = D().SHOPS || {}; for (var k in S) { if (S[k] && S[k].voice === v && S[k].art) { return S[k].art; } } var p = window.Speaker && Speaker.CAST && Speaker.CAST[v]; return (window.Actors && Actors.WHO && Actors.WHO[v]) || !p || !p.art ? v : p.art; }
   // the talking figure on the snippet screen, when the speaker kit has one (ui/parts/speaker.js CAST)
-  var CAST = { ben: 'ben', coco: 'coco', wong: 'wong' };
+  var CAST = { ben: 'ben', coco: 'coco', wong: 'wong', kit: 'kit', finn: 'finn', mother: 'mother' };
 
   PU.people = function (G) {
     var b = G && G.bf; if (!b || b.scene !== G.scene || !b.keeper) { return []; }
     var k = b.keeper; return [{ who: k.who, x: k.x, y: k.y, dir: k.x < b.x ? 'right' : 'left', seed: 11 }];
   };
   PU.done = function (S) { return !!S && S.pickDone === S.day; };
+  // what he wears tonight, when the month says so (his armour on a filming day: wear: 'him-soldier'); '' = his own clothes
+  PU.wear = function () { var S = window.ET && ET.S && ET.S(), e = S && S.phase === 'nap' && PU.entry(S.day), w = e && e.wear; return w && window.Actors && Actors.WHO && Actors.WHO[w] ? w : ''; };
   PU.slow = function (S) { var e = S && S.phase === 'nap' && PU.done(S) && PU.entry(S.day); return !!(e && e.sad); };
 
   /* ---------- the mission ---------- */
   PU.quest = function (S) {
     if (!PU.on() || S.phase !== 'nap' || S.carry) { return null; }
     if (PU.done(S)) { return { text: 'Go home. Time to sleep.', pic: '🌙', target: 'home', say: 'Go home. Time to sleep.' }; }
-    var t = 'Pick ' + name() + ' up', w = PU.where(S.day);
+    var t = PU.verb(), w = PU.where(S.day);
     return { text: w ? t + ' at ' + w : t, pic: '❤️', target: 'bf', say: t + '.' };
   };
+  // what the evening is called: she picks him up, or only meets him where they sleep apart (April)
+  PU.verb = function () { return PU.apart() ? 'Meet ' + name() : 'Pick ' + name() + ' up'; };
   // where he waits tonight, as the mission says it ("the pier", "your door"): the wait entry's `where`, else the
   // building's or spot's name (player review, 17 Dec: she had to open the map to find him)
   PU.where = function (day) {
@@ -137,6 +156,13 @@
   function R(c, x, y, w, hh, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, hh); }
   var INK = '#2b2b2b';
   var HOLD = {
+    // March's rehearsals (levels/03-march.js): the spear and the broom stand on the outer side of his hand (side)
+    coin: function (c, x, y) { y -= 13; R(c, x + 1, y - 2, 4, 8, INK); R(c, x - 1, y, 8, 4, INK); R(c, x, y - 1, 6, 6, INK); R(c, x + 1, y - 1, 4, 6, '#f2b632'); R(c, x, y, 6, 4, '#f2b632'); R(c, x + 1, y, 2, 2, '#fff0c0'); R(c, x + 3, y + 3, 2, 1, '#b87a1e'); },
+    page: function (c, x, y) { y -= 13; R(c, x - 1, y - 7, 10, 13, INK); R(c, x, y - 6, 8, 11, '#fafafa'); [-4, -2, 0, 2].forEach(function (d, i) { R(c, x + 1, y + d, i % 2 ? 4 : 6, 1, '#888888'); }); },
+    script: function (c, x, y) { y -= 13; R(c, x - 1, y - 7, 15, 13, INK); R(c, x, y - 6, 6, 11, '#fafafa'); R(c, x + 7, y - 6, 6, 11, '#fafafa'); R(c, x + 6, y - 6, 1, 11, '#c9ccd2'); [-4, -2, 0, 2].forEach(function (d, i) { R(c, x + 1, y + d, i % 2 ? 3 : 4, 1, '#888888'); R(c, x + 8, y + d, i % 2 ? 4 : 3, 1, '#888888'); }); R(c, x + 8, y - 2, 4, 1, '#ce2e32'); },
+    spear: function (c, x, y, side) { x += side < 0 ? -9 : 7; y -= 34; R(c, x + 1, y - 58, 5, 115, INK); R(c, x + 2, y - 48, 3, 104, '#8a5a32'); R(c, x + 2, y - 48, 1, 104, '#c08a4e'); R(c, x - 1, y - 62, 9, 12, INK); R(c, x + 2, y - 66, 3, 5, INK); R(c, x + 3, y - 65, 1, 4, '#e8eaee'); R(c, x + 1, y - 61, 5, 8, '#c9ccd2'); R(c, x + 1, y - 61, 2, 8, '#fafafa'); R(c, x, y - 52, 7, 6, INK); R(c, x + 1, y - 51, 5, 7, '#ce2e32'); R(c, x + 2, y - 44, 3, 3, '#ce2e32'); },
+    broom: function (c, x, y, side) { x += side < 0 ? -9 : 7; y -= 10; R(c, x + 1, y - 38, 5, 46, INK); R(c, x + 2, y - 37, 3, 45, '#8a5a32'); R(c, x + 2, y - 37, 1, 45, '#c08a4e'); R(c, x - 4, y - 58, 15, 21, INK); R(c, x - 3, y - 57, 13, 16, '#e0bd6a'); [-1, 3, 7].forEach(function (d) { R(c, x + d, y - 57, 1, 16, '#a8843e'); }); R(c, x - 2, y - 43, 11, 3, '#ce2e32'); },
+    sandwich: function (c, x, y) { y -= 13; R(c, x - 1, y - 6, 14, 12, INK); R(c, x, y - 5, 12, 3, '#e8c888'); R(c, x, y - 5, 12, 1, '#f6e2b4'); R(c, x, y - 2, 12, 2, '#6fae4e'); R(c, x, y, 12, 1, '#e0563c'); R(c, x, y + 1, 12, 1, '#f2d24a'); R(c, x, y + 2, 12, 3, '#e8c888'); },
     tea: function (c, x, y) { [0, 5].forEach(function (d) { R(c, x + d - 1, y - 1, 5, 6, INK); R(c, x + d, y, 3, 4, '#fafafa'); R(c, x + d, y, 3, 1, '#c08a4e'); }); },
     letter: function (c, x, y) { R(c, x - 1, y - 1, 8, 6, INK); R(c, x, y, 6, 4, '#fafafa'); R(c, x + 1, y + 1, 4, 1, '#d8d0c0'); R(c, x + 4, y, 2, 1, '#ce2e32'); },
     takeaway: function (c, x, y) { R(c, x - 1, y - 2, 8, 8, INK); R(c, x, y - 1, 6, 6, '#fafafa'); R(c, x + 1, y + 1, 4, 1, '#ce2e32'); R(c, x + 2, y - 4, 2, 2, INK); },
@@ -148,6 +174,13 @@
     napkin: function (c, x, y) { R(c, x - 1, y - 1, 8, 7, INK); R(c, x, y, 6, 5, '#fafafa'); R(c, x + 1, y + 1, 4, 1, '#85aacc'); R(c, x + 1, y + 3, 3, 1, '#85aacc'); },
     cone: function (c, x, y) { R(c, x, y - 4, 6, 5, INK); R(c, x + 1, y - 3, 4, 3, '#f4a6c0'); R(c, x, y + 1, 6, 2, INK); R(c, x + 1, y + 1, 4, 1, '#d9a35b'); R(c, x + 1, y + 3, 4, 2, INK); R(c, x + 2, y + 3, 2, 1, '#d9a35b'); R(c, x + 2, y + 5, 2, 2, INK); },
     ricecooker: function (c, x, y) { var t = TEST ? 0 : Math.floor(performance.now() / 400) % 3; R(c, x - 2, y, 10, 8, INK); R(c, x - 1, y + 1, 8, 6, '#fafafa'); R(c, x - 1, y + 1, 8, 2, '#c9ccd2'); R(c, x + 2, y + 4, 2, 1, '#ce2e32'); R(c, x + 1 + t, y - 3 - t, 2, 2, '#9a9a9a'); R(c, x + 3 - t, y - 6 - t, 2, 2, '#bdbdbd'); },
+    // an open black umbrella over his head (June, day 17: the one he bought at the Sun)
+    umbrella: function (c, x, y) {
+      R(c, x + 2, y - 74, 3, 80, INK); R(c, x + 3, y - 72, 1, 74, '#9c6b3f'); R(c, x - 3, y + 4, 8, 3, INK); R(c, x - 3, y + 1, 3, 4, INK); R(c, x - 2, y + 2, 1, 3, '#d9a35b');
+      for (var i = 0; i < 20; i++) { var w = Math.round(Math.sqrt(1 - Math.pow((20 - i) / 21, 2)) * 40); R(c, x + 3 - w, y - 96 + i, w * 2, 1, i < 2 ? INK : '#2c2c3a'); if (i > 1) { R(c, x + 3 - w, y - 96 + i, 1, 1, INK); R(c, x + 2 + w, y - 96 + i, 1, 1, INK); R(c, x + 3 - Math.round(w * 0.72), y - 96 + i, Math.round(w * 0.3), 1, '#4a4c62'); } }
+      [-26, -9, 9, 26].forEach(function (d) { for (var j = 3; j < 20; j++) { R(c, x + 3 + Math.round(d * j / 20), y - 96 + j, 1, 1, '#17171f'); } });
+      [-32, -11, 11, 32].forEach(function (d) { R(c, x + 3 + d - 6, y - 76, 12, 2, '#17171f'); }); R(c, x + 2, y - 100, 3, 5, INK); [-37, 0, 37].forEach(function (d) { R(c, x + 3 + d, y - 76, 1, 4, INK); });
+    },
     book: function (c, x, y) { R(c, x - 1, y - 1, 10, 7, INK); R(c, x, y, 4, 5, '#fafafa'); R(c, x + 5, y, 3, 5, '#fafafa'); R(c, x + 4, y, 1, 5, '#3a5fa8'); R(c, x + 1, y + 1, 2, 1, '#888888'); R(c, x + 1, y + 3, 2, 1, '#888888'); R(c, x + 6, y + 1, 1, 1, '#ce2e32'); }
   };
   // a low table beside him: the chess board (Banyan Square) or two bowls, one untouched (Uncle Bo's)
@@ -164,7 +197,7 @@
     // on day 8 a red one over the back of his head). He faces her (main.js draws him 'left' when she is to his left).
     if (e.hold && HOLD[e.hold]) {
       var P = window.ET && ET.P, side = P && P.x < x ? -1 : 1;
-      View.queue(y + 1, function (cc) { cc.save(); cc.translate(Math.round(x + side * 6) - (side < 0 ? 3 : 0), y - 11); cc.scale(0.5, 0.5); HOLD[e.hold](cc, 0, 0); cc.restore(); });
+      View.queue(y + 1, function (cc) { cc.save(); cc.translate(Math.round(x + side * 6) - (side < 0 ? 3 : 0), y - 11); cc.scale(0.5, 0.5); HOLD[e.hold](cc, 0, 0, side); cc.restore(); });
     }
     if (e.sleep) { var t = Math.floor(performance.now() / 500) % 3; View.queue(y + 2, function (cc) { cc.fillStyle = '#fafafa'; cc.font = '8px "Press Start 2P",monospace'; cc.textAlign = 'left'; cc.textBaseline = 'alphabetic'; cc.fillText('z', x + 7, y - 44 - t * 3); if (t) { cc.fillText('z', x + 12, y - 52 - t * 2); } }); }
   };
@@ -185,6 +218,7 @@
     var r = function (sel) { var e = box.querySelector(sel); return e && e.offsetHeight ? e.getBoundingClientRect() : null; };
     var top = r('.ls-top'), list = r('.ls-opts'), snd = r('.ls-snd') || r('.ls-stand'), right = b.right - 8 * k;
     var left = Math.max(top ? top.right : b.left, list ? list.right : b.left) + 10 * k, low = snd ? snd.top - 6 * k : b.bottom;
+    c.style.visibility = month() > 2 && list && (right - left) / k < 170 ? 'hidden' : '';   // a long answer list on a small phone: she has read the caption, so it steps aside
     c.style.maxWidth = Math.max(160, Math.min((right - left) / k, box.offsetWidth * 0.6)) + 'px';
     var en = c.querySelector('.pu-en'), z = c.querySelector('.pu-zh');
     en.style.fontSize = ''; if (z) { z.style.fontSize = PU.zhPx() + 'px'; }
@@ -207,7 +241,11 @@
   PU.play = function (day) {
     var F = window.Formats, r = PU.row(day), e = PU.entry(day) || {};
     if (!F || !r || !window.UI) { return window.UI ? UI.say(name(), "Let's go home!", 'bf', '❤️') : Promise.resolve(); }
+    // on a night he is still in costume (wear) the talk box shows him in it too, helmet and all
+    var me = window.Speaker && Speaker.CAST && Speaker.CAST.bf, suit = me && e.wear && Speaker.CAST[e.wear], old = me && me.face;
+    if (suit && suit.face) { me.face = suit.face; }
     var sc = F.screen({ who: 'bf', voice: 'bf', title: 'Tonight', icon: 'heart' });
+    if (suit && suit.face) { if (old) { me.face = old; } else { delete me.face; } }
     var box = document.getElementById('box');
     box.classList.add('pickup');
     sc.puCap = h('div', 'pu-cap et-panel', null, box);
@@ -215,13 +253,19 @@
     if (e.with && CAST[e.with] && window.Speaker) {   // the keeper in the scene stands beside him and says nothing
       var w = h('div', 'ls-stand pu-with', null, box); w.appendChild(Speaker.figure(CAST[e.with]).el);
     }
+    var before = more('before', day), after = more('after', day), apart = PU.apart(), boat = PU.boat(day);
+    if (apart) { box.classList.add('pu-apart'); }
+    // the night that ends on the boat plays on the water: first the empty bridge, then the boat with the two of them
+    var X = window.STORY_SCENES || {}, sea = null, onSea = function (s) { if (sea) { sea.stop(); } sea = boat && X[month() + '-end'] ? picture(box, X[month() + '-end'], s) : null; };
+    onSea(before.length ? 'Nobody' : 'I am');
     capt(sc, r.goal, zh(r.goal));
     sc.show('');
     fitLater(sc);
     var onResize = function () { if (!sc.puCap.isConnected) { window.removeEventListener('resize', onResize); return; } fitLater(sc); };
     window.addEventListener('resize', onResize);
     var opts = F.shuffle([{ key: plain(r.answer), text: r.answer, ok: true }].concat((r.options || []).slice(0, 2).map(function (s) { return { key: plain(s), text: s, ok: false }; })));
-    return wait(1400).then(function () {
+    return wait(1400).then(function () { return before.length ? talk(sc, before) : null; }).then(function () {
+      if (before.length) { turn(sc, 'bf'); if (boat) { box.querySelectorAll('.pu-with').forEach(function (x) { x.remove(); }); sc.puFigs = {}; onSea('I am'); } }
       lineZh(sc, r.line);
       return sc.say(r.line);
     }).then(function () {
@@ -234,20 +278,83 @@
       sc.react(e.alone ? 'oops' : 'happy', e.alone ? null : 'heart');
       if (!r.then) { return null; }
       lineZh(sc, r.then);
+      if (month() > 2) { fitLater(sc); }   // a long closing line: keep the caption clear of it on a small phone
       return sc.say(r.then);
     }).then(function () {
+      if (!after.length) { return null; }
+      if (sc.optsBox && sc.optsBox.remove) { sc.optsBox.remove(); }
+      box.querySelectorAll('.ls-opts').forEach(function (x) { x.remove(); }); box.classList.remove('ls-has-list');
+      fitLater(sc);
+      return (r.then ? go(sc, 'Next', 'next') : Promise.resolve()).then(function () { return talk(sc, after, true); });
+    }).then(function () {
+      if (apart && !e.sad) { return goodbye(sc, box, day, e, boat); }
       if (!e.sad) { return sc.cont(e.alone ? 'OK' : "Let's go home!", 'next'); }
       if (window.Snippets && Snippets.nightDue(day)) { return sc.cont('OK', 'next'); }   // tonight's painting follows (snippets.js), so no street lamp card
       return sad(sc, box, day, e);
-    }).then(function () { if (window.Speaker) { Speaker.dim(false); } return { alone: !!e.alone, sad: !!e.sad }; });
+    }).then(function () { if (sea) { sea.stop(); } if (window.Speaker) { Speaker.dim(false); } return { alone: !!e.alone || (apart && !boat), sad: !!e.sad, boat: boat }; });
   };
+
+  /* ---------- the extra lines ---------- */
+  // one tap to go on; the button before it goes first, key cap and all, and nothing of it is left while she picks her answer
+  function clear(sc) { sc.foot.querySelectorAll('.ls-go').forEach(function (x) { x.remove(); }); sc.onGo = null; }
+  function go(sc, label, kind) { clear(sc); return sc.cont(label, kind).then(function () { clear(sc); }); }
+  // Who speaks: he stands at the right as always, she comes in at the left, anybody else stands beside him. The name tab sits
+  // under the one who speaks and the others are a little dim. A narrator line has nobody lit and no name.
+  function turn(sc, id) {
+    var box = document.getElementById('box'), spot = id === 'her' ? 'pu-me' : id === 'bf' || id === sc.puMain ? '' : 'pu-with', f = null;
+    if (id === 'nar') { f = null; }
+    else if (!spot) { f = sc.fig; }
+    else if (window.Speaker && Speaker.CAST[id]) {
+      f = sc.puFigs && sc.puFigs[id];
+      if (!f) {
+        if (spot === 'pu-with') { box.querySelectorAll('.pu-with').forEach(function (x) { x.remove(); }); }   // one person beside him at a time
+        f = Speaker.figure(id); var w = h('div', 'ls-stand ' + spot, null, box); w.appendChild(f.el);
+        sc.puFigs = sc.puFigs || {}; if (spot === 'pu-with') { Object.keys(sc.puFigs).forEach(function (k) { if (k !== 'her') { delete sc.puFigs[k]; } }); } sc.puFigs[id] = f;
+      }
+    }
+    box.classList.toggle('pu-her-talks', id === 'her'); box.classList.toggle('pu-with-talks', spot === 'pu-with'); box.classList.toggle('pu-nar-talks', id === 'nar');
+    box.querySelectorAll('.ls-stand').forEach(function (x) { x.classList.toggle('pu-dim', !f || !x.contains(f.el)); });
+    if (!sc.tab && sc.panel) { sc.tab = h('span', 'sp-tab', null, sc.panel); }
+    var nm = id === 'nar' ? '' : id === 'her' ? herName() : id === 'bf' ? name() : (window.Speaker && Speaker.CAST[id] && Speaker.name(id)) || '';
+    if (sc.tab) { sc.tab.textContent = nm; sc.tab.style.visibility = nm ? '' : 'hidden'; }
+    if (sc.panel && nm && window.Speaker && Speaker.colour) { sc.panel.style.setProperty('--sp-c', Speaker.colour(id)); }
+    return f;
+  }
+  function herName() { var n = (window.Speaker && Speaker.name('her')) || ''; return n && n !== 'Name' ? n : 'Chloe'; }
+  // rows one after the other, each with one tap to go on; last: the last one goes straight on (the goodbye has its own button)
+  function talk(sc, rows, last) {
+    return rows.reduce(function (p, r, i) {
+      return p.then(function () {
+        var f = turn(sc, r.who); lineZh(sc, r.line);
+        var said = sc.say(r.line, { voice: r.who, fig: f });
+        fitLater(sc);
+        return last && i === rows.length - 1 ? said : wait(350).then(function () { return go(sc, 'Next', 'next'); });
+      });
+    }, Promise.resolve()).then(function () { var box = document.getElementById('box'); box.querySelectorAll('.pu-dim').forEach(function (x) { x.classList.remove('pu-dim'); }); });
+  }
+  // They sleep apart: he says good night and she goes home by herself. On a night he is taken away (alone) the caption turns
+  // to what she sees last; on the boat they just go on together.
+  function goodbye(sc, box, day, e, boat) {
+    if (boat) { return go(sc, 'Go on', 'next'); }
+    var a = e.alone && PU.aloneRow(day), own = a && a.id !== 'pickup-alone' ? plain(a.goal) : '';
+    if (own) {
+      return go(sc, 'Next', 'next').then(function () {
+        turn(sc, 'nar'); sc.puCap.style.display = 'none';
+        lineZh(sc, own); var said = sc.say(own, { voice: 'nar', fig: null }); return wait(TEST ? 0 : 500).then(function () { return go(sc, 'Go home', 'next'); }).then(function () { return said && null; });
+      });
+    }
+    return go(sc, 'Good night', 'next').then(function () {
+      turn(sc, 'bf'); lineZh(sc, 'Good night!'); sc.react('happy', 'heart');
+      var said = sc.say('Good night!'); return wait(300).then(function () { return go(sc, 'Go home', 'next'); }).then(function () { return said && null; });
+    });
+  }
   // The sad picture on the cold nights: he goes, she stands alone under the street lamp, head down.
   // After it the evening goes straight to her bedroom (main.js pickUp): the card already says how she got home.
   function sad(sc, box, day, e) {
     var a = PU.aloneRow(day);
     box.classList.add('pu-sad');
     if (sc.fig && sc.fig.el) { sc.fig.el.classList.add('pu-gone'); }
-    box.querySelectorAll('.pu-with').forEach(function (x) { x.classList.add('pu-gone'); });
+    box.querySelectorAll('.pu-with, .pu-me').forEach(function (x) { x.classList.add('pu-gone'); });   // (pu-me: she spoke in an extra line; one of her is enough)
     var lamp = h('div', 'pu-lamp', null, box); h('i', 'pu-post', null, lamp); h('i', 'pu-head', null, lamp); h('i', 'pu-light', null, lamp);
     // her, head down: the figure's worried face held (frame 5), in the lamp's light
     if (window.Speaker && Speaker.figure) { var her = Speaker.figure('her'); her.el.classList.add('pu-her'); her.mood = 5; if (her.frame) { her.frame(5); } lamp.appendChild(her.el); }
@@ -257,6 +364,8 @@
     var en = a ? plain(a.goal) : 'She goes home alone tonight.';
     sc.puCap.style.display = 'none';   // the caption moves into the panel, under the picture
     sc.show(en); lineZh(sc, en);
+    // April's words can take four lines: she and the lantern stand on the panel's own top edge, not at a fixed height behind it
+    if (PU.apart() && sc.panel) { var up = function () { if (lamp.isConnected) { lamp.style.bottom = (box.clientHeight - sc.panel.offsetTop) + 'px'; } }; up(); requestAnimationFrame(up); setTimeout(up, 700); }
     return wait(600).then(function () { return sc.say(en, { voice: 'nar', fig: null }); }).then(function () { return sc.cont(e && e.at === 'home' ? 'Go in' : 'Go home', 'next'); });
   }
 
@@ -268,9 +377,38 @@
     var box = document.getElementById('box'); box.classList.add('pickup', 'pu-night');
     // the dark room with one pillow empty is the picture; the caption is the panel's line, with its Chinese under it
     sc.puZh = h('div', 'pu-line-zh', null, sc.lineEl.parentNode); sc.puZh.lang = 'zh-Hans';
+    if (PU.apart()) { return bedApart(sc, box, day, r); }
     sc.show(plain(r.goal)); lineZh(sc, r.goal);
     return wait(500).then(function () { return sc.say(plain(r.goal), { voice: 'nar', fig: null }); })
       .then(function () { return sc.cont('Good night', 'next'); })
       .then(function () { if (window.Speaker) { Speaker.dim(false); } });
   };
+  // A night in the maids' room (April): the 'bed' rows first, if the day has any, over their own picture; then the caption;
+  // then the line she says to herself. The one night on the boat has the boat's picture behind it.
+  function bedApart(sc, box, day, r) {
+    var bed = more('bed', day), X = window.STORY_SCENES || {}, m = month(), pic = null;
+    sc.puMain = 'nobody';   // he is not here: whoever comes to her stands at the right
+    function back(key) { if (pic) { pic.stop(); pic = null; } if (X[key]) { pic = picture(box, X[key]); } }
+    function own() { box.querySelectorAll('.ls-stand').forEach(function (x) { x.remove(); }); sc.puFigs = {}; }
+    if (PU.boat(day)) { back(m + '-boat'); }
+    return wait(300).then(function () {
+      if (!bed.length) { return null; }
+      back(m + '-garden'); box.classList.add('pu-visit');
+      return talk(sc, bed).then(function () { box.classList.remove('pu-visit'); back(PU.boat(day) ? m + '-boat' : ''); own(); });
+    }).then(function () {
+      turn(sc, 'nar'); lineZh(sc, r.goal); sc.say(plain(r.goal), { voice: 'nar', fig: null });
+      return wait(500).then(function () { return go(sc, r.line ? 'Next' : 'Good night', 'next'); });
+    }).then(function () {
+      if (!r.line) { return null; }
+      var f = turn(sc, 'her'); lineZh(sc, r.line); sc.say(r.line, { voice: 'her', fig: f });
+      return wait(500).then(function () { return go(sc, 'Good night', 'next'); });
+    }).then(function () { if (pic) { pic.stop(); } if (window.Speaker) { Speaker.dim(false); } });
+  }
+  // a code-drawn picture behind the night's words (window.STORY_SCENES), whole pixels, stopped when the screen goes
+  function picture(box, draw, s) {
+    var cv = document.createElement('canvas'), k = draw.big ? 2 : 1, t0 = Date.now(), raf = 0; cv.className = 'pu-pic'; cv.width = 320 * k; cv.height = 180 * k; cv.setAttribute('aria-hidden', 'true');
+    box.insertBefore(cv, box.firstChild); var c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+    (function frame() { if (!cv.isConnected) { return; } try { draw(c, Date.now() - t0, 0, s || ''); } catch (e) { cv.remove(); return; } if (!TEST) { raf = requestAnimationFrame(frame); } })();
+    return { stop: function () { cancelAnimationFrame(raf); cv.remove(); } };
+  }
 })();

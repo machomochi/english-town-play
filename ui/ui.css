@@ -160,7 +160,7 @@
 .et-port { flex: none; width: calc(var(--u) * 72); height: calc(var(--u) * 72); background: var(--et-paper-2); box-shadow: 0 0 0 var(--b) var(--et-ink); overflow: hidden; display: grid; place-items: end center; }
 .et-port.s { width: calc(var(--u) * 34); height: calc(var(--u) * 34); }
 .et-port.l { width: calc(var(--u) * 96); height: calc(var(--u) * 96); }
-.et-port > img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
+.et-port > canvas, .et-port > img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
 
 /* ---------- chat bubbles: square corners, white for characters, pale blue for her ---------- */
 .et-chat { display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 9); overflow: hidden; }

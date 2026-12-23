@@ -1,13 +1,15 @@
-/* EnglishTown mini-game: Picnic Basket (April, Auntie Fen's picnic lawn in Green Park).
-   A long wooden table on the grass. People sit on the far side; she stands on the near side with the open basket, and only things to
-   eat and drink in front of her. Someone says how somebody feels: "She is cold." She puts a finger on something that helps (hot tea)
-   and flicks it up the table: it slides over the wood, stops, and the one it stops in front of eats or drinks it.
+/* EnglishTown mini-game: Picnic Basket (April, the lawn by Qujiang Pool on the festival day, with Auntie Yu, the kite woman). Moved to
+   Chang'an on 23 December 2026 (pictures: tools/april_people.py, april_rooms.py, april_things.py).
+   A long low table on the grass. The household and its guests sit on the far side; the maid stands on the near side with the open basket,
+   and only things to eat and drink in front of her. Someone says how somebody feels: "She is cold." She puts a finger on something that
+   helps (hot tea) and flicks it up the table: it slides over the wood, stops, and the one it stops in front of eats or drinks it.
+   Lady Wei is one of the guests. She never says that she is hungry or cold: the others say it, and she says "I'm fine, really."
    Only food and drinks, on purpose (Daniel, 22 December: "logically it doesn't make sense. am i giving hat to eat? scarf to eat?").
    The English says WHO and WHAT:
      - who: "I'm" is the one who speaks. "He is", "She is" is the only other man or woman at the table (forms() below makes sure there
-       is just one). "My wife is", "My husband is": the one on the same cloth. A checked cloth is one group: "We are" is everybody on
+       is just one). "My wife is", "My husband is": the one on the same cloth. A silk cloth is one group: "We are" is everybody on
        the cloth of the speaker, "They are" is everybody on the other cloth, and each of them gets one.
-     - what: hungry = something to eat, thirsty = a drink, cold = something hot (tea, coffee, soup, noodles), too hot = ice cream or a
+     - what: hungry = something to eat, thirsty = a drink, cold = something hot (tea, soup, noodles), too hot = ice with plums or a
        cold drink, "something warm to drink", "something cool to drink". Every right thing on the table is accepted (FITS); things
        people could argue about are never on the table (GREY).
      - it can be seen too, while she learns it: a small thought over the head (eat, drink, cold, hot), and they shiver or sweat. In the
@@ -20,7 +22,7 @@
    3 by ear, two needs in one go ("He is hungry. And she is thirsty."), and more people sit down: three, then four, then five.
    Keys: the arrows choose a thing, E picks it, the arrows choose a person, E slides it there.
    Words: by id through S.take; the foods and drinks are word cards she knows and are only things to send.
-   Pictures: the lawn of bg-eggs (without the henhouse), the floorboards of bg-bakery as the table top, painted townspeople, the basket.
+   Pictures: Qujiang Pool, the floorboards of bg-bakery as the table top, people in Tang dress, the basket.
    Needs minigames.js, parts.js and stage.js first. Plain script, offline. */
 (function(){
 'use strict';
@@ -28,48 +30,52 @@ if(!window.MiniGames||!MiniGames.stage)return;
 const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,Sound,pic,rnd}=L,{R,step,text,plate,INK,GOLD}=P;
 
 /* ---------------- who, what, and what they say ---------------- */
-const C='assets/characters/',A='assets/world/',LAWN=A+'bg-eggs.png',BOARDS=A+'bg-bakery.png',BASKET=A+'basket.png';
+const C='assets/april/',A='assets/world/',LAWN=C+'bg-qujiang.png',BOARDS=A+'bg-bakery.png',BASKET=A+'basket.png';
 /* says: the kinds of sentence this person can say (and has a voice for); and: what they can add after a first sentence */
+const MAN=['i','he','she','warm','cool'];
 const WHO={
- fen:{fig:'figure-fong',g:'w',says:['i','he','she','we','they','warm','cool'],and:['he','she']},
- gao:{fig:'figure-jo',g:'m',says:['i','he','she','warm','cool'],and:[]},
- dean:{fig:'figure-wu',g:'m',says:[],and:[]},
- reed:{fig:'figure-chan',g:'m',says:[],and:[]},
- penny:{fig:'figure-lily',g:'w',says:['i'],and:[]},
- tom:{fig:'figure-patient-m',g:'m',mate:'anna',says:['i','he','we','they','wife','warm','cool'],and:['i']},
- anna:{fig:'figure-patient-w',g:'w',mate:'tom',says:['i','she','we','they','husband','warm','cool'],and:[]}};
+ kiteyu:{fig:'fig-kiteyu',g:'w',says:['i','he','she','we','they','warm','cool'],and:['he','she']},
+ generalli:{fig:'fig-generalli',g:'m',says:MAN,and:[]},
+ liu:{fig:'fig-liu',g:'m',says:MAN,and:[]},
+ guo:{fig:'fig-guo',g:'m',says:MAN,and:[]},
+ ladywei:{fig:'fig-ladywei',g:'w',says:[],and:[]},
+ gatelau:{fig:'fig-dad',g:'m',mate:'sis1',says:['i','he','we','they','wife','warm','cool'],and:['i']},
+ sis1:{fig:'fig-mom',g:'w',mate:'gatelau',says:['i','she','we','they','husband','warm','cool'],and:[]}};
+const FINE="I'm fine, really.";
 const FEEL=['hungry','thirsty','cold','hot'],PRE={i:"I'm",he:'He is',she:'She is',we:'We are',they:'They are',wife:'My wife is',husband:'My husband is'};
 /* people are too hot, not hot */
 const SAY=n=>n==='hot'?'too hot':n;
 const line=(f,n)=>f==='warm'||f==='cool'?'I want something '+f+' to drink.':PRE[f]+' '+SAY(n)+'.',and=(f,n)=>'And '+(f==='i'?"I'm":PRE[f].toLowerCase())+' '+SAY(n)+'.';
-const BUT=n=>"Thanks, but I'm "+SAY(n)+'.',BRR="Brr! That's too cold for me!",OUCH="Oh! That's too hot for me!",NOT=n=>"No, thanks. I'm not "+n+'.',THANKS='Thank you!',NEVER="Never mind, dear. I'll do it.",END="Look at that. Everybody's happy!";
+const BUT=n=>"Thanks, but I'm "+SAY(n)+'.',BRR="Brr! That's too cold for me!",OUCH="Oh! That's too hot for me!",NOT=n=>"No, thanks. I'm not "+n+'.',THANKS='Thank you!',NEVER="Never mind, dear. Let me help.",END="Look at that. Everybody's happy!";
 /* the things in the basket, all to eat or drink: what each one is mostly for */
 const FOR={};const put=(n,s)=>s.split(' ').forEach(k=>{FOR[k]=n;});
-put('hungry','sandwich bread cake apple bun cookie banana chicken cheese');put('thirsty','water juice');put('cold','tea coffee soup noodles');put('hot','icecream');
+put('hungry','bread dumpling bun pear peach apple cake chicken');put('thirsty','water juice');put('cold','tea soup noodles');put('hot','ice');
 const is=(s)=>{const o={};s.split(' ').forEach(k=>{o[k]=1;});return o;},of=n=>Object.keys(FOR).filter(k=>FOR[k]===n).join(' ');
-const FITS={hungry:is(of('hungry')+' soup noodles icecream'),thirsty:is('water juice tea coffee'),cold:is(of('cold')),hot:is('icecream water juice'),warm:is('tea coffee'),cool:is('water juice')};
-const GREY={hungry:{},thirsty:is('soup noodles icecream'),cold:is('bun chicken'),hot:is('apple banana'),warm:is('soup noodles'),cool:is('icecream')};
+const FITS={hungry:is(of('hungry')+' soup noodles'),thirsty:is('water juice tea'),cold:is(of('cold')),hot:is('ice water juice'),warm:is('tea'),cool:is('water juice')};
+const GREY={hungry:is('ice'),thirsty:is('soup noodles ice pear peach'),cold:is('bun chicken dumpling'),hot:is('apple pear peach'),warm:is('soup noodles'),cool:is('ice')};
+/* the pictures: what Chang'an ate, drawn for April; the rest are the word cards */
+const OWN={bread:1,juice:1,water:1,ice:1,cake:1,rice:0,thirsty:1,cold:1,sun:1},PIC=k=>OWN[k]?C+'thing-'+k+'.png':S.card(k);
 const DRINK=k=>!!FITS.thirsty[k],FOOD=k=>!DRINK(k),COLD=FITS.hot,HOT=FITS.cold;
 /* the small thought over a head, and the steam that the pictures of tea and noodles don't have */
-const MIND={hungry:'eat',thirsty:'drink',cold:'cold',hot:'hot',warm:'drink',cool:'drink'},AIR={cold:['#a9d3f3','#86b9e2'],hot:['#ffe6b5','#f7cf8c']},STEAM={tea:[8,-14],noodles:[-6,-16]};
+const MIND={hungry:'rice',thirsty:'thirsty',cold:'cold',hot:'sun',warm:'thirsty',cool:'thirsty'},AIR={cold:['#a9d3f3','#86b9e2'],hot:['#ffe6b5','#f7cf8c']},STEAM={tea:[8,-14],noodles:[-6,-16]};
 /* who sits down, level by level: [the cloths, from the left], and when the next lot comes */
-const men=()=>pick(['gao','dean','reed']);
+const men=()=>pick(['generalli','liu','guo']);
 const PARTY={
- 1:[()=>[shuffle(['fen','penny',men()])],()=>[shuffle(['fen','gao',pick(['dean','reed'])])]],
- 2:[()=>shuffle([shuffle(['tom','anna']),shuffle(['fen',men()])]),()=>shuffle([shuffle(['tom','anna']),shuffle(['fen',pick(['penny','gao'])])])],
- 3:[()=>[shuffle(['fen','penny',men()])],()=>shuffle([shuffle(['tom','anna']),shuffle(['fen',men()])]),
-   ()=>shuffle([shuffle(['tom','anna']),shuffle(Math.random()<0.5?['fen','penny',men()]:['fen','gao',pick(['dean','reed'])])])]};
-const CLOTH=[['#f7efe0','#e58f80','#c9463c'],['#f3f3ea','#8fb2dd','#3f6fb5']];
+ 1:[()=>[shuffle(['kiteyu','ladywei',men()])],()=>[shuffle(['kiteyu','generalli',pick(['liu','guo'])])]],
+ 2:[()=>shuffle([shuffle(['gatelau','sis1']),shuffle(['kiteyu',men()])]),()=>shuffle([shuffle(['gatelau','sis1']),shuffle(['kiteyu',pick(['ladywei','generalli'])])])],
+ 3:[()=>[shuffle(['kiteyu','ladywei',men()])],()=>shuffle([shuffle(['gatelau','sis1']),shuffle(['kiteyu',men()])]),
+   ()=>shuffle([shuffle(['gatelau','sis1']),shuffle(Math.random()<0.5?['kiteyu','ladywei',men()]:['kiteyu','generalli',pick(['liu','guo'])])])]};
+const CLOTH=[['#f6e7c4','#efdbb0','#b8362c','#e2b04a'],['#dcebe0','#cbdfd4','#2f6f6a','#e2b04a']]; /* silk: the cloth, its weave, the border, the gold line */
 
 MiniGames.titles.picnic='Picnic Basket';
 MiniGames.register('picnic',function(){
- const g={rulebook:true,controls:'tap',outro:true,view:{minH:288},voice:'fen',capX:376,clock:[0,22,23,23],cfg:{warm:2,rush:8},minWords:6,maxWords:12,title:'PICNIC BASKET',
-  card:{face:C+'face-fong.png',host:'Auntie Fen',goal:'Who is hungry? Who is cold? Slide them something to eat or drink.'}};
+ const g={rulebook:true,controls:'tap',outro:true,view:{minH:288},voice:'kiteyu',capX:376,clock:[0,22,23,23],cfg:{warm:2,rush:8},minWords:6,maxWords:12,title:'PICNIC BASKET',
+  card:{face:C+'face-kiteyu.png',host:'Auntie Yu',goal:'Who is hungry? Who is cold? Slide them something to eat or drink.'}};
  g.makeWords=function(list,ctx,opts){
   const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),want=FEEL.concat(['he','she'],lv>1?['we','they','wife','husband','warm','cool']:[]);
   this.cfg={warm:2,rush:[0,8,8,8][lv]};const T=is(want.join(' '));return S.take(list,ctx,{only:w=>!!T[w.id],n:want.length,month:4});};
  g.init=function(rt){
-  this.rt=rt;this.fin=new S.Finger(this);S.preload([LAWN,BOARDS,BASKET].concat(Object.keys(WHO).map(k=>C+WHO[k].fig+'.png'),Object.keys(FOR).concat('eat','drink','cold','hot').map(S.card)));
+  this.rt=rt;this.fin=new S.Finger(this);S.preload([LAWN,BOARDS,BASKET].concat(Object.keys(WHO).map(k=>C+WHO[k].fig+'.png'),Object.keys(FOR).concat('rice','thirsty','cold','sun').map(PIC)));
   /* level 2 has something new to see (the two cloths): its first round shows the example again */
   const gs=rt.gsave;if(this.level>1&&gs&&!gs['l'+this.level]&&rt.round===1&&rt.opts.watch!==false){gs['l'+this.level]=1;if(!rt.dir.q[0].demo)rt.dir.q.unshift({word:rt.words[0],phase:'show',pic:true,text:true,demo:true});}
   this.cast=[];this.gone=[];this.things=[];this.fall=[];this.usedF={};this.usedN={};this.usedW={};this.stage=-1;this.q=null;this.ph='gap';this.w=0.3;this.held=null;this.slide=null;this.sel=null;this.say=null;this.help=0;this.act=0;this.last=null;this.bk=0;
@@ -85,7 +91,7 @@ MiniGames.register('picnic',function(){
  g.wx=function(X,y){return 320+X*this.sc(y);};
  g.place=function(now){
   const n=this.cast.length,G=this.groups||[];if(!n)return;const gap=G.length>1?40:0,s=[0,0,220,172,132,106][n],w=(n-1)*s+gap*(G.length-1);let x=320-w/2,i=0;this.pitch=s;
-  this.k=Math.min((this.top-this.head)/234,[0,0,1,0.72,0.62,0.52][n]);
+  this.k=Math.min((this.top-this.head)/258,[0,0,1,0.72,0.62,0.52][n]);
   G.forEach((ids,gi)=>{ids.forEach(()=>{const p=this.cast[i++];p.tx=x;p.grp=gi;if(now)p.x=x;x+=s;});x+=gap;});};
  g.party=function(k,now){
   this.stage=k;const ids=PARTY[this.level][k]();this.groups=ids;const flat=[].concat(...ids),old=this.cast;
@@ -126,8 +132,11 @@ MiniGames.register('picnic',function(){
   while(d.met.length>10){const i=d.met.findIndex(m=>!d.miss[m.id]&&m!==t.word);if(i<0)break;d.met.splice(i,1);}
   this.cast.forEach(p=>{p.got=null;});this.last=ps[0].s;const who=id=>this.cast.find(p=>p.id===id),todo=[];ps.forEach((o,i)=>o.to.forEach(id=>todo.push({p:who(id),need:needs[i],f:o.f,done:false})));
   this.q={by:who(ps[0].s),todo,lines:ps.map((o,i)=>i?and(o.f,needs[i]):line(o.f,needs[i])),parts:ps.map(o=>o.to.length)};this.say=null;this.help=0;this.tries=0;this.act=0;this.sel=null;this.ph='live';S.moreTime(t,1+0.35*(todo.length-1));
-  this.fill(todo.map(e=>e.need));this.speak();};
- g.speak=function(){const q=this.q,t=this.rt.turn;if(!q)return;q.by.hop=0.3;S.speak(this.rt,q.lines.map(s=>[q.by.id,s]),t&&t.slow||this.rt.dir.slow);};
+  this.fill(todo.map(e=>e.need));this.speak(true);};
+ g.speak=function(first){const q=this.q,t=this.rt.turn;if(!q)return;q.by.hop=0.3;const slow=t&&t.slow||this.rt.dir.slow,
+   /* the first time, from level 2 on: Lady Wei says that she is fine, and everybody knows better */
+   fine=first&&this.level>1&&!t.demo&&q.todo.length===1&&q.todo[0].p.id==='ladywei'&&(this.fineN=(this.fineN||0)+1)<4;
+  this.fine=fine?0.9+q.lines.join(' ').length*0.075:0;S.speak(this.rt,q.lines.map(s=>[q.by.id,s]).concat(fine?[['ladywei',FINE]]:[]),slow);};
  g.live=function(){const t=this.rt.turn;return this.ph==='live'&&!!t&&!t.done&&!this.rt.ending;};
  g.open=function(){return this.q?this.q.todo.filter(e=>!e.done):[];};
  g.onHear=function(){if(this.live())this.speak();};
@@ -188,8 +197,8 @@ MiniGames.register('picnic',function(){
  g.onTimeUp=function(turn){
   const open=this.open();this.held=null;this.fin.stop();if(this.slide){this.slide.t.x=this.slide.t.hx;this.slide=null;}
   open.forEach((e,i)=>{e.done=true;const t=this.things.find(q=>!q.away&&!q.fly&&FITS[e.need][q.k]);if(t){t.away=true;this.fall.push({k:t.k,x:t.hx,y:t.hy,tx:this.hand(e.p).x,ty:this.row,t:-0.2-i*0.3,d:0.5,to:e.p});}});
-  this.help=2;this.rt.endTurn(turn);this.say={p:this.cast.find(p=>p.id==='fen'),s:NEVER,t:2.2};S.speak(this.rt,[['fen',NEVER]]);this.ph='done';this.w=1.3;};
- g.finish=function(){if(this.ph==='over')return;this.ph='over';this.w=1.4;const f=this.cast.find(p=>p.id==='fen');this.cast.forEach((p,i)=>{p.hop=0.3+i*0.05;});this.rt.fxHearts(320,this.head+40);this.say={p:f,s:END,t:5};S.speak(this.rt,[['fen',END]]);P.bell();};
+  this.help=2;this.rt.endTurn(turn);this.say={p:this.cast.find(p=>p.id==='kiteyu'),s:NEVER,t:2.2};S.speak(this.rt,[['kiteyu',NEVER]]);this.ph='done';this.w=1.3;};
+ g.finish=function(){if(this.ph==='over')return;this.ph='over';this.w=1.4;const f=this.cast.find(p=>p.id==='kiteyu');this.cast.forEach((p,i)=>{p.hop=0.3+i*0.05;});this.rt.fxHearts(320,this.head+40);this.say={p:f,s:END,t:5};S.speak(this.rt,[['kiteyu',END]]);P.bell();};
 
  /* keys: a thing first, then a person */
  g.targets=function(){if(!this.live()||this.slide)return [];const s=46;
@@ -200,7 +209,7 @@ MiniGames.register('picnic',function(){
   const p=this.cast.find(q=>'p-'+q.id===id),t=this.sel;if(p&&t){const v=this.push(t,p),a=this.aim(t,v[0],v[1])||{};this.go(t,a.p===p?a:{kind:'hit',p,x:this.hand(p).x,y:this.row});}};
 
  g.update=function(dt){
-  const rt=this.rt;S.toastStep(this,dt);if(this.say){this.say.t-=dt;if(this.say.t<=0)this.say=null;}if(this.help>0&&!(this.live()&&this.tries>1))this.help-=dt;
+  const rt=this.rt;S.toastStep(this,dt);if(this.fine>0&&this.live()&&(this.fine-=dt)<=0&&!this.say){const p=this.cast.find(q=>q.id==='ladywei');if(p){p.hop=0.25;this.say={p,s:FINE,t:1.5};}}if(this.say){this.say.t-=dt;if(this.say.t<=0)this.say=null;}if(this.help>0&&!(this.live()&&this.tries>1))this.help-=dt;
   const walk=(p,sp)=>{const d=p.tx-p.x,m=Math.min(Math.abs(d),sp*dt);p.x+=Math.sign(d)*m;p.step=m>0.01?(p.step||0)+dt*9:0;};
   this.cast.forEach(p=>{walk(p,430);if(p.hop>0)p.hop-=dt;if(p.no>0)p.no-=dt;const q=p.got;if(q){q.t+=dt;const b=q.t>1.5?3:q.t>1.05?2:q.t>0.6?1:0;if(b>q.bite&&FOOD(q.k)){q.bite=b;Sound.tone(420-b*50,0.05,'square',0.02);for(let i=0;i<5;i++)rt.parts.push(new P.FX.Px(p.x+rnd(-6,6),this.top-20,rnd(-24,24),rnd(-26,0),0.25,pick(['#f0d9a8','#d9a860','#fff4dc'])));}}});
   this.gone.forEach(p=>walk(p,520));this.gone=this.gone.filter(p=>Math.abs(p.x-p.tx)>1);
@@ -224,11 +233,11 @@ MiniGames.register('picnic',function(){
   if(!t)return;const v=this.push(t,p);f.x=t.hx+20;f.y=t.hy+14;f.go([[t.hx,t.hy,demo?0.5:0.12],[t.hx+v[0],t.hy+v[1],demo?0.6:0.1]],null,demo?70:420);};
 
  /* ================= the picture ================= */
- /* the lawn: the painting from the right of the henhouse, then its mirror */
+ /* the lawn and the pool: the painting moved up so that the water is behind their heads; wider screens see it mirrored */
  g.lawn=function(q){
-  const im=pic(LAWN),v=this.rt.vw;if(!im)return;const dy=Math.max(0,Math.min(130,240-this.top)),x0=182,w=640-x0,l=-Math.ceil(v.l)-1,r=l+Math.ceil(v.W)+3,H=Math.ceil(v.H);
-  for(const fy of [false,true])for(let i=-1;i*w<r;i++){const X=i*w,fx=((i%2)+2)%2===1;q.save();q.translate(X+(fx?w:0),fy?720-dy:-dy);q.scale(fx?-1:1,fy?-1:1);q.drawImage(im,x0,0,w,360,0,0,w,360);q.restore();}};
- /* the table: painted boards, narrower at the far side, with a checked cloth for each group */
+  const im=pic(LAWN),v=this.rt.vw;if(!im)return;const dy=Math.max(0,Math.min(110,226-this.top)),l=-Math.ceil(v.l)-1,r=l+Math.ceil(v.W)+3;
+  for(let i=-1;i*640<r;i++){const fx=((i%2)+2)%2===1;q.save();q.translate(i*640+(fx?640:0),-dy);q.scale(fx?-1:1,1);q.drawImage(im,0,0);q.restore();}};
+ /* the table: painted boards, narrower at the far side, with a silk cloth for each group */
  g.table=function(){
   const v=this.rt.vw,im=pic(BOARDS),key=[v.W,v.H,v.l,im?1:0,this.stage,this.top,this.groups.map(q=>q.join()).join('/')].join('|');if(this._tk===key)return this._tc;this._tk=key;
   const cv=document.createElement('canvas'),W=Math.ceil(v.W)+2,H=Math.ceil(v.H)+2,c=cv.getContext('2d'),T=this.top,ox=Math.ceil(v.l);cv.width=W;cv.height=H;c.imageSmoothingEnabled=false;c.translate(ox,0);
@@ -240,14 +249,15 @@ MiniGames.register('picnic',function(){
   let i=0;this.groups.forEach((ids,gi)=>{const a=this.cast[i],b=this.cast[i+ids.length-1];i+=ids.length;const s0=this.sc(T),m=Math.min(62,this.pitch*0.48),xa=(a.tx-m-320)/s0,xb=(b.tx+m-320)/s0,col=CLOTH[gi===0?0:1],y0=T+3,y1=T+this.clothH,cell=(xb-xa)/Math.round((xb-xa)/13);
    c.globalAlpha=0.3;for(let y=y1;y<y1+4;y++)R(c,Math.round(this.wx(xa,y))+2,y,Math.round((xb-xa)*this.sc(y)),1,'#2a1206');c.globalAlpha=1;
    let band=0,left=0;for(let y=y0;y<y1;y++){if(left<=0){band++;left=Math.round(5+3.5*(y-y0)/(y1-y0));}left--;const n=Math.round((xb-xa)/cell),odd=band%2===0;
-    for(let j=0;j<n;j++){const p=Math.round(this.wx(xa+j*cell,y)),q=Math.round(this.wx(xa+(j+1)*cell,y));R(c,p,y,q-p,1,col[(odd?1:0)+(j%2?1:0)]);}
+    for(let j=0;j<n;j++){const p=Math.round(this.wx(xa+j*cell,y)),q=Math.round(this.wx(xa+(j+1)*cell,y)),edge=j===0||j===n-1||y<y0+4||y>=y1-7,gold=j===1||j===n-2||y===y0+5||y===y1-9;R(c,p,y,q-p,1,edge?col[2]:gold&&!(j===1||j===n-2)?col[3]:col[(j+band)%2]);if(!edge&&j===1)R(c,p,y,1,1,col[3]);if(!edge&&j===n-2)R(c,q-1,y,1,1,col[3]);
+     /* small flowers in the weave */if(!edge&&j%3===2&&band%3===2&&left>1&&left<5)R(c,p+Math.round((q-p)*0.35),y,Math.max(2,Math.round((q-p)*0.3)),1,left===3?col[3]:col[2]);}
     const p=Math.round(this.wx(xa,y)),q=Math.round(this.wx(xb,y));R(c,p-1,y,1,1,INK);R(c,q,y,1,1,INK);if(y===y1-1||y===y0)R(c,p-1,y,q-p+2,1,y===y0?col[2]:INK);else if(y===y1-2)R(c,p,y,q-p,1,'#ffffff');}});
   /* cut the two sides, and draw the edges */
   c.globalCompositeOperation='destination-out';for(let y=T;y<H;y++){const e=edge(y);R(c,-ox-2,y,Math.max(0,320-e+ox+2),1,'#000');R(c,320+e,y,W,1,'#000');}c.globalCompositeOperation='source-over';
   for(let y=T;y<H;y++){const e=edge(y);for(const s of [-1,1]){const x=320+s*e;R(c,s<0?x:x-1,y,1,1,INK);R(c,s<0?x+1:x-4,y,3,1,'#7a3f1f');R(c,s<0?x+4:x-5,y,1,1,'#f0b070');}}
   const e=edge(T);R(c,320-e,T,e*2,1,INK);R(c,320-e+1,T+1,e*2-2,1,'#f6c184');R(c,320-e+1,T+2,e*2-2,1,'#d98c4c');
   this._tc=cv;return cv;};
- g.thing=function(c,k,x,y,z,a,al){const im=pic(S.card(k)),s=48*z;if(!im)return;if(al!=null)c.globalAlpha=al;if(a){c.save();c.translate(x,y);c.rotate(a);S.cover(c,im,-s/2,-s/2,s,s);c.restore();}else if(z===1)c.drawImage(im,Math.round(x-24),Math.round(y-24));else S.cover(c,im,x-s/2,y-s/2,s,s);if(al!=null)c.globalAlpha=1;};
+ g.thing=function(c,k,x,y,z,a,al){const im=pic(PIC(k)),s=48*z;if(!im)return;if(al!=null)c.globalAlpha=al;if(a){c.save();c.translate(x,y);c.rotate(a);S.cover(c,im,-s/2,-s/2,s,s);c.restore();}else if(z===1)c.drawImage(im,Math.round(x-24),Math.round(y-24));else S.cover(c,im,x-s/2,y-s/2,s,s);if(al!=null)c.globalAlpha=1;};
  /* does she see how they feel? while it is new, after a mistake, and as the hint */
  g.feels=function(){const t=this.rt.turn;if(!t||!this.live())return false;return !!t.demo||this.tries>0||this.help>0||this.rt.progress()<[0,0.5,0.2,0][this.level];};
  g.steam=function(c,x,y,z,t){for(let i=0;i<2;i++)for(let j=0;j<5;j++){const e=(t*0.7+i*0.45+j*0.1)%1;c.globalAlpha=0.75*(1-e);R(c,Math.round(x+(i*7-3+Math.sin(e*7+i)*1.6)*z),Math.round(y-e*12*z),2,2,'#ffffff');}c.globalAlpha=1;};
@@ -256,7 +266,7 @@ MiniGames.register('picnic',function(){
   const inn=(x,y,m)=>B.some(b=>(x-b[0])*(x-b[0])+(y-b[1])*(y-b[1])<=(b[2]+m)*(b[2]+m));for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(inn(x,y,0))R(c,x,y,1,1,y>31?lo:hi);else if(inn(x,y,1.3))R(c,x,y,1,1,INK);}
   m[hi]=cv;return cv;};
  g.mind=function(c,p,need,t){
-  const k=this.k,z=this.pitch>140?1.25:this.z>1.05?0.95:1.1,w=50*z,off=Math.max(80*k,Math.min(this.pitch/2-w/2,95*k)),side=p.x+off+w>636+this.rt.vw.r?-1:1,x=side>0?p.x+off:p.x-off-w,y=Math.round(p.y+(this.z>1.05?1:4)+Math.sin(t*2.4)*1.5),im=pic(S.card(MIND[need]));
+  const k=this.k,z=this.pitch>140?1.25:this.z>1.05?0.95:1.1,w=50*z,off=Math.max(80*k,Math.min(this.pitch/2-w/2,95*k)),side=p.x+off+w>636+this.rt.vw.r?-1:1,x=side>0?p.x+off:p.x-off-w,y=Math.round(p.y+(this.z>1.05?1:4)+Math.sin(t*2.4)*1.5),im=pic(PIC(MIND[need]));
   for(const [dx,dy,s] of [[2,40,5],[-5,47,3]]){const X=Math.round(side>0?x+dx*z+6:x+w-dx*z-6-s),Y=Math.round(y+dy*z-3);R(c,X-1,Y,s+2,s,INK);R(c,X,Y-1,s,s+2,INK);R(c,X,Y,s,s,(AIR[need]||['#ffffff'])[0]);}
   c.save();c.imageSmoothingEnabled=false;c.drawImage(this.cloud(need),Math.round(x),y,Math.round(w),Math.round(42*z));c.restore();if(im)S.cover(c,im,x+w/2-15*z,y+5*z,30*z,30*z);
   /* sweat runs down, breath freezes */
@@ -265,11 +275,11 @@ MiniGames.register('picnic',function(){
   c.globalAlpha=1;};
  g.ring=function(c,x,y,rx,col,t){const k=0.5+0.5*Math.sin(t*7);for(const [w,f] of [[6,INK],[3.5,col]]){c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.ellipse(x,y,rx+k*2,(rx+k*2)*0.4,0,0,7);c.stroke();}c.lineWidth=1;};
  g.person=function(c,p){
-  const im=pic(C+p.w.fig+'.png');if(!im)return;const k=this.k,w=im.naturalWidth*k,h=im.naturalHeight*k,no=p.no>0?Math.sin(p.no*38)*2.5:p.brr?(Math.floor(performance.now()/55)%2?1:-1):0,y=this.top-Math.min(this.top-this.head,262*k)-L.hopY(p.hop)-(p.step?Math.abs(Math.sin(p.step))*4:0);p.y=y;
+  const im=pic(C+p.w.fig+'.png');if(!im)return;const k=this.k,w=im.naturalWidth*k,h=im.naturalHeight*k,no=p.no>0?Math.sin(p.no*38)*2.5:p.brr?(Math.floor(performance.now()/55)%2?1:-1):0,y=this.top-Math.min(this.top-this.head+12*k,286*k)-L.hopY(p.hop)-(p.step?Math.abs(Math.sin(p.step))*4:0);p.y=y;
   S.cover(c,im,p.x-w/2+no,y,w,h);};
  /* what they were given: held in front of them, eaten bite by bite */
  g.gift=function(c,p,t){const q=p.got;if(!q)return;const e=Math.min(1,q.t/0.28),k=this.k,z=this.z;
-  const s=z*0.8,x=q.x+(p.x-q.x)*e,y=q.y+(this.top-11*z-q.y)*e+(e>=1?Math.sin(t*5)*1.5:0),im=pic(S.card(q.k));if(!im)return;const d=48*s;
+  const s=z*0.8,x=q.x+(p.x-q.x)*e,y=q.y+(this.top-11*z-q.y)*e+(e>=1?Math.sin(t*5)*1.5:0),im=pic(PIC(q.k));if(!im)return;const d=48*s;
   if(FOOD(q.k)&&q.bite){if(q.bite>=3)return;c.save();c.beginPath();const cut=q.bite*0.3;c.rect(x-d/2,y-d/2+d*cut,d,d);c.rect(x-d/2,y-d/2,d*(0.62-cut*0.6),d);c.clip();S.cover(c,im,x-d/2,y-d/2,d,d);c.restore();return;}
   this.thing(c,q.k,x,y,s,DRINK(q.k)&&q.t>0.6&&q.t<1.6?-0.32:0);};
  g.countPic=(c,x,y)=>{const im=pic(BASKET);if(im)S.cover(c,im,x-1,y+1,22,22);};
@@ -305,7 +315,7 @@ MiniGames.register('picnic',function(){
   S.toastDraw(c,this,340,Math.round((T+this.clothH+this.near-24*this.z)/2)-13);this.fin.draw(c);};
 
  /* every line this game can say, for the voice builder (game/tools/minigame-lines.js) */
- g.allLines=function(){const out=[];for(const id in WHO){const w=WHO[id];w.says.forEach(f=>f==='warm'||f==='cool'?out.push([id,line(f)]):FEEL.forEach(n=>out.push([id,line(f,n)])));w.and.forEach(f=>FEEL.forEach(n=>out.push([id,and(f,n)])));FEEL.forEach(n=>out.push([id,BUT(n)]));out.push([id,NOT('hungry')],[id,NOT('thirsty')],[id,BRR],[id,OUCH],[id,THANKS]);}out.push(['fen',NEVER],['fen',END]);return out;};
+ g.allLines=function(){const out=[];for(const id in WHO){const w=WHO[id];w.says.forEach(f=>f==='warm'||f==='cool'?out.push([id,line(f)]):FEEL.forEach(n=>out.push([id,line(f,n)])));w.and.forEach(f=>FEEL.forEach(n=>out.push([id,and(f,n)])));FEEL.forEach(n=>out.push([id,BUT(n)]));out.push([id,NOT('hungry')],[id,NOT('thirsty')],[id,BRR],[id,OUCH],[id,THANKS]);}out.push(['kiteyu',NEVER],['kiteyu',END],['ladywei',FINE]);return out;};
  return g;
 });
 })();

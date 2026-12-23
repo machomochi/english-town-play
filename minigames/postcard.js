@@ -12,6 +12,9 @@
      - Time up: Rose finds the card. Hint: two cards stay, and what the customer said is written down.
    Levels: 1 three cards, what the customer says is written; 2 four cards, written in the first half; 3 five cards, longer to read,
    with one more thing to check and a line that mentions the wrong word too ("I miss our small town."), only heard.
+   In March the counter is full of fan mail for the film (the "film" lines below): Kit and Tam from the crew come for the stars' cards
+   ("It's for Miss Lin. It's from a girl in a small town. She is a student."). The card says "Dear Miss Lin," and the rest in the
+   fan's own words. Once a round Mrs Poon comes for Soldier Number Three: a card from his mother. In other months: the old customers.
    What speeds up: the clock, how fast people step up, and the queue behind them, which gets longer.
    Words: the facts below say which curriculum word each one tests; the words of a round come through S.take, never typed as a list.
    Pictures: the town's own painted people, rooms and views, and the word cards as stamps; nothing new was painted.
@@ -73,7 +76,29 @@ const FOLK={chen:{who:['sister','mother','friend'],she:1,f:{live:['city','town',
  jo:{who:['sister','friend'],she:1,f:{sky:['hot','cold','rain'],room:['thirteen','thirty','fourteen','forty'],time:['early','late']}},
  chan:{who:['brother','friend'],f:{live:['city','town','sea'],pet:['two','three','dog'],day:['tuesday','thursday','sunday']}},
  lily:{who:['mother','sister','friend'],she:1,f:{job:['hotel','bank','clinic'],drink:['tea','coffee','juice'],time:['early','late']}}};
-const FIG=id=>C+'figure-'+id+'.png',ROSEPIC=C+'figure-mrslee.png';
+/* ---------------- the film's mail ---------------- */
+/* who a card is for: what it says at the top, what the runner says */
+const TO={lin:['Dear Miss Lin,',"It's for Miss Lin."],leo:['Dear Leo,',"It's for Leo."],fang:['Dear Mr Fang,',"It's for Mr Fang."],n3:['Dear Soldier Number 3,',"It's for Soldier Number Three."],n13:['Dear Soldier Number 13,',''],n30:['Dear Soldier Number 30,','']};
+/* a fan: where (at), what they do (n who they are); a mother's card: who wrote it (sg how it ends) and when she comes */
+const FAN_=(v,at)=>Object.assign({at},FACT.live[v],{w:FACT.live[v].w.concat('from')});
+const FILMF={live:{city:FAN_('city','in the city'),town:FAN_('town','in a small town'),sea:FAN_('sea','near the sea')},pet:FACT.pet,
+ job:{student:{w:['student'],n:'a girl',she:1,c:'She is a student.',k:'I go to class every day.',t:'My teacher loves you, too!'},teacher:{w:['teacher'],n:'a woman',she:1,c:'She is a teacher.',k:'I teach thirty children.',t:'My students love you, too!'},
+  doctor:{w:['doctor'],n:'a man',c:'He is a doctor.',k:'I work in a clinic.',t:'The nurses love you, too!'},waiter:{w:['waiter'],n:'a man',c:'He is a waiter.',k:'I work in a restaurant.',t:'The cook loves you, too!'}},
+ kin:{mother:{w:['mother','from'],c:"It's from his mother.",sg:'Love, Mum'},sister:{w:['sister'],c:'',sg:'Love, your sister'}},
+ day:{sunday:{w:['sunday'],c:'She is coming on Sunday.',k:'See you on Sunday!',t:"I can't come on Saturday."},saturday:{w:['saturday'],c:'',k:'See you on Saturday!',t:"I can't come on Sunday."}}};
+const MUM=['Eat your vegetables!','Is your helmet warm?','Drink some hot tea!','Wear two coats!','Stand up straight!'],FANS='Your biggest fan';
+const CREW={kit:{who:['lin','leo','fang'],face:1,f:{live:['city','town','sea'],job:['student','teacher','doctor','waiter'],pet:['two','three','dog']}},tam:{who:['leo','lin','fang'],f:{live:['city','town','sea'],job:['student','teacher','doctor','waiter'],pet:['two','three','dog']}},
+ poon:{who:['n3','n13','n30'],mum:1,face:1,f:{kin:['mother','sister'],day:['sunday','saturday']}}};
+const ORDER=['who','kin','live','job','day','pet'];
+const filmAbout=(p,id)=>{const o=[],q=CREW[p];if(q.mum)return id==='soldier'?[['who','n3']]:[];for(const f in q.f)q.f[f].forEach(v=>{if(FILMF[f][v].w.indexOf(id)>=0)o.push([f,v]);});return o;};
+const FILMW=(()=>{const s={};for(const f of['live','job','pet'])for(const v in FILMF[f])FILMF[f][v].w.forEach(w=>s[w]=1);return s;})();
+const FNO='No, not this one.',FYES=["Yes! That's the one. Thank you!",'Perfect. Thank you, Rose!'],MYES='Yes! He will be so happy.';
+const FROSE={start:'So much fan mail, love! Can you find the right cards?',late:'This one, love!',end:'All done! The stars will be so happy.'};
+const FSTAMPS=[['gate','#bfd7ee'],['helmet','#f6d9a0'],['camera','#d9cdea'],['ring','#b2342f']].map(q=>[A+'film-stamp-'+q[0]+'.png',q[1]]).concat([['star','#c9cdea'],['film','#dfe6c8']]);
+const stampOf=k=>k.stamp[0].indexOf('/')>0?k.stamp[0]:S.card(k.stamp[0]);
+/* the film is in town in March, and on the practice page; ctx.film says it outright */
+const filming=ctx=>{if(ctx&&ctx.film!=null)return !!ctx.film;try{return !!window.PRACTICE||!!window.Levels&&Levels.live()===3;}catch(e){return false;}};
+const FIG=id=>CREW[id]&&CREW[id].face?C+'face-'+id+'.png':C+'figure-'+id+'.png',ROSEPIC=C+'figure-mrslee.png';
 const says=(p,s)=>s.replace('%',FOLK[p].she?'She':'He');
 /* what a word can be about, for one person: [kind, value] */
 function about(p,id){const o=[],q=FOLK[p];if(q.who.indexOf(id)>=0)o.push(['who',id]);if(id==='from')o.push(['who',pick(q.who)]);for(const f in q.f)q.f[f].forEach(v=>{if(FACT[f][v].w.indexOf(id)>=0)o.push([f,v]);});return o;}
@@ -92,46 +117,52 @@ MiniGames.register('postcard',function(){
  const g={rulebook:true,controls:'tap',outro:true,view:{minH:288},voice:'rose',capX:438,clock:[0,40,44,62],cfg:{warm:1,rush:5},minWords:5,maxWords:9,title:'POSTCARD COUNTER',
   card:{face:C+'face-mrslee.png',host:'Rose',goal:'Read the cards and find the right one.'}};
  g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:[0,2,1,1][lv],rush:[0,4,5,5][lv]};
+  this.film=filming(ctx);if(this.film)return S.take(['soldier'],ctx,{only:w=>w.id==='soldier',n:1,month:3}).concat(S.take(list,ctx,{only:w=>!!FILMW[w.id],n:[0,6,7,8][lv],month:3}));
   return S.take(list,ctx,{only:w=>!!WORDS[w.id],n:[0,7,8,9][lv],month:3});};
- g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);this.pile=[];this.gone=[];this.cu=null;this.off=null;this.ph='start';this.w=0.2;this.hold=null;this.q=null;this.talk=null;this.roseT=0;this.roseS='';this.swiped=0;this.idle=0;this.last=[];this.nudge=0;this.act=0;this.ready=0;
-  S.preload([A+'bg-tailor.png',A+'bg-barber.png',A+'barista-cafe.png',ROSEPIC].concat(Object.keys(FOLK).map(FIG),STAMPS.map(s=>S.card(s[0])),...Object.keys(VIEW).map(k=>VIEW[k].map(v=>v[0]))));this.onView(rt.vw);};
+ g.folk=function(){return this.film?CREW:FOLK;};g.facts=function(){return this.film?FILMF:FACT;};g.about=function(p,id){return this.film?filmAbout(p,id):about(p,id);};g.rl=function(){return this.film?FROSE:ROSE;};
+ g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);this.pile=[];this.gone=[];this.cu=null;this.off=null;this.ph='start';this.w=0.2;this.hold=null;this.q=null;this.talk=null;this.roseT=0;this.roseS='';this.swiped=0;this.idle=0;this.last=[];this.mum=false;this.asked=0;this.nudge=0;this.act=0;this.ready=0;
+  S.preload([A+'bg-tailor.png',A+'bg-barber.png',A+'barista-cafe.png',ROSEPIC].concat(Object.keys(this.folk()).map(FIG),this.film?[A+'film-sack.png']:[],(this.film?FSTAMPS:STAMPS).map(s=>stampOf({stamp:s})),...Object.keys(VIEW).map(k=>VIEW[k].map(v=>v[0]))));this.onView(rt.vw);};
  /* the people behind the counter, the pile of cards in her hands in front of it; the cards are as big as the screen allows */
  g.onView=function(v){const fl=this.fl=Math.round(v.H-v.bot),ex=Math.max(0,fl-288);this.T=Math.round(107+v.top+ex*0.42);this.fh=Math.round(218+ex*0.72);
   const h=Math.min(300,fl-this.T-9),w=Math.round(Math.min(466,384+ex*0.5));this.cw=w;this.ch=h;this.cx=332;this.cy=Math.round(this.T+(fl-this.T)/2+1);this.px=300;
-  this.next={x:Math.round(this.cx+w/2+(634-this.cx-w/2)/2-24),y:Math.round(this.cy-8),w:48,h:58};if(this.fin)this.fin.stop();this.hold=null;this.font=0;this.pile.concat(this.gone).forEach(k=>{k.cv={};});};
- g.begin=function(){this.rose(ROSE.start,4.2);this.ph='start';this.w=0.3;this.ready=0;};
+  this.next={x:Math.round(this.cx+w/2+(634-this.cx-w/2)/2-24),y:Math.round(this.cy-(this.film&&fl<330?40:8)),w:48,h:58};if(this.fin)this.fin.stop();this.hold=null;this.font=0;this.pile.concat(this.gone).forEach(k=>{k.cv={};});};
+ g.begin=function(){this.rose(this.rl().start,4.2);this.ph='start';this.w=0.3;this.ready=0;};
  g.rose=function(s,t){this.roseS=s;this.roseT=t||2.4;S.speak(this.rt,[['rose',s]]);};
 
  /* ---------------- a round ---------------- */
  /* who comes for a word: someone who can ask about it, not one of the last people if there is a choice */
- g.person=function(id,not){const all=Object.keys(FOLK).filter(p=>about(p,id).length),a=all.filter(p=>not.indexOf(p)<0);return pick(a.length?a:all);};
- g.plan=function(){const q=this.rt.dir.q,no=this.last.slice(-1);
+ g.person=function(id,not){const all=Object.keys(this.folk()).filter(p=>this.about(p,id).length),a=all.filter(p=>not.indexOf(p)<0);return pick(a.length?a:all);};
+ /* the film: one card a round is for Soldier Number Three, never the first one and never two (unless she missed it) */
+ g.oneSoldier=function(q){const ws=this.rt.words.filter(w=>w.id!=='soldier'),so=this.rt.words.find(w=>w.id==='soldier');if(!so||!ws.length)return;let n=this.mum?1:0;const real=t=>t.phase!=='show'&&t.phase!=='again';
+  q.forEach((t,i)=>{if(t.word.id!=='soldier'||t.phase==='again')return;if(n||!real(t)||!this.asked){t.word=ws[(i+(this.asked|0))%ws.length];t.per=null;}else n++;});
+  if(!n&&this.asked>1){const t=q.slice(1,3).find(real)||q[0];if(t&&real(t)){t.word=so;t.per=null;}}};
+ g.plan=function(){const q=this.rt.dir.q,no=this.last.slice(-1);if(this.film)this.oneSoldier(q);
   if(q.length>1&&q[0].phase==='rush'&&!q[0].per&&this.person(q[0].word.id,no)===no[0]){const j=q.findIndex(t=>t.phase==='rush'&&this.person(t.word.id,no)!==no[0]);if(j>0)[q[0],q[j]]=[q[j],q[0]];}
   let b=no;q.slice(0,4).forEach(t=>{if(!t.per||t.per===b[b.length-1])t.per=this.person(t.word.id,b.slice(-2));b=b.concat(t.per);});};
  /* the people waiting: longer as the round goes on, and nobody twice */
  g.queue=function(){const seen=[this.cu,this.off].filter(Boolean).map(b=>b.p),o=[],n=Math.min(this.T<128?1:3,1+Math.floor(this.rt.progress()*2.4))/* a low screen keeps the sign free */;for(const t of this.rt.dir.q){if(o.length>=n||!t.per||seen.indexOf(t.per)>=0)break;seen.push(t.per);o.push(t);}return o;};
  g.ask=function(){const rt=this.rt;this.plan();const t=rt.nextTurn();if(!t){this.finish();return;}const lv=this.level;
-  const p=t.per||this.person(t.word.id,this.last.slice(-1)),fk=FOLK[p],ab=pick(about(p,t.word.id)),v={who:ab[0]==='who'?ab[1]:pick(fk.who)};this.last.push(p);
-  for(const f in fk.f)v[f]=f===ab[0]?ab[1]:pick(fk.f[f]);
+  const p=t.per||this.person(t.word.id,this.last.slice(-1)),fk=this.folk()[p],FA=this.facts(),film=this.film,ab=pick(this.about(p,t.word.id)),v={who:ab[0]==='who'?ab[1]:pick(fk.who)};this.last.push(p);
+  for(const f in fk.f)v[f]=f===ab[0]?ab[1]:f==='kin'?'mother':pick(fk.f[f]);if(film&&fk.mum){v.who='n3';v.day='sunday';this.mum=true;}this.asked=(this.asked|0)+1;
   /* what the customer tells: who wrote it, the word of this turn, and more as she gets better */
-  const easy=t.demo||t.phase==='warm',n=easy?2:lv<3?3:4,rest=shuffle(Object.keys(fk.f).filter(f=>f!==ab[0])),tell=['who'];if(ab[0]!=='who')tell.push(ab[0]);while(tell.length<n&&rest.length)tell.push(rest.shift());
-  const said=tell.slice(1).sort((a,b)=>a<b?-1:1),q=this.q={p,v,f:ab[0],tell:['who'].concat(said),hint:false,wrong:null,tries:0};
+  const easy=t.demo||t.phase==='warm',n=easy?2:lv<3?3:4,rest=shuffle(Object.keys(fk.f).filter(f=>f!==ab[0]&&f!=='kin'&&!(film&&f==='live'))),tell=['who'];if(film)tell.push(fk.mum?'kin':'live');if(ab[0]!=='who'&&tell.indexOf(ab[0])<0)tell.push(ab[0]);while(tell.length<n&&rest.length)tell.push(rest.shift());
+  const said=tell.slice(1).sort((a,b)=>film?ORDER.indexOf(a)-ORDER.indexOf(b):a<b?-1:1),q=this.q={p,v,f:ab[0],tell:['who'].concat(said),hint:false,wrong:null,tries:0};
   q.lines=q.tell.map(f=>this.clue(q,f));
   /* the wrong cards: each is wrong in one thing the customer said, the word of this turn first */
   const size=[0,3,4,5][lv],cards=[v],key=c=>['who'].concat(Object.keys(fk.f)).map(f=>c[f]).join(),seen={[key(v)]:1},turnF=[ab[0]].concat(shuffle(tell.filter(f=>f!==ab[0])));
-  for(let i=0,guard=0;cards.length<size&&guard<60;guard++){const f=turnF[i%turnF.length],c=Object.assign({},v),pool=(f==='who'?KIN:fk.f[f]).filter(x=>x!==v[f]);
+  for(let i=0,guard=0;cards.length<size&&guard<60;guard++){const f=turnF[i%turnF.length],c=Object.assign({},v),pool=(f==='who'?film?fk.who:KIN:fk.f[f]).filter(x=>x!==v[f]);
    for(const o in fk.f)if(tell.indexOf(o)<0)c[o]=pick(fk.f[o]);c[f]=pool.indexOf(NEAR[v[f]])>=0&&i<turnF.length?NEAR[v[f]]:pick(pool);const k=key(c);if(seen[k]&&guard<40)continue;seen[k]=1;cards.push(c);i++;}
-  const base=Object.keys(fk.f),used={},st=shuffle(STAMPS);
+  const base=Object.keys(fk.f),used={},st=shuffle(film?FSTAMPS:STAMPS);
   this.pile=shuffle(cards.map((c,i)=>this.make(p,c,lv>1?shuffle(base):base,c===v,used,st[i],ab[0])));if(this.pile[0].ok&&Math.random()<0.7)this.pile.push(this.pile.shift());
   this.pile.forEach((k,i)=>{k.x=this.cx+(i%2?90:-60);k.y=this.fl+this.ch;k.late=0.12*(this.pile.length-i);});
   this.cu={p,x:this.px-150,go:0,hop:0,no:0};this.ph='come';this.w=0.55/Math.max(0.8,rt.speed());this.talk=null;this.act=0;this.idle=0;this.reads=0;
   this.say(t);};
- g.clue=function(q,f){return f==='who'?who(q.v.who):says(q.p,FACT[f][q.v[f]].c);};
+ g.clue=function(q,f){if(this.film){const j=FILMF.job[q.v.job];return f==='who'?TO[q.v.who][1]:f==='live'?"It's from "+j.n+' '+FILMF.live[q.v.live].at+'.':FILMF[f][q.v[f]].c.replace('%',j&&j.she?'She':'He');}return f==='who'?who(q.v.who):says(q.p,FACT[f][q.v[f]].c);};
  g.say=function(t){const q=this.q;S.speak(this.rt,q.lines.map(s=>[q.p,s]),(t||this.rt.turn).slow&&this.level<3||this.rt.dir.slow);};
- g.make=function(p,v,order,ok,used,stamp,f0){const rows=order.map(f=>({f,s:FACT[f][v[f]].k}));
-  if(this.level===3){const f=f0==='who'?order[0]:f0,i=rows.findIndex(r=>r.f===f);rows.splice(i+(Math.random()<0.5?0:1),0,{f:'',s:FACT[f][v[f]].t});}
+ g.make=function(p,v,order,ok,used,stamp,f0){const FA=this.facts(),mum=this.film&&v.kin,rows=order.filter(f=>f!=='kin').map(f=>({f,s:FA[f][v[f]].k}));if(mum){const q=shuffle(MUM);rows.unshift({f:'',s:q[0]});rows.push({f:'',s:q[1]});}
+  if(this.level===3){const f=mum?'day':f0==='who'?order[0]:f0,i=rows.findIndex(r=>r.f===f);rows.splice(i+(Math.random()<0.5?0:1),mum?1:0,{f:'',s:FA[f][v[f]].t});}
   const vs=VIEW[v.live]||VIEW.any,free=vs.filter(x=>!used[x.join()]),view=pick(free.length?free:vs);used[view.join()]=1;
-  return {v,ok,rows,sign:sign(v.who),view,stamp,seed:Math.floor(Math.random()*1e6),x:this.cx,y:this.cy,r:0,z:1,side:0,turnTo:0,mark:null,ink:0,cv:{}};};
+  return {v,ok,rows,hi:this.film?{s:TO[v.who][0],f:'who'}:{s:'Hi!'},end:this.film?mum?{s:FILMF.kin[v.kin].sg,f:'kin',sign:1}:{s:FANS,sign:1}:{s:sign(v.who),f:'who',sign:1},view,stamp,seed:Math.floor(Math.random()*1e6),x:this.cx,y:this.cy,r:0,z:1,side:0,turnTo:0,mark:null,ink:0,cv:{}};};
  g.live=function(){const t=this.rt.turn;return this.ph==='play'&&!!t&&!t.done&&!this.rt.noMore&&this.pile.length>0;};
  g.onHear=function(){if(this.q&&(this.ph==='play'||this.ph==='come'))this.say();};
  g.onHint=function(){if(!this.live()||this.q.hint)return;this.rt.hint();this.q.hint=true;const top=this.pile[0],stay=this.pile.find(k=>!k.ok&&k===top)||this.pile.find(k=>!k.ok);
@@ -145,13 +176,13 @@ MiniGames.register('postcard',function(){
   if(k.ok){if(!t.missed)q.tell.forEach(f=>this.wordOf(f).forEach(id=>{if(id!==t.word.id&&S.word(id))rt.test(id,true);}));this.won(k);rt.fxRight(this.px-64,this.T+12);if(t.special)rt.fxHearts(this.px,this.T-50);rt.endTurn();return;}
   const f=this.wrongOf(k),row=k.rows.find(r=>r.f===f);k.mark=f;k.cv={};q.wrong=f;q.tries++;this.cu.no=0.7;k.back=0.55;rt.fxWrong(this.px-64,this.T+12);
   if(!t.missed&&!t.demo){const w=f===q.f?t.word:this.entry(this.wordOf(f)[0]);if(w&&w.id!==t.word.id){rt.test(t.word.id,true);t.word=w;if(!rt.dir.met.some(m=>m.id===w.id))rt.dir.met.push(w);}rt.markMiss(t);}
-  const cl=this.clue(q,f),ls=(row?[row.s]:[]).concat(NO,cl);this.talk={lines:row?['“'+row.s+'”',NO]:[NO,cl],t:1.6};S.speak(rt,ls.map(s=>[q.p,s]));this.act=-0.6;};
- g.wordOf=function(f){return f==='who'?[this.q.v.who,'from']:FACT[f][this.q.v[f]].w;};
+  const cl=this.clue(q,f),no=this.film?FNO:NO,ls=(row?[row.s]:[]).concat(no,cl);this.talk={lines:row?['“'+row.s+'”',no]:[no,cl],t:1.6};S.speak(rt,ls.map(s=>[q.p,s]));this.act=-0.6;};
+ g.wordOf=function(f){if(this.film&&f==='who')return this.q.v.who==='n3'?['soldier']:['from'];return f==='who'?[this.q.v.who,'from']:this.facts()[f][this.q.v[f]].w;};
  g.entry=function(id){const w=S.word(id);if(!w)return null;const o=Object.assign({},w);if(o.pic!==true)o.draw=S.hearIcon;return o;};
  /* the right card lies on the counter in front of the customer; then the postmark */
  g.won=function(k){this.pile=this.pile.filter(o=>o!==k);this.pile.slice().forEach(o=>this.drop(o));this.win=k;k.t=0;this.ph='mark';this.talk=null;this.thumped=false;this.yes='';paper(0.12,0.2);};
- g.onTimeUp=function(turn){const k=this.pile.find(o=>o.ok);this.hold=null;this.fin.stop();this.rt.endTurn(turn);if(!k){this.ph='gap';this.w=0.3;return;}this.pile=[k].concat(this.pile.filter(o=>o!==k));k.glow=1;k.side=k.turnTo=0;this.ph='show';this.w=1.6;this.rose(ROSE.late,2.6);};
- g.finish=function(){if(this.ph==='over')return;this.ph='over';this.w=0.7;this.q=null;P.bell();this.rose(ROSE.end,9);};
+ g.onTimeUp=function(turn){const k=this.pile.find(o=>o.ok);this.hold=null;this.fin.stop();this.rt.endTurn(turn);if(!k){this.ph='gap';this.w=0.3;return;}this.pile=[k].concat(this.pile.filter(o=>o!==k));k.glow=1;k.side=k.turnTo=0;this.ph='show';this.w=1.6;this.rose(this.rl().late,2.6);};
+ g.finish=function(){if(this.ph==='over')return;this.ph='over';this.w=0.7;this.q=null;P.bell();this.rose(this.rl().end,9);};
 
  /* ---------------- her hands ---------------- */
  const FAN=[[0,0,0],[7,-3,0.035],[-8,-2,-0.04],[9,1,0.06],[-10,2,-0.065]];
@@ -190,7 +221,7 @@ MiniGames.register('postcard',function(){
   else if(this.ph==='show'){if(!(rt.talkT>0)){this.w-=dt;if(this.w<=0)this.won(this.pile[0]);}}
   else if(this.ph==='mark'){const k=this.win;k.t+=dt*Math.min(1.5,sp);const e=1-Math.pow(0.0001,dt);k.x+=(this.px+20-k.x)*e;k.y+=(this.markY()-k.y)*e;k.r+=(-0.03-k.r)*e;k.z+=(0.62-k.z)*e;k.glow=0;
    if(!this.thumped&&k.t>0.62){this.thumped=true;k.ink=1;Sound.tone(95,0.16,'sine',0.22,48);Sound.tone(210,0.05,'square',0.04,90);rt.shake(0.12);const q=this.stampAt(k);for(let i=0;i<8;i++)rt.parts.push(new P.FX.Px(q[0]+(i-4)*5,q[1]+8,(i-3.5)*16,-26,0.28,'#e8d8b8'));}
-   if(this.thumped&&!this.yes&&k.t>1.12){const s=this.yes=pick(YES);this.talk={lines:[s],t:3};cu.hop=0.3;S.speak(rt,[[cu.p,s]]);}
+   if(this.thumped&&!this.yes&&k.t>1.12){const s=this.yes=this.film?cu.p==='poon'?MYES:pick(FYES):pick(YES);this.talk={lines:[s],t:3};cu.hop=0.3;S.speak(rt,[[cu.p,s]]);}
    if(k.t>2.1&&this.yes&&!(rt.talkT>0)){this.off=cu;this.off.card=k;cu.go=1;this.cu=null;this.win=null;this.talk=null;this.ph='gap';this.w=0.25/sp;}}
   else if(this.ph==='over'){if(!(rt.talkT>0)){this.w-=dt;if(this.w<=0)rt.endRound();}}
   if(this.live()&&!this.hold)this.idle+=dt;
@@ -223,15 +254,15 @@ MiniGames.register('postcard',function(){
 
  /* ---------------- a postcard ---------------- */
  /* the size of the writing: as big as the longest line and the number of lines allow, the same on every card */
- g.size=function(c){const w=this.cw*0.69-24,rows=this.level===3?6:5,lh=(this.ch-20)/rows;let long=0;const m=s=>{long=Math.max(long,textW(c,s,20));};for(const f in FACT)for(const v in FACT[f]){m(FACT[f][v].k);if(this.level===3)m(FACT[f][v].t);}
+ g.size=function(c){const w=this.cw*0.69-24,rows=this.level===3?6:5,lh=(this.ch-20)/rows;let long=0;const m=s=>{long=Math.max(long,textW(c,s,20));};const FA=this.facts();for(const f in FA)for(const v in FA[f]){if(FA[f][v].k)m(FA[f][v].k);if(this.level===3&&FA[f][v].t)m(FA[f][v].t);}if(this.film)m(TO.n30[0]);
   return Math.max(15,Math.min(24,Math.floor(Math.min(20*w/long,lh*0.72)*2)/2));};
- g.face=function(k,back){const v=this.rt.vw,id=back?'b':'a',hl=this.q&&this.q.hint&&k!==this.win&&!k.ink,fonts=!document.fonts||!document.fonts.check||document.fonts.check('700 14px "Andika"'),im=back?pic(k.view[0]):pic(S.card(k.stamp[0])),key=v.S+'|'+(im?1:0)+'|'+(fonts?1:0)+'|'+k.mark+'|'+k.ink+'|'+(hl?1:0);
+ g.face=function(k,back){const v=this.rt.vw,id=back?'b':'a',hl=this.q&&this.q.hint&&k!==this.win&&!k.ink,fonts=!document.fonts||!document.fonts.check||document.fonts.check('700 14px "Andika"'),im=back?pic(k.view[0]):pic(stampOf(k)),key=v.S+'|'+(im?1:0)+'|'+(fonts?1:0)+'|'+k.mark+'|'+k.ink+'|'+(hl?1:0);
   const o=k.cv[id];if(o&&o.key===key)return o.cv;const cv=document.createElement('canvas'),w=this.cw,h=this.ch;cv.width=Math.ceil(w*v.S);cv.height=Math.ceil(h*v.S);const c=cv.getContext('2d');c.setTransform(v.S,0,0,v.S,0,0);c.imageSmoothingEnabled=false;
   let s=k.seed;const rnd=()=>{s=(s*16807+11)%2147483647;return (s&65535)/65536;};
   step(c,0,0,w,h,'#8a6844');step(c,1,1,w-2,h-2,back?'#fffdf6':'#fff9ea');step(c,1,3,w-2,h-4,back?'#f3ead6':'#ecdcbb');step(c,1,2,w-2,h-5,back?'#fdf8ec':'#fbf2dc');
   if(back){const b=11;if(im){const iw=k.view[3],ih=iw*(h-b*2-2)/(w-b*2),sy=Math.max(0,Math.min(k.view[2],im.naturalHeight-ih));c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,k.view[1],sy,iw,ih,b,b,w-b*2,h-b*2-2);c.imageSmoothingEnabled=false;}c.strokeStyle='rgba(90,55,25,0.45)';c.lineWidth=1;c.strokeRect(b-0.5,b-0.5,w-b*2+1,h-b*2-1);}
   else{for(let i=0;i<150;i++){c.globalAlpha=0.05+rnd()*0.06;R(c,2+rnd()*(w-6),3+rnd()*(h-9),1+rnd()*3,1,rnd()<0.5?'#8a5a2a':'#ffffff');}c.globalAlpha=1;
-   const mx=Math.round(w*0.69),fs=this.font||(fonts?this.font=this.size(c):15),rows=[{s:'Hi!'}].concat(k.rows,{s:k.sign,f:'who',sign:1}),lh=Math.min(46,(h-18)/rows.length),y0=9+(h-18-lh*rows.length)/2;
+   const mx=Math.round(w*0.69),fs=this.font||(fonts?this.font=this.size(c):15),rows=[k.hi].concat(k.rows,k.end),lh=Math.min(46,(h-18)/rows.length),y0=9+(h-18-lh*rows.length)/2;
    rows.forEach((r,i)=>{const y=y0+lh*(i+0.5),x=r.sign?mx-14-textW(c,r.s,fs):14,tw=textW(c,r.s,fs);
     if(r.f&&k.mark===r.f){c.globalAlpha=0.2;step(c,x-4,y-lh*0.42,tw+8,lh*0.84,RED);c.globalAlpha=1;}else if(r.f&&hl&&r.f===this.q.f){c.globalAlpha=0.6;step(c,x-4,y-lh*0.42,tw+8,lh*0.84,'#ffe27a');c.globalAlpha=1;}
     text(c,r.s,x,y,fs,'#43230f');if(r.f&&k.mark===r.f)R(c,x,y+fs*0.56,tw,2,RED);});
@@ -254,7 +285,7 @@ MiniGames.register('postcard',function(){
  function marker(c,x,y){const r=(a,b,w,h,f)=>step(c,x+a,y+b,w,h,f);r(-9,-62,18,18,INK);r(-7,-60,14,14,'#a8622c');r(-6,-59,5,8,'#d9945a');r(-5,-46,10,26,INK);r(-3,-46,6,26,'#8a4a20');r(-3,-46,2,26,'#c07a40');r(-10,-22,20,9,INK);r(-8,-20,16,5,'#a8622c');r(-8,-20,16,2,'#d9945a');r(-17,-15,34,16,INK);r(-15,-13,30,9,'#d9a53a');r(-15,-13,30,3,'#ffe08a');r(-15,-4,30,4,'#4a3560');}
 
  /* ---------------- drawing ---------------- */
- g.body=function(c,p,x,fh,top,o){const im=pic(FIG(p));if(!im)return;const w=fh*im.naturalWidth/im.naturalHeight;S.cover(c,im,Math.round(x-w/2),Math.round(top+(o||0)),w,fh);};
+ g.body=function(c,p,x,fh,top,o){const im=pic(FIG(p));if(!im)return;if(this.film&&CREW[p].face){/* the painted face with its shoulders, as big as the others' */const z=Math.round(fh*0.56);S.cover(c,im,Math.round(x-z/2),Math.round(top+(o||0)),z,z);return;}const w=fh*im.naturalWidth/im.naturalHeight;S.cover(c,im,Math.round(x-w/2),Math.round(top+(o||0)),w,fh);};
  g.draw=function(c,t){const rt=this.rt,T=this.T,fl=this.fl,v=rt.vw,cu=this.cu,q=this.q,turn=rt.turn,l=-v.l,seen=[A+'bg-tailor.png',A+'bg-barber.png',A+'barista-cafe.png'].concat([VIEW.sea[0],VIEW.town[0],VIEW.any[0],VIEW.any[1],VIEW.city[0]].map(m=>m[0])).filter(s=>pic(s)).length;
   S.back(this,c,A+'bg-tailor.png',{key:T+'|'+seen+(document.fonts&&document.fonts.check&&document.fonts.check('20px "Jersey 15"')?'f':''),over:s=>this.wall(s)});
   /* the people: they stand behind the counter, so it hides the rest of them */
@@ -266,6 +297,7 @@ MiniGames.register('postcard',function(){
   if(this.off&&this.off.card){const k=this.off.card;this.put(c,k,this.off.x+30,T-9,-0.08,0.2,2);}
   /* where the card goes when she lets go up there */
   const h=this.hold;if(h&&h.y-h.sy<-16){const on=this.reach(h),w=this.cw*0.5,hh=this.ch*0.5,x=this.px+22-w/2,y=T-4-hh/2;c.globalAlpha=on?0.55:0.25;step(c,x-3,y-3,w+6,hh+6,GOLD);c.globalAlpha=1;c.strokeStyle=on?'#fff6c8':'#ffe9a8';c.lineWidth=2;c.setLineDash([7,5]);c.strokeRect(x,y,w,hh);c.setLineDash([]);c.lineWidth=1;}
+  if(this.film){const im=pic(A+'film-sack.png');if(im){const y=fl<330?fl-60:fl-92;c.save();c.beginPath();c.rect(l,0,Math.ceil(v.W),fl+v.bot);c.clip();c.globalAlpha=0.25;step(c,560,y+76,80,12,'#1a0c05');c.globalAlpha=1;c.drawImage(im,560,y);c.restore();}}
   /* Rose at the end of the counter */
   const rh=188,rw=rh*0.465,ry=Math.round(fl-rh*0.56),rx=Math.max(4,48-rw/2),ri=pic(ROSEPIC),talking=this.roseT>0&&rt.speaking>0;if(ri){c.save();c.beginPath();c.rect(l,ry-8,200,fl-ry+8+v.bot);c.clip();S.cover(c,ri,Math.round(rx),ry-(talking?Math.round(Math.abs(Math.sin(t*9))*2):this.ph==='mark'&&this.win.ink?L.hopY(Math.max(0,0.92-this.win.t)):0),rw,rh);c.restore();}
   /* what the customer says */
@@ -289,7 +321,11 @@ MiniGames.register('postcard',function(){
   if(this.live()&&!rt.isAuto()&&!this.swiped&&this.idle>4&&!(rt.talkT>0)){const u=(this.idle%2.4)/2.4;if(u<0.6)S.hand(c,this.cx+70-ease(u/0.6)*140,this.cy+this.ch*0.24,true);}
   this.fin.draw(c);};
  /* every line this game can say, for the voice list (game/tools/minigame-lines.js) */
- g.allLines=function(){const o=Object.keys(ROSE).map(k=>['rose',ROSE[k]]);for(const p in FOLK){const q=FOLK[p];q.who.forEach(w=>o.push([p,who(w)]));for(const f in q.f)q.f[f].forEach(v=>{o.push([p,says(p,FACT[f][v].c)]);o.push([p,FACT[f][v].k]);});[NO].concat(YES).forEach(s=>o.push([p,s]));}return o;};
+ g.allLines=function(){const o=Object.keys(ROSE).map(k=>['rose',ROSE[k]]);for(const p in FOLK){const q=FOLK[p];q.who.forEach(w=>o.push([p,who(w)]));for(const f in q.f)q.f[f].forEach(v=>{o.push([p,says(p,FACT[f][v].c)]);o.push([p,FACT[f][v].k]);});[NO].concat(YES).forEach(s=>o.push([p,s]));}
+  /* the film's mail */
+  Object.keys(FROSE).forEach(k=>o.push(['rose',FROSE[k]]));const F=FILMF,J=F.job;for(const p of['kit','tam']){CREW[p].who.forEach(w=>o.push([p,TO[w][1]]));for(const n of['a girl','a woman','a man'])for(const v in F.live)o.push([p,"It's from "+n+' '+F.live[v].at+'.']);for(const v in J)o.push([p,J[v].c]);
+   for(const v in F.pet)['She','He'].forEach(h=>o.push([p,F.pet[v].c.replace('%',h)]));for(const f of['live','job','pet'])for(const v in F[f])o.push([p,F[f][v].k]);[FNO].concat(FYES).forEach(s=>o.push([p,s]));}
+  o.push(['poon',TO.n3[1]],['poon',F.kin.mother.c]);o.push(['poon',F.day.sunday.c],['poon',F.day.saturday.k]);[FNO,MYES].forEach(s=>o.push(['poon',s]));return o;};
  return g;
 });
 })();

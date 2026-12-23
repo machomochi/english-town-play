@@ -129,18 +129,18 @@ body.phone .cols .ico[title="Speak"], body.phone .cols button.ico:has([data-i="m
    The stage is the laptop picture at 1 px per unit, so these only make touch targets big enough (40 px, Apple asks 44)
    and keep lesson parts from covering each other. */
 /* every button in a screen is at least 40 px tall; square sound buttons 40 x 40 */
-body.phone .box button { min-height: 40px; min-width: 44px; }
-body.phone .box button.et-btn { min-height: 40px !important; }
-body.phone .box button.et-btn.sq, body.phone .box button.ico { min-width: 40px; }
-body.phone .box button.et-btn.sq { width: 40px; }
+body.phone .box button { min-height: max(40px, var(--tap, 0px)); min-width: 44px; }
+body.phone .box button.et-btn { min-height: max(40px, var(--tap, 0px)) !important; }
+body.phone .box button.et-btn.sq, body.phone .box button.ico { min-width: max(40px, var(--tap, 0px)); }
+body.phone .box button.et-btn.sq { width: max(40px, var(--tap, 0px)); }
 /* 16 px text in inputs, so the iPhone does not zoom the page when she taps one */
 body.phone .box input:not([type=checkbox]), body.phone .box select { font-size: 16px; }
 body.phone #next-now { font-size: 13px !important; padding: 0 12px; }
 /* lessons: the answers start under the objective strip; her replies are 40 px bubbles with a gap */
 body.phone .box.lesson > .ls-area { top: calc(var(--u) * 70); }
-body.phone .box.lesson .ls-reply > .et-bub { min-height: 40px; padding-left: 12px; padding-right: 12px; }
+body.phone .box.lesson .ls-reply > .et-bub { min-height: max(40px, var(--tap, 0px)); padding-left: 12px; padding-right: 12px; }
 body.phone .box.lesson .ls-opts.k-reply { gap: 8px; }
-body.phone .box.lesson button.ls-hint { width: 40px; }
+body.phone .box.lesson button.ls-hint { width: max(40px, var(--tap, 0px)); }
 /* a question picture with replies under it is too tall for a phone: the picture stands left of the replies */
 body.phone .box.lesson > .ls-area:has(> .ls-big) { flex-direction: row; gap: 20px; }
 body.phone .box.lesson button.ls-reply { min-height: 0; }

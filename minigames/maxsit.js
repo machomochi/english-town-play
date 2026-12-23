@@ -1,54 +1,56 @@
-/* EnglishTown mini-game: "Max, sit!" (Green Park's dog corner, with Mr Dean; the dog walker job). April. Built 22 December 2026.
-   The first game played with her voice. Mr Dean says what is going on ("He's too far away from us!"), and she tells Max what to do,
-   out loud: she holds (or taps) the big button and says "Max, come!". Max does what the phone heard.
+/* EnglishTown mini-game: "Pearl, sit!" (Lady Wei's garden, by the carp pond; the Pearl walker job). April. Built 22 December 2026 as
+   "Max, sit!"; moved to Chang'an 23 December. The first game played with her voice. Lady Wei says what is going on ("She's too far away
+   from us!"), and she tells Pearl, the small white lapdog, what to do, out loud: she holds (or taps) the big button and says "Pearl,
+   come!". Pearl does what the phone heard.
    When the microphone can't work (nothing to hear with, refused, a page opened from a file, a check, or two tries in a row that
    were not understood) the words by the button become big plates and she taps one: the same game, the same rules. After two
    unclear tries a small microphone stays beside the plates, so she can go back to talking when she likes.
    Hearing goes through window.Hear only (ui/parts/hear.js), and only ever starts from her press. The clock waits while it listens
    and thinks, the game's own voice is quiet, and a pause, the end of the round or leaving the page lets the microphone go.
    What the phone could not make out is never a mistake. A command that was clearly heard and doesn't fit is the English mistake (a
-   heart, once per question): Max really does it, Mr Dean says what he is doing, and she tries again. More than one command can fit
-   (a bike is coming: stop, wait and sit are all good).
-   Levels: 1 he also says the command ("Tell him to sit."), always written; 2 only what is going on, written in the first half; 3 three
-   dogs with names, voice only: the right name and the right command.
+   heart, once per question): Pearl really does it, Lady Wei says what she is doing, and she tries again. More than one command can fit
+   (hot tea is coming: stop, wait and sit are all good).
+   Levels: 1 she also says the command ("Tell her to sit."), always written; 2 only what is going on, written in the first half; 3 three
+   dogs with names, voice only: Pearl and the General's two hunting dogs, Tiger and Cloud. The right name and the right command.
    Keys: E or Space on the button starts and stops listening; with plates the arrows choose and E says it.
    Words: the six commands the recognizer keeps apart (Hear.sim) and that a dog can do, taken by id from the curriculum (S.take).
-   Pictures: every dog is card-dog.png, moved in pieces (head, ears, paws, tail) and tinted as a whole for Bella and Rocky; the lawn is
-   bg-eggs.png with its own trees over the henhouse. Needs minigames.js, parts.js and stage.js first. */
+   ("Give" is a June word, so Pearl gives the General's glove back with "come", "stop" or "sit".)
+   Pictures: assets/april (tools/april_rooms.py, april_things.py, april_people.py). Every dog is one 48 x 48 picture moved in pieces
+   (head, ears, paws, tail). Needs minigames.js, parts.js and stage.js first. */
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.stage)return;
 const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,Sound,pic,rnd}=L,{R,step,text,textW,panel,plate,INK,GOLD,RED}=P;
-const W='assets/world/',A='assets/characters/',BG=W+'bg-eggs.png',DEAN=A+'figure-wu.png',DOG=S.card('dog'),HER='nar',V='dean';
+const A='assets/april/',T=n=>A+'thing-'+n+'.png',TOWN=n=>'assets/characters/char-tang-'+n+'-walk.png',BG=A+'bg-pond.png',LADY=A+'fig-ladywei.png',HER='nar',V='ladywei';
 /* what a dog can do, and what the phone may write down when she says it (only ever to help the right answer) */
 const CMD={sit:'set seat sits said sat',stop:'stopped stops shop stock',come:'comes calm comb coming kam',go:'goes gold goal going',wait:'weight waits white weigh wade',run:'ran runs running rum'};
 const SAME={weight:'wait',sits:'sit',stops:'stop',comes:'come',goes:'go',waits:'wait',runs:'run'};
-const DOGS=[{n:'Max',he:1,col:'#d8343a',like:'mac macs mags marks mex macks mask'},{n:'Bella',he:0,col:'#2c62c8',coat:'cream',like:'bela belle bellow della vela'},{n:'Rocky',he:1,col:'#f2c230',coat:'grey',like:'rocket rookie rocki rock roki'}];
-/* what is going on: the commands that fit it. h: what Mr Dean says about a he, s: about a she */
+const DOGS=[{n:'Pearl',he:0,col:'#d8343a',coat:'pearl',like:'purl pearls perl paul pal pail pole girl bell pull per peru'},{n:'Tiger',he:1,col:'#f2a230',coat:'tiger',like:'tigers taiga tie tyler type tigger'},{n:'Cloud',he:1,col:'#2c62c8',coat:'cloud',like:'clouds clout loud clown crowd claude clod'}];
+/* what is going on: the commands that fit it. h: what Lady Wei says about a he, s: about a she */
 const SIT={
  tired:{ok:['sit','stop'],h:"He's very tired. He needs to rest.",s:"She's very tired. She needs to rest."},
- photo:{ok:['sit','stop','wait'],h:"I want to take his photo. He can't move!",s:"I want to take her photo. She can't move!"},
- bike:{ok:['stop','wait','sit'],h:'Look out! A bike is coming!',s:'Look out! A bike is coming!'},
+ paint:{ok:['sit','stop','wait'],h:"Master Liu is painting him. He can't move!",s:"Master Liu is painting her. She can't move!"},
+ tea:{ok:['stop','wait','sit'],h:'Look out! Hot tea is coming!',s:'Look out! Hot tea is coming!'},
  cat:{ok:['stop','wait','sit','come'],h:'Oh no, a cat! He wants to run after it.',s:'Oh no, a cat! She wants to run after it.'},
  hot:{ok:['wait','stop','sit'],h:"That's his food. It's still very hot!",s:"That's her food. It's still very hot!"},
  far:{ok:['come'],h:"He's too far away from us!",s:"She's too far away from us!"},
+ pond:{ok:['come','stop','sit','wait'],h:"He's next to the water! It's very cold!",s:"She's next to the water! She can't swim!"},
+ glove:{ok:['come','stop','sit','wait'],h:"Oh no! He has the General's glove!",s:"Oh no! She has the General's glove!"},
  food:{ok:['come'],h:'I have his food here with me.',s:'I have her food here with me.'},
- over:{ok:['go','run'],h:"My wife has some food for him. She's over there!",s:"My wife has some food for her. She's over there!"},
+ over:{ok:['go','run'],h:'Auntie Feng is over there with his food.',s:'Auntie Feng is over there with her food.'},
  ball:{ok:['run','go'],h:'He wants to play. Look, a ball!',s:'She wants to play. Look, a ball!'},
  bird:{ok:['run','go'],h:'He wants to play with that bird!',s:'She wants to play with that bird!'}};
-const FOR={sit:['tired','photo'],stop:['bike','cat'],wait:['hot','bike'],come:['far','food'],go:['over','ball'],run:['ball','bird']};
+const FOR={sit:['tired','paint'],stop:['tea','cat','glove'],wait:['hot','tea'],come:['far','pond','glove','food'],go:['over','ball'],run:['ball','bird']};
 const NOW={sit:'sitting down',stop:'stopping',come:'coming here',go:'going away',wait:'just waiting',run:'running'};
-const LATE='Never mind! Say it like this.',tell=c=>'Tell him to '+c+'.',look=d=>'Look at '+d.n+'!',thats=d=>"No, that's "+d.n+'!',good=d=>'Good '+(d.he?'boy':'girl')+', '+d.n+'!',oh=(d,c)=>'Oh! Now '+(d.he?"he's ":"she's ")+NOW[c]+'.',call=(d,c)=>d.n+', '+c+'!';
+const LATE="That's okay! Say it like this.",tell=(d,c)=>'Tell '+(d.he?'him':'her')+' to '+c+'.',look=d=>'Look at '+d.n+'!',thats=d=>"No, that's "+d.n+'!',good=d=>'Good '+(d.he?'boy':'girl')+', '+d.n+'!',oh=(d,c)=>'Oh! Now '+(d.he?"he's ":"she's ")+NOW[c]+'.',call=(d,c)=>d.n+', '+c+'!';
 const HARD={'not-allowed':1,'service-not-allowed':1,network:1,'audio-capture':1,unsupported:1,broken:1,'language-not-supported':1};
 let micOff=''; /* the microphone was refused or is broken: plates until the page is opened again */
 const two=s=>{const m=/^(.+?[.!]) (.+)$/.exec(s);return m?[m[1],m[2]]:[s];};
 
-/* ---------- the dog: card-dog.png in pieces, one piece moving a little against the next ---------- */
+/* ---------- the dog: one picture in pieces, one piece moving a little against the next ---------- */
 const COAT={};
-function coat(k,dark){const id=(k||'brown')+(dark?1:0);if(COAT[id])return COAT[id];const im=pic(DOG);if(!im)return null;const cv=document.createElement('canvas');cv.width=cv.height=48;const x=cv.getContext('2d');x.drawImage(im,0,0);
- const mix=(m,f)=>{x.globalCompositeOperation=m;x.fillStyle=f;x.fillRect(0,0,48,48);};
- if(k==='cream'){mix('overlay','#fff3dc');mix('overlay','#fff0d2');mix('color','#e8c890');}else if(k==='grey'){mix('color','#6f7c92');mix('multiply','#b4b8c4');}
- if(dark)mix('multiply','#8c7f86');x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);x.globalCompositeOperation='source-over';return COAT[id]=cv;}
+function coat(k,dark){const im=pic(T('dog-'+k));if(!dark||!im)return im;if(COAT[k])return COAT[k];const cv=document.createElement('canvas');cv.width=cv.height=48;const x=cv.getContext('2d');x.drawImage(im,0,0);
+ x.globalCompositeOperation='multiply';x.fillStyle='#a89aa4';x.fillRect(0,0,48,48);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);x.globalCompositeOperation='source-over';return COAT[k]=cv;}
 /* o {sit, back, head (up), ear (up), wag (-1 to 1), l, r (paws up), shut, tongue, col}: drawn with its feet at 0, 0, one dot = 1 */
 function puppet(c,d,o){const im=coat(d.coat),dk=coat(d.coat,true);if(!im)return;const s=(x,y,w,h,dx,dy,i)=>c.drawImage(i||im,x,y,w,h,x-21+(dx||0),y-46+(dy||0),w,h);
  const up=o.sit?0:4,hd=-(o.head||0)-up,tail=(dx,dy)=>{for(let y=25;y<38;y++)s(35,y,7,1,dx+Math.round((o.wag||0)*Math.max(0,34-y)*0.4),dy);};
@@ -64,13 +66,13 @@ function puppet(c,d,o){const im=coat(d.coat),dk=coat(d.coat,true);if(!im)return;
  for(const x of[16,25]){if(o.shut){c.drawImage(im,18,10,2,4,x-21,-36+hd,2,4);c.fillStyle='#2a1a16';c.fillRect(x-21,-34+hd,2,1);}else{c.fillStyle='#ffffff';c.fillRect(x-21+(x>20?0:1),-36+hd,1,1);}}
  if(o.tongue){c.fillStyle='#3a1418';c.fillRect(-2,-29+hd,5,4);c.fillStyle='#f28a98';c.fillRect(-1,-29+hd,3,3);}}
 
-MiniGames.titles.maxsit='Max, sit!';
+MiniGames.titles.maxsit='Pearl, sit!';
 MiniGames.register('maxsit',function(){
- const g={view:{minH:288},voice:V,rulebook:true,controls:'tap',clock:[0,22,19,18],cfg:{warm:1,rush:6},minWords:4,maxWords:6,title:'MAX, SIT!',capX:376,
-  card:{host:'Mr Dean',face:A+'face-wu.png',goal:'Listen to Mr Dean. Then tell Max what to do.'}};
+ const g={view:{minH:288},voice:V,rulebook:true,controls:'tap',clock:[0,22,19,18],cfg:{warm:1,rush:6},minWords:4,maxWords:6,title:'PEARL, SIT!',capX:376,
+  card:{host:'Lady Wei',face:A+'face-ladywei.png',goal:'Listen to Lady Wei. Then tell Pearl what to do.'}};
  g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:1,rush:[0,6,7,8][lv]};
   const ws=S.take(Object.keys(CMD),ctx,{only:w=>!!CMD[w.id],n:lv===1?4:6,month:4});return ws;};
- g.init=function(rt){this.rt=rt;S.preload([BG,DEAN,DOG,A+'char-look-9-walk.png',A+'char-look-6-walk.png'].concat(['bike','ball','bird','cat','soup','chicken','plate'].map(S.card)));
+ g.init=function(rt){this.rt=rt;S.preload([BG,LADY,TOWN('sis1'),TOWN('feng'),TOWN('liu')].concat(['dog-pearl','dog-tiger','dog-cloud','ball','glove','bowl','tea'].map(T),['bird','cat','chicken'].map(S.card)));
   this.dogs=(this.level===3?DOGS:DOGS.slice(0,1)).map(d=>Object.assign({},d,{x:440,z:2,q:[],ph:rnd(0,6),pose:'stand',face:-1,sq:0,hop:0,wag:1}));
   this.slots=[0,1,2];this.fin=new S.Finger(this);this.ph='gap';this.w=0.5;this.q=null;this.sc=null;this.mic=null;this.tok=0;this.fails=0;this.name=null;this.note=null;this.said=null;this.talk=null;this.nod=0;this.act=0;this.fx=[];this.glow=0;this.last='';this.press=null;
   this.mode=this.canHear()?'voice':'plates';this.small=false;this.list=Object.keys(CMD).filter(k=>rt.words.some(w=>w.id===k));this.onView(rt.vw);
@@ -98,8 +100,8 @@ MiniGames.register('maxsit',function(){
   const k=t.demo?FOR[t.word.id][0]:pick(ks),sit=SIT[k];this.last=k;const ok=lv===1?[t.word.id]:sit.ok.filter(c=>this.list.includes(c)),d=lv===3&&!t.demo?pick(this.dogs.filter(o=>o!==this.dog||Math.random()<0.4)):this.dogs[0];this.dog=d;
   this.q={k,ok,best:t.word.id,d,line:d.he?sit.h:sit.s,tries:0};this.name=lv===3?null:d;this.glow=0;this.fails=Math.min(this.fails,1);this.said=null;
   if(lv===3)this.slots=shuffle(this.slots);this.home();this.scene(k,d);this.ph='set';this.w=0.75;};
- g.parts=function(){const q=this.q,o=[];if(this.level===3)o.push([V,look(q.d)]);o.push([V,q.line]);if(this.level===1)o.push([V,tell(q.best)]);return o;};
- g.lines=function(){const q=this.q,o=[];if(this.level===3)o.push(look(q.d));two(q.line).forEach(s=>o.push(s));if(this.level===1)o.push(tell(q.best));return o;};
+ g.parts=function(){const q=this.q,o=[];if(this.level===3)o.push([V,look(q.d)]);o.push([V,q.line]);if(this.level===1)o.push([V,tell(q.d,q.best)]);return o;};
+ g.lines=function(){const q=this.q,o=[];if(this.level===3)o.push(look(q.d));two(q.line).forEach(s=>o.push(s));if(this.level===1)o.push(tell(q.d,q.best));return o;};
  g.ask=function(){const rt=this.rt;this.ph='ask';this.act=0;this.talk=null;this.nod=0.3;S.speak(rt,this.parts(),rt.turn&&(rt.turn.slow||rt.dir.slow));};
  g.live=function(){const t=this.rt.turn;return this.ph==='ask'&&!!t&&!t.done&&!this.rt.noMore&&!(this.rt.lockT>0);};
  g.onHear=function(){if(this.live()&&!this.mic)S.speak(this.rt,this.parts(),this.rt.dir.slow);};
@@ -141,7 +143,7 @@ MiniGames.register('maxsit',function(){
  g.toPlates=function(err){micOff=err||'broken';this.hush();this.soft=false;this.setMode('plates');this.tell(window.Hear&&Hear.why?Hear.why(micOff,'Pick the words.'):'Pick the words.',3.6);};
  g.tell=function(s,t){this.note={s,t:t||2.4};};
 
- /* ---------- Max does it ---------- */
+ /* ---------- Pearl does it ---------- */
  g.obey=function(d,c){const rt=this.rt,q=this.q,t=rt.turn;if(!t||t.done)return;const y=()=>Math.max(96,this.yOf(d.z)-46*d.z);this.note=null;this.did=c;this.actor=d;this.name=this.level===3?null:this.dogs[0];
   if(d===q.d&&q.ok.includes(c)){rt.fxRight(d.x,y());if(t.special)rt.fxHearts(d.x,y()-8);rt.test(c,true);rt.endTurn();this.glow=0;this.ph='good';this.w=2.5;this.perform(d,c,true);this.then=()=>{this.talk=null;this.ph='gap';this.w=0.1;};this.praise=0.7;return;}
   rt.fxWrong(d.x,y());q.tries++;const who=d!==q.d;this.perform(d,c,false);this.ph='bad';this.w=1.7;this.talk=who?thats(d):oh(d,c);this.nod=0.3;S.speak(rt,[[V,this.talk]]);if(!t.missed)rt.markMiss();if(q.tries>1)this.glow=9;
@@ -149,11 +151,13 @@ MiniGames.register('maxsit',function(){
  g.onTimeUp=function(turn){const q=this.q;this.hush();this.press=null;this.fin.stop();this.rt.endTurn(turn);this.talk=LATE;this.nod=0.3;this.ph='late';this.w=2.6;this.did=q.best;this.actor=q.d;this.show=call(q.d,q.best);this.wait=0;S.speak(this.rt,[[V,LATE],[HER,this.show]]);this.then=()=>{this.show=null;this.talk=null;this.ph='good';this.w=2;this.perform(q.d,q.best,true);this.then=()=>{this.ph='gap';this.w=0.1;};};};
 
  /* ---------- the dogs move ---------- */
- g.go=function(d,path,then,run){d.q=path.map(p=>p.slice());d.then=then||null;d.run=!!run;d.pose='move';d.back=false;d.shut=false;d.frozen=0;};
+ g.go=function(d,path,then,run){d.q=path.map(p=>p.slice());d.then=then||null;d.run=!!run;d.pose='move';d.back=false;d.shut=false;d.wet=0;};
  g.woof=function(d,s){this.fx=this.fx.filter(f=>f.d!==d);this.fx.push({k:'woof',d,s:s||'Woof!',t:0,l:0.9});Sound.tone(330,0.09,'sawtooth',0.06,170);Sound.tone(300,0.1,'sawtooth',0.05,150,0.14);d.sq=0.2;};
  g.dust=function(x,y,n,z){for(let i=0;i<n;i++)this.fx.push({k:'dust',x:x+rnd(-14,14)*z/2,y:y-rnd(0,5),vx:rnd(-34,34),r:rnd(3,6)*z/2,t:0,l:rnd(0.35,0.6)});};
  g.perform=function(d,c,ok){const sc=this.sc,sp=1,y=this.yOf(d.z);d.did=c;d.dt=0;d.tilt=0;d.shut=false;const near=[this.level===3?Math.max(400,Math.min(500,d.hx)):Math.max(400,Math.min(470,d.x)),this.zN,300];
   if(sc){sc.res=ok?'good':'bad';sc.rt=0;sc.c=c;sc.mine=d===this.q.d;}
+  /* into the pond she goes */
+  if(sc&&sc.k==='pond'&&sc.mine&&!ok){this.go(d,[[sc.px,1,c==='run'?330:170]],()=>{d.wet=1;d.pose='stand';this.woof(d,'Splash!');Sound.boing();for(let i=0;i<16;i++)this.fx.push({k:'drop',x:d.x+rnd(-20,20),y:this.yF-26,vx:rnd(-60,60),vy:rnd(-130,-60),t:0,l:rnd(0.5,0.9)});},c==='run');return;}
   if(c==='sit'){d.q=[];d.pose='sit';d.sq=0.3;this.dust(d.x,y,3,d.z);Sound.place();}
   else if(c==='stop'){d.q=[];d.pose='stop';d.sq=-0.12;d.skid=0.5;this.dust(d.x,y,12,d.z);Sound.brake();}
   else if(c==='wait'){d.q=[];d.pose='wait';d.sq=0.1;Sound.place();}
@@ -168,25 +172,27 @@ MiniGames.register('maxsit',function(){
   if(k==='ball'){sc.x=left?320:590;sc.go=[sc.x,1.3];}
   if(k==='bird'){sc.x=left?330:575;sc.go=[sc.x,1.4];}
   if(k==='over'){sc.go=[576,1.15];}
-  if(k==='bike')sc.x=720;if(k==='cat')sc.x=all?(left?337:467):left?330:580;if(!again&&(k==='bird'||k==='ball'))Sound.pop();};
+  if(k==='pond'){sc.px=Math.max(350,Math.min(560,d.hx));this.go(d,[[sc.px,1,260]],()=>{d.pose='stand';d.back=true;});}
+  if(k==='tea')sc.x=720;if(k==='cat')sc.x=all?(left?337:467):left?330:580;if(!again&&(k==='bird'||k==='ball'))Sound.pop();};
  /* before she has said anything: how each dog behaves, so that something is always about to happen */
  g.mood=function(d,dt){const sc=this.sc,t=this.rt.t;if(d.q.length||!sc||sc.res||this.ph==='gap')return;const me=d===sc.d||(this.level===3&&d===this.dogs[(this.dogs.indexOf(sc.d)+1)%3]);d.mood='';if(!me)return;
   if(sc.k==='tired'){d.mood='tired';d.pose='stand';}
-  else if(sc.k==='photo'||sc.k==='ball'||sc.k==='bird'){d.mood='wild';if(!(d.jt>0)){d.jt=rnd(0.5,0.9);const w=sc.k==='photo'?46:16;this.go(d,[[Math.max(260,Math.min(600,d.hx+(d.x>d.hx?-1:1)*rnd(w*0.6,w))),d.hz,sc.k==='photo'?190:90]],()=>{d.pose='stand';});}}
+  else if(sc.k==='paint'||sc.k==='glove'||sc.k==='ball'||sc.k==='bird'){d.mood='wild';if(!(d.jt>0)){d.jt=rnd(0.5,0.9);const big=sc.k==='paint'||sc.k==='glove',w=big?46:16;this.go(d,[[Math.max(260,Math.min(600,d.hx+(d.x>d.hx?-1:1)*rnd(w*0.6,w))),d.hz,big?190:90]],()=>{d.pose='stand';});}}
   else if(sc.k==='far'){if(!(d.jt>0)){d.jt=rnd(1.4,2.4);this.go(d,[[Math.max(260,Math.min(610,d.x+rnd(-60,60))),1,60]],()=>{d.pose='stand';d.back=Math.random()<0.5;});}}
-  else if(sc.k==='bike'||sc.k==='cat'||sc.k==='hot'){d.mood='keen';}
+  else if(sc.k==='tea'||sc.k==='cat'||sc.k==='hot'){d.mood='keen';}
+  else if(sc.k==='pond'){d.mood='keen';d.back=(t%3.4)<2.3;}
   if(d.jt>0)d.jt-=dt;};
  g.stepScene=function(dt){const sc=this.sc,rt=this.rt;if(!sc)return;sc.t+=dt;const lf=S.left(rt);if(lf!=null&&!sc.res)sc.p=1-lf;else if(rt.turn&&rt.turn.demo&&!sc.res)sc.p=Math.min(0.6,sc.p+dt*0.12);if(sc.res)sc.rt+=dt;const d=sc.d,act=this.actor||d;
-  if(sc.k==='bike'){const wantX=sc.res==='good'?-120:sc.res==='bad'?(sc.mine?Math.min(600,d.hx+58+30*this.hb):640):680-Math.min(1,sc.p*1.05)*(680-sc.hx-60-30*this.hb);const v=sc.res==='good'?330:sc.res?420:200;sc.vx=0;if(Math.abs(wantX-sc.x)>1){const m=Math.max(-v*dt,Math.min(v*dt,wantX-sc.x));sc.x+=m;sc.vx=m/dt;}
-   if(sc.res&&!sc.bell){sc.bell=1;Sound.tone(1568,0.12,'sine',0.08);Sound.tone(1568,0.2,'sine',0.08,null,0.16);if(sc.res==='bad'){Sound.brake();}}
+  if(sc.k==='tea'){const wantX=sc.res==='good'?-120:sc.res==='bad'?(sc.mine?Math.min(600,d.hx+58+30*this.hb):640):680-Math.min(1,sc.p*1.05)*(680-sc.hx-60-30*this.hb);const v=sc.res==='good'?230:sc.res?300:150;sc.vx=0;if(Math.abs(wantX-sc.x)>1){const m=Math.max(-v*dt,Math.min(v*dt,wantX-sc.x));sc.x+=m;sc.vx=m/dt;}
+   if(sc.res==='bad'&&!sc.bell){sc.bell=1;Sound.brake();}
    if(sc.res==='bad'&&!sc.dust&&sc.x<d.hx+140||!sc.mine&&sc.rt>0.2){sc.dust=1;this.dust(sc.x-30,this.yN,10,2);}}
   if(sc.k==='cat'&&sc.res&&sc.rt>0.25){sc.x+=dt*(sc.x>430?1:-1)*(sc.res==='bad'?300:90);}
   if(sc.k==='ball'){if(!sc.res)sc.roll=sc.x+Math.sin(sc.t*1.6)*22;else if(act.did==='run'||act.did==='go'){if(sc.res==='good'&&!d.q.length&&sc.rt>0.4&&!sc.got){sc.got=1;this.go(d,[[430,this.zN-0.5,330]],()=>{d.pose='sit';d.sq=0.2;},true);}}}
   if(sc.k==='bird'&&sc.res==='good'&&sc.rt>0.5)sc.fly=(sc.fly||0)+dt;
   if(sc.k==='hot'){if(sc.res==='good'&&sc.rt>1.05&&!sc.eat){sc.eat=1;this.go(d,[[sc.bx+38+this.zN*4,this.zN-0.2,190]],()=>{d.pose='eat';});}
    if(sc.res==='bad'&&sc.mine&&!sc.ow&&sc.rt>0.7){sc.ow=1;if(sc.c==='come'){this.woof(d,'Ow!');this.go(d,[[sc.bx+120,1.6,300]],()=>{d.pose='stand';},true);}}}
-  if(sc.k==='photo'&&sc.res&&sc.rt>0.55&&!sc.snap&&sc.mine){sc.snap=1;sc.flash=0.25;Sound.tone(2200,0.04,'square',0.05);Sound.tone(1500,0.05,'square',0.05,null,0.06);sc.shot={ok:sc.res==='good',pose:act.did,d:act};}
-  if(sc.flash>0)sc.flash-=dt;};
+  if(sc.k==='paint'&&sc.res&&sc.rt>0.55&&!sc.snap&&sc.mine){sc.snap=1;Sound.place();sc.shot={ok:sc.res==='good',pose:act.did,d:act};}
+  if(sc.k==='glove'&&sc.res==='good'&&!sc.drop&&!d.q.length&&sc.rt>0.8){sc.drop=1;Sound.place();}};
  g.stepDog=function(d,dt){const sp=Math.max(0.9,this.rt.speed());d.t=(d.t||0)+dt;d.dt=(d.dt||0)+dt;d.sq*=Math.pow(0.002,dt);if(d.tilt>0)d.tilt-=dt;if(d.skid>0)d.skid-=dt;if(d.lick>0)d.lick-=dt;
   if(d.q.length){const p=d.q[0],k=Math.max(0.55,d.z/2),dx=p[0]-d.x,dy=(p[1]-d.z)*90,ds=Math.hypot(dx,dy),m=p[2]*k*sp*dt;d.ph+=dt*(d.run?15:11);if(Math.abs(dx)>4)d.lean=dx>0?1:-1;else d.lean=0;
    if(d.run&&Math.random()<dt*16)this.dust(d.x-(d.lean||0)*10,this.yOf(d.z),1,d.z);
@@ -214,7 +220,7 @@ MiniGames.register('maxsit',function(){
 
  /* ---------- time ---------- */
  g.update=function(dt){const rt=this.rt,m=this.mic;S.toastStep(this,dt);if(this.nod>0)this.nod-=dt;if(this.note&&(this.note.t-=dt)<=0)this.note=null;if(this.said&&(this.said.t-=dt)<=0)this.said=null;if(this.press)this.held=(this.held||0)+dt;if(this.glow>0&&this.ph==='ask')this.glow-=dt;
-  this.fx.forEach(f=>{f.t+=dt;if(f.vx)f.x+=f.vx*dt;});this.fx=this.fx.filter(f=>f.t<f.l);
+  this.fx.forEach(f=>{f.t+=dt;if(f.vx)f.x+=f.vx*dt;if(f.vy){f.y+=f.vy*dt;f.vy+=320*dt;}});this.fx=this.fx.filter(f=>f.t<f.l);
   /* the clock waits while the phone listens and thinks */
   if(m){rt.talkT=Math.max(rt.talkT,0.06);m.t+=dt;if(m.let!=null&&m.st==='on'&&(m.let+=dt)>2.5&&m.api){m.let=null;try{m.api.stop();}catch(e){}}
    if(this.mic===m&&m.t>14){this.hush();this.heardIt({});}}
@@ -233,13 +239,7 @@ MiniGames.register('maxsit',function(){
   const p=this.plan2;if(this.level===3&&this.name!==p.d){tap(this.pl.find(b=>b.n===this.dogs.indexOf(p.d)));return;}tap(this.pl.find(b=>b.c===p.c));this.plan2=null;};
 
  /* ---------- the picture ---------- */
- /* the henhouse goes: the lawn from the other side of the second tree, mirrored about its trunk, stands in for it */
- g.lawn=function(q){const im=pic(BG);if(!im)return;const y=-this.dy,H=Math.ceil(this.rt.vw.H);
-  /* a tall screen has more grass, and the flowers stay at its foot */
-  if(H>361+y)for(let x=-640;x<=640;x+=640){const f=x!==0,row=(sy,h,ty,up)=>{q.save();q.translate(f?x+640:x,up?ty+h:ty);q.scale(f?-1:1,up?-1:1);q.drawImage(im,0,sy,640,h,0,0,640,h);q.restore();};for(let ty=276+y,k=0;ty<H;ty+=32,k++)row(276,32,ty,k%2);row(308,52,H-52,false);}
-  q.save();q.beginPath();q.rect(0,y,186,310);q.clip();q.translate(404,y);q.scale(-1,1);q.drawImage(im,0,0);q.restore();
-  const put=(n,x,yy)=>{const p=pic(W+'prop-'+n+'.png');if(p)q.drawImage(p,Math.round(x-p.naturalWidth/2),Math.round(yy-p.naturalHeight));};put('hydrant',606,250+y);put('bush',300,240+y);put('bush',322,244+y);};
- g.drawDog=function(c,d,t){const sc=this.sc,z=d.z,y=this.yOf(z),mv=d.pose==='move',o={},m=d.mood,q=d.ph;let hop=0,rot=0,sq=d.sq,dx=0;
+ g.drawDog=function(c,d,t){const sc=this.sc,z=d.z*(this.level===3?d.n==='Pearl'?0.82:1.06:1),y=this.yOf(d.z)-(d.wet?22:0),mv=d.pose==='move',o={},m=d.mood,q=d.ph;let hop=0,rot=0,sq=d.sq,dx=0;
   if(mv){hop=Math.abs(Math.sin(q))*(d.run?7:3.5);o.l=Math.max(0,Math.round(Math.sin(q)*(d.run?5:3)));o.r=Math.max(0,Math.round(-Math.sin(q)*(d.run?5:3)));o.ear=d.run?1+Math.round(Math.abs(Math.sin(q))*3):Math.round(Math.abs(Math.sin(q)));o.wag=Math.sin(t*12);o.back=d.back;rot=(d.lean||0)*(d.run?0.13:0.05);if(m==='tired'){o.shut=1;}o.tongue=d.run&&!d.back;}
   else if(d.pose==='sit'){o.sit=1;o.wag=Math.sin(t*14);o.head=Math.sin(t*3)>0.4?1:0;o.ear=d.dt<0.3?2:0;o.tongue=1;}
   else if(d.pose==='stop'){o.ear=2;o.wag=0;rot=d.skid>0?-0.12*(d.lean||1):0;dx=d.skid>0?Math.sin(t*70)*1.5:0;}
@@ -248,28 +248,38 @@ MiniGames.register('maxsit',function(){
   else{const fast=m==='wild'||m==='keen';o.back=d.back;o.wag=Math.sin(t*(fast?15:m==='tired'?2:7)+q);o.head=m==='tired'?-2+Math.round(Math.sin(t*2)*0.6):Math.sin(t*(fast?9:3)+q)>0.3?1:0;o.ear=m==='keen'?2+(Math.sin(t*18)>0?1:0):0;
    if(m==='tired'){o.shut=Math.sin(t*1.7)>-0.7;o.tongue=1;sq+=Math.sin(t*4)*0.03;}if(m==='wild')hop=Math.max(0,Math.sin(t*9+q))*4;if(m==='keen'){dx=Math.sin(t*34)*0.8;if(sc&&!sc.res){rot=sc.k==='cat'?(sc.x>d.x?0.06:-0.06):0;}}}
   if(!o.shut&&(t*0.7+q)%3<0.09)o.shut=1;if(d.lick>0)o.tongue=1;if(d.tilt>0)rot=0.2*Math.sin(Math.min(1,d.tilt*2.4)*1.57);
-  const far=z<1.2?0.85:1;S.blob(c,d.x,y-1,(o.sit?18:13)*z*(1-hop*0.03),0.3*far);
-  c.save();c.imageSmoothingEnabled=false;c.translate(Math.round((d.x+dx*z/2)*2)/2,Math.round((y-hop*z*0.6)*2)/2);if(rot)c.rotate(rot);c.scale(z*(1+sq*0.7),z*(1-sq));puppet(c,d,o);c.restore();
+  if(d.wet){sq=0;hop=Math.sin(t*5)*1.5;o.back=false;o.tongue=0;o.ear=2;}
+  const far=z<1.2?0.85:1;if(!d.wet)S.blob(c,d.x,y-1,(o.sit?18:13)*z*(1-hop*0.03),0.3*far);
+  c.save();c.imageSmoothingEnabled=false;if(d.wet){c.beginPath();c.rect(d.x-60,0,120,y-15*z);c.clip();}c.translate(Math.round((d.x+dx*z/2)*2)/2,Math.round((y-hop*z*0.6)*2)/2);if(rot)c.rotate(rot);c.scale(z*(1+sq*0.7),z*(1-sq));puppet(c,d,o);c.restore();
+  if(d.wet){c.lineWidth=2;c.strokeStyle='#e4f6f6';for(let i=0;i<2;i++){const k=((t*0.8)+i/2)%1;c.globalAlpha=(1-k)*0.9;c.beginPath();c.ellipse(d.x,y-15*z,(14+k*16)*z,(3+k*4)*z,0,0,7);c.stroke();}c.globalAlpha=1;c.lineWidth=1;return;}
   /* what shows from far away what he is doing */
   if(d.pose==='move'&&d.run&&d.lean){for(let i=0;i<4;i++){const l=(12+((i*37+Math.floor(t*14)*13)%16))*z/2;c.globalAlpha=0.85;R(c,d.x-d.lean*(24*z+6)-(d.lean>0?l:0),y-(12+i*9)*z+3,l,2,'#ffffff');c.globalAlpha=1;}}
   if(d.pose==='wait'&&d.dt>0.15){const n=1+Math.floor(d.dt*3)%3,x=d.x+20*z,yy=y-46*z;panel(c,x,yy,38,20,'#ffffff');for(let i=0;i<n;i++)R(c,x+7+i*10,yy+7,5,5,INK);}
   if(d.pose==='stop'&&d.dt<1.4){const x=d.x+19*z,yy=y-48*z-Math.max(0,0.2-d.dt)*30;for(const [a,b] of[[0,7],[8,0],[15,8]]){R(c,x+a-1,yy+b-1,5,11,INK);R(c,x+a,yy+b,3,9,GOLD);}}
   if(m==='tired'&&!this.sc.res&&!mv){const k=(t*0.8)%1;c.globalAlpha=1-k;step(c,d.x+(14+k*12)*z,y-(25+k*6)*z,5+k*7,4+k*5,'#ffffff');c.globalAlpha=1;}};
- g.drawScene=function(c,t,front){const sc=this.sc;if(!sc)return;const d=sc.d,hb=this.hb,u=hb/2,all=this.level===3,yM=this.yOf(hb),card=(id,x,y,z,flip,rot)=>{const im=pic(S.card(id));if(!im)return;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(rot)c.rotate(rot);c.scale(flip?-z:z,z);c.drawImage(im,-24,-48);c.restore();},A2=A+'char-look-';
+ g.drawScene=function(c,t,front){const sc=this.sc;if(!sc)return;const d=sc.d,hb=this.hb,u=hb/2,all=this.level===3,yM=this.yOf(hb),card=(id,x,y,z,flip,rot)=>{const im=pic(S.card(id));if(!im)return;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(rot)c.rotate(rot);c.scale(flip?-z:z,z);c.drawImage(im,-24,-48);c.restore();},thing=(id,x,y,z,rot)=>{const im=pic(T(id));if(!im)return;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(rot)c.rotate(rot);c.scale(z,z);c.drawImage(im,-24,-46);c.restore();},man=(id,row,x,y,z,go,dy)=>{const im=pic(TOWN(id));if(im){c.imageSmoothingEnabled=false;c.drawImage(im,(go?Math.floor(t*7)%4:0)*48,row*64,48,64,Math.round(x-24*z),Math.round(y-64*z-(dy||0)),48*z,64*z);}};
   const k=sc.k;
-  if(k==='bike'&&front){const y=this.yN+1,mv=Math.abs(sc.vx||0)>4,im=pic(A2+'9-walk.png'),bump=mv?Math.round(Math.sin(t*16)):0;S.blob(c,sc.x,y-3,50*u,0.3);if(im){c.imageSmoothingEnabled=false;c.drawImage(im,(mv?Math.floor(t*7)%4:0)*48,64,48,64,Math.round(sc.x-42*u),Math.round(y-138*u+bump),96*u,128*u);}card('bike',sc.x,y+20*u+bump,hb,true,sc.res==='bad'&&sc.dust&&sc.rt<1.2?0.08*Math.sin(sc.rt*18)*(1.2-sc.rt):0);}
+  /* a maid with the hot tea: she sees only her tray */
+  if(k==='tea'&&front){const y=this.yN+1,mv=Math.abs(sc.vx||0)>4,b=mv?Math.round(Math.sin(t*14)):0,hit=sc.res==='bad'&&sc.dust&&sc.mine,q=Math.min(1,Math.max(0,sc.rt-0.35)*3);S.blob(c,sc.x,y-3,30*u,0.3);man('sis1',1,sc.x,y,2*u,mv,0);
+   const x=sc.x-26*u,h=y-50*u+b;if(!hit){R(c,x-22*u,h,44*u,4*u,INK);R(c,x-21*u,h+u,42*u,2*u,'#a8482f');thing('tea',x,h+1,0.72*u);}else{thing('tea',x-14*u-q*20,h+(y-h)*q,0.72*u,-1.5*q);if(q===1){c.fillStyle='#b9803c';c.beginPath();c.ellipse(x-34*u-q*20,y+1,20*u,4*u,0,0,7);c.fill();}}}
   if(k==='cat'&&front===all){const run=sc.res&&sc.rt>0.25,h=run?Math.abs(Math.sin(sc.t*12))*12:0,y=all?this.yN-2:yM-4;if(sc.x>180&&sc.x<740){S.blob(c,sc.x,y-2,26*u,0.3);card('cat',sc.x,y-h+2,1.5*u,sc.x>d.x,run?(sc.x>430?0.1:-0.1):0);}}
-  if(k==='hot'&&front){const x=sc.bx,y=this.yN+4;S.blob(c,x,y-4,30,0.3);card('soup',x,y,sc.eat&&d.pose==='eat'?1.5:1.5);}
-  if(k==='food'&&front){const x=250,y=this.yN+4;S.blob(c,x,y-3,34,0.3);c.save();c.translate(x,y-10);c.scale(1.4,0.55);const im=pic(S.card('plate'));if(im){c.imageSmoothingEnabled=true;c.drawImage(im,-24,-24);}c.restore();c.imageSmoothingEnabled=false;card('chicken',x,y-10,1);}
-  if(k==='over'&&!front){const im=pic(A2+'6-walk.png'),x=612,y=this.yF+3;P.shadow(c,x,y-2,11);if(im){c.imageSmoothingEnabled=false;c.drawImage(im,0,0,48,64,x-24,y-64-L.hopY(Math.max(0,Math.sin(t*2.4)-0.8)*1.5),48,64);}card('chicken',x-20,y-10,0.5);}
-  if(k==='ball'&&!front&&!sc.got){const x=sc.res?sc.x:sc.roll||sc.x,y=this.yOf(1.3);S.blob(c,x,y-1,16,0.3);const im=pic(S.card('ball'));if(im){c.save();c.translate(x,y-17*u);c.rotate(x/17/u);c.imageSmoothingEnabled=false;c.drawImage(im,-18*u,-18*u,36*u,36*u);c.restore();}}
-  if(k==='ball'&&front&&sc.got){const z=d.z,y=this.yOf(z)-(d.pose==='move'?Math.abs(Math.sin(d.ph))*7*z*0.6:0),im=pic(S.card('ball'));if(im){c.imageSmoothingEnabled=false;const w=24*z*0.75;c.drawImage(im,Math.round(d.x-w/2),Math.round(y-(d.pose==='sit'?27:31)*z),w,w);}}
-  if(k==='bird'&&!front){const f=sc.fly||0,h=f?f*150:Math.max(0,Math.sin(t*5))*9,x=sc.x+(f?f*170:Math.sin(t*0.9)*14),y=this.yOf(1.4);if(!f)S.blob(c,x,y-1,14,0.28);if(y-h>-60)card('bird',x,y-h,u,Math.sin(t*0.9)<0&&!f,f?Math.sin(t*30)*0.12:0);}
-  if(k==='photo'&&front){const e=sc.res&&sc.mine?sc.d:this.dogs[Math.floor(sc.t/1.1)%this.dogs.length],x=e.x,y=this.yOf(e.z);if(!sc.snap){const w=30*e.z,h=54*e.z,x0=x-w,y0=y-h+4,col='#ffffff';for(const [a,b,sx,sy] of[[x0,y0,1,1],[x0+w*2,y0,-1,1],[x0,y0+h,1,-1],[x0+w*2,y0+h,-1,-1]])for(const [f,m] of[[INK,1.2],[col,0]]){R(c,Math.min(a,a+sx*18)-m,Math.min(b,b+sy*3)-m,18+m*2,3+m*2,f);R(c,Math.min(a,a+sx*3)-m,Math.min(b,b+sy*18)-m,3+m*2,18+m*2,f);}
-     if(Math.sin(t*6)>0){step(c,x0+w*2-32,y0+9,12,12,INK);step(c,x0+w*2-30,y0+11,8,8,RED);}}}};
- /* the photo he took: Max sitting nicely, or a blur */
- g.drawShot=function(c){const sc=this.sc;if(!sc||!sc.shot)return;const k=Math.min(1,(sc.rt-0.6)*4);if(k<=0)return;const s=sc.shot,w=104,h=116,x=s.d.x<370?540:250,y=Math.round(this.yN-h+4+(1-k)*60);c.globalAlpha=k;c.save();c.translate(x,y+h/2);c.rotate(-0.07);panel(c,-w/2,-h/2,w,h,'#ffffff',{foot:'#e8e2d4'});c.beginPath();c.rect(-w/2+7,-h/2+8,w-14,h-32);c.clip();const im=pic(BG);if(im)c.drawImage(im,380,190,90,84,-w/2+7,-h/2+8,w-14,h-32);
-  for(let i=0;i<(s.ok?1:4);i++){c.save();c.globalAlpha=k*(s.ok?1:0.4);c.translate(s.ok?0:-22+i*15,h/2-24);c.scale(1.5,1.5);c.imageSmoothingEnabled=false;puppet(c,s.d,s.ok?{sit:s.pose==='sit',ear:s.pose==='stop'?2:0,l:s.pose==='wait'?5:0,tongue:1}:{ear:3,l:4});c.restore();}c.restore();c.globalAlpha=1;};
+  if(k==='hot'&&front){const x=sc.bx,y=this.yN+4;S.blob(c,x,y-4,30,0.3);thing('bowl',x,y,1.5);}
+  if(k==='food'&&front){const x=250,y=this.yN+4;S.blob(c,x,y-3,34,0.3);for(const [f,a,b,o] of[[INK,34,12,0],['#8f2f28',32,10,0],['#b8483a',25,7,-1]]){c.fillStyle=f;c.beginPath();c.ellipse(x,y-10+o,a,b,0,0,7);c.fill();}card('chicken',x,y-6,1);}
+  if(k==='over'&&!front){const x=612,y=this.yF+3;P.shadow(c,x,y-2,11);man('feng',0,x,y,1,false,L.hopY(Math.max(0,Math.sin(t*2.4)-0.8)*1.5));card('chicken',x-20,y-10,0.5);}
+  /* Master Liu and his silk frame, seen from behind */
+  if(k==='paint'&&front===!all){const z=all?1:2*u,x=all?606:592+(u>1?-10:0),y=all?this.yF+3:yM-3,ex=x-27*z,busy=!sc.res;P.shadow(c,x,y-2,11*z);man('liu',1,x,y,z,false,busy&&Math.sin(t*9)>0.3?z:0);
+   for(const a of[-9,8])R(c,ex+a*z,y-12*z,2.5*z,12*z,'#6b4028');R(c,ex-13*z,y-42*z,27*z,33*z,INK);R(c,ex-12*z,y-41*z,25*z,31*z,'#9a5f38');R(c,ex-9*z,y-38*z,19*z,25*z,'#efe0bc');R(c,ex-13*z,y-27*z,27*z,2.5*z,'#7c4a2c');}
+  if(k==='glove'&&front){const im=pic(T('glove')),z=d.z;if(im){c.save();c.imageSmoothingEnabled=false;if(sc.drop)c.translate(d.x-34*z*0.9,this.yOf(z)-9*z);else c.translate(d.x,this.yOf(z)-(d.pose==='move'?Math.abs(Math.sin(d.ph))*4*z:0)-(d.pose==='sit'?20:24)*z);c.rotate(sc.drop?1.3:1.5+Math.sin(t*9)*0.08);c.scale(z*0.5,z*0.5);c.drawImage(im,-24,-26);c.restore();}}
+  if(k==='ball'&&!front&&!sc.got){const x=sc.res?sc.x:sc.roll||sc.x,y=this.yOf(1.3);S.blob(c,x,y-1,16,0.3);const im=pic(T('ball'));if(im){c.save();c.translate(x,y-17*u);c.rotate(x/17/u);c.imageSmoothingEnabled=false;c.drawImage(im,-18*u,-18*u,36*u,36*u);c.restore();}}
+  if(k==='ball'&&front&&sc.got){const z=d.z,y=this.yOf(z)-(d.pose==='move'?Math.abs(Math.sin(d.ph))*7*z*0.6:0),im=pic(T('ball'));if(im){c.imageSmoothingEnabled=false;const w=24*z*0.75;c.drawImage(im,Math.round(d.x-w/2),Math.round(y-(d.pose==='sit'?27:31)*z),w,w);}}
+  if(k==='bird'&&!front){const f=sc.fly||0,h=f?f*150:Math.max(0,Math.sin(t*5))*9,x=sc.x+(f?f*170:Math.sin(t*0.9)*14),y=this.yOf(1.4);if(!f)S.blob(c,x,y-1,14,0.28);if(y-h>-60)card('bird',x,y-h,u,Math.sin(t*0.9)<0&&!f,f?Math.sin(t*30)*0.12:0);}};
+ /* what Master Liu painted on his silk: Pearl sitting nicely, or a mess */
+ g.drawShot=function(c){const sc=this.sc;if(!sc||!sc.shot)return;const k=Math.min(1,(sc.rt-0.6)*4);if(k<=0)return;const s=sc.shot,w=104,h=112,x=s.d.x<370?540:270,y=Math.round(this.yN-h+(1-k)*60);c.globalAlpha=k;c.save();c.translate(x,y+h/2);c.rotate(-0.05);R(c,-w/2,-h/2,w,h,INK);R(c,-w/2+1.5,-h/2,w-3,h,'#7d9a86');R(c,-w/2+7,-h/2+12,w-14,h-26,'#f4e8c8');
+  for(const v of[-h/2-5,h/2-4]){R(c,-w/2-6,v,w+12,9,INK);R(c,-w/2-5,v+1,w+10,7,'#a8623a');R(c,-w/2-5,v+1,w+10,2,'#cf8a58');}
+  /* a little bamboo, his red stamp, and the dog */
+  c.strokeStyle='#8fa07a';c.lineWidth=2;c.beginPath();c.moveTo(-34,h/2-16);c.lineTo(-30,-h/2+20);c.stroke();c.fillStyle='#8fa07a';for(let i=0;i<5;i++){c.beginPath();c.ellipse(-25+(i%2)*-12,-h/2+24+i*9,7,2,i%2?0.5:-0.5,0,7);c.fill();}c.lineWidth=1;R(c,30,-h/2+17,9,9,'#c93a32');R(c,32,-h/2+19,2,5,'#f4e8c8');R(c,35,-h/2+19,2,5,'#f4e8c8');
+  c.beginPath();c.rect(-w/2+7,-h/2+12,w-14,h-26);c.clip();
+  for(let i=0;i<(s.ok?1:4);i++){c.save();c.globalAlpha=k*(s.ok?1:0.4);c.translate(s.ok?4:-22+i*15,h/2-17);c.scale(1.5,1.5);c.imageSmoothingEnabled=false;puppet(c,s.d,s.ok?{sit:s.pose==='sit',ear:s.pose==='stop'?2:0,l:s.pose==='wait'?5:0,tongue:1}:{ear:3,l:4});c.restore();}c.restore();c.globalAlpha=1;};
  g.mike=function(c,x,y,z,f){const r=(a,b,w,h,q)=>R(c,x+a*z,y+b*z,w*z,h*z,q||f);r(-3,-10,6,1);r(-4,-9,8,9);r(-3,0,6,1);r(-7,-4,1.5,5);r(5.5,-4,1.5,5);r(-6,1,2,2);r(4,1,2,2);r(-4,3,8,1.5);r(-1,4,2,3);r(-4,7,8,1.5);r(-2,-8,1.5,5,'rgba(255,255,255,0.6)');};
  g.button=function(c,t){const b=this.tb;if(!b)return;const m=this.mic,on=m&&m.st==='on',live=this.live(),dn=this.press==='talk'||m,y=b.y+(dn?3:0),cx=b.x+b.w/2,mini=b.w<80,z=mini?1.7:2.2,pulse=live&&!m&&!mini?0.5+0.5*Math.sin(t*5):0;
   if(pulse>0&&!(this.rt.talkT>0)){c.globalAlpha=0.35+0.4*pulse;step(c,b.x-3-pulse*2,b.y-3-pulse*2,b.w+6+pulse*4,b.h+6+pulse*4,GOLD);c.globalAlpha=1;}
@@ -285,15 +295,15 @@ MiniGames.register('maxsit',function(){
    if(voice&&!lit&&!bad){c.globalAlpha=0.94;step(c,b.x,b.y,b.w,b.h,INK);step(c,b.x+1.5,b.y+1.5,b.w-3,b.h-3,fill);c.globalAlpha=1;}else panel(c,b.x,b.y+(dn?2:0),b.w,b.h-(dn?2:0),fill,{flat:dn,foot:sel?'#d99a1c':P.FOOT});
    if(nm){step(c,b.x+9,b.y+b.h/2-7,10,10,INK);step(c,b.x+10,b.y+b.h/2-6,8,8,this.dogs[b.n].col);}
    const fs=nm||!small?big:small;c.globalAlpha=go||this.ph!=='ask'?1:0.6;text(c,b.s,b.x+b.w/2+(nm?7:0),b.y+b.h/2-1+(dn?2:0),fs,INK,'center');c.globalAlpha=1;}};
- g.draw=function(c,t){const rt=this.rt,fl=this.fl;if(rt.paused&&this.mic)this.hush();S.back(this,c,BG,{y:70,over:q=>this.lawn(q),key:(pic(W+'prop-bush.png')?1:0)+(pic(W+'prop-hydrant.png')?2:0)});
+ g.draw=function(c,t){const rt=this.rt,fl=this.fl;if(rt.paused&&this.mic)this.hush();S.back(this,c,BG,{y:70,low:56});
   this.drawScene(c,t,false);this.dogs.slice().sort((a,b)=>a.z-b.z).forEach(d=>{this.drawDog(c,d,t);});
-  this.fx.forEach(f=>{const k=f.t/f.l;if(f.k==='dust'){c.globalAlpha=0.75*(1-k);const r=f.r*(1+k);step(c,f.x-r,f.y-r-k*6,r*2,r*1.7,'#efe3b8');c.globalAlpha=1;}});
+  this.fx.forEach(f=>{const k=f.t/f.l;if(f.k==='dust'){c.globalAlpha=0.75*(1-k);const r=f.r*(1+k);step(c,f.x-r,f.y-r-k*6,r*2,r*1.7,'#efe3b8');c.globalAlpha=1;}else if(f.k==='drop'){R(c,f.x-1,f.y-2,3,4,'#e4f6f6');R(c,f.x,f.y-1,1.5,2.5,'#7fc0d8');}});
   this.drawScene(c,t,true);
   if(this.dogs.length>1)this.dogs.forEach(d=>{if(!d.run&&!this.dogs.some(o=>o.z>d.z+0.4&&Math.abs(o.x-d.x)<34*o.z))plate(c,d.n,Math.round(d.x),Math.round(Math.min(this.st-21,this.yOf(d.z)+1)),{h:18,pad:12,flat:1,fill:'#fff4dc'});});
   this.fx.forEach(f=>{if(f.k==='woof'){const d=f.d,z=d.z,x=d.x-(d.x>500?1:-1)*(20*z+22),y=this.yOf(z)-42*z-f.t*8;plate(c,f.s,Math.max(200,Math.min(596,x)),Math.max(48,y),{fill:'#ffffff',h:21,z:15});}});
   this.drawShot(c);
-  /* Mr Dean, close to us */
-  const im=pic(DEAN);if(im){const h=this.fh,w=h*im.naturalWidth/im.naturalHeight,x=Math.round(78-w/2-(w>170?6:0));if(this.fy+h<fl+4)S.blob(c,x+w/2,this.fy+h-6,w*0.36,0.32);if(h===400){c.imageSmoothingEnabled=false;c.drawImage(im,x,Math.round(this.fy-L.hopY(this.nod)));}else S.cover(c,im,x,this.fy-L.hopY(this.nod),w,h);this.dx=x+w*0.86;}
+  /* Lady Wei, close to us */
+  const im=pic(LADY);if(im){const h=this.fh,w=h*im.naturalWidth/im.naturalHeight,x=Math.round(78-w/2-(w>170?6:0));if(this.fy+h<fl+4)S.blob(c,x+w/2,this.fy+h-6,w*0.36,0.32);if(h===400){c.imageSmoothingEnabled=false;c.drawImage(im,x,Math.round(this.fy-L.hopY(this.nod)));}else S.cover(c,im,x,this.fy-L.hopY(this.nod),w,h);this.dx=x+w*0.86;}
   this.plates(c,t);this.button(c,t);
   /* what he says */
   const by=Math.max(44,this.fy+(fl>440?10:0)),bx=Math.max(158,this.dx||158);
@@ -303,12 +313,11 @@ MiniGames.register('maxsit',function(){
   const tb=this.tb&&this.tb.w>80?this.tb:{x:226,w:0,y:this.st},tx=tb.x+tb.w/2,m=this.mic;
   if(m&&m.heard)P.say(c,'"'+m.heard.slice(0,26)+'"',tx,this.st-3,{t,quiet:1});else if(this.show)P.say(c,this.show,tx,this.st-3,{on:rt.speaking>0,t});else if(this.said)P.say(c,this.said.s,tx,this.st-3,{t,quiet:1,fill:'#fff8d6'});
   else if(this.note){const w=textW(c,this.note.s,14)+22,x=Math.max(176,Math.min(634-w,tx-w/2));panel(c,x,this.st-32,w,25,'#fff8d6');text(c,this.note.s,x+w/2,this.st-21,14,INK,'center');}
-  if(this.sc&&this.sc.flash>0){c.globalAlpha=Math.min(1,this.sc.flash*5);R(c,-rt.vw.l,0,Math.ceil(rt.vw.W),Math.ceil(rt.vw.H),'#ffffff');c.globalAlpha=1;}
   this.fin.draw(c);};
  /* what the top bar counts: commands */
- g.countPic=(c,x,y)=>{S.cover(c,DOG,x-2,y,22,22);};
+ g.countPic=(c,x,y)=>{S.cover(c,T('dog-pearl'),x-2,y,22,22);};
  /* every line this game can say, for the voice list (game/tools/minigame-lines.js) */
- g.allLines=function(){const o=[[V,LATE]],cs=Object.keys(CMD);for(const k in SIT){o.push([V,SIT[k].h]);if(SIT[k].s!==SIT[k].h)o.push([V,SIT[k].s]);}cs.forEach(c=>{o.push([V,tell(c)]);o.push([V,oh(DOGS[0],c)]);o.push([V,oh(DOGS[1],c)]);});
+ g.allLines=function(){const o=[[V,LATE]],cs=Object.keys(CMD);for(const k in SIT){o.push([V,SIT[k].h]);if(SIT[k].s!==SIT[k].h)o.push([V,SIT[k].s]);}cs.forEach(c=>{o.push([V,tell(DOGS[0],c)]);o.push([V,oh(DOGS[0],c)]);o.push([V,oh(DOGS[1],c)]);});
   DOGS.forEach(d=>{o.push([V,look(d)],[V,thats(d)],[V,good(d)],[HER,d.n]);cs.forEach(c=>o.push([HER,call(d,c)]));});return o;};
  return g;
 });

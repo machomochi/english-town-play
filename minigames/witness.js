@@ -197,7 +197,7 @@ MiniGames.register('witness',function(){
  const SK=['..##......','.#ww#.....','.#ww#.....','.#www##...','.#wwwww##.','.#wwwwwww#','.#########','..#....#..','.########.','##ssssss##'],NOTE=['...######','...#rrrr#','...#rrrr#','...##..##','...#....#','.###..###','#rr#.#rr#','#rr#.#rr#','.##...##.'];
  const PICS={
   c12:(c,x,y)=>clock(c,x,y,20,12,0),c1210:(c,x,y)=>clock(c,x,y,20,12,10),c6:(c,x,y)=>clock(c,x,y,20,6,0),
-  boy:(c,x,y)=>{head(c,'shsix',x,y+3,1.5);capOn(c,x+1,y-7,1.5);},
+  boy:(c,x,y)=>head(c,'shsix',x,y+3,1.5),
   bench:(c,x,y)=>{const im=pic(A+'june-prop-bench.png');if(im)c.drawImage(im,x-32,y-20);},
   n10:(c,x,y)=>num(c,'10',x,y),n5:(c,x,y)=>num(c,'5',x,y),cap:(c,x,y)=>capOn(c,x+3,y+8,2),
   news:(c,x,y)=>{const im=pic(A+'june-prop-news.png');if(im)c.drawImage(im,x-27,y-22,54,45);},
@@ -218,7 +218,7 @@ MiniGames.register('witness',function(){
   how:(c,x,y)=>{R(c,x-21,y-14,16,28,INK);R(c,x-20,y-13,14,26,'#8a4a2a');R(c,x-20,y-13,14,4,'#c98550');R(c,x-21,y+10,22,8,INK);R(c,x-20,y+11,20,3,'#c98550');R(c,x+3,y-1,16,5,INK);R(c,x+13,y-7,4,17,INK);R(c,x+17,y-3,4,9,INK);R(c,x+4,y,14,3,GOLD);R(c,x+14,y-4,2,11,GOLD);},
   old:(c,x,y)=>{R(c,x-20,y,40,18,INK);R(c,x-19,y+1,38,16,'#ecb688');R(c,x-19,y+1,38,5,'#fff');for(let i=0;i<5;i++)R(c,x-17+i*8,y+5,4,4,'#fff');for(let i=0;i<3;i++){R(c,x-13+i*11,y-11,4,11,INK);R(c,x-12+i*11,y-10,2,10,['#ce2e32','#3d6895','#2f8f73'][i]);R(c,x-13+i*11,y-16,4,4,GOLD);}},
   why:(c,x,y)=>{for(const [a,b,r] of[[-10,-2,11],[2,-7,12],[12,1,10],[0,5,11]])disc(c,x+a,y+b,r+1,INK);for(const [a,b,r] of[[-10,-2,11],[2,-7,12],[12,1,10],[0,5,11]])disc(c,x+a,y+b,r-0,'#fff');disc(c,x-14,y+15,4,INK);disc(c,x-14,y+15,3,'#fff');}};
- const SUBJ={boy:(c,x,y)=>{head(c,'shsix',x,y+2,1);capOn(c,x+1,y-5,1);},boys:(c,x,y)=>{head(c,'shboy1',x-9,y+2,1);head(c,'shboy1',x+10,y+2,1);},
+ const SUBJ={boy:(c,x,y)=>head(c,'shsix',x,y+2,1),boys:(c,x,y)=>{head(c,'shboy1',x-9,y+2,1);head(c,'shboy1',x+10,y+2,1);},
   train:(c,x,y)=>{const r=(a,b,w,h,f)=>R(c,x+a,y+b,w,h,f);r(-15,-6,24,13,INK);r(-14,-5,22,11,'#2e6b45');r(-14,-5,22,2,'#8fc4a4');r(5,-12,11,19,INK);r(6,-11,9,17,'#1f4a33');r(8,-8,5,5,'#85aacc');r(-13,-12,6,7,INK);r(-14,-13,8,2,GOLD);for(const a of[-10,-1,9]){disc(c,x+a,y+8,4,INK);disc(c,x+a,y+8,2,RED);}},
   rink:(c,x,y)=>art(c,SK,x-15,y-14,3,{'#':INK,w:'#f3f5f6',s:'#8fb7c9'})};
  /* one clue card, 80 x 84: flip 0 the question, 1 the answer */

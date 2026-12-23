@@ -62,7 +62,8 @@
     fronts: [[0, 250, 84, 110, 176]], frontsPic: 'assets/world/june-room-sun5-fronts.png',
     people: [{ who: 'shman2', x: 84, y: 79, dir: 'right', turn: 'down', seed: 2 }, { who: 'shlady1', x: 206, y: 77, dir: 'left', turn: 'down', seed: 5 }, { who: 'shboy2', x: 250, y: 81, dir: 'down', turn: 'left', seed: 7 }] };
 
-  Object.keys(SH.rooms).forEach(function (id) { ROOM[id] = SH.rooms[id]; });
+  // behind a counter everyone has the face of their talk screen (shanghai-cast.js)
+  Object.keys(SH.rooms).forEach(function (id) { var R = SH.rooms[id], f = R.host && SH.cast && SH.cast[R.npc] && SH.cast[R.npc].face; if (f) { R.host.face = f; delete R.host.bust; } ROOM[id] = R; });
   setTimeout(function () { for (var id in SH.rooms) { var R = SH.rooms[id]; View.img(R.pic); if (R.frontsPic) { View.img(R.frontsPic); } if (R.host && R.host.bust) { View.img('assets/characters/soft-' + R.host.bust + '.png'); } if (R.host && R.host.face) { View.img('assets/characters/face-' + R.host.face + '.png'); } } }, 0);
 
   // The keeper with a painted face: a slow breath, a small bob while walking or talking.

@@ -217,7 +217,7 @@ body:not(.phone) .cols .log { min-height: calc(var(--u) * 60); }
 .log > div { align-self: flex-start; max-width: 85%; padding: calc(var(--u) * 4) calc(var(--u) * 9); background: var(--et-white); color: var(--et-ink); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); margin: calc(var(--u) * 2); overflow-wrap: anywhere; }
 .log > .me { align-self: flex-end; background: var(--et-me); }
 #talk-input { font-size: calc(var(--u) * 16); margin-top: calc(var(--u) * 10); }
-.task { display: flex; align-items: center; gap: calc(var(--u) * 6); margin: 0 calc(var(--u) * -4); padding: calc(var(--u) * 3) calc(var(--u) * 4); font-size: calc(var(--u) * 14); }
+.task { display: flex; align-items: center; text-align: left; gap: calc(var(--u) * 6); margin: 0 calc(var(--u) * -4); padding: calc(var(--u) * 3) calc(var(--u) * 4); font-size: calc(var(--u) * 14); }
 .task.now { background: var(--et-paper-2); box-shadow: inset 0 calc(var(--u) * -1) 0 0 var(--et-paper-3); }
 .task.now::before { content: ""; width: calc(var(--u) * 6); height: calc(var(--u) * 9); flex: none; margin-left: calc(var(--u) * -2);
   background: linear-gradient(var(--et-gold), var(--et-gold)); clip-path: polygon(0 0, 100% 50%, 0 100%); }

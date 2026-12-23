@@ -56,15 +56,17 @@ setTimeout(()=>{try{TM.preload()}catch(err){}},1500);
 const GROUND={g:'#74b257',u:'#86bf5e',h:'#3f7a3a',W:'#3f7cc4',w:'#3f7cc4','=':'#ddc89a','.':'#efe4c8',a:'#e6d4aa',r:'#e9dfc8',t:'#d9c8a4',d:'#d4ad72',s:'#e6cf98',f:'#9c6b3f',k:'#b08a62',b:'#b08a62',p:'#c9a678',x:'#8c7f74'};
 const GREEN=new Set(['g','h','u']),WET=new Set(['W','w']);
 const isPath=t=>!GREEN.has(t)&&!WET.has(t)&&t!=='f'&&t!=='x';
-function ground(c,t,x,y,k){const X=x*k,Y=y*k,R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(X+a,Y+b,w,h)},u=Math.max(1,k>>3),h1=hash(x,y,1),h2=hash(x,y,2);
- R(0,0,k,k,GROUND[t]||GROUND['.']);
+// water: its colour, light and dark ripples, the edge; a place with a river of another colour hands its own (June: mapWater)
+const SEA=['#3f7cc4','#7fb0e6','#3468aa','#a9d4f5'];
+function ground(c,t,x,y,k,sea){const S4=sea||SEA,X=x*k,Y=y*k,R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(X+a,Y+b,w,h)},u=Math.max(1,k>>3),h1=hash(x,y,1),h2=hash(x,y,2);
+ R(0,0,k,k,WET.has(t)?S4[0]:GROUND[t]||GROUND['.']);
  if(t==='g'){if(h1>.45)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-u))|0,2*u,u,'#5d9a45');if(h2>.8)R((h1*(k-u))|0,(hash(x,y,4)*(k-u))|0,u,u,'#8ccc6a');if(k>=8&&hash(x,y,5)>.96)R((h1*(k-u))|0,(h2*(k-u))|0,u,u,['#f3f5f6','#faeb66','#ea5c5b'][(x+y)%3])}
  else if(t==='h'){R(0,0,k,u,'#5aa95e');if(h1>.3)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-2*u))|0,2*u,2*u,'#2e6b45');if(h2>.6)R((h1*(k-u))|0,(hash(x,y,4)*(k-u))|0,u,u,'#86c96a')}
  else if(t==='u'){if(h1>.5)R((h2*(k-2*u))|0,(hash(x,y,3)*(k-u))|0,2*u,u,'#6aa84f')}
  else if(t==='a'){if(k>=8){R(0,k-u,k,u,'#cdb98e');R((x%2)*(k>>1),0,u,k,'#cdb98e')}else if(h1>.5)R(0,0,u,u,'#cdb98e')}
  else if(t==='t'){for(let i=k>>2;i<k;i+=k>>1)R(0,i,k,u,'#b9a582')}
  else if(t==='x'){R(0,0,k,u,'#a89c90');R(0,k-u,k,u,'#6a5f56')}
- else if(t==='W'||t==='w'){if(h1>.55)R((h2*(k-5*u))|0,(hash(x,y,3)*(k-2*u))|0,Math.min(k,5*u),u,'#7fb0e6');if(h2>.7)R((h1*(k-4*u))|0,(hash(x,y,4)*(k-u))|0,4*u,u,'#3468aa')}
+ else if(t==='W'||t==='w'){if(h1>.55)R((h2*(k-5*u))|0,(hash(x,y,3)*(k-2*u))|0,Math.min(k,5*u),u,S4[1]);if(h2>.7)R((h1*(k-4*u))|0,(hash(x,y,4)*(k-u))|0,4*u,u,S4[2])}
  else if(t==='d'){if(h1>.5)R((h2*(k-u))|0,(hash(x,y,3)*(k-u))|0,u,u,'#b88f58')}
  else if(t==='s'){if(h1>.6)R((h2*(k-u))|0,(hash(x,y,3)*(k-u))|0,u,u,'#cdb27a')}
  else if(t==='f'){for(let i=1;i<k;i+=Math.max(2,k>>2))R(0,i,k,u,'#7e5532');if(h1>.7)R((h2*(k-u))|0,0,u,u,'#6aa84f')}
@@ -76,7 +78,7 @@ function edges(c,p,k){const u=Math.max(1,k>>3),tl=(x,y)=>x<0||y<0||x>=p.W||y>=p.
  for(let y=0;y<p.H;y++)for(let x=0;x<p.W;x++){const t=tl(x,y),X=x*k,Y=y*k;
   const N=[[0,-1],[0,1],[-1,0],[1,0]];
   if(isPath(t)){c.fillStyle='#96704a';N.forEach(([dx,dy])=>{const n=tl(x+dx,y+dy);if(n!=null&&GREEN.has(n)){if(dy<0)c.fillRect(X,Y,k,u);if(dy>0)c.fillRect(X,Y+k-u,k,u);if(dx<0)c.fillRect(X,Y,u,k);if(dx>0)c.fillRect(X+k-u,Y,u,k)}})}
-  if(t==='W'){N.forEach(([dx,dy])=>{const n=tl(x+dx,y+dy);if(n==null||n==='W')return;c.fillStyle='#a9d4f5';if(dy<0)c.fillRect(X,Y,k,u);if(dy>0)c.fillRect(X,Y+k-u,k,u);if(dx<0)c.fillRect(X,Y,u,k);if(dx>0)c.fillRect(X+k-u,Y,u,k)})}
+  if(t==='W'){N.forEach(([dx,dy])=>{const n=tl(x+dx,y+dy);if(n==null||n==='W')return;c.fillStyle=(p.mapWater||SEA)[3];if(dy<0)c.fillRect(X,Y,k,u);if(dy>0)c.fillRect(X,Y+k-u,k,u);if(dx<0)c.fillRect(X,Y,u,k);if(dx>0)c.fillRect(X+k-u,Y,u,k)})}
   else if(t!=null){N.forEach(([dx,dy])=>{const n=tl(x+dx,y+dy);if(n!=='W')return;const s=Math.max(1,k>>2);c.fillStyle=GREEN.has(t)?'#d6be86':'#8c8f92';
    if(dy<0)c.fillRect(X,Y,k,s);if(dy>0)c.fillRect(X,Y+k-s,k,s);if(dx<0)c.fillRect(X,Y,s,k);if(dx>0)c.fillRect(X+k-s,Y,s,k)})}}}
 
@@ -143,7 +145,7 @@ TM.ground=function(c,P,sx,sy,w,h,dx,dy){const pt=TM.painted(P.p),ph=TM.phaseNow(
 /* ---------- the whole place as one picture, k px per tile (drawn once) ---------- */
 // Returns {cv, k, hit:[{b, rect}]}: hit rectangles for pointing at buildings.
 TM.paint=function(k){const p=TM.place(),f=32/k,cv=document.createElement('canvas');cv.width=p.W*k;cv.height=p.H*k;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
- for(let y=0;y<p.H;y++)for(let x=0;x<p.W;x++)ground(c,p.tile(x,y),x,y,k);
+ for(let y=0;y<p.H;y++)for(let x=0;x<p.W;x++)ground(c,p.tile(x,y),x,y,k,p.mapWater);
  edges(c,p,k);
  // ponds, the ferry and other flat things first
  const items=[],hit=[];

@@ -29,6 +29,10 @@ const ART={// 32x32 pixel drawings for January's things
   r(6,4,20,6,K);r(7,5,18,4,'#f1d413');r(4,8,8,22,K);r(20,8,8,22,K);r(5,9,6,20,'#f1d413');r(21,9,6,20,'#f1d413');r(5,9,2,20,'#faeb66');r(21,9,2,20,'#faeb66');
   for(const x of[5,21]){r(x,24,6,2,'#c0861a');for(let i=0;i<3;i++)r(x+i*2,30,1,2,'#c0861a')}r(11,6,10,2,'#e8bc42')},
  bagb(c,r){r(10,4,12,3,K);r(9,6,3,8,K);r(20,6,3,8,K);r(10,7,1,6,'#1d4a94');r(21,7,1,6,'#1d4a94');r(4,12,24,17,K);r(5,13,22,15,'#2f6fd0');r(5,13,22,3,'#5a8fe0');r(14,17,4,4,'#f1d413')},
+ badge(c,r){const G='#e8bc42',L='#faeb66',D='#c0861a',N='#61372c';// March's prize (plans/03-march/story.md): a gold name badge, CHLOE cut into it, its pin under it
+  r(1,10,30,12,K);r(0,11,32,10,K);r(1,11,30,10,G);r(2,11,28,1,'#fffbe0');r(1,12,30,1,L);r(1,19,30,2,D);r(1,11,1,9,L);r(30,12,1,8,D);r(9,22,14,1,K);r(10,23,12,2,K);r(11,23,10,1,'#b3b3ba');
+  ['### #.# #.. ### ###','#.. #.# #.. #.# #..','#.. ### #.. #.# ##.','#.. #.# #.. #.# #..','### #.# ### ### ###'].forEach((l,y)=>{for(let x=0;x<l.length;x++)if(l[x]==='#')r(6+x,13+y,1,1,N)});
+  r(3,8,1,3,'#ffffff');r(2,9,3,1,'#ffffff')},
  kucci(c,r){const T='#8a4a2a',L='#c07a3a',G='#f1c232',P='#f6cfd8';// January's prize (plans/story.md): drawn from the sunglasses; our own look, no real brand's logo or pattern
   r(1,9,3,3,K);r(28,9,3,3,K);r(2,10,1,1,G);r(29,10,1,1,G);r(2,11,28,3,K);r(3,12,26,1,T);r(6,12,3,1,L);r(23,12,3,1,L);
   r(3,13,11,10,K);r(18,13,11,10,K);r(4,14,9,8,T);r(19,14,9,8,T);r(5,15,7,6,P);r(20,15,7,6,P);r(6,16,2,2,'#ffffff');r(21,16,2,2,'#ffffff');r(9,19,2,1,'#e8aab8');r(24,19,2,1,'#e8aab8');

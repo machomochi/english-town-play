@@ -47,18 +47,30 @@
     // his evening (ui/parts/pickup.js): the pick-up line only once the visits are done, so she can't go early, with where he waits
     var pick = window.PickUp && PickUp.on() && (S.phase === 'nap' || S.phase === 'asleep');
     if (pick) { var who = window.UI && UI.nice ? UI.nice((window.CONFIG && CONFIG.boyfriendName) || 'him') : 'him', at = PickUp.where ? PickUp.where(S.day) : '';
-      list.push({ label: 'Pick ' + who + ' up' + (at ? ' at ' + at : ''), pic: '❤️', id: 'pickup', voice: 'bf', name: who, done: S.phase === 'asleep' || !!S.carry || PickUp.done(S) }); }
+      list.push({ label: (PickUp.verb ? PickUp.verb() : 'Pick ' + who + ' up') + (at ? ' at ' + at : ''), pic: '❤️', id: 'pickup', voice: 'bf', name: who, done: S.phase === 'asleep' || !!S.carry || PickUp.done(S) }); }
     list.push({ label: 'Go home and sleep', pic: '🏠', id: 'sleep', voice: '', name: 'Sleep', done: S.phase === 'asleep' });
     var now = S.phase === 'tasks' ? S.visit : S.phase === 'nap' ? shops.length + (pick && (S.carry || PickUp.done(S)) ? 1 : 0) : -1;
     return { list: list, now: now };
   }
 
   // What the month is for, one short line beside the day: January's friend's money (LEVEL.debt: she puts a little aside
-  // after every job, apart from the coins she spends), from February the next rent (life/rent.js).
+  // after every job, apart from the coins she spends), from February the next rent (life/rent.js). A month that saves for
+  // something says it in its level block: saving: { name: 'Boat', total: 600, step: 20, first: 4, by: 28 } = 'Boat: 240 of 600
+  // coins'. `step` goes in the jar after each day's work, for the first time on day `first`; on day `by`, the last day it
+  // shows, her last pay fills it (as soon as that day's first place is done). from: the first day it shows, if not day 1 (then
+  // that is also the first day coins go in). unit: 'shells' where money isn't coins. On the other days it is the rent.
+  // For anything else: aim: function (S) { return 'One call is five coins'; } ('' for none).
+  // My bag shows the same line under her dad's photo (ui/parts/bag.js), with the coins as a bar.
   function aim(S) {
     var lv = (D() && D().LEVEL) || {}, d = lv.debt;
+    if (typeof lv.aim === 'function') { return lv.aim(S) || ''; }
+    var v = lv.saving, evening = S.phase === 'nap' || S.phase === 'asleep';
+    if (v && v.total && S.day >= (v.from || 1) && S.day <= (v.by || 30)) {
+      var days = S.day - (v.first || v.from || 1) + (evening ? 1 : 0), full = S.day === (v.by || 30) && (evening || S.visit > 0);
+      return v.name + ': ' + (full ? v.total : Math.min(v.total, Math.max(0, days) * v.step)) + ' of ' + v.total + ' ' + (v.unit || 'coins');
+    }
     if (d && d.total && d.each) {
-      var jobs = (S.day - 1) * 3 + (S.phase === 'tasks' ? S.visit : S.phase === 'nap' || S.phase === 'asleep' ? 3 : 0);
+      var jobs = (S.day - 1) * 3 + (S.phase === 'tasks' ? S.visit : evening ? 3 : 0);
       return 'For your friend: ' + Math.min(d.total, jobs * d.each) + ' of ' + d.total + ' coins';
     }
     var r = window.Rent && Rent.next ? Rent.next() : null;
@@ -67,7 +79,7 @@
 
   /* ---------- pictures the game already has: the building and the person at each stop ---------- */
   // place id: its picture in assets/world. A place not listed (February's stalls) shows its word card instead.
-  var BUILDING = { lumi: 'building-boutique', bus: 'building-stop', mart: 'building-shop', sleep: 'prop-bed' };
+  var BUILDING = { lumi: 'building-boutique', bus: 'building-stop', mart: 'building-shop', street: 'building-flowers', sleep: 'prop-bed' };
   'cafe clinic home bakery noodles farmhouse tailor barber school lau fong'.split(' ').forEach(function (k) { BUILDING[k] = 'building-' + k; });
   function building(id, parent, cls, fallback) {
     var w = document.createElement('span'); w.className = 'ms-b ' + (cls || ''); parent.appendChild(w);
@@ -75,6 +87,7 @@
     if (!BUILDING[id]) { none(); return w; }
     var im = document.createElement('img'); im.alt = ''; im.draggable = false; im.onerror = none;
     im.src = 'assets/world/' + BUILDING[id] + '.png';
+    im.onload = function () { if (im.clientWidth > im.naturalWidth) { im.classList.add('small'); } };
     w.appendChild(im); return w;
   }
   // the person there, from their talk portrait (ui/parts/speaker.js)
@@ -194,5 +207,5 @@
     if (e.key && e.key.toLowerCase() === KEY && !(window.UI && UI.isOpen)) { e.preventDefault(); show(); }
   });
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
-  window.Mission = { open: show };
+  window.Mission = { open: show, aim: aim };   // aim: the same line in her bag (ui/parts/bag.js)
 })();

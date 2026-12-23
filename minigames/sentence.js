@@ -12,6 +12,9 @@
    Levels: 1 the place is circled, Miss Bell says the sentence and it shows with a gap, 3 chalk words; 2 nothing is circled, written
    in the first half; 3 she only asks the question ("Where do you live?"), 4 chalk words, and words in the wrong order: a finger on a
    word picks it up. The hint circles the place and lights the chalk word.
+   In March, from day 16 on, the board has Chloe's own ten lines from the film (SCRIPT, plans/03-march/story.md section 5): the class
+   copies them with a slip, at level 3 Miss Bell reads the part before the line ("Is it late?"), and when a line is right she makes
+   the whole class sing it, as the story says (day 16). Before that day, and in every other month, the sentences are the class's own.
    The sentences are lines; the words they test come from the curriculum by id. Needs minigames.js, parts.js and stage.js first.
    Parts of this file: the sentences, the board, a question, her hand, self-play, drawing. Plain script, offline. */
 (function(){
@@ -80,12 +83,45 @@ const BANK=[
  ['speak chinese english','her','I speak [China>Chinese] and English.','Chinese Egypt Japan Brazil','speak'],
  ['live city','her','I live [+in] the city.','in on to is','live'],
  ['work','her','I work [+in] a café.','in on to is','work']];
+/* the film: her ten lines, the slips a Mandarin speaker makes in them, and what she hears just before each one. A comma that stands
+   behind a slip is its own word, so the chalk word goes in without it. The last number: the scene in the script */
+const CUE={wake:'The lady wakes up. What do you say?',late:'Is it late?',tea:'I am not hungry.',come:'The General comes in. What do you say?',take:'Take me to your lady.',fast:'He talks very fast. What do you say?',
+ where:'Where is the General?',way:'How do I get to the gate?',from:'Where are you from, A-Luo?',bed:'Go to bed, A-Luo. Tomorrow is a long day.'};
+const SCRIPT=[
+ ['goodmorning lady','lucia','Good [evening>morning] , my lady.','morning tomorrow early late','wake',3],
+ ['lady my','pablo','Good morning, [me>my] lady.','my I she you','wake',3],
+ ['breakfast ready early','omar',"It's early. Breakfast [+is] ready.",'is am are be','late',3],
+ ['early lady','yuki',"No, my lady. [+It's] early.","It's Is He I",'late',3],
+ ['tea enjoy','pierre','Here [+is] your tea. Enjoy.','is am are be','tea',3],
+ ['tea your enjoy','lucia','Here is [you>your] tea. Enjoy.','your she he I','tea',3],
+ ['goodevening sir','pablo','Good [night>evening] , sir. My name is A-Luo.','evening late tomorrow today','come',19],
+ ['name my sir','omar','Good evening, sir. [I>My] name is A-Luo.','My Me You He','come',19],
+ ['way','yuki','This [road>way] , please.','way go far late','take',19],
+ ['way','pierre','[Here>This] way, please.','This You He Is','take',19],
+ ['way','lucia','This [-is] way, please.','are am in to','take',19],
+ ['understand','omar',"Sorry, I [not>don't] understand.","don't no isn't am",'fast',19],
+ ['understand','yuki',"Sorry, I [-am] don't understand.",'is are to in','fast',19],
+ ['again slowly','pablo','Again, please. [Slow>Slowly] , please.','Slowly Late Far Near','fast',19],
+ ['near gate','lucia','He [+is] near the east gate.','is am are be','where',31],
+ ['near gate','pierre','He is {near@5} the east gate.','am are do to','where',31],
+ ['straight turn left','omar','Go [front>straight] , and turn left.','straight far near early','way',31],
+ ['straight turn left','yuki','Go straight, and turn {left@3}.','is am in to','way',31],
+ ['from town far','pierre','I am from a small town, far [to>from] here.','from in at on','from',31],
+ ['from town far','pablo','I am from a small town, {far@8} from here.','is are to at','from',31],
+ ['tomorrow lady','omar','Thank you, my lady. See you [-on] tomorrow.','at in to is','bed',31],
+ /* her own, always the last one */
+ ['from town far','her','I [+am] from a small town, far from here.','am is are be','from',31],
+ ['tomorrow lady','her','Thank you, my lady. See [+you] tomorrow.','you your he my','bed',31],
+ ['name my sir goodevening','her','Good evening, sir. My name [+is] A-Luo.','is am are be','come',19]];
+const FSAY={sing:'Now sing it, everyone!',you:'Now you, Chloe! Your line, please.',end:'Great work, everyone! Chloe is ready!'};
+/* the film is in town in March, and on the practice page (ctx.film says it outright); she has her lines in class from day 16 on */
+const filming=ctx=>{ctx=ctx||{};let on=ctx.film,day=+ctx.day||0;try{const E=window.ET,s=E&&E.S&&E.S();if(on==null)on=!!window.PRACTICE||!!window.Levels&&Levels.live()===3;if(!day&&!window.PRACTICE&&s)day=s.day|0;}catch(e){}return !!on&&(!day||day>=16);};
 const SAY={no:'Hmm, not that word.',need:'Oh, we need that word!',place:'Right word, wrong place!',there:'Hmm, not there.',first:'Rub out the wrong word first.',late:"Never mind. Let's look.",you:'Now you! Tell us about you.',end:'Great work, everyone! See you next time!'};
 
 /* "I live [+in] the city." -> the words on the board, the right words, the slip (kind, where, the word) */
-const glue=w=>w[0]==="'",join=(ws,tail)=>ws.reduce((s,w,i)=>s+(i&&!glue(w)?' ':'')+w,'')+(tail||'');
-function read(row,k){
- const s=row[2],tail=s.slice(-1),it={k,ids:row[0].split(' '),who:row[1],ch:row[3].split(' '),q:Q[row[4]],tail,board:[],right:[],word:''};let far=null;
+const glue=w=>w[0]==="'"||w===',',join=(ws,tail)=>ws.reduce((s,w,i)=>s+(i&&!glue(w)?' ':'')+w,'')+(tail||'');
+function read(row,k){const film=row[5];
+ const s=row[2],tail=s.slice(-1),it={k,ids:row[0].split(' '),who:row[1],ch:row[3].split(' '),q:(film?CUE:Q)[row[4]],scene:film,tail,board:[],right:[],word:''};let far=null;
  s.slice(0,-1).split(' ').forEach(w=>{let m;const i=it.right.length;
   if((m=/^\[\+(.+)\]$/.exec(w))){it.kind='miss';it.i=i;it.word=m[1];it.right.push(m[1]);}
   else if((m=/^\[-(.+)\]$/.exec(w))){it.kind='extra';it.i=it.board.length;it.word=m[1];it.board.push(m[1]);}
@@ -94,19 +130,20 @@ function read(row,k){
   else{it.board.push(w);it.right.push(w);}});
  if(far!=null){/* {is@3}: it stands at place 3 on the board */it.at=far;it.board.splice(far,0,it.word);}
  it.say=join(it.right,tail);it.gap=it.kind==='extra'?it.say:join(it.right.map((w,j)=>j===it.i?(glue(w)?"'__":'____'):w),tail);return it;}
-const ITEMS=BANK.map(read),HAS={};ITEMS.forEach(it=>it.ids.forEach(id=>{HAS[id]=1;}));
+const ITEMS=BANK.map(read),LINES=SCRIPT.map((row,i)=>read(row,100+i)),has=(l,id)=>l.some(it=>it.ids.indexOf(id)>=0);
 
 /* ---------------- sizes ---------------- */
 const BX=122,BW=418,BY=42,IN=14,SH=44,DW=58,DH=32,CHALK='#f3f6ec',SUN='#ffe08a',GREEN='#2c5648';
 
 MiniGames.titles.sentence='Fix the Board';
 MiniGames.register('sentence',function(){
- const g={items:ITEMS,view:{minH:288},voice:BELL,rulebook:true,controls:'tap',outro:true,clock:[0,26,24,28],cfg:{warm:2,rush:5},minWords:5,maxWords:8,title:'FIX THE BOARD',capX:382,
+ const g={items:ITEMS,say:SAY,view:{minH:288},voice:BELL,rulebook:true,controls:'tap',outro:true,clock:[0,26,24,28],cfg:{warm:2,rush:5},minWords:5,maxWords:8,title:'FIX THE BOARD',capX:382,
   card:{face:C+'portrait-may.png',host:'Miss Bell',goal:'Listen, then fix the sentence on the board.'}};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.cfg={warm:2,rush:[0,5,6,7][lv]};
-  return S.take(list,ctx,{only:w=>!!HAS[w.id],n:[0,6,7,8][lv],month:3});};
+  const film=this.film=filming(ctx);this.items=film?LINES:ITEMS;this.say=film?Object.assign({},SAY,FSAY):SAY;if(film)this.card=Object.assign({},this.card,{goal:'Listen, then fix your lines on the board.'});
+  return S.take(list,ctx,{only:w=>has(this.items,w.id),n:[0,6,7,8][lv],month:3});};
  g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);S.preload([A,C+'soft-may.png'].concat(Object.values(WHO).map(w=>C+'char-'+w.look+'-walk.png')));
-  this.toks=[];this.tray=[];this.it=null;this.gap=-1;this.ph='gap';this.w=0.3;this.used={};this.held=null;this.sel=null;this.act=0;this.talk=null;this.smear=[];this.man=null;this.clap=0;this.glow=0;this.lastWho='';this.mood=0;this.dx=0;this.fs=36;this.wipe=0;
+  this.toks=[];this.tray=[];this.it=null;this.gap=-1;this.ph='gap';this.w=0.3;this.used={};this.held=null;this.sel=null;this.act=0;this.talk=null;this.smear=[];this.man=null;this.clap=0;this.glow=0;this.lastWho='';this.mood=0;this.dx=0;this.fs=36;this.wipe=0;this.sung=0;this.notes=[];
   this.onView(rt.vw);};
  g.onView=function(v){const H=v.H-v.bot,ex=Math.max(0,H-290);this.fl=Math.round(H);this.oy=Math.round(ex*0.42);
   this.led=Math.round(192+this.oy);this.bh=this.led+12-BY;/* the ledge she sees things stand on, and the board's outer height */
@@ -117,7 +154,7 @@ MiniGames.register('sentence',function(){
  g.tok=function(t,o){return Object.assign({t,x:0,tx:0,w:0,ink:null,cv:null,wr:1,bad:false},o||{});};
  /* the biggest chalk letters that fit, with room for one more word */
  g.fit=function(c){const it=this.it;if(!it)return;let z=38;const big=Math.max(...it.ch.map(w=>textW(c,w,38,'J')),0)/38;
-  while(z>24){const w=Math.max(textW(c,join(it.board,it.tail),z,'J')+(it.kind==='miss'?big*z+z*0.3:0),textW(c,it.say,z,'J'));if(w<=BW-46)break;z--;}
+  while(z>(this.film?19:24)){const w=Math.max(textW(c,join(it.board,it.tail),z,'J')+(it.kind==='miss'?big*z+z*0.3:0),textW(c,it.say,z,'J'));if(w<=BW-46)break;z--;}
   this.fs=z;this.sp=Math.round(z*0.27);this.toks.forEach(k=>{k.w=textW(c,k.t,z,'J');k.cv=null;});this.tailW=textW(c,it.tail,z,'J');this.sized=true;this.lay(true);};
  /* a wrong word makes the sentence longer than it ever should be: smaller chalk while it stands there, the old size after it */
  g.tight=function(){const c=this.rt.c,was=this.fs;this.fit(c);const len=z=>textW(c,this.toks.map(k=>k.t).join(' ')+this.it.tail,z,'J');let z=this.fs;while(z>16&&len(z)>BW-46)z--;
@@ -132,7 +169,7 @@ MiniGames.register('sentence',function(){
  /* which place between the words a held word is over: the gap she made pulls a little */
  g.index=function(x){const open=this.gap>=0||this.show()?this.open0():null,sp=this.spots(open);if(open&&Math.abs(x-sp.gx-open.w/2)<open.w/2+26)return open.i;let i=0;for(const o of sp)if(x>o.x+o.k.w/2)i++;return i;};
  g.overBoard=function(x,y){return x>BX&&x<BX+BW&&Math.abs(y-this.ly)<46;};
- g.tokAt=function(x,y,m){if(Math.abs(y-this.ly)>(m||44))return null;let b=null,bd=1e9;for(const k of this.toks){const d=Math.max(0,Math.abs(x-k.x-k.w/2)-k.w/2);if(d<bd){bd=d;b=k;}}return bd<12?b:null;};
+ g.tokAt=function(x,y,m){if(Math.abs(y-this.ly)>(m||44))return null;let b=null,bd=1e9;for(const k of this.toks){if(k.t===',')continue;const d=Math.max(0,Math.abs(x-k.x-k.w/2)-k.w/2);if(d<bd){bd=d;b=k;}}return bd<12?b:null;};
  /* one word in chalk, on its own small canvas, so the duster can take it off in streaks */
  g.paint=function(k){const s=this.rt.vw.S,cv=document.createElement('canvas'),w=Math.ceil(k.w)+8,h=Math.ceil(this.fs*1.25);cv.width=w*s;cv.height=h*s;const q=cv.getContext('2d');q.setTransform(s,0,0,s,0,0);
   text(q,k.t,4,h/2,this.fs,CHALK,'left','J');q.globalCompositeOperation='destination-out';
@@ -149,7 +186,7 @@ MiniGames.register('sentence',function(){
 
  /* ================= a question ================= */
  g.choose=function(t){const lv=this.level,last=t.phase==='finale',id=t.word.id;
-  let pool=ITEMS.filter(it=>(it.who===HER)===last&&(it.kind!=='order'||lv===3)&&!(it.kind==='extra'&&lv===1));
+  let pool=this.items.filter(it=>(it.who===HER)===last&&(it.kind!=='order'||lv===3)&&!(it.kind==='extra'&&lv===1));
   let mine=pool.filter(it=>it.ids.indexOf(id)>=0);if(!mine.length){const ids=this.rt.words.map(w=>w.id);mine=pool.filter(it=>it.ids.some(q=>ids.indexOf(q)>=0));if(!mine.length)mine=pool;
    /* her own sentence is about one of her words: that word is the one this question marks */
    const it=pick(mine),w=this.rt.words.find(w=>it.ids.indexOf(w.id)>=0);if(w){t.word=w;if(this.rt.dir.met.indexOf(w)<0)this.rt.dir.met.push(w);}return it;}
@@ -160,7 +197,7 @@ MiniGames.register('sentence',function(){
   const it=this.it=this.choose(t);this.used[it.k]=(this.used[it.k]||0)+1;this.lastWho=it.who;this.lastKind=it.kind;this.gap=-1;this.tries=0;this.sel=null;this.held=null;this.glow=0;this.talk=null;this.act=0;this.sized=false;this.lit=-1;
   this.toks=it.board.map(w=>this.tok(w,{wr:0}));if(it.kind==='swap'||it.kind==='extra')this.toks[it.i].wrong=true;if(it.kind==='order')this.toks[it.at].far=true;
   this.tray=[];this.man={who:it.who,x:690,y:this.feet};this.wrote=0;this.ph='walk';this.mood=0;if(window.UI)try{UI.answer=t.word.id;}catch(e){}
-  if(it.who===HER)S.speak(rt,[[BELL,SAY.you]]);};
+  if(it.who===HER)S.speak(rt,[[BELL,this.say.you]]);};
  g.ask=function(){const rt=this.rt,it=this.it,t=rt.turn;this.ph='play';this.tray=shuffle(it.ch.slice(0,this.level===3?4:3)).map(w=>({t:w,out:false,pop:0.25}));this.setTray();this.talk=null;this.lay();S.speak(rt,this.lines(),t.slow||rt.dir.slow);};
  /* level 3: only the question, until she needs help */
  g.asks=function(){const t=this.rt.turn;return this.level===3&&!!t&&!t.missed&&!t.hint&&!t.demo;};
@@ -194,7 +231,7 @@ MiniGames.register('sentence',function(){
   this.toks=it.right.map((w,i)=>{const j=was.findIndex(k=>k.t===w&&!k.gone&&!k.wrong);if(j>=0){const k=was.splice(j,1)[0];k.bad=false;k.cv=null;if(k.far)k.fresh=true;return k;}const k=this.tok(w,{wr:0,fresh:true});k.w=textW(rt.c,w,this.fs,'J');k.x=BX+BW/2;return k;});
   if(it.kind!=='order')this.toks.forEach((k,i)=>{if(k.fresh)k.x=this.spots(null)[i].x;});this.lay();this.tray.forEach(s=>{s.gone=true;});
   rt.endTurn(turn);this.ph='late';this.w=0.7;this.mood=-1;this.talk={s:SAY.late};S.speak(rt,[[BELL,SAY.late],[BELL,it.say]]);};
- g.finish=function(){if(this.over)return;this.over=true;this.ph='end';this.w=0.8;this.clap=2.2;this.mood=2;this.talk={s:SAY.end};this.it=null;this.toks=[];this.tray=[];S.speak(this.rt,[[BELL,SAY.end]]);};
+ g.finish=function(){if(this.over)return;this.over=true;this.ph='end';this.w=0.8;this.clap=2.2;this.mood=2;this.talk={s:this.say.end};this.it=null;this.toks=[];this.tray=[];S.speak(this.rt,[[BELL,this.say.end]]);};
 
  /* ================= her hand ================= */
  g.onDown=function(x,y){if(!this.live())return false;const o={x,y,sx:x,sy:y,lx:x,ly:y,idx:-1};
@@ -208,7 +245,8 @@ MiniGames.register('sentence',function(){
   if(h.k==='duster'){/* near the line of words it lies flat on them */const d=h.hy-this.ly;h.on=Math.abs(d)<48&&x>BX&&x<BX+BW;if(h.on)h.hy=this.ly+d*0.3;}
   else{const was=h.idx,far=Math.hypot(x-h.sx,y-h.sy)>9;h.idx=far&&this.overBoard(h.hx,h.hy)?this.index(h.hx):h.k==='word'&&!far?h.from:-1;if(was!==h.idx){this.lay();if(h.idx>=0&&was>=0)Sound.tone(520,0.03,'triangle',0.03);}}};
  g.onMove=function(x,y){const h=this.held;if(!h||!this.live())return;const d=Math.min(60,Math.hypot(x-h.lx,y-h.ly));this.dx=x-h.lx;h.lx=x;h.ly=y;this.moveTo(x,y);
-  if(h.k==='duster'&&h.on&&!h.done&&d>0){const k=h.tok&&this.toks.indexOf(h.tok)>=0&&Math.abs(x-h.tok.x-h.tok.w/2)<h.tok.w/2+DW*0.45?h.tok:this.tokAt(x,this.ly);if(!k||k.wr<1)return;if(h.tok&&h.tok!==k)this.chalkBack(h.tok);h.tok=k;
+  if(h.k==='duster'&&h.on&&!h.done&&d>0){/* the word she rubs is the one under the middle of her strokes, so a tiny word ("I") between two long ones works too */
+   h.mx=h.mx==null?x:h.mx+(x-h.mx)*(1-Math.exp(-d/45));const near=(o,m)=>!!o&&Math.abs(h.mx-o.x-o.w/2)<Math.max(o.w/2+7,m),bad=this.toks.find(o=>o.wrong),k=near(bad,16)?bad:h.tok&&this.toks.indexOf(h.tok)>=0&&near(h.tok,0)?h.tok:this.tokAt(h.mx,this.ly);if(!k||k.wr<1)return;if(h.tok&&h.tok!==k)this.chalkBack(h.tok);h.tok=k;
    h.rub=(h.rub||0)+d;if(h.rub>26){h.rub=0;this.dust(x,3);Sound.tone(210+Math.random()*90,0.06,'triangle',0.05,150);}
    if(this.rubAt(k,x,d)){h.done=true;h.tok=null;this.rubbed(k);}}};
  /* rubbed only a little: the word is chalked over again */
@@ -219,7 +257,7 @@ MiniGames.register('sentence',function(){
   if(h.idx>=0){if(h.k==='slate')this.put(h.i,h.idx);else this.move(h.tok,h.idx);return;}
   this.held=null;this.rt.slip();if(h.k==='slate')this.tray[h.i].pop=0.2;Sound.place();this.lay();};
  /* keys: a chalk word, then its place; a word of the board alone is rubbed out (level 3: the duster first, or its new place) */
- g.targets=function(){if(!this.live())return [];const ly=this.ly,words=this.toks.map((k,i)=>({id:'w'+i,x:k.tx+k.w/2-Math.max(28,k.w+4)/2,y:ly-24,w:Math.max(28,k.w+4),h:48})),sl=[];this.tray.forEach((s,i)=>{if(!s.out)sl.push({id:'s'+i,x:s.x,y:s.y,w:s.w,h:SH});});
+ g.targets=function(){if(!this.live())return [];const ly=this.ly,words=this.toks.map((k,i)=>({id:'w'+i,x:k.tx+k.w/2-Math.max(28,k.w+4)/2,y:ly-24,w:Math.max(28,k.w+4),h:48})).filter((o,i)=>this.toks[i].t!==','),sl=[];this.tray.forEach((s,i)=>{if(!s.out)sl.push({id:'s'+i,x:s.x,y:s.y,w:s.w,h:SH});});
   const s=this.sel;if(s&&s.k!=='duster'){const hold=this.held;if(s.k==='word')this.held={k:'word',tok:s.tok,idx:-1};const open=this.open0(),sp=this.spots(open),out=[];this.held=hold;const at=(i,x)=>out.push({id:'g'+i,x:x-14,y:ly-26,w:28,h:52});
    for(let i=0;i<=sp.length;i++)at(i,open&&open.i===i?sp.gx+open.w/2:i<sp.length?sp[i].x-this.sp/2:sp.tail+4);return out;}
   if(s)return words;const o=sl.concat(words);o.push({id:'d',x:this.home.x-DW/2,y:this.home.y-DH/2-4,w:DW,h:DH+8});return o;};
@@ -231,7 +269,7 @@ MiniGames.register('sentence',function(){
  /* ================= time ================= */
  g.update=function(dt){const rt=this.rt,sp=Math.max(0.8,rt.speed());if(this.ph!==this.was){this.was=this.ph;this.phT=0;}this.phT+=dt;/* long enough to read, with the sound off too */const over=min=>!(rt.talkT>0)&&this.phT>=min&&(this.w-=dt)<=0;if(!this.sized&&this.it)this.fit(rt.c);
   if(this.clap>0){const a=Math.floor(this.clap*9);this.clap-=dt;if(Math.floor(this.clap*9)!==a)Sound.tone(rnd(900,1500),0.03,'square',0.018,rnd(300,500));}
-  if(this.talk&&this.talk.t){this.talk.t-=dt;if(this.talk.t<=0)this.talk=null;}this.smear.forEach(s=>{s.t+=dt;});this.smear=this.smear.filter(s=>s.t<4);this.dx*=Math.pow(0.001,dt);
+  if(this.talk&&this.talk.t){this.talk.t-=dt;if(this.talk.t<=0)this.talk=null;}this.smear.forEach(s=>{s.t+=dt;});this.smear=this.smear.filter(s=>s.t<4);this.dx*=Math.pow(0.001,dt);for(const q of this.notes)q.t+=dt;
   const e=1-Math.pow(0.00002,dt);for(const k of this.toks){k.x+=(k.tx-k.x)*e;if(k.wr<1&&this.ph!=='walk'&&this.ph!=='write'){k.wr=Math.min(1,k.wr+dt*7/Math.max(2,k.t.length)*1.6);if(Math.random()<dt*16)Sound.tone(rnd(1500,2100),0.02,'triangle',0.02);}}if(this.tailTx!=null)this.tailX+=(this.tailTx-this.tailX)*e;
   for(const s of this.tray)if(s.pop>0)s.pop-=dt;const m=this.man,cl=rt.turn&&rt.turn.clock;
   if(rt.ending&&!this.over&&(this.ph==='gap'||this.ph==='off')){this.toks=[];this.it=null;}/* out of hearts: the card is coming */
@@ -241,16 +279,23 @@ MiniGames.register('sentence',function(){
    if(Math.random()<dt*22)Sound.tone(rnd(1500,2100),0.02,'triangle',0.02);if(this.wrote>=all+2)this.ask();}
   else if(this.ph==='chalk'){if(this.toks.every(k=>k.wr>=1)){this.w-=dt;if(this.w<=0){const f=this.then;this.then=null;f&&f();}}}
   else if(this.ph==='oops'){if(over(1.5)){const f=this.back;this.back=null;f&&f();this.talk=null;this.mood=0;this.ph='play';this.lay();}}
-  else if(this.ph==='read'||this.ph==='late'){if(this.ph==='read')this.rdT+=dt;if(over(this.ph==='late'?2.4:0.5+this.it.say.length*0.05)){this.toks.forEach(k=>this.cloud(k.x+k.w/2,k.w));this.ph='off';this.w=0.4/sp;this.talk=null;this.tray=[];}}
+  else if(this.ph==='read'||this.ph==='late'){if(this.ph==='read')this.rdT+=dt;if(over(this.ph==='late'?2.4:0.5+this.it.say.length*0.05)){if(this.film&&this.ph==='read'){this.sing();return;}this.toks.forEach(k=>this.cloud(k.x+k.w/2,k.w));this.ph='off';this.w=0.4/sp;this.talk=null;this.tray=[];}}
+  else if(this.ph==='sing'){this.tune(dt);if(this.sgT>this.sgN*this.beat+0.55&&!(rt.talkT>0)){this.toks.forEach(k=>this.cloud(k.x+k.w/2,k.w));this.ph='off';this.w=0.4/sp;this.talk=null;this.tray=[];}}
   else if(this.ph==='off'){this.w-=dt;if(this.toks.length){this.toks=[];this.it=null;}m.x+=240*sp*dt;if(this.w<=0&&m.x>690){this.start();}}
   else if(this.ph==='end'){if(over(2)&&!this.ended){this.ended=true;rt.endRound();}}
   this.auto(dt);this.fin.step(dt);};
+ /* the film: Miss Bell says the line, and the whole class sings it: a note for every word, the word lights up with it */
+ g.sing=function(){this.ph='sing';this.sgT=this.sung?-0.1:-0.9;this.sgN=this.toks.filter(k=>k.t!==',').length;this.beat=0.3/Math.max(0.9,this.rt.speed());this.at=-1;this.mood=2;this.clap=0;if(!this.sung)this.talk={s:FSAY.sing};S.speak(this.rt,(this.sung?[]:[[BELL,FSAY.sing]]).concat([[BELL,this.it.say]]));this.sung++;};
+ g.tune=function(dt){this.sgT+=dt;const n=this.sgN,i=Math.floor(this.sgT/this.beat);
+  if(i!==this.at&&i>=0&&i<n){this.at=i;const T=[523,587,659,784,880,784,659,587],f=i===n-1?1047:T[i%8],d=i===n-1?0.4:0.2;Sound.tone(f,d,'triangle',0.07);Sound.tone(f/2,d,'sine',0.05);Sound.tone(f*1.26,d,'triangle',0.025);
+   const x0=[172,252,332,412,492];for(const x of [x0[(i*2)%5],x0[(i*2+3)%5]])this.notes.push({x:x+rnd(-14,14),y:this.classY-2,t:0,k:i%2,c:pick([SUN,'#ffffff','#a8e0c0'])});if(i%2===0)this.notes.push({x:this.man.x+(i%4?14:-14),y:this.feet-122,t:0,k:1,c:SUN});}};
+ g.note=function(c,q){const a=Math.min(1,q.t*8)*Math.max(0,1-Math.max(0,q.t-0.7)/0.5),x=Math.round(q.x+Math.sin(q.t*5)*5),y=Math.round(q.y-q.t*34);if(a<=0)return;c.globalAlpha=a;for(const [d,f] of [[1.5,INK],[0,q.c]]){step(c,x-5-d,y-4-d,9+d*2,7+d*2,f);R(c,x+1.5-d,y-20-d,2.5+d*2,18+d*2,f);if(q.k){step(c,x+9-d,y-6-d,9+d*2,7+d*2,f);R(c,x+15.5-d,y-22-d,2.5+d*2,18+d*2,f);R(c,x+1.5-d,y-22-d,16.5+d*2,4+d*2,f);}else{R(c,x+4-d,y-20-d,3+d*2,4+d*2,f);R(c,x+6-d,y-17-d,3+d*2,5+d*2,f);}}c.globalAlpha=1;};
  /* the example and the checks: the same finger moves she makes */
  g.auto=function(dt){const rt=this.rt,f=this.fin;if(!rt.isAuto()){if(f.busy())f.stop();return;}if(!this.live()||f.busy()||rt.talkT>0||rt.lockT>0||this.toks.some(k=>k.wr<1))return;
   this.act+=dt;const demo=rt.turn.demo;if(this.act<(demo?0.6:0.4))return;this.act=0;const it=this.it,bad=!!(rt.auto&&rt.err&&!demo&&Math.random()<rt.err),v=demo?380:560,ly=this.ly;
   const rub=k=>{const x=k.x+k.w/2,r=Math.max(16,k.w/2-6),h=this.home,q=[[h.x,h.y,0.1],[x,ly,0.05]];for(let i=0;i<16;i++)q.push([x+(i%2?r:-r),ly+(i%3-1)*7]);f.x=h.x;f.y=h.y+30;f.go(q,null,v);};
   const drag=(x,y,i)=>{const sp=this.spots(this.open0()),o=this.open0(),tx=o&&o.i===i?sp.gx+o.w/2:i<sp.length?sp[i].x-2:sp.tail+8;f.x=x;f.y=y+34;f.go([[x,y,0.12],[tx,ly+6,0.3]],null,v);};
-  if(bad&&this.gap<0&&Math.random()<0.4){const o=this.toks.filter(k=>!k.wrong);rub(pick(o));return;}
+  if(bad&&this.gap<0&&Math.random()<0.4){const o=this.toks.filter(k=>!k.wrong&&k.t!==',');rub(pick(o));return;}
   if((it.kind==='swap'&&this.gap<0||it.kind==='extra')&&!bad){rub(this.toks.find(k=>k.wrong));return;}
   if(it.kind==='order'&&!bad){const k=this.toks.find(o=>o.far),i=it.i;this.held={k:'word',tok:k,idx:-1};const sp=this.spots(null);this.held=null;f.x=k.x+k.w/2;f.y=ly+34;f.go([[f.x,ly,0.12],[f.x,ly+22],[i<sp.length?sp[i].x+2:sp.tail+8,ly+20,0.3]],null,v);return;}
   const n=this.tray.findIndex(s=>bad?s.t!==it.word:s.t===it.word),s=this.tray[n];if(!s)return;drag(s.x+s.w/2,s.y+SH/2,it.kind==='miss'?it.i:this.gap>=0?this.gap:1);};
@@ -290,15 +335,15 @@ MiniGames.register('sentence',function(){
  g.slate=function(c,s,x,y,o){o=o||{};const w=s.w;panel(c,x,y,w,SH,GREEN,{line:o.lit?GOLD:INK,lip:o.lit?GOLD:'#c98647',foot:'#8a4f28'});c.strokeStyle='#a9683a';c.lineWidth=3;c.strokeRect(x+4,y+4.5,w-8,SH-10);c.lineWidth=1;R(c,x+6,y+6.5,w-12,1.5,'#1f4035');
   if(!s.out||o.word)text(c,s.t,x+w/2,y+SH/2-0.5,this.tz||27,o.lit?SUN:CHALK,'center','J');};
  /* the class sits with its back to us, and claps */
- g.klass=function(c,t){const who=['omar','lucia','yuki','pierre','pablo'],x0=172,gp=80,y=this.classY;who.forEach((k,i)=>{if(this.man&&this.man.who===k&&this.ph!=='gap'&&this.ph!=='end')return;const x=x0+i*gp,hop=this.clap>0?Math.abs(Math.sin(t*9+i*1.3))*5:0,im=pic(C+'char-'+WHO[k].look+'-walk.png');
-   if(im){c.imageSmoothingEnabled=false;c.drawImage(im,0,192,48,64,x-48,Math.round(y-hop)-6,96,128);}
+ g.klass=function(c,t){const who=['omar','lucia','yuki','pierre','pablo'],x0=172,gp=80,y=this.classY;who.forEach((k,i)=>{if(this.man&&this.man.who===k&&this.ph!=='gap'&&this.ph!=='end')return;const x=x0+i*gp,hop=this.clap>0?Math.abs(Math.sin(t*9+i*1.3))*5:0,sway=this.ph==='sing'?Math.round(Math.sin(this.sgT/this.beat*Math.PI/2)*5):0,im=pic(C+'char-'+WHO[k].look+'-walk.png');
+   if(im){c.imageSmoothingEnabled=false;c.drawImage(im,0,192,48,64,x-48+sway,Math.round(y-hop)-6,96,128);}
    if(this.clap>0&&Math.sin(t*18+i*2)>0){c.strokeStyle=SUN;c.lineWidth=2.5;for(const a of[-0.9,-0.45,0,0.45,0.9]){const px=x+Math.sin(a)*34,py=y-hop+14-Math.cos(a)*22;c.beginPath();c.moveTo(px,py);c.lineTo(px+Math.sin(a)*7,py-Math.cos(a)*7);c.stroke();}c.lineWidth=1;}});};
  /* on the count of sentences: a little blackboard */
  g.countPic=(c,x,y)=>{step(c,x,y+3,19,16,INK);step(c,x+1,y+4,17,14,'#c98647');R(c,x+3,y+6,13,10,GREEN);R(c,x+5,y+9,6,1.5,CHALK);R(c,x+5,y+12,9,1.5,CHALK);};
 
  g.draw=function(c,t){const rt=this.rt,it=this.it,ly=this.ly,h=this.held,turn=rt.turn,live=this.live();this.room(c);
   /* Miss Bell at her desk: she sits behind it */
-  const im=pic(C+'soft-may.png'),talking=rt.speaking>0&&this.ph!=='read'&&rt.talkT>0,f=talking?[2,0,3,0][Math.floor(t*8)%4]:this.mood>1?4:this.mood<-1?5:(t%3.7)>3.55?1:0,bz=112;
+  const im=pic(C+'soft-may.png'),talking=rt.speaking>0&&this.ph!=='read'&&rt.talkT>0&&!(this.ph==='sing'&&this.mood>1&&Math.floor(t*4)%2),f=talking?[2,0,3,0][Math.floor(t*8)%4]:this.mood>1?4:this.mood<-1?5:(t%3.7)>3.55?1:0,bz=112;
   if(im){c.save();c.beginPath();c.rect(-40,0,200,this.desk+1);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,f*256,0,256,256,26,this.desk+2-bz-(this.mood>1?Math.round(Math.abs(Math.sin(t*6))*2):0),bz,bz);c.imageSmoothingEnabled=false;c.restore();}
   const bg=pic(A);if(bg)c.drawImage(bg,157,163,18,20,157-SHIFT,163+this.oy,18,20);
   /* chalk dust left on the board */
@@ -308,21 +353,23 @@ MiniGames.register('sentence',function(){
    const op=h&&h.idx>=0?h:null,gx=this.gx,gw=this.openW;
    if(gx!=null&&gw&&(op||this.gap>=0||live)){c.globalAlpha=op?1:0.75;for(let x=0;x<gw-2;x+=9)R(c,gx+x,ly+this.fs*0.42,6,2.4,op?SUN:CHALK);c.globalAlpha=1;}
    if(op){c.globalAlpha=0.35;text(c,h.k==='slate'?this.tray[h.i].t:h.tok.t,gx,ly,this.fs,SUN,'left','J');c.globalAlpha=1;}
-   const n=this.toks.length,at=this.ph==='read'?this.rdT/(0.35+it.say.length*0.05)*n:-1;
+   /* which scene of the script this line is from */
+   if(it.scene&&this.level<3||it.scene&&turn&&turn.done){c.globalAlpha=0.75;text(c,'Scene '+it.scene,BX+BW-24,BY+25,15,CHALK,'right');c.globalAlpha=1;}
+   const n=this.toks.length,at=this.ph==='read'?this.rdT/(0.35+it.say.length*0.05)*n:this.ph==='sing'&&this.sgT>0?(()=>{const b=this.sgT/this.beat;let j=-1;for(let i=0;i<n;i++){if(this.toks[i].t!==',')j++;if(j>=b)return i;if(j+1>b)return i+(b-j)*0.98;}return n;})():-1;
    this.toks.forEach((k,i)=>{if(h&&h.tok===k&&h.k==='word')return;const lift=this.sel&&this.sel.tok===k?-5:0,hop=at>i&&at<i+1?-3:0;this.word(c,k,k.x,ly+lift+hop,{col:k.bad?'#ff9c8e':at>i||lift||k.fresh&&(this.ph==='late'||this.ph==='chalk')?SUN:null});
     if(k.bad&&k.wr>=1){c.strokeStyle='#ff9c8e';c.lineWidth=2.5;c.beginPath();for(let x=0;x<=k.w;x+=4)x?c.lineTo(k.x+x,ly+this.fs*0.48+(x/4%2?2:-2)):c.moveTo(k.x,ly+this.fs*0.48-2);c.stroke();c.lineWidth=1;}});
    if(this.toks.every(k=>k.wr>0.5)&&!(h&&h.k==='x'))text(c,it.tail,this.tailX,ly,this.fs,at>=n?SUN:CHALK,'left','J');
    /* the ring round the place, and for a word in the wrong place the spot it goes to */
-   if(live&&this.show()&&!op){const k=this.toks.find(o=>o.wrong||o.far);if(k&&!(h&&h.tok===k&&h.k==='word'))this.ring(c,k.x+k.w/2,ly,k.w/2+13,this.fs*0.62,t);else if(gx!=null&&!k)this.ring(c,gx+gw/2,ly,gw/2+(glue(it.word)?-5:3),this.fs*0.62,t);
+   if(live&&this.show()&&!op){const k=this.toks.find(o=>o.wrong||o.far);if(k&&!(h&&h.tok===k&&h.k==='word'))this.ring(c,k.x+k.w/2,ly,k.w/2+8,this.fs*0.62,t);else if(gx!=null&&!k)this.ring(c,gx+gw/2,ly,gw/2+(glue(it.word)?-5:3),this.fs*0.62,t);
     if(it.kind==='order'&&k&&(this.glow||this.tries)){const o=this.toks.filter(q=>q!==k)[it.i],x=(o?o.x:this.tailX)-this.sp/2,b=Math.round(Math.sin(t*6)*2);c.strokeStyle=SUN;c.lineWidth=3;c.beginPath();c.moveTo(x-7,ly+this.fs*0.6+10+b);c.lineTo(x,ly+this.fs*0.6+2+b);c.lineTo(x+7,ly+this.fs*0.6+10+b);c.stroke();c.lineWidth=1;}}
   }
   /* the tray: chalk words on little slates, and the duster */
   this.tray.forEach((s,i)=>{if(s.gone&&this.ph==='off')return;if(h&&h.k==='slate'&&h.i===i)return;const on=this.sel&&this.sel.k==='slate'&&this.sel.i===i,lit=on||live&&this.glow&&s.t===it.word&&it.kind!=='extra'&&(it.kind!=='swap'||this.gap>=0)&&Math.sin(t*7)>-0.4;c.globalAlpha=s.gone||s.out?0.45:1;this.slate(c,s,s.x,s.y-(on?6:0)+Math.round(Math.max(0,s.pop)*30),{lit});c.globalAlpha=1;});
   if(!(h&&h.k==='duster')){const need=live&&this.gap<0&&this.show()&&(it.kind==='swap'||it.kind==='extra')&&!h,b=need||this.sel&&this.sel.k==='duster'?Math.round(Math.abs(Math.sin(t*4))*4):0;this.duster(c,this.home.x,this.home.y-b,0,false);}
   /* the classmate who wrote it */
-  const m=this.man;if(m&&m.x<680){const go=this.ph==='walk'&&m.x>587||this.ph==='off',fr=go?Math.floor(t*9)%4:0,read=this.ph==='read';this.person(c,WHO[m.who].look,m.x,this.feet-(read?Math.round(Math.abs(Math.sin(t*7))*3):0),go?(this.ph==='off'?2:1):this.ph==='write'?1:0,fr);
-   if(!go){if(WHO[m.who].t)plate(c,WHO[m.who].t,m.x,this.feet-1);if(read)P.say(c,'',m.x,this.feet-118,{t,on:true,max:634});}}
-  this.klass(c,t);
+  const m=this.man;if(m&&m.x<680){const go=this.ph==='walk'&&m.x>587||this.ph==='off',fr=go?Math.floor(t*9)%4:0,read=this.ph==='read'||this.ph==='sing';this.person(c,WHO[m.who].look,m.x,this.feet-(read?Math.round(Math.abs(Math.sin(t*7))*3):0),go?(this.ph==='off'?2:1):this.ph==='write'?1:0,fr);
+   if(!go){if(WHO[m.who].t)plate(c,WHO[m.who].t,m.x,this.feet-1);if(this.ph==='read')P.say(c,'',m.x,this.feet-118,{t,on:true,max:634});}}
+  this.klass(c,t);if(this.notes.length){this.notes=this.notes.filter(q=>q.t<1.3);this.notes.forEach(q=>this.note(c,q));}
   /* what Miss Bell says, beside her head */
   if(this.talk)this.says(c,this.talk.s,true,null);else if(it&&(this.ph==='play'||this.ph==='chalk'&&!turn.done))this.says(c,this.asks()?it.q:turn.missed&&(it.kind==='extra'||it.kind==='order')?it.say:it.gap,rt.written(turn)&&!(it.kind==='extra'&&!turn.hint&&!turn.missed)||turn.missed,S.left(rt));
   /* what she holds */
@@ -331,7 +378,8 @@ MiniGames.register('sentence',function(){
   this.fin.draw(c);};
  g.says=function(c,s,shown,p){S.beside(c,this.rt,{x:118,y:BY+2+Math.round((this.desk-171)*0.3),lines:[{s}],shown,p,ty:16});};
  /* every line this game can say, for the voice list (game/tools/minigame-lines.js) */
- g.allLines=function(){const out=[],seen={},add=(v,s)=>{if(!seen[v+s]){seen[v+s]=1;out.push([v,s]);}};Object.values(SAY).forEach(s=>add(BELL,s));Object.values(Q).forEach(s=>add(BELL,s));ITEMS.forEach(it=>{add(BELL,it.say);add(WHO[it.who].v,it.say);});return out;};
+ g.allLines=function(){const out=[],seen={},add=(v,s)=>{if(!seen[v+s]){seen[v+s]=1;out.push([v,s]);}};Object.values(SAY).forEach(s=>add(BELL,s));Object.values(Q).forEach(s=>add(BELL,s));ITEMS.forEach(it=>{add(BELL,it.say);add(WHO[it.who].v,it.say);});
+  /* the film: her ten lines */Object.values(FSAY).concat(Object.values(CUE)).forEach(s=>add(BELL,s));LINES.forEach(it=>{add(BELL,it.say);add(WHO[it.who].v,it.say);});return out;};
  return g;
 });
 })();

@@ -9,9 +9,10 @@
    The pieces are pictures, not characters (English only on screen): general = crown, advisor = shield, elephant, horse,
    chariot = wheel, cannon, soldier = spear. Tapping a piece shows where it can go (that is how she learns the moves).
    Keys: the arrows go from piece to piece or square to square, E picks. Taps: a piece, then a dot.
-   'xiangqi-yi' (April, plans/04-april/april-plan.md): the same game with her sister Lao Yi's face in City Garden. Puzzles, or her whole game
-   at the Hard strength. He speaks no English, so his bubbles are pieces and small pictures (a tick, a cross, "!", "?", a crown),
-   never words; Lao Si's voice offers the game (jobs/breaks.js).
+   'xiangqi-yi' (April, plans/04-april/mini-games.md): the same game with Sister One, the maid's eldest sister, on the low wall in
+   Bread Lane (Chang'an, 751). Puzzles, or her whole game at the Hard strength. No words from her: her bubbles are pieces and
+   small pictures (a tick, a cross, "!", "?", a crown). Little Five looks on, and when she thinks for long he shows her a
+   move, in pictures. It is always a bad one, and Sister One shakes her head at it.
    On the fun frame (fun.js): no hearts, at most 2 coins. Needs minigames.js, fun.js, xiangqi-engine.js and
    xiangqi-puzzles.js loaded first. Plain script, offline. */
 (function(){
@@ -22,9 +23,8 @@ const {W,H,K,R,txt,wtxt,txtW,frame,pick,shuffle,person,Sound}=MiniGames.lib;
 const CELL=15,BX=112,BY=22;                          /* the board's top-left point; 9 by 10 points, 15 px apart */
 const px=i=>BX+X.COL(i)*CELL,py=i=>BY+X.ROW(i)*CELL;
 const LAU={k:K,h:'#d8d8d8',s:'#e8c4a0',p:'#6f6a5e',b:'#3d3a34',sheet:'passer-lee'};
-/* her sister Lao Yi (April, plans/04-april/april-plan.md): 27, tired and sharp, taught to play by their father. She speaks no English,
-   so her bubbles are pictures only (no words, no Chinese). May's sheet stands in until her own art is chosen */
-const YI={k:K,h:'#2a2a2a',s:'#f0c8a0',p:'#e07a3a',b:'#3d4f6e',sheet:'may'};
+/* Sister One: the Tang sheet from MiniGames.tang (drumrun.js, loaded with April); this one stands in without it */
+const YI={k:K,h:'#2a2a2a',s:'#f0c8a0',p:'#e07a3a',b:'#3d4f6e',sheet:'student'};
 const STRENGTH=[null,{name:'Easy',depth:1,noise:60,blunder:0.2,ms:300},{name:'Normal',depth:2,noise:12,blunder:0.03,ms:600},{name:'Hard',depth:3,noise:0,blunder:0,ms:1400}];
 const LINES={
  game:"Let's play! You're red, so you go first.",think:'Hmm, let me think.',checkHer:'Check! Watch your general.',checkHim:'Oh! Check, is it?',
@@ -46,7 +46,7 @@ function disc(c,x,y,rim,fill){x=Math.round(x);y=Math.round(y);for(let r=0;r<15;r
 function piece(c,p,x,y,lift){const red=X.isRed(p),col=red?'#c62a2f':'#2b2b2b',m=PIC[p.toUpperCase()];y-=lift||0;
  R(c,x-6,y+6,12,2,'rgba(0,0,0,0.25)');disc(c,x,y,col,'#f6e7c8');
  const ox=Math.round(x-4.5),oy=Math.round(y-m.length/2);m.forEach((row,r)=>{for(let i=0;i<row.length;i++){const ch=row[i];if(ch==='x')R(c,ox+i,oy+r,1,1,col);}});}
-/* small pictures for Lao Yi's bubbles: x = ink, r = red, g = green, y = gold */
+/* small pictures for Sister One's bubbles: x = ink, r = red, g = green, y = gold */
 const GLYPH={
  tick:["........g",".......gg","......gg.","g....gg..","gg..gg...",".gggg....","..gg....."],
  cross:["rr....rr",".rr..rr.","..rrrr..","...rr...","..rrrr..",".rr..rr.","rr....rr"],
@@ -66,12 +66,45 @@ const PICS={menu:['ask'],game:['K','arrow'],you:['K','arrow'],think:['dots'],che
 function wrap(c,s,w){const out=[];let line='';s.split(' ').forEach(word=>{const t=line?line+' '+word:word;if(txtW(c,t,9,true)>w&&line){out.push(line);line=word;}else line=t;});if(line)out.push(line);return out;}
 
 MiniGames.titles.xiangqi='Chinese Chess';
-MiniGames.titles['xiangqi-yi']='Chess with Lao Yi';
-/* yi: her sister's face (April). The same game and engine; Lao Yi plays a whole game at the Hard strength and talks in pictures */
+MiniGames.titles['xiangqi-yi']='Chess with Sister One';
+/* Bread Lane, drawn by code once: the white house wall under its eave, the clay bread oven, the low earth wall they play on */
+const LANE={};
+function lane(){if(LANE.bg)return LANE;const T=MiniGames.tang,{mk,outl,blob}=T,rd=T.seed(8),I='#2b1c1a';
+ LANE.bg=mk(640,360,P=>{
+  for(let y=0;y<230;y++)for(let x=0;x<640;x+=2){const n=rd();P(x,y,2,1,n<0.04?'#d8c8a8':n<0.07?'#f6ecd8':'#e9dcc0');}
+  for(let k=0;k<9;k++){const x=rd()*620,y=60+rd()*130;for(let q=0;q<18;q++)P(x+Math.sin(q)*2+q*0.3,y+q*1.5,1,2,'#cbb891');}
+  /* the lower wall shows its mud bricks */
+  for(let y=168;y<230;y++)for(let x=0;x<640;x++){const row=Math.floor((y-168)/10),m=(x+row%2*12)%24;if(y<174+Math.sin(x*0.09)*4)continue;P(x,y,1,1,(y-168)%10===9||m===23?'#a07a4e':m<1||(y-168)%10===0?'#dcb57e':'#c89c64');}
+  /* red posts, a door with a blue cloth, a paper window */
+  [[2,8],[212,8],[474,8],[630,8]].forEach(([x,w])=>{P(x-1,30,w+2,200,I);P(x,30,w,200,'#a02a26');P(x,30,2,200,'#d2564a');P(x+w-2,30,2,200,'#7e1f1e');});
+  P(24,72,84,158,I);P(26,74,80,156,'#5e3a24');P(32,80,68,150,'#3a2620');for(let x=32;x<100;x++)for(let y=80;y<212;y++)P(x,y,1,1,(x+Math.floor(y/30))%17<2?'#1f4a56':x%17<4?'#4a8a96':'#2f6472');P(32,80,68,4,'#e9dcc0');for(let i=0;i<5;i++){const x=38+i*13;P(x,118,5,5,'#e9dcc0');P(x+2,116,1,9,'#e9dcc0');P(x-2,120,9,1,'#e9dcc0');}P(65,84,2,128,'#173b45');
+  P(130,96,68,58,I);P(132,98,64,54,'#7a5232');P(136,102,56,46,'#f3e2b4');for(let k=1;k<7;k++)P(136+k*8,102,2,46,'#8a5a32');for(let k=1;k<5;k++)P(136,102+k*9,56,2,'#8a5a32');P(132,98,64,2,'#a5754f');
+  /* the eave over it all */
+  for(let y=0;y<30;y++)for(let x=0;x<640;x++){const m=x%8;P(x,y,1,1,m===0?'#33363e':m<3?'#767c88':m<5?'#5d626d':(y%7===6?'#444852':'#4f535d'));}P(0,30,640,2,I);for(let x=0;x<640;x+=8){P(x,27,7,6,I);P(x+1,28,5,4,'#9aa0aa');P(x+2,29,2,2,'#5d626d');}P(0,33,640,4,'#7e1f1e');P(0,33,640,1,'#d2564a');for(let y=0;y<10;y++)P(0,37+y,640,1,y<4?'#b5a583':'#d2c4a2');
+  /* the oven: a clay dome with fire in its mouth, breads drying on a board */
+  for(let y=0;y<78;y++){const w=Math.round(62*Math.sqrt(1-Math.pow(1-(y+2)/82,2)));P(566-w-1,152+y,w*2+2,1,I);for(let x=-w;x<w;x+=2)P(566+x,152+y,2,1,rd()<0.08?'#a9713f':x<-w*0.4?'#d9a066':x<w*0.4?'#c98b52':'#a96f3e');}
+  for(let y=0;y<32;y++){const w=Math.round(20*Math.sqrt(1-Math.pow(1-(y+2)/34,2)));P(566-w,198+y,w*2,1,I);P(566-w+2,199+y,w*2-4,1,y<12?'#5a1f14':y<22?'#c8441e':'#f29a2e');}for(let i=0;i<8;i++)P(552+i*4,214+(i%3)*3,2,10,'#ffe08a');
+  /* a branch of peach blossom over the lane */
+  for(let k=0;k<80;k++)P(640-k*1.4,60+Math.sin(k*0.09)*6+k*0.12,3,3,'#5a3a2c');[[610,58,22,10],[572,66,18,9],[540,74,14,8]].forEach(b=>blob(P,rd,...b,['#c06a86','#ea9db4','#fbd3dc']));
+  /* the ground of the lane */
+  for(let y=286;y<360;y++)for(let x=0;x<640;x+=2){const n=rd();P(x,y,2,1,n<0.07?'#c99e66':n<0.13?'#ecd0a2':y<290?'#b58c58':'#d9b480');}
+  for(let i=0;i<40;i++){const x=rd()*630,y=294+rd()*60;P(x-1,y,5,3,'#8a7356');P(x,y-1,3,3,'#c9bda6');}
+  for(let i=0;i<4;i++){const x=20+i*160;for(let k=0;k<150;k++)P(x+k,324+Math.sin(k*0.05+i)*3,1,2,'#b98f5b');}
+  /* a hen with two chicks */
+  outl(P,[[40,322,20,12,'#b5652f'],[55,313,8,12,'#b5652f'],[34,316,8,10,'#8a4520'],[63,317,4,3,'#f2b632'],[56,309,5,4,'#c8322c'],[45,334,2,6,'#e0a03a'],[53,334,2,6,'#e0a03a']]);P(41,322,16,3,'#d98a4c');P(59,316,2,2,I);
+  [[78,334],[94,338]].forEach(([x,y])=>{outl(P,[[x,y,8,6,'#f7d65a'],[x+5,y-4,5,5,'#f7d65a'],[x+10,y-2,2,2,'#e0842a'],[x+3,y+6,1,2,'#e0842a']]);P(x+7,y-3,1,1,I);});});
+ /* the low wall in front of Sister One's knees, a lid of flat stones on it */
+ LANE.wall=mk(640,72,P=>{for(let x=0;x<640;x++)for(let y=0;y<72;y++)P(x,y,1,1,y===0||y===71?I:y<3?'#fbe9c4':y<14?'#e6c795':y<16?'#8a6238':(y-16)%9===8?'#a87c48':(y-16)%9===0?'#d6ab70':'#c4965c');for(let x=0;x<640;x+=52){P(x+(x%104?14:0),2,1,12,'#a27a4a');}
+  for(let i=0;i<120;i++)P(rd()*630,18+rd()*50,2+rd()*4,1,rd()<0.5?'#b08450':'#d9b37c');P(0,68,640,3,'#9a7040');
+  /* a tray of sesame breads and two bowls of tea */
+  outl(P,[[494,4,70,6,'#7a5232']]);P(494,4,70,1,'#b5784a');[500,517,534,548].forEach((x,i)=>{outl(P,[[x,-1+i%2,13,5,'#dca45c']]);P(x+1,-1+i%2,9,1,'#f3cf92');P(x+4,1+i%2,1,1,'#fff3d0');P(x+8,1+i%2,1,1,'#fff3d0');});outl(P,[[150,3,14,7,'#6d9a8a']]);P(150,3,14,2,'#d7a24a');P(150,5,3,5,'#9cc6b6');});
+ LANE.smoke=mk(20,14,P=>{[[4,5,12,6],[7,2,8,6],[2,7,16,4]].forEach(q=>P(...q,'#f4ecdc'));});
+ return LANE;}
+/* yi: Sister One (April). The same game and engine; she plays a whole game at the Hard strength and talks in pictures */
 function make(yi){
- const WHO=yi?'Lao Yi':'Lau';
- const g={voice:yi?'girl':'lau',controls:'tap',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:yi?'CHESS WITH LAO YI':'CHINESE CHESS',hearHint:false,hintKey:false,
-  card:yi?{face:'assets/characters/face-may.png',host:'Lao Yi',goal:'Beat Lao Yi at chess. Nobody ever has.'}:{host:'Grandpa Lau',goal:'Solve the puzzles, or play a whole game.'}};
+ const WHO=yi?'Sister One':'Lau',TG=yi&&MiniGames.tang;
+ const g={voice:yi?'sis1':'lau',controls:'tap',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:yi?'CHESS WITH SISTER ONE':'CHINESE CHESS',hearHint:false,hintKey:false,
+  card:yi?{who:TG?TG.face('sis1'):null,host:'Sister One',goal:'Nobody beats her at chess. Can you?'}:{host:'Grandpa Lau',goal:'Solve the puzzles, or play a whole game.'}};
  g.makeWords=function(list,ctx,opts){this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));return [];};
  g.init=function(rt){this.rt=rt;MiniGames.fun(rt,this,{better:'more',unit:n=>n+(n===1?' puzzle':' puzzles'),hud:c=>this.hud(c)});
   this.mode=null;this.b=null;this.sel=null;this.last=null;this.msg='';this.turn='her';this.think=0;this.solved=0;this.plies=0;this.done=false;this.over=0;this.autoT=0;
@@ -92,7 +125,7 @@ function make(yi){
   if(p&&X.isRed(p)){this.sel=this.mine().some(m=>m[0]===i)?i:null;Sound.pick&&Sound.pick();return;}
   if(this.sel==null)return;const m=this.mine().find(m=>m[0]===this.sel&&m[1]===i);if(!m){this.sel=null;return;}
   this.move(m);};
- g.move=function(m){const rt=this.rt;this.prev=this.b;this.b=X.play(this.b,m);this.last=m;this.sel=null;this.plies++;Sound.pick&&Sound.pick();
+ g.move=function(m){const rt=this.rt;if(TG){this.oops=this.adv&&this.adv.m[0]===m[0]&&this.adv.m[1]===m[1]?2.5:0;this.adv=null;this.advT=0;}this.prev=this.b;this.b=X.play(this.b,m);this.last=m;this.sel=null;this.plies++;Sound.pick&&Sound.pick();
   if(this.mode==='puzzle'){const won=X.mated(this.b,false);
    if(won){this.solved++;rt.fxRight(px(m[1]),py(m[1]));this.say('solved');this.turn='wait';this.wait=1.6;return;}
    if(this.pn===2&&this.step===0&&this.isWinning(m)){this.step=1;this.turn='lau';this.think=0.8;return;}
@@ -113,8 +146,13 @@ function make(yi){
   if(this.mode==='game'){if(X.mated(this.b,true)){rt.fxWrong(px(m[1]),py(m[1]));this.finish(false,null,'lauWins');return;}
    if(yi)this.say(X.inCheck(this.b,true)?'checkHer':'you');else this.msg=X.inCheck(this.b,true)?(this.say('checkHer'),LINES.checkHer):'Your move!';}
   else{if(yi)this.say('you');else this.msg='Your move!';this.sol=X.mateIn(this.b,true,1)[0]||null;}};
+ /* Little Five's advice: a legal move that throws a good piece away (never the winning one) */
+ g.advise=function(){const V={R:5,C:4,N:4,B:2,A:2,P:1,K:0},sol=this.sol,ms=this.mine().filter(m=>!(sol&&m[0]===sol[0]&&m[1]===sol[1]));let best=null,bs=-1;
+  shuffle(ms).slice(0,24).forEach(m=>{const b=X.play(this.b,m);if(X.mated(b,false))return;if(this.mode==='puzzle'&&this.pn===2&&this.step===0&&this.isWinningFrom(m))return;const lost=X.moves(b,false).some(q=>q[1]===m[1]),v=(lost?10:0)+(V[String(this.b[m[0]]).toUpperCase()]||0);if(v>bs){bs=v;best=m;}});
+  if(best){this.adv={m:best,t:0,p:this.b[best[0]]};Sound.pop&&Sound.pop();}};
+ g.isWinningFrom=function(m){const keep=this.b;this.b=X.play(keep,m);let w=false;try{w=this.isWinning(m);}finally{this.b=keep;}return w;};
  g.finish=function(won,score,line){this.done=true;this.say(line);this.over=line==='herWins'||line==='lauWins'?2.4:1.8;
-  this.end={won,score,text:line==='herWins'?(yi?'You beat Lao Yi!':'You beat Grandpa Lau!'):line==='lauWins'?(yi?'Lao Yi wins this time':'Grandpa Lau wins this time'):line==='draw'?'A draw!':
+  this.end={won,score,text:line==='herWins'?(yi?'You beat Sister One!':'You beat Grandpa Lau!'):line==='lauWins'?(yi?'Sister One wins this time':'Grandpa Lau wins this time'):line==='draw'?'A draw!':
    score>=3?score+' puzzles solved!':score>0?score+(score===1?' puzzle solved':' puzzles solved'):'Not that move!'};
   if(this.mode==='game'&&line!=='herWins')this.end.score=null;};
  /* ---------- taps and keys ---------- */
@@ -128,6 +166,8 @@ function make(yi){
  /* a tap between points goes to the nearest point */
  g.onTap=function(x,y){if(!this.mode||!this.b)return;const c=Math.round((x-BX)/CELL),r=Math.round((y-BY)/CELL);if(c>=0&&c<9&&r>=0&&r<10&&Math.abs(x-BX-c*CELL)<=8&&Math.abs(y-BY-r*CELL)<=8)this.tapSq(r*9+c);};
  g.update=function(dt){const rt=this.rt;
+  if(TG){if(this.oops>0)this.oops-=dt;if(this.adv){this.adv.t+=dt;if(this.adv.t>5)this.adv=null;}
+   else if(this.mode&&this.turn==='her'&&!this.done&&this.b){this.advT=(this.advT||0)+dt;if(this.advT>(this.mode==='puzzle'?9:6)&&this.advT<90){this.advT=-14;this.advise();}}}
   if(this.over>0){this.over-=dt;if(this.over<=0)rt.funEnd(this.end);return;}
   if(this.done)return;
   if(this.turn==='wait'){this.wait-=dt;if(this.wait<=0){if(this.solved>=10)this.finish(true,this.solved,'all');else this.nextPuzzle();}return;}
@@ -141,7 +181,7 @@ function make(yi){
  g.hud=function(c){frame(c,4,4,70,16,'#fdf8ec');wtxt(c,this.mode==='game'?(this.str?this.str.name:'')+' game':this.mode==='puzzle'?'Puzzle '+(this.solved+1):'Chess',39,12,K,9);};
  g.draw=function(c,t){const rt=this.rt;
   /* Banyan Square: the painted square from the Card Table game (Daniel, 18 Dec: no code-drawn places); the code square is the fallback */
-  if(yi)this.garden(c);else if(MiniGames.lib.paint(c,'assets/world/bg-pairs.png')){}else{
+  if(yi){if(TG)TG.blit(c,lane().bg,0,0);else R(c,0,0,W,H,'#d9b480');}else if(MiniGames.lib.paint(c,'assets/world/bg-pairs.png')){}else{
   /* Banyan Square: plaza stones, the big tree's shade, a stone table */
   R(c,0,0,W,H,'#cfc6b4');for(let y=0;y<H;y+=10)for(let x=(y/10%2)*10;x<W;x+=20)R(c,x,y,19,9,'#c6bca8');
   R(c,0,0,W,10,'#4f7a3a');for(let x=0;x<W;x+=14)R(c,x,8+(x%28?2:0),12,4,'#3e6a2e');
@@ -150,7 +190,10 @@ function make(yi){
   R(c,276,114,14,12,K);R(c,277,115,12,10,'#7a5a3a');R(c,280,112,8,3,K);R(c,289,117,5,2,K);R(c,272,118,4,2,K);
   R(c,296,120,7,6,K);R(c,297,121,5,4,'#f3f5f6');R(c,265,120,7,6,K);R(c,266,121,5,4,'#f3f5f6');
   }
-  person(c,44,112,yi?YI:LAU,0,false,true);
+  if(TG){const A=lane();TG.person(c,42,113,'sis1','down',0,true);TG.blit(c,A.wall,0,108);
+   for(let k=0;k<3;k++){const f=(t*0.25+k/3)%1;c.globalAlpha=0.55*(1-f);TG.blit(c,A.smoke,279+Math.sin(f*6+k)*4,72-f*34);}c.globalAlpha=1;
+   const talk=!!this.adv||this.oops>0;TG.person(c,285,171,'five',talk?'left':'down',talk?Math.floor(t*4)&3:0);}
+  else person(c,44,112,yi?YI:LAU,0,false,true);
   /* the board */
   frame(c,BX-10,BY-10,8*CELL+20,9*CELL+20,'#e8c48a','#8a5a32');
   const ln='#7a4a24';for(let r=0;r<10;r++)R(c,BX,BY+r*CELL,8*CELL+1,1,ln);
@@ -172,21 +215,20 @@ function make(yi){
   /* the keyboard's choice */
   if(rt.selId&&String(rt.selId).startsWith('q')&&!rt.isAuto()){const i=+String(rt.selId).slice(1),x=px(i),y=py(i);c.strokeStyle='#2f6cb8';c.strokeRect(x-9.5,y-9.5,19,19);}
   /* whose move */
-  const herTurn=this.turn==='her';frame(c,248,74,68,22,'#fdf8ec');piece(c,herTurn?'K':'k',260,85);wtxt(c,herTurn?'You':WHO,290,85,K,9);
-  if(yi){if(this.pic)this.picBubble(c,this.pic);}else if(this.msg)this.bubble(c,this.msg);
+  const herTurn=this.turn==='her';if(yi){frame(c,245,72,72,20,'#fdf8ec');piece(c,herTurn?'K':'k',255,82);wtxt(c,herTurn?'You':WHO,289,82,K,9);}else{frame(c,248,74,68,22,'#fdf8ec');piece(c,herTurn?'K':'k',260,85);wtxt(c,herTurn?'You':WHO,290,85,K,9);}
+  /* Little Five's bubble: the piece, an arrow, the square he means blinking on the board; Sister One's cross says no */
+  if(TG&&(this.adv||this.oops>0)&&!this.done){const x=250,y=99,w=this.adv?56:22,h=26;frame(c,x,y,w,h,'#fff');R(c,x+26,y+h-1,6,4,K);R(c,x+27,y+h-1,4,3,'#fff');if(!this.adv){R(c,x+26,y+h-1,6,4,'rgba(0,0,0,0)');}
+   if(this.adv){piece(c,this.adv.p,x+12,y+13);c.save();c.translate(x+29,y+13);c.rotate(Math.PI/2);glyph(c,'arrow',-3,0);c.restore();glyph(c,'bang',x+46,y+13);
+    if(Math.floor(t*4)&1){const q=this.adv.m[1],a=px(q),b=py(q);[[-7,-7],[4,-7],[-7,6],[4,6]].forEach(([dx,dy])=>R(c,a+dx,b+dy,4,1.5,'#e0842a'));[[-7,-7],[6.5,-7],[-7,4],[6.5,4]].forEach(([dx,dy])=>R(c,a+dx,b+dy,1.5,4,'#e0842a'));}}
+   else glyph(c,'ask',x+8,y+13);}
+  if(yi){if(TG&&this.adv&&this.adv.t>0.9&&this.adv.t<3.4)this.picBubble(c,'wrong');else if(this.pic)this.picBubble(c,this.pic);}else if(this.msg)this.bubble(c,this.msg);
   if(this.done&&this.showWin){/* the move that would have won */const [f,to]=this.showWin;c.strokeStyle='#2e8b57';c.lineWidth=2;c.beginPath();c.moveTo(px(f),py(f));c.lineTo(px(to),py(to));c.stroke();c.lineWidth=1;}};
  g.bubble=function(c,s){const ls=wrap(c,s,90),h=ls.length*11+8;frame(c,4,28,98,h,'#fff');R(c,40,28+h-1,6,4,K);R(c,41,28+h-1,4,3,'#fff');
   ls.forEach((l,i)=>wtxt(c,l,53,37.5+i*11,K,9));};
- /* Lao Yi's bubble: pieces and small pictures, never words */
+ /* Sister One's bubble: pieces and small pictures, never words */
  g.picBubble=function(c,k){const items=PICS[k]||[];let w=8;items.forEach(it=>{w+=(GLYPH[it]?GLYPH[it][0].length:14)+5;});w=Math.max(30,w);
   const h=26,x=4,y=28;frame(c,x,y,w,h,'#fff');R(c,x+14,y+h-1,6,4,K);R(c,x+15,y+h-1,4,3,'#fff');
-  let cx=x+7;items.forEach(it=>{if(GLYPH[it])cx+=glyph(c,it,cx,y+h/2)+5;else{piece(c,it,cx+7,y+h/2);cx+=19;}});};
- /* City Garden in April: grass, a gravel path, the hedge, a park bench and her thermos */
- g.garden=function(c){R(c,0,0,W,H,'#9cc27a');for(let y=4;y<H;y+=9)for(let x=(y*7)%13;x<W;x+=13)R(c,x,y,2,1,'#86b066');
-  R(c,0,150,W,30,'#d9cdb3');for(let x=3;x<W;x+=11)R(c,x,156+(x%3)*5,3,2,'#c4b89c');
-  R(c,0,0,W,12,'#3e6a2e');for(let x=0;x<W;x+=12)R(c,x,10,10,4,'#4f7a3a');for(let x=6;x<W;x+=24)R(c,x,4,3,3,'#f2a5b8');
-  R(c,262,126,46,4,K);R(c,263,127,44,2,'#8a6a46');R(c,270,130,4,22,'#5a4a3a');R(c,296,130,4,22,'#5a4a3a');
-  R(c,278,108,10,18,K);R(c,279,109,8,16,'#4a7ab0');R(c,279,111,8,2,'#d8d8d8');R(c,277,106,12,3,K);R(c,292,118,8,8,K);R(c,293,119,6,6,'#f3f5f6');};
+  let cx=x+Math.round((w-(items.reduce((n,it)=>n+(GLYPH[it]?GLYPH[it][0].length:14)+5,0)-5))/2);items.forEach(it=>{if(GLYPH[it])cx+=glyph(c,it,cx,y+h/2)+5;else{piece(c,it,cx+7,y+h/2);cx+=19;}});};
  g.allLines=function(){return yi?[]:Object.keys(LINES).map(k=>['lau',LINES[k]]);};
  return g;
 }

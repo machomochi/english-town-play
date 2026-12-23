@@ -94,7 +94,7 @@
   var usual = function () { return !festival(); };
   // --- North Station: the bench in front of the clock, the porters' corner, the newsstand's boards
   add('clock', 17, 9); add('bench', 16, 10); add('trolley', 8, 10); add('sacks', 2, 9); add('crates', 4, 9); add('planter', 10, 9); add('planter', 18, 9);
-  add('headline', 21, 9); add('news', 22, 10); add('stopsign', 19, 11); many('lamp', [[6, 11], [27, 11]]); add('flowerpot', 15, 9);
+  add('headline', 21, 9); add('news', 22, 10); add('stopsign', 19, 11); many('lamp', [[6, 11]]); add('flowerpot', 15, 9);
   many('tree', [[1, 6], [3, 4], [20, 6], [25, 5], [37, 6]]);
   // --- the tram road, its poles and wires
   many('wire', [[3, 14], [12, 14], [21, 14], [30, 14], [39, 14], [48, 14], [57, 14], [64, 14]]);
@@ -174,7 +174,7 @@
   function last(x, y) { return function (d) { return d === 30 ? [x, y] : null; }; }
   who('shqiao', function (d) { return d === 1 ? [60, 43] : null; }, 'up', ['This is the end of my river. After this it is the sea.', 'Ask for the steamer, not the train.', 'Look at all these ships! My boat feels very small today.', 'I go home in the morning. The river only takes me one way.']);
   who('shtony', [10, 10], 'down', ['Careful, miss! These cases are heavy.', 'I see everybody who comes through this door.', 'The Hangzhou train comes in at twelve. Then nobody can move in here!', 'Do you need help with your bags? Oh. You have no bags.']);
-  who('shding', [26, 10], 'down', ['Papers! Morning papers!', 'I sit opposite the station all day. I see everything.', 'You can read the front page for free. Page two costs money.', "It's so hot today. Even the news is slow."]);
+  who('shding', [27, 10], 'down', ['Papers! Morning papers!', 'I sit opposite the station all day. I see everything.', 'You can read the front page for free. Page two costs money.', "It's so hot today. Even the news is slow."]);
   who('shtram', [21, 11], 'down', ['The next tram comes in ten minutes.', 'Nanjing Road? Yes, get on here.', 'Hold on tight at the corner, please.', "No, you can't ride on the back. It's not safe!"]);
   who('shpolice', [71, 13], 'left', ['Trams only on this side, miss. Please go back.', 'The bridge is for trams this week. They are painting the path.', "Enjoy the view. But don't stand on the rails!"]);
   who('shbao', [55, 9], 'down', ['We play here on Sundays. Come and listen!', 'One, two, three, four. No, no. Again!', 'The Paramount is open again, so we have work. I am a happy man.', 'Do you dance? Everybody can dance a little.']);
@@ -213,12 +213,12 @@
       { id: 'sampan', x: 44, y: 6, r: 20, say: 'A family lives on that boat.', sound: 'splash' },
       { id: 'cat', r: 18 }],
     strangers: [
-      { id: 's1', art: 'shman1', quiet: true, speed: 26, path: [[2, 25], [20, 25, 2], [36, 25, 3], [20, 25]] },
-      { id: 's2', art: 'shlady1', quiet: true, speed: 20, path: [[60, 25], [46, 25, 3], [40, 25, 2], [52, 25, 2]] },
+      { id: 's1', art: 'shman1', quiet: true, speed: 26, path: [[7, 25], [20, 25, 2], [36, 25, 3], [20, 25]] },
+      { id: 's2', art: 'shlady1', quiet: true, speed: 20, path: [[57, 25], [46, 25, 3], [40, 25, 2], [52, 25, 2]] },
       { id: 's3', art: 'shlady2', quiet: true, speed: 22, path: [[5, 28], [22, 28, 2], [58, 28, 3], [36, 28]] },
       { id: 's4', art: 'shman2', quiet: true, speed: 16, path: [[67, 17, 3], [67, 27, 5], [68, 21, 2]] },
       { id: 's5', art: 'shlady3', quiet: true, speed: 16, path: [[51, 10], [61, 10, 4], [62, 7, 4], [61, 10]] },
-      { id: 's6', art: 'shboy1', quiet: true, speed: 40, path: [[2, 36], [27, 36, 1], [30, 37, 2], [27, 36]] },
+      { id: 's6', art: 'shboy1', quiet: true, speed: 40, path: [[5, 36], [27, 36, 1], [30, 37, 2], [27, 36]] },
       { id: 's7', art: 'shman3', quiet: true, speed: 24, path: [[59, 31], [59, 42, 2], [71, 42, 4], [59, 42]] },
       { id: 's8', art: 'shboy2', quiet: true, speed: 34, path: [[12, 11], [4, 11, 2], [13, 11], [13, 9, 5, 'in']] },
       { id: 's9', art: 'shlady1', quiet: true, speed: 20, path: [[30, 41, 3], [38, 41, 4], [35, 36], [54, 36, 3], [35, 36]] },
@@ -227,7 +227,7 @@
   };
 
   Places.add({
-    id: 'shanghai', title: 'Shanghai, 1937', month: 6, until: 6, W: W, H: H, ground: g, paved: '.arptqv', areas: areas, B: B, things: T, people: people, exits: [], spots: spots,
+    id: 'shanghai', beyond: '#5a5048', title: 'Shanghai, 1937', month: 6, until: 6, W: W, H: H, ground: g, paved: '.arptqv', areas: areas, B: B, things: T, people: people, exits: [], spots: spots,
     start: { tx: 59, ty: 42 }, busStop: { tx: 31, ty: 35 },
     lost: [[14, 11], [35, 10], [46, 9], [54, 10], [10, 25], [42, 28], [68, 26], [14, 36], [37, 41], [64, 42]],
     crossings: [], alive: alive, art: { home: null },   // January's painted house has the same id: here home is a lane house
@@ -284,7 +284,7 @@
     var here = function () { return window.Town && Town.place === 'shanghai'; };
     M.place = function () {
       var p = place0.apply(this, arguments), t = p.tile; if (p.id !== 'shanghai') { return p; }
-      p.tile = function (x, y) { var k = t(x, y); return LIKE[k] || k; }; p.B = p.B.concat(SIGHTS);
+      p.mapWater = ['#907861', '#b89a72', '#74604c', '#d8c4a0']; p.tile = function (x, y) { var k = t(x, y); return LIKE[k] || k; }; p.B = p.B.concat(SIGHTS);
       p.things = p.things.map(function (o) { return o.p === 'sh-tree' ? { p: 'tree', x: o.x + 0.5, y: o.y } : o; });
       p.spots = p.spots.map(function (s) { return QUIET.test(s.id) ? Object.assign({}, s, { name: '' }) : s; }); return p;
     };

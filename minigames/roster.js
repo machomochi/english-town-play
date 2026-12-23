@@ -11,6 +11,11 @@
      - A round is two sheets, this week and next week. When the last line is in, Ms Grace walks in and reads the board.
    Levels: 1 four people, written: one day, two days, from ... to ...; 2 three people with an early and a late half, the weekend and
    the whole week, written in the first half; 3 only heard: "but not on", today and tomorrow (the sheet marks today), and swaps.
+   In March the film is in town (`film` below; other months keep the plain roster): the bottom line of the sheet is the film's, "The film
+   is here on Thursday. No terrace that morning.", taped with a strip of film, and nobody gets an early shift on a morning like that.
+   A poster and the call sheet hang beside the board; the call sheet fills with the film's days as she tapes them. In the two weeks
+   before her scenes (day 14 to 28) Chloe has a line of her own, and the last question of that week keeps her Sunday free: "You can work
+   from Tuesday to Saturday.", or on level 3 "You can't work on Sunday. Jack can.".
    Every sentence is two or three short recordings said in a row. Pictures: the tailor's painted room, the town's own people.
    Parts of this file: words and lines, the board, the questions, her finger, a turn, the end, drawing.
    Needs minigames.js, parts.js and stage.js first. Plain script, offline. */
@@ -25,34 +30,46 @@ const TAKES=[null,{},{weekend:1,week:1,early:1,late:1},{weekend:1,week:1,early:1
 const V='nora',BOSS='grace';
 /* the people on the board: the town's own passers-by, each with their own tape */
 const STAFF=[{n:'Jack',who:'look-10',c:'#4f8fe0',d:'#2f62ad',l:'#a9cdfa',p:'stripe'},{n:'Emma',who:'look-7',c:'#ee7fa6',d:'#b94a74',l:'#ffd0e0',p:'dot'},{n:'Peter',who:'look-9',c:'#46b07f',d:'#277a53',l:'#b0ebcd',p:'check'},{n:'Helen',who:'look-5',c:'#f0a23c',d:'#b36d14',l:'#ffdc9f',p:'line',top:5}];
-const can=n=>n+' can work',has=(n,l)=>n+' has the '+SHIFT[l]+' shift',cant=n=>n+" can't work",he=n=>n+' can.';
+/* the film's own line on the sheet, and Chloe's (Nora is talking to her: "You can work ...") */
+const FILM={n:'The film',film:1,c:'#4a4358',d:'#211c2e',l:'#ffd9c4',p:'film'},ME={n:'You',me:1,who:'her',tag:'Chloe',c:'#8d6bd8',d:'#5b3fa0',l:'#ddcffb',p:'stripe',top:4};
+const can=n=>n==='The film'?n+' is here':n+' can work',has=(n,l)=>n==='The film'?can(n):n+(n==='You'?' have the ':' has the ')+SHIFT[l]+' shift',cant=n=>n+" can't work",he=n=>n+' can.';
+/* no terrace: that morning (one day), in the morning (more than one) */
+const SHUT=[['No terrace that morning.','No terrace that evening.'],['No terrace in the morning.','No terrace in the evening.']];
 const on=d=>'on '+T(d)+'.',both=(a,b)=>'on '+T(a)+' and '+T(b)+'.',from=(a,b)=>'from '+T(a)+' to '+T(b)+'.',but=d=>'but not on '+T(d)+'.';
 const WEEKEND='all weekend.',WEEK='all week.',NOW=['today.','tomorrow.'];
 /* two days that are not neighbours: these pairs only, so each is one recording */
 const PAIRS=[[0,3],[1,3],[1,4],[3,5],[0,2],[2,4],[1,5],[3,6]];
-const that=d=>"That's "+T(d)+'.',shiftIs=l=>"That's the "+SHIFT[l]+' shift.',lineOf=n=>"That's "+n+"'s line.";
+const that=d=>"That's "+T(d)+'.',shiftIs=l=>"That's the "+SHIFT[l]+' shift.',lineOf=n=>n==='You'?"That's your line.":"That's "+(n==='The film'?'the film':n)+"'s line.";
 const SAY={one:"That's just one day.",two:'Just two days.',weekend:"That's the weekend.",week:"That's all week.",late:'Look, like this.',page:"This week is done! Now, next week.",thanks:'Phew! Thank you so much!'};
 const GOOD=['Perfect!','Great, thanks!','Got it!',"That's right!"],SEE='Let me see the board.',FINE='Everyone has their days. Well done, both of you!',BR=24;
+const FFINE='The terrace and the film, all in one week. Well done!',MINE='And Sunday is your film day!',CLAP='assets/world/film-roster-clap.png',POSTER='assets/world/film-roster-poster.png',CALL='assets/world/film-roster-call.png';
+/* the film is in town in March, and on the practice page; ctx.film says it outright */
+const filming=ctx=>{if(ctx&&ctx.film!=null)return !!ctx.film;try{return !!window.PRACTICE||!!window.Levels&&Levels.live()===3;}catch(e){return false;}};
 const LOOKALIKE=[6,3,4,1,2,6,5]; /* the day she could mix each one up with */
 const ROOM='assets/world/bg-tailor.png',NORA='assets/characters/portrait-student.png',GRACE='assets/characters/portrait-boutique-owner.png';
-const sheet=k=>'assets/characters/char-'+k.who+'-talk.png';
+const sheet=k=>k.film?CLAP:'assets/characters/char-'+k.who+'-talk.png';
 
 MiniGames.titles.roster='Roster Board';
 MiniGames.register('roster',function(){
  const g={rulebook:true,controls:'tap',outro:true,view:{minH:288},voice:V,capX:380,clock:[0,24,24,25],cfg:{warm:2,rush:6},minWords:7,maxWords:13,title:'ROSTER BOARD',
   card:{face:NORA,host:'Nora',goal:'Listen, then tape the right days.'}};
  g.makeWords=function(list,ctx,opts){
-  const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),ok=TAKES[lv],ws=S.take(list,ctx,{takes:['day','time'],n:7+Object.keys(ok).length,month:3,only:w=>DAY.indexOf(w.id)>=0||!!ok[w.id]});
+  const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),day=+(ctx||{}).day||0;this.film=filming(ctx);
+  /* the page with Chloe's own line on it: next week, or this week once her Sunday is this one */
+  this.mine=!this.film||day&&(day<14||day>28)?0:day>21?1:2;const ok=TAKES[lv],ws=S.take(list,ctx,{takes:['day','time'],n:7+Object.keys(ok).length,month:3,only:w=>DAY.indexOf(w.id)>=0||!!ok[w.id]});
   this.turnsN=[0,10,11,12][lv];this.cfg={warm:2,rush:this.turnsN-3-Math.min(2,ws.filter(w=>w.isNew).length)};return ws;};
  g.init=function(rt){
-  const lv=this.level;this.rt=rt;this.fin=new S.Finger(this);S.preload([ROOM,NORA,GRACE,S.card('sun'),S.card('moon'),S.card('clock'),S.card('coffee')].concat(STAFF.map(sheet)));
+  const lv=this.level;this.rt=rt;this.fin=new S.Finger(this);S.preload([ROOM,NORA,GRACE,S.card('sun'),S.card('moon'),S.card('clock'),S.card('coffee')].concat(STAFF.map(sheet),this.film?[POSTER,CALL,CLAP,sheet(ME)]:[]));
   /* levels 2 and 3 have something new (early and late; peeling a day off): their first round shows it once */
   const gs=rt.gsave;if(lv>1&&gs&&!gs['l'+lv]&&rt.round===1&&rt.opts.watch!==false){gs['l'+lv]=1;if(!rt.dir.q[0].demo)rt.dir.q.unshift({word:rt.words[0],phase:'show',pic:true,text:true,demo:true});}
   this.lanes=lv>1?2:1;this.page=0;this.turns=0;this.onPage=0;this.used={};this.kinds={};this.last=-1;this.q=null;this.loose=[];this.hold=null;this.reply=null;this.mark=null;this.nod=0;this.near=0;this.act=0;this.anchor=null;this.old=null;this.grace=this.sweep=this.shine=null;this.hopT=[0,0,0,0];this.shake=null;
   this.today=lv===3?1+Math.floor(Math.random()*4):-1;this.newSheet();this.st='in';this.stT=0.9;};
  g.newSheet=function(){
-  this.page++;this.onPage=0;this.tapes=[];this.lineN={};if(this.page>1)this.today=-1;
+  this.page++;this.onPage=0;this.tapes=[];this.lineN={};this.called=[];this.star=null;this.moved={};if(this.page>1)this.today=-1;
   const all=[0,1,2,3];if(this.lanes===1)this.staff=all.map(i=>STAFF[i]);else{const out=this.page===1?(this.out=Math.floor(Math.random()*4)):(this.out+1+Math.floor(Math.random()*3))%4;this.staff=all.filter(i=>i!==out).map(i=>STAFF[i]);}
+  /* the film: its line at the bottom, Chloe's above it; on the small sheets of levels 2 and 3 only one of the two */
+  const me=this.film&&this.page===this.mine;this.meAt=this.filmAt=this.sub=-1;this.asked=!me;
+  if(this.film){const n=this.staff.length;if(this.lanes===1){this.staff=shuffle(this.staff).slice(0,me?2:3).concat(me?[ME]:[],[FILM]);if(me)this.meAt=2;this.filmAt=3;}else{this.staff[n-1]=me?ME:FILM;if(me){this.meAt=n-1;this.sub=Math.floor(Math.random()*2);}else this.filmAt=n-1;}}
   this.onView(this.rt.vw);};
 
  /* ================= the board ================= */
@@ -70,6 +87,8 @@ MiniGames.register('roster',function(){
  g.dayAt=function(x){return Math.max(0,Math.min(6,Math.floor((x-this.gx)/CW)));};
  g.tapeAt=function(r,l,d){return this.tapes.find(t=>t.r===r&&t.l===l&&d>=t.a&&d<=t.b&&!t.off);};
  g.free=function(r,l,a,b){for(let d=a;d<=b;d++)if(this.tapeAt(r,l,d))return false;return true;};
+ /* no terrace that morning: nobody has the early shift then, and the film does not come when somebody has one */
+ g.open=function(r,l,a,b){const f=this.filmAt;if(f<0||this.lanes===1)return true;for(let x=0;x<this.staff.length;x++)if(x!==r&&(r===f||x===f)&&!this.free(x,l,a,b))return false;return true;};
  g.freeAll=function(r,a,b){for(let l=0;l<this.lanes;l++)if(!this.free(r,l,a,b))return false;return true;}; /* nobody works early and late on one day */
 
  /* ================= the questions ================= */
@@ -85,16 +104,25 @@ MiniGames.register('roster',function(){
   else if(kind==='now'){q.runs=[[a,a]];q.segs=[[h,NOW[a-this.today]]];q.words.unshift(a===this.today?'today':'tomorrow');}
   else if(kind==='but'){q.not=x;q.runs=[[a,x-1],[x+1,b]];q.segs=[[h,from(a,b)],[but(x)]];q.words.unshift(DAY[x],DAY[a],DAY[b]);}
   else if(kind==='swap'){q.from=r;q.r=x;q.l=-1;q.runs=[[a,a]];q.segs=[[cant(n),on(a)],[he(this.staff[x].n)]];q.words=[DAY[a]];}
+  if(r===this.filmAt){q.words=q.words.filter(w=>SHIFT.indexOf(w)<0);const one=kind==='one'||kind==='now';if(two||one)q.segs.push([SHUT[one?0:1][l]]);}
   q.days=q.runs.reduce((o,k)=>o.concat(span(k[0],k[1])),[]);return q;};
  g.canAsk=function(demo){
   const lv=this.level,out=[],n=this.staff.length;
   for(let r=0;r<n;r++){
-   for(let l=0;l<this.lanes;l++){const add=(k,a,b,x)=>{if(this.freeAll(r,a,b))out.push(this.make(k,r,l,a,b,x));};
+   const me=r===this.meAt,fl=r===this.filmAt,sub=r===this.sub&&lv===3;if(me&&(lv===3||this.lineN[r])||fl&&this.lineN[r]>1)continue;
+   for(let l=0;l<this.lanes;l++){const add=(k,a,b,x)=>{if(this.freeAll(r,a,b)&&this.open(r,l,a,b)&&!(sub&&b===6)&&!(me&&b>2)&&!(fl&&(k==='but'||k==='week'||b-a>3||k==='now'&&a===this.today)))out.push(this.make(k,r,l,a,b,x));};
     for(let a=0;a<7;a++){add('one',a,a);for(let b=a+2;b<7;b++)if(b-a<6){add('range',a,b);if(lv===3)for(let x=a+1;x<b;x++)add('but',a,b,x);}}
-    PAIRS.forEach(([a,b])=>{if(this.freeAll(r,a,a)&&this.freeAll(r,b,b))out.push(this.make('pair',r,l,a,b));});
+    PAIRS.forEach(([a,b])=>{if(this.freeAll(r,a,a)&&this.freeAll(r,b,b)&&this.open(r,l,a,a)&&this.open(r,l,b,b)&&!(sub&&b===6)&&!(me&&b>2))out.push(this.make('pair',r,l,a,b));});
     if(lv>1){add('weekend',5,6);add('week',0,6);}if(this.today>=0){add('now',this.today,this.today);add('now',this.today+1,this.today+1);}}
-   if(lv===3&&!demo)for(let d=0;d<7;d++)if(!this.freeAll(r,d,d))for(let x=0;x<n;x++)if(x!==r&&this.freeAll(x,d,d))out.push(this.make('swap',r,-1,d,d,x));}
+   if(lv===3&&!demo&&!fl)for(let d=0;d<7;d++)if(!this.moved[d]&&!this.freeAll(r,d,d))for(let x=0;x<n;x++)if(x!==r&&x!==this.filmAt&&x!==this.meAt&&!(x===this.sub&&d===6)&&this.freeAll(x,d,d)&&this.lane(x,d)>=0)out.push(this.make('swap',r,-1,d,d,x));}
   return out;};
+ /* the half of a day she could work (the terrace is open), or -1 */
+ g.lane=function(r,d){for(let l=0;l<this.lanes;l++)if(this.open(r,l,d,d))return l;return -1;};
+ /* Chloe's own line. Her Sunday must stay free: on level 3 she gets a shift on it first (`first`), and somebody else takes it over */
+ g.mineQ=function(first){
+  const r=this.meAt,o=[],l=Math.floor(Math.random()*this.lanes);if(first){o.push(this.make('range',r,l,4,6),this.make('range',r,l,3,6),this.make('weekend',r,l,5,6));return pick(o);}
+  if(this.level===3){if(!this.freeAll(r,6,6)&&this.freeAll(this.sub,6,6))return Object.assign(this.make('swap',r,-1,6,6,this.sub),{mine:1});}
+  else for(let a=0;a<4;a++)if(this.freeAll(r,a,5))return Object.assign(this.make('range',r,l,a,5),{mine:1});return null;};
  /* how often each kind comes, by level */
  const WEIGHT={one:[0,0.6,0.2,-0.6],pair:[0,0.8,0,-0.4],range:[0,1.2,1,0.2],weekend:[0,0,1.2,0.6],week:[0,0,0.8,0.2],now:[0,0,0,2.6],but:[0,0,0,2],swap:[0,0,0,1.4]};
  g.nextQ=function(phase,word){
@@ -105,18 +133,22 @@ MiniGames.register('roster',function(){
    /* the day she could mix it up with is still free on that line: a real choice */
    if(q.kind!=='swap'&&(q.kind==='one'||q.kind==='now')&&!this.freeAll(q.r,LOOKALIKE[q.a],LOOKALIKE[q.a]))v-=2;
    if(q.kind==='range'&&q.b-q.a>3||q.kind==='but'&&q.b-q.a>4)v-=1;if(q.kind==='week'&&(this.kinds.week||this.onPage>2))v-=3;
+   /* the film's line comes early on a sheet, and one more time at most */
+   if(q.r===this.filmAt)v+=this.lineN[q.r]?-1:this.onPage>0?3.5:-1;else if(this.filmAt>=0&&this.lanes===1)for(const d of q.days)if(this.tapeAt(this.filmAt,0,d))v-=0.5;
    if(phase==='show')v+=q.kind===(lv===3?'but':'range')&&q.r===0&&q.b-q.a===3?20:0;else if(phase==='warm')v+=q.kind==='one'||q.kind==='range'?4:0;return v;};
   return all.map(q=>[score(q),q]).sort((a,b)=>b[0]-a[0])[0][1];};
  g.ask=function(){
   const rt=this.rt,d=rt.dir;if(!d.q.length&&d.finale){rt.nextTurn();this.finish();return;}
-  const top=d.q[0],phase=top?top.phase:'finale';
-  if(this.page<2&&this.onPage>=Math.ceil(this.turnsN/2)&&phase!=='again'){this.flip();return;}
+  const top=d.q[0],phase=top?top.phase:'finale';let q=null;
+  const over=this.page<2&&this.onPage>=Math.ceil(this.turnsN/2)&&phase!=='again';
+  if(!this.asked&&(over||!top)){this.asked=true;q=this.mineQ();}else if(!this.asked&&this.level===3&&!this.lineN[this.meAt]&&phase!=='show')q=this.mineQ(true);
+  if(over&&!q){this.flip();return;}
   let want=top?top.word.id:null;if(!top){let n=0;for(const id in d.miss)if(d.miss[id]>n){n=d.miss[id];want=id;}}
-  const q=this.nextQ(phase,want);if(!q){this.flip();return;}
+  if(!q)q=this.nextQ(phase,want);if(!q&&!this.asked){this.asked=true;q=this.mineQ();}if(!q){this.flip();return;}
   const main=want&&q.words.indexOf(want)>=0?want:q.words[0];
   if(top)top.word=this.wordOf(main);else{d.finale=true;d.q.push({word:this.wordOf(main),phase:'finale',pic:false,text:false,special:true});}
   const t=rt.nextTurn();if(!t)return;this.q=q;q.name=this.staff[q.r].n;q.done=[false,false];
-  if(!t.demo){this.turns++;this.onPage++;}this.last=q.r;this.lineN[q.r]=(this.lineN[q.r]||0)+1;this.kinds[q.kind]=(this.kinds[q.kind]||0)+1;q.words.forEach(w=>this.used[w]=(this.used[w]||0)+1);
+  if(!t.demo){this.turns++;this.onPage++;}this.last=q.r;if(q.kind==='swap')this.moved[q.a]=1; /* a day changes hands once, never back again */this.lineN[q.r]=(this.lineN[q.r]||0)+1;this.kinds[q.kind]=(this.kinds[q.kind]||0)+1;q.words.forEach(w=>this.used[w]=(this.used[w]||0)+1);
   if(q.segs.length>1)S.moreTime(t,1.35);this.help=false;this.glow=false;this.wrongs=0;this.ones=0;this.idle=0;this.act=0;this.reply=null;this.anchor=null;this.st='ask';this.tell();};
  g.wordOf=function(id){return this.rt.words.find(w=>w.id===id)||Object.assign({},S.word(id)||{id,t:id},{draw:S.hearIcon});};
  g.tell=function(first,slow,only){const q=this.q,rt=this.rt,ps=[].concat(...(only!=null?[q.segs[only]]:q.segs)).map(s=>[V,s]);S.speak(rt,(first?[[V,first]]:[]).concat(ps),slow||rt.turn&&rt.turn.slow||rt.dir.slow);};
@@ -193,22 +225,24 @@ MiniGames.register('roster',function(){
   const q=this.q,rt=this.rt,t=rt.turn,d=this.todo();
   if(q.segs.length>1)q.done=q.kind==='swap'?[!d.peel,!d.lay.length]:[!d.lay.length,!d.lay.length&&!d.peel];
   if(d.lay.length||d.peel){Sound.right(1);rt.parts.push(new P.FX.Px(x,y,0,-60,0.3,GOLD));return;}
-  const clear=!t.missed&&!t.hint;if(clear&&!t.demo){q.words.forEach(w=>rt.test(w,true));if(this.lanes===2&&q.kind!=='swap')rt.test('shift',true);}
+  const clear=!t.missed&&!t.hint;if(clear&&!t.demo){q.words.forEach(w=>rt.test(w,true));if(this.lanes===2&&q.kind!=='swap'&&q.r!==this.filmAt)rt.test('shift',true);}
   rt.fxRight(x,y+38);if(t.special)rt.fxHearts(x,y);rt.endTurn(t);this.hopT[q.r]=0.45;this.shine={q,t:0.7};this.anchor=null;
-  const s=pick(GOOD);this.answer(s,1.3);S.speak(rt,[[V,s]]);this.st='ok';this.stT=1.05/Math.max(0.8,rt.speed());};
+  const s=q.mine?MINE:pick(GOOD);this.answer(s,q.mine?2.6:1.3);S.speak(rt,[[V,s]]);this.st='ok';this.stT=(q.mine?1.9:1.05)/Math.max(0.8,rt.speed());this.note(q);if(q.mine)rt.fxHearts(this.cellX(6)+CW/2,this.midY(this.meAt,0));};
+ /* the film's days go on the call sheet; Chloe's free Sunday gets its star */
+ g.note=function(q){if(q.r===this.filmAt)this.called=this.called.concat(q.days).sort();if(q.mine){this.star={t:0};this.called=this.called.filter(d=>d!==6).concat(6);}};
  g.onTimeUp=function(turn){
   this.hold=null;this.anchor=null;if(this.fin.busy())this.fin.p=null;this.fin.down=false;const q=this.q,d=this.todo();
   if(d.peel){this.cutOut(d.peel.tp,d.peel.d);this.drop(d.peel.r,this.cellX(d.peel.d)+CW/2,this.midY(d.peel.r,d.peel.l),CW-6,-1);}
   const l=q.l<0?0:q.l;this.tapes.forEach(t=>{if(t.r===q.r&&t.off==null&&t.q===q&&!t.ok)t.off=0;});
   this.todo().lay.forEach(k=>{for(let a=k[0];a<=k[1];a++)if(!this.tapeAt(q.r,l,a)){let b=a;while(b<k[1]&&!this.tapeAt(q.r,l,b+1))b++;this.tapes.push({r:q.r,l,a,b,t:0,q,roll:1,ok:1});a=b;}});
-  q.done=[true,true];this.help=true;this.shine={q,t:2.2,gold:1};this.answer(SAY.late,1.6);S.speak(this.rt,[[V,SAY.late]].concat([].concat(...q.segs).map(s=>[V,s])));this.rt.endTurn(turn);this.st='ok';this.stT=2.6;};
+  this.note(q);q.done=[true,true];this.help=true;this.shine={q,t:2.2,gold:1};this.answer(SAY.late,1.6);S.speak(this.rt,[[V,SAY.late]].concat([].concat(...q.segs).map(s=>[V,s])));this.rt.endTurn(turn);this.st='ok';this.stT=2.6;};
  g.flip=function(){this.old=this.shot();this.st='flip';this.stT=1.9;this.q=null;Sound.tone(700,0.2,'triangle',0.05,300);this.newSheet();this.answer(SAY.page,2.4);S.speak(this.rt,[[V,SAY.page]]);};
 
  g.update=function(dt){
   const rt=this.rt,sp=Math.max(0.85,rt.speed());
   if(this.nod>0)this.nod-=dt;if(this.stT>0)this.stT-=dt;for(let i=0;i<4;i++)if(this.hopT[i]>0)this.hopT[i]-=dt;
   for(const k of['mark','shine','shake','reply']){const o=this[k];if(o){o.t-=dt;if(o.t<=0)this[k]=null;}}
-  for(const t of this.tapes){t.t+=dt;if(t.off!=null&&t.off>0){t.off-=dt;if(t.off<=0)t.off=0;}}
+  if(this.star)this.star.t+=dt;for(const t of this.tapes){t.t+=dt;if(t.off!=null&&t.off>0){t.off-=dt;if(t.off<=0)t.off=0;}}
   const gone=this.tapes.filter(t=>t.off===0);if(gone.length){this.tapes=this.tapes.filter(t=>t.off!==0);gone.forEach(t=>{this.drop(t.r,(this.cellX(t.a)+this.cellX(t.b)+CW)/2,this.midY(t.r,t.l),(t.b-t.a+1)*CW-6);Sound.tone(900,0.14,'sawtooth',0.02,300);});}
   for(const o of this.loose){o.t+=dt;o.vy+=560*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.an+=o.va*dt;}this.loose=this.loose.filter(o=>o.t<1.3);
   const h=this.hold;if(h&&h.m==='tape'){const q=h.b>=h.a,edge=q?this.cellX(h.b)+CW-3:this.cellX(h.b)+3,to=edge*0.55+Math.max(this.gx+4,Math.min(this.gx+CW*7-4,h.x))*0.45;h.e+=(to-h.e)*(1-Math.pow(0.00001,dt));}
@@ -241,11 +275,11 @@ MiniGames.register('roster',function(){
   if(this.ob===0&&!G.walk){this.ob=1;G.say=SEE;S.speak(rt,[[BOSS,SEE]]);this.ow=1.1;}
   else if(this.ob===1&&quiet&&(this.ow-=dt)<=0){this.ob=2;G.say=null;this.sweep=0;this.ow=0;}
   else if(this.ob===2){const n=this.staff.length,o=Math.floor(this.sweep*n);this.sweep+=dt/1.5;const k=Math.floor(this.sweep*n);if(k!==o&&o<n){this.hopT[o]=0.5;Sound.right(o*2);}
-   if(this.sweep>=1.1){this.ob=3;G.say=FINE;G.hop=0.4;S.speak(rt,[[BOSS,FINE]]);this.ow=1.5;Sound.star(2);this.party();rt.fxHearts(G.x+48,this.ty-110);}}
+   if(this.sweep>=1.1){this.ob=3;G.say=this.film?FFINE:FINE;G.hop=0.4;S.speak(rt,[[BOSS,G.say]]);this.ow=1.5;Sound.star(2);this.party();rt.fxHearts(G.x+48,this.ty-110);}}
   else if(this.ob===3&&quiet&&(this.ow-=dt)<=0){this.ob=4;G.say=null;this.answer(SAY.thanks,4);S.speak(rt,[[V,SAY.thanks]]);this.ow=1.5;}
   else if(this.ob===4&&quiet&&(this.ow-=dt)<=0){this.ob=5;rt.endRound();}
   if(G.hop>0)G.hop-=dt;};
- g.party=function(){for(let i=0;i<34;i++){const k=STAFF[i%4];this.loose.push({k,x:150+Math.random()*340,y:this.top+10+Math.random()*30,w:14+Math.random()*16,h:9,vx:(Math.random()-0.5)*160,vy:-120-Math.random()*150,an:Math.random()*6,va:(Math.random()-0.5)*9,t:-0.4-Math.random()*0.5});}};
+ g.party=function(){for(let i=0;i<34;i++){const k=this.film?this.staff[i%this.staff.length]:STAFF[i%4];this.loose.push({k,x:150+Math.random()*340,y:this.top+10+Math.random()*30,w:14+Math.random()*16,h:9,vx:(Math.random()-0.5)*160,vy:-120-Math.random()*150,an:Math.random()*6,va:(Math.random()-0.5)*9,t:-0.4-Math.random()*0.5});}};
 
  /* ================= drawing ================= */
  /* a strip of someone's tape, its two ends torn */
@@ -256,15 +290,16 @@ MiniGames.register('roster',function(){
   if(k.p==='stripe'){c.lineWidth=4;c.globalAlpha=0.75;for(let i=x0-h;i<x+w+h;i+=13){c.beginPath();c.moveTo(i,y+h);c.lineTo(i+h,y);c.stroke();}}
   else if(k.p==='dot'){c.globalAlpha=0.95;for(let i=0;i*9<w+9;i++)for(let j=0;j*9<h+4;j++){c.beginPath();c.arc(x0+5+i*9+(j%2?4.5:0),y+5+j*8,2,0,7);c.fill();}}
   else if(k.p==='check'){c.globalAlpha=0.6;for(let i=x0+3;i<x+w;i+=12)c.fillRect(i,y,5,h);for(let j=y+4;j<y+h;j+=11)c.fillRect(x,j,w,4);}
+  else if(k.p==='film'){/* a strip of film: holes along both edges, a picture in every frame */const m=h<26?3:4;c.fillStyle='#fff4e4';for(let i=x0+5;i<x+w-3;i+=8){c.fillRect(i,y+3,4,m);c.fillRect(i,y+h-3-m,4,m);}for(let i=x0+4;i<x+w-6;i+=20){c.fillStyle='#e58a52';c.fillRect(i,y+m+5,17,h-m*2-10);c.fillStyle='#ffcf7a';c.fillRect(i,y+m+5,17,2);c.fillStyle='#8e3546';c.fillRect(i+3,y+h-m-9,11,4);}}
   else{c.globalAlpha=0.8;c.fillRect(x,y+h*0.24,w,3);c.fillRect(x,y+h*0.62,w,3);}
   c.globalAlpha=0.55;c.fillStyle='#ffffff';c.fillRect(x,y,w,1.6);c.globalAlpha=0.5;c.fillStyle=k.d;c.fillRect(x,y+h-1.8,w,1.8);c.restore();c.globalAlpha=1;
   c.strokeStyle=k.d;c.lineWidth=1;path(0,0);c.stroke();if(o.gold){c.strokeStyle=GOLD;c.lineWidth=3;c.globalAlpha=o.gold;path(0,0);c.stroke();c.globalAlpha=1;c.lineWidth=1;}}
  /* the roll she pulls from */
  function roll(c,k,x,y,a){const o=(r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill();};c.globalAlpha=0.28;c.fillStyle='#1a0c05';c.beginPath();c.arc(x+2,y+4,16,0,7);c.fill();c.globalAlpha=1;
   o(16.5,INK);o(15,k.c);o(12.5,k.d);o(11.5,k.c);o(8.5,INK);o(7.2,'#f2dfb8');o(4.4,'#8a5a32');c.strokeStyle=k.l;c.lineWidth=2;for(let i=0;i<3;i++){c.beginPath();c.arc(x,y,13.4,a+i*2.1,a+i*2.1+0.7);c.stroke();}c.lineWidth=1;}
- const photo=function(c,k,x,y,t,up){const im=pic(sheet(k)),f=up>0?2:(t+k.n.length*0.9)%4.1>3.95?1:0,dy=up>0?-Math.round(Math.sin(Math.min(1,up/0.45)*Math.PI)*6):0;
+ const photo=function(c,k,x,y,t,up){const im=pic(sheet(k)),f=k.film?0:up>0?2:(t+k.n.length*0.9)%4.1>3.95?1:0,dy=up>0?-Math.round(Math.sin(Math.min(1,up/0.45)*Math.PI)*6):0;
   step(c,x-1,y+2+dy,40,39,'rgba(58,36,18,0.25)');step(c,x-2,y-2+dy,40,40,INK);step(c,x-1,y-1+dy,38,38,'#ffffff');R(c,x+1,y+1+dy,34,33,k.l);
-  if(im){c.save();c.beginPath();c.rect(x+1,y+1+dy,34,33);c.clip();c.imageSmoothingEnabled=false;c.drawImage(im,f*48+7,k.top||2,34,33,x+1,y+1+dy,34,33);c.restore();}};
+  if(im){c.save();c.beginPath();c.rect(x+1,y+1+dy,34,33);c.clip();c.imageSmoothingEnabled=false;if(k.film)c.drawImage(im,x+1,y+1+dy);else c.drawImage(im,f*48+7,k.top||2,34,33,x+1,y+1+dy,34,33);c.restore();}};
 
  /* the board without the tape: a wooden frame, cork, and the sheet with its lines, painted once for each screen and sheet */
  g.sheet0=function(){
@@ -282,7 +317,7 @@ MiniGames.register('roster',function(){
   text(c,this.page>1?'Next week':'This week',px+NW/2,py+hd/2-0.5,15,'#ffe9a8','center');
   if(this.today>=0){const x=gx+this.today*CW+CW/2;R(c,gx+this.today*CW,py,CW,hd,GOLD);R(c,gx+this.today*CW,py+hd-2,CW,2,'#c98a14');text(c,AB[this.today],x,py+13,17,INK,'center');step(c,x-24,py+23,48,18,INK);step(c,x-23,py+24,46,16,'#cf4436');text(c,'today',x,py+31.5,14,'#fff','center');}
   /* names, and the halves of the day */
-  for(let r=0;r<n;r++){const k=this.staff[r],y=gy+r*rh;if(this.lanes===1)text(c,k.n,px+44,y+rh/2,14,INK);else{text(c,k.n,px+23,y+Math.min(rh-9,rh/2+27),14,INK,'center');}}
+  for(let r=0;r<n;r++){const k=this.staff[r],y=gy+r*rh;const nm=k.film?'Film':k.tag||k.n;if(this.lanes===1)text(c,nm,px+44,y+rh/2,14,INK);else{text(c,nm,px+23,y+Math.min(rh-9,rh/2+27),14,INK,'center');}}
   /* the sheet hangs on two pins */
   for(const [x,y] of [[px+4,py+4],[px+pw-4,py+4]]){c.fillStyle=INK;c.beginPath();c.arc(x,y,4.5,0,7);c.fill();c.fillStyle='#e4574a';c.beginPath();c.arc(x,y,3.3,0,7);c.fill();R(c,x-1.8,y-2,1.8,1.8,'#ffc9c0');}
   return {cv,M};};
@@ -311,6 +346,7 @@ MiniGames.register('roster',function(){
    part(s.a,s.b);if(e<1)roll(c,k,x+W*e,y+th/2,s.t*14);
    /* tape that can come off, a day at a time: folds between the days, a corner up on each */
    if(peel&&(q.kind==='swap'||s.q===q))for(let d=s.a;d<=s.b;d++){const X=this.cellX(d)+CW;if(d<s.b)for(let i=0;i<th;i+=5)R(c,X-0.7,y+i,1.4,3,'rgba(255,255,255,0.9)');const u=Math.sin(t*4+d)*0.8+7,X1=d<s.b?X-1:X-4;c.fillStyle='#fffaf0';c.beginPath();c.moveTo(X1,y);c.lineTo(X1-u,y);c.lineTo(X1,y+u);c.fill();c.fillStyle=k.l;c.strokeStyle=k.d;c.beginPath();c.moveTo(X1-u,y);c.lineTo(X1-u,y+u);c.lineTo(X1,y+u);c.closePath();c.fill();c.stroke();}}
+  if(this.star){const e=Math.min(1,this.star.t/0.25),z=1+(1-e)*0.9,x=this.cellX(6)+CW/2,y=this.gy+this.meAt*this.rh+this.rh/2;c.save();c.globalAlpha=e;c.translate(x,y);c.rotate(-0.1);c.scale(z,z);step(c,-22,-17,44,34,'#a5281f');step(c,-20,-15,40,30,'#fff6e8');c.fillStyle='#d2483c';c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?3.4:8;c.lineTo(Math.cos(a)*q,-5+Math.sin(a)*q);}c.fill();text(c,'Film!',0,8.5,12,'#a5281f','center');c.restore();}
   if(h&&h.m==='tape'){const k=this.staff[h.r],y=this.midY(h.r,h.l)-th/2,x0=h.b>=h.a?this.cellX(h.a)+3:this.cellX(h.a)+CW-3,e=h.e,d=h.off?0.4:1;c.globalAlpha=d;if(Math.abs(e-x0)>6)tape(c,k,Math.min(x0,e),y-1,Math.abs(e-x0),th);roll(c,k,e,y+th/2-2,(e-x0)*0.06);c.globalAlpha=1;}
   if(h&&h.m==='peel'){const k=this.staff[h.r],X=this.cellX(h.d)+3,y=this.midY(h.r,h.l)-th/2,m=Math.min(1,Math.hypot(h.x-h.x0,h.y-h.y0)/30);c.save();c.translate(X,y+th);c.rotate(-0.12-m*0.55);tape(c,k,0,-th-3-m*4,CW-6,th);c.restore();}
   };
@@ -329,15 +365,21 @@ MiniGames.register('roster',function(){
   c.restore();c.imageSmoothingEnabled=false;
   for(const o of this.loose){if(o.t<-0.4)continue;c.save();c.globalAlpha=Math.min(1,(1.3-o.t)*2.5);c.translate(o.x,o.y);c.rotate(o.an);tape(c,o.k,-o.w/2,-o.h/2,o.w,o.h,{flat:1});c.restore();}c.globalAlpha=1;
   /* a taller screen shows more wall over Nora: a clock hangs there */
-  const talk=rt.speaking>0||rt.talkT>0.1,im=pic(NORA),nx=20,ny=ty-94;if(ny-this.top>210){const q=pic(S.card('clock'));if(q)c.drawImage(q,46,this.top+4);}
+  const talk=rt.speaking>0||rt.talkT>0.1,im=pic(NORA),nx=20,ny=ty-94;const high=ny-this.top;if(high>(this.film?300:210)){const q=pic(S.card('clock'));if(q)c.drawImage(q,46,this.top+4);}
+  if(this.film)this.pinned(c,this.top+(high>300?62:high>200?10:4));
   const G=this.grace,said=G&&G.say;
   if(im)c.drawImage(im,nx,Math.round(ny-L.hopY(this.nod>0?this.nod:0)+(talk&&!said?Math.sin(t*11)*0.9:0)));
   if(G){const gi=pic(GRACE),b=G.walk?-Math.abs(Math.sin(this.ot*8))*4:G.hop>0?-Math.sin(G.hop/0.4*3.14)*6:said?Math.sin(t*11)*0.9:0;if(gi){c.save();c.translate(Math.round(G.x)+96,Math.round(ty-94+b));c.scale(-1,1);c.drawImage(gi,0,0);c.restore();}}
   /* the table in front of them */
   c.globalAlpha=0.25;R(c,l,ty-3,W,3,'#1a0c05');c.globalAlpha=1;R(c,l,ty,W,Math.ceil(v.H)-ty+1,INK);R(c,l,ty+1.5,W,2.5,'#c98a4d');R(c,l,ty+4,W,Math.ceil(v.H)-ty,'#8a5128');for(let x=l+20;x<W;x+=96)R(c,x,ty+7,52,1,'#74411f');
   S.cover(c,S.card('coffee'),108,ty-27,32,32);
-  if(said)S.beside(c,rt,{x:G.x-6,y:ty-86,side:'right',lines:(said===FINE?[said.slice(0,BR),said.slice(BR+1)]:[said]).map(s=>({s})),shown:true});
+  if(said)S.beside(c,rt,{x:G.x-6,y:ty-86,side:'right',lines:(said.length>BR+4?(m=>[said.slice(0,m),said.slice(m+1)])(said.lastIndexOf(' ',BR+2)):[said]).map(s=>({s})),shown:true});
   this.speech(c,t);this.fin.draw(c);};
+ /* the film's poster and its call sheet, pinned up beside the board */
+ g.pinned=function(c,y){
+  const pin=(x,y)=>{c.fillStyle=INK;c.beginPath();c.arc(x,y,3.6,0,7);c.fill();c.fillStyle='#4f8fe0';c.beginPath();c.arc(x,y,2.5,0,7);c.fill();R(c,x-1.4,y-1.6,1.4,1.4,'#d9eaff');},po=pic(POSTER),ca=pic(CALL);
+  if(po){c.globalAlpha=0.25;R(c,10,y+3,66,88,'#3a2412');c.globalAlpha=1;c.drawImage(po,8,y);pin(41,y+1);}
+  if(ca){c.save();c.translate(78,y+5);c.rotate(0.035);c.globalAlpha=0.22;R(c,2,7,50,58,'#3a2412');c.globalAlpha=1;c.drawImage(ca,0,0);const d=(this.called||[]).slice(0,6);d.forEach((k,i)=>{const X=d.length>1?13+(i%2)*24:25,Y=d.length>2?(d.length>4?25:27)+Math.floor(i/2)*(d.length>4?10:11):31;text(c,AB[k],X,Y,d.length>1?10:16,'#c3352b','center');});c.restore();}};
  /* what Nora says, over her head */
  g.speech=function(c,t){
   const rt=this.rt,tu=rt.turn,q=this.q,rp=this.reply;this.bub=null;if(rt.state!=='play'||!rp&&!(q&&tu&&(this.st==='ask'||this.st==='ok')))return;
@@ -355,7 +397,9 @@ MiniGames.register('roster',function(){
  g.allLines=function(){
   const o=[],n=s=>o.push([V,s]);STAFF.forEach(k=>{n(can(k.n));n(has(k.n,0));n(has(k.n,1));n(cant(k.n));n(he(k.n));n(lineOf(k.n));});
   for(let a=0;a<7;a++){n(on(a));n(that(a));if(a>0&&a<6)n(but(a));for(let b=a+2;b<7;b++)if(b-a<6)n(from(a,b));}PAIRS.forEach(p=>n(both(p[0],p[1])));
-  [WEEKEND,WEEK].concat(NOW,[shiftIs(0),shiftIs(1)],Object.values(SAY),GOOD).forEach(n);o.push([BOSS,SEE],[BOSS,FINE]);return o;};
+  [WEEKEND,WEEK].concat(NOW,[shiftIs(0),shiftIs(1)],Object.values(SAY),GOOD).forEach(n);o.push([BOSS,SEE],[BOSS,FINE]);
+  /* the film: its line, Chloe's line, her Sunday */
+  [can(FILM.n),lineOf(FILM.n),can('You'),has('You',0),has('You',1),cant('You'),lineOf('You'),MINE].concat(SHUT[0],SHUT[1]).forEach(n);o.push([BOSS,FFINE]);return o;};
  return g;
 });
 })();

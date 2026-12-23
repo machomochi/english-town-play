@@ -2,6 +2,7 @@
    The help language puts a small line in that language under what people say to her (dialogue panel, lesson panel),
    under the objective and in the nightly pick-up. Her own answers stay English only: those are what she learns.
    Saved in the save as S.lang (an id below). A new save starts in Chinese; Settings has the switch.
+   A month that sets `level: {help: 'off'}` shows no help lines at all (from May on: plans/subtitle-fade-plan.md).
 
    To add a language later: add an entry to LANGS (id, the name in its own words, the table of translations), make the
    table the same way as GOALS_ZH (curriculum/goals-zh.csv -> game/levels/goals-zh.js: English line -> translation,
@@ -39,6 +40,7 @@
   // keys with {name} match any name ("Answer {name}." matches "Answer Ben."); a row for the name itself gives its translation
   var zre = {};
   function text(en) {
+    if (window.DATA && DATA.LEVEL && DATA.LEVEL.help === 'off') { return ''; }   // from May on: English only (plans/subtitle-fade-plan.md)
     var L = byId(lang()), Z = L && L.table();
     if (!Z || en == null || typeof en !== 'string') { return ''; }
     var t = plain(en);
@@ -52,8 +54,8 @@
     if (!zre[L.id]) {
       zre[L.id] = Object.keys(Z).filter(function (k) { return /\{\w+\}/.test(k); }).map(function (k) {
         var names = [], re = k.split(/\{(\w+)\}/).map(function (p, i) { if (i % 2) { names.push(p); return '(.+?)'; } return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('');
-        return { re: new RegExp('^' + re + '$'), names: names, tr: Z[k] };
-      });
+        return { re: new RegExp('^' + re + '$'), names: names, tr: Z[k], fixed: k.replace(/\{\w+\}/g, '').length };
+      }).sort(function (a, b) { return b.fixed - a.fixed; });   // the key with the most words of its own first: "Here's your {give}, love." before "Here's your {give}."
     }
     var list = zre[L.id];
     for (var i = 0; i < list.length; i++) {

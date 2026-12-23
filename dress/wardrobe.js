@@ -5,7 +5,7 @@
    doesn't own shows its price, she can try it on in the mirror, and buy it right there ("Buy it for 120?").
    A shop opens on its own goods, and its person greets her and thanks her in their voice.
 
-   Wardrobe.open({tab, shop, furniture}) → Promise, resolves when she closes it (OK or Esc)
+   Wardrobe.open({tab, shop, furniture, pick}) → Promise, resolves when she closes it (OK or Esc); pick: the id of a thing to show first
    Also: the new accessories (cap, hat, bow, glasses) are drawn over her here (wraps Actors.worn),
    and the shop counters of the barber, tailor and shoe shop offer a look (wraps Visits.counter).
    Needs: dress/looks.js, dress/paperdoll.js, js/core/view.js, js/core/actors.js, js/games.js (UI), js/audio.js (Snd).
@@ -39,7 +39,7 @@ function icon(name,s){return window.Icons&&Icons.grids[name]?Icons.el(name,s||2,
 function save(){const e=ET();if(e&&e.save)e.save();if(e&&e.hud)e.hud()}
 // Says a thing's name with the recorded words when each one has a file ("pink" + "dress"), else the offline voice.
 function sayName(t){if(!window.Snd)return Promise.resolve();const M=window.VOICE_MANIFEST||{},ws=String(t).toLowerCase().split(/\s+/);
- if(ws.length>1&&ws.every(w=>M['nar|'+w]))return ws.reduce((p,w)=>p.then(()=>Snd.say(w)),Promise.resolve());return Snd.say(t)}
+ if(ws.length>1&&ws.every(w=>M['nar|'+w])){let me=Snd.turn;return ws.reduce((p,w)=>p.then(()=>{if(me!==Snd.turn)return;const r=Snd.say(w);me=Snd.turn;return r}),Promise.resolve())}return Snd.say(t)}
 
 // Pixel icons for the tabs and the dress button (added to ui/icons.js's set, same letters and colours).
 function addIcons(){const I=window.Icons;if(!I||!I.grids||I.grids['dr-dress'])return;const C=I.colours;C.m=C.m||'#ef8fb6';C.M=C.M||'#b0527a';C.h=C.h||'#3d2a20';C.f=C.f||'#f1c9a5';
@@ -47,7 +47,45 @@ function addIcons(){const I=window.Icons;if(!I||!I.grids||I.grids['dr-dress'])re
  I.grids['dr-hair']=['...kkkkk...','..khhhhhk..','.khhhhhhhk.','khhkkkkkhhk','khkffffkhhk','khkfkfkfkhk','khkffffffhk','khhkfffkhhk','khhkkkkkhhk','khhk...khhk','.kk.....kk.'];
  I.grids['dr-skirt']=['..kkkkkkk..','..kMMMMMk..','..kmmmmmk..','.kmmmmmmmk.','.kmkmmkmmk.','kmmkmmkmmmk','kmmkmmkmmmk','kmmmmmmmmMk','kkkkkkkkkkk'];
  I.grids['dr-face']=['...kkkkk...','..kfffffk..','.kfffffffk.','kffkfffkffk','kfffffffffk','kfmfffffmfk','kfffffffffk','.kffkkkffk.','..kffffffk.','...kkkkk...'];
+ I.grids['dr-hat']=['....kkkkk....','...kwggggk...','...kggggGk...','...krrrrrk...','.kkkrrrrrkkk.','kwggggggggGGk','.kkGGGGGGGkk.','...kkkkkkk...'];
  I.grids['dr-turn']=['....kk.....','...kgk.....','..kggkkkk..','.kggggggk..','..kggkkgk..','...kgk.kgk.','....kk..kk.']}
+
+/* ---------- a thing on its own card: the thing alone, large; the mirror shows her with it on ---------- */
+// A painted picture the game already has (a word's picture or a shop icon): its drawn part [x, y, width, height], and
+// colour steps [canvas blend mode, colour] that make a red bag blue. No pixel is read back: a picture from a file can't be
+// read when the game runs by double-click, and the cards went blank the second time this tab opened. A new thing in
+// DATA.ITEMS only needs icon: 'assets/outfits/icon-<name>.png' (32x32).
+const CARD='assets/cards/card-',ICON='assets/outfits/icon-';
+const PIC={kucci:{src:CARD+'glasses.png',box:[1,11,46,26],tint:[['color','#a0522d'],['screen','rgba(120,60,20,.5)']]},
+ glasses:{src:CARD+'glasses.png',box:[1,11,46,26]},shades:{src:ICON+'sunglasses.png',box:[1,7,30,17]},scarf:{src:CARD+'scarf.png',box:[6,1,36,46]},
+ cap:{src:CARD+'cap.png',box:[1,5,46,37],tint:[['color','#d03030']]},hat:{src:CARD+'hat.png',box:[1,7,46,34],tint:[['multiply','#ffe060'],['screen','rgba(255,220,0,.18)']]},
+ bagb:{src:ICON+'red-bag.png',box:[3,1,26,30],tint:[['color','#2f6fd0']]},bagr:{src:ICON+'red-bag.png',box:[3,1,26,30]}};
+// What she wears in her hair has no picture of its own, so it is shown on her head: where it sits in her 48x64 frame.
+const HAIR={flower:[17,9,6,6],bow:[16,2,14,9],beret:[14,3,21,11]},HEAD=[6,0,36,30];
+const loads={};function load(src){return loads[src]||(loads[src]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src}))}
+const sheet=(w,h)=>{const s=document.createElement('canvas');s.width=w;s.height=h;return s};
+const made={};
+// -> a promise of a canvas with the thing drawn edge to edge, or null
+function thingArt(id){if(made[id])return Promise.resolve(made[id]);
+ if(HAIR[id])return load('assets/characters/wear-'+id+'.png').then(im=>{const S=ET()&&ET().S&&ET().S(),f=S&&window.Paperdoll&&Paperdoll.frame(S.look,'down','talk');if(!im||!f)return null;
+  const b=inked(f.getContext('2d'),HEAD),o=HAIR[id],x=Math.min(b[0],o[0]),y=Math.min(b[1],o[1]),w=Math.max(b[0]+b[2],o[0]+o[2])-x,h=Math.max(b[1]+b[3],o[1]+o[3])-y,s=sheet(w,h),g=s.getContext('2d');
+  g.drawImage(f,x,y,w,h,0,0,w,h);g.drawImage(im,x,y,w,h,0,0,w,h);return s});// (not kept: her hair can change)
+ const it=((window.DATA&&DATA.ITEMS)||[]).find(x=>x.id===id),P=PIC[id]||(it&&it.icon?{src:it.icon,box:[0,0,32,32]}:null);if(!P)return Promise.resolve(null);
+ return load(P.src).then(im=>{if(!im)return null;const[x,y,w,h]=P.box,s=sheet(w,h),g=s.getContext('2d'),put=()=>g.drawImage(im,x,y,w,h,0,0,w,h);put();
+  if(P.tint){P.tint.forEach(([mode,col])=>{g.globalCompositeOperation=mode;g.fillStyle=col;g.fillRect(0,0,w,h)});g.globalCompositeOperation='destination-in';put()}
+  return made[id]=s})}
+// The drawn pixels inside a part of a canvas, as [x, y, width, height] (the part itself if nothing is drawn there).
+function inked(g,[ax,ay,aw,ah]){const d=g.getImageData(ax,ay,aw,ah).data;let x0=aw,y0=ah,x1=-1,y1=-1;
+ for(let y=0;y<ah;y++)for(let x=0;x<aw;x++)if(d[(y*aw+x)*4+3]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ return x1<0?[ax,ay,aw,ah]:[ax+x0,ay+y0,x1-x0+1,y1-y0+1]}
+// Draws part of a picture into a canvas on the page, centred, one picture pixel = a whole number of screen pixels.
+// m: the margin, 0 to 1; dx: a step to the side, in parts of the canvas's width
+function fitIn(cvs,s,x,y,w,h,m,dx){const r=cvs.getBoundingClientRect(),dpr=window.devicePixelRatio||1,CW=Math.max(1,Math.round(r.width*dpr)),CH=Math.max(1,Math.round(r.height*dpr));
+ const k=Math.max(1,Math.floor(Math.min(CW*(1-2*m)/w,CH*(1-2*m)/h)));cvs.width=CW;cvs.height=CH;
+ const c=cvs.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(s,x,y,w,h,Math.round((CW-w*k)/2+CW*(dx||0)),Math.round((CH-h*k)/2),w*k,h*k)}
+// Wardrobe.thing(id, canvas, margin): the thing alone in a canvas that is on the page (her wish in ui/parts/bag.js).
+// -> a promise: true when it is drawn, false when the thing has no picture
+W.thing=(id,cvs,m)=>thingArt(id).then(s=>{if(!s||!cvs.isConnected||!cvs.getBoundingClientRect().width)return false;fitIn(cvs,s,0,0,s.width,s.height,m||0);return true});
 
 /* ---------- the screen ---------- */
 W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S(),Lk=L(),UI=window.UI;
@@ -63,9 +101,9 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  tl.setAttribute('aria-label','Turn left');tr.setAttribute('aria-label','Turn right');tl.appendChild(icon('cursor',2));tr.appendChild(icon('cursor',2));
  const side=el('div','dr-side et-panel',root);
  const tabs=el('div','dr-tabs',side);
- const head=el('div','dr-head',side),nm=el('div','dr-name',head),coins=el('div','dr-coins',head);
  const grid=el('div','dr-grid',side);
- const bar=el('div','dr-bar',side),msg=el('div','dr-msg',bar),yes=el('button','et-btn red dr-yes',bar,'Yes'),no=el('button','et-btn dr-no',bar,'No'),ok=el('button','et-btn red dr-ok',bar,'OK');ok.dataset.go=1;
+ // one bar under the cards: the thing's name (or "Buy it for 60?"), her coins, the buttons
+ const bar=el('div','dr-bar',side),nm=el('div','dr-name',bar),msg=el('div','dr-msg',bar),coins=el('div','dr-coins',bar),yes=el('button','et-btn red dr-yes',bar,'Yes'),no=el('button','et-btn dr-no',bar,'No'),ok=el('button','et-btn red dr-ok',bar,'OK');ok.dataset.go=1;
  const DIRS=['down','left','up','right'];
  const turnBy=k=>{st.dir=DIRS[(DIRS.indexOf(st.dir)+k+4)%4];if(window.Snd)Snd.beep('tap')};
  tl.onclick=ev=>{ev.stopPropagation();turnBy(1)};tr.onclick=ev=>{ev.stopPropagation();turnBy(-1)};cv.onclick=ev=>{ev.stopPropagation();turnBy(1)};
@@ -74,7 +112,8 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  if(!TABS.some(t=>t.id===st.tab))st.tab=TABS[0].id;
  function itemsOf(t){let list=[];for(const s of t.slots){if(s==='things'){const D=window.DATA;list=list.concat((D&&D.ITEMS||[]).filter(it=>(!it.old||S.owned.includes(it.id))&&(!shop||it.shop===shop||(shop==='lumi'&&it.price>0&&!it.shop))).map(it=>({thing:true,it})))}
    else list=list.concat(Lk.inSlot(s).filter(it=>!shop||it.shop===shop).map(it=>({thing:false,it})))}return list}
- const tabBtns=TABS.map(t=>{const b=el('button','et-btn dr-tab',tabs);b.appendChild(icon(t.id==='things'?'bag':'dr-'+(t.id==='clothes'?'dress':t.id==='legs'?'skirt':t.id),2));el('span','',b,t.name);
+ const tabBtns=TABS.map(t=>{const b=el('button','et-btn dr-tab',tabs);
+  b.appendChild(icon('dr-'+(t.id==='clothes'?'dress':t.id==='legs'?'skirt':t.id==='things'?'hat':t.id),2));el('span','',b,t.name);
   b.onclick=ev=>{ev.stopPropagation();st.tab=t.id;st.sel=0;st.zone='grid';st.ask=null;build();if(window.Snd)Snd.beep('tap')};return b});
  // what she sees in the mirror: her look, or the thing she is trying on
  const owns=x=>x.thing?S.owned.includes(x.it.id):Lk.owns(S,x.it.id);
@@ -83,30 +122,15 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  function wornNow(){let w=S.worn.slice();if(st.trial&&st.trial.thing){const id=st.trial.it.id,g=GROUPS.find(g=>g.includes(id));if(g)w=w.filter(x=>!g.includes(x));if(!w.includes(id))w.push(id)}return w}
  // the cards
  let cards=[],list=[];
- // Each card shows the part of her where the thing is, the same part for every card in a slot, so the pictures
- // line up; every thing fits wholly inside its part (frame pixels, 48x64, measured from the parts). The picture is
- // then trimmed to her drawn pixels, scaled by a whole number of screen pixels and centred in the card.
- const HEADR=[6,-3,36,32],AREA={hair:[8,-3,34,48],hairCol:[8,-3,34,48],eyes:[12,2,26,27],lips:[12,2,26,27],cheeks:[12,2,26,27],marks:[12,2,26,27],
+ // A thing is shown alone (thingArt). Clothes, hair and make-up are shown on her: the part of her where they are, the same
+ // part for every card in a slot, so the pictures line up, and every one fits wholly inside its part (frame pixels, 48x64,
+ // measured from the parts). The picture is then trimmed to her drawn pixels, scaled by a whole number and centred.
+ const AREA={hair:[8,0,34,45],hairCol:[8,0,34,45],eyes:[12,2,26,27],lips:[12,2,26,27],cheeks:[12,2,26,27],marks:[12,2,26,27],
   top:[9,1,30,57],coat:[9,1,30,57],bottom:[11,30,30,32],socks:[13,47,26,17],shoes:[13,47,26,17]};
- const thingArea=id=>/^bag/.test(id)?[10,2,36,54]:id==='scarf'?[8,-3,32,44]:/beret|cap|hat|bow|flower|glasses|shades|kucci/.test(id)?HEADR:[6,-3,40,68];
- const PAD=8,PADT=12;// room around the 48x64 frame for things that reach past it (the hat's brim)
  function cardPic(x,cvs){const r=cvs.getBoundingClientRect();if(!r.width||!r.height)return;
-  const dpr=window.devicePixelRatio||1,W=Math.max(1,Math.round(r.width*dpr)),H=W;// square, as wide as the card
-  const look=Object.assign({},S.look);let worn=[],a;
-  if(x.thing){worn=[x.it.id];a=thingArea(x.it.id)}
-  else{look[x.it.slot]=x.it.id;a=AREA[x.it.slot]||[6,-3,40,68];if(x.it.slot==='hairCol')look.hair=S.look.hair==='pony'?'pony':S.look.hair}
-  const f=Paperdoll.frame(look,'down','talk');if(!f)return;
-  const src=document.createElement('canvas');src.width=48+PAD*2;src.height=64+PADT+4;const g=src.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(f,PAD,PADT);
-  if(worn.length&&window.Actors){g.save();g.translate(PAD+24,PADT+63);Actors.worn(g,worn,'down',0,false);g.restore()}
-  // her drawn pixels inside the area (the area itself if, oddly, nothing is drawn there)
-  let ax=Math.max(0,a[0]+PAD),ay=Math.max(0,a[1]+PADT),aw=Math.min(src.width,a[0]+PAD+a[2])-ax,ah=Math.min(src.height,a[1]+PADT+a[3])-ay;
-  const d=g.getImageData(ax,ay,aw,ah).data;let x0=aw,y0=ah,x1=-1,y1=-1;
-  for(let yy=0;yy<ah;yy++)for(let xx=0;xx<aw;xx++)if(d[(yy*aw+xx)*4+3]){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}
-  if(x1>=0){ax+=x0;ay+=y0;aw=x1-x0+1;ah=y1-y0+1}
-  // a whole number of screen pixels per picture pixel, with a margin all round, centred
-  const m=Math.round(Math.min(W,H)*.05),k=Math.max(1,Math.floor(Math.min((W-2*m)/aw,(H-2*m)/ah)));
-  cvs.width=W;cvs.height=H;const c=cvs.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,W,H);
-  c.drawImage(src,ax,ay,aw,ah,Math.round((W-aw*k)/2),Math.round((H-ah*k)/2),aw*k,ah*k)}
+  if(x.thing){W.thing(x.it.id,cvs,.12);return}
+  const look=Object.assign({},S.look);look[x.it.slot]=x.it.id;const f=Paperdoll.frame(look,'down','talk');if(!f)return;
+  const b=inked(f.getContext('2d'),AREA[x.it.slot]||[0,0,48,64]);fitIn(cvs,f,b[0],b[1],b[2],b[3],.03,b[3]>40?-.04:0)}// (a tall picture stands a little to the left, clear of the price)
  // the cards are redrawn when their size changes (turning the phone, a new window size), so they stay crisp
  // (each row is as tall as a card is wide: the grid alone squeezes the rows to fit the panel)
  let cardSize='';const redraw=()=>{const b=cards[0];if(!b)return;const cw=b.offsetWidth+'px';if(grid.style.gridAutoRows!==cw)grid.style.gridAutoRows=cw;const r=b.getBoundingClientRect(),key=Math.round(r.width*100)+'x'+Math.round(r.height*100)+'@'+(window.devicePixelRatio||1);
@@ -124,7 +148,7 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
   tabBtns.forEach((b,i)=>b.classList.toggle('sel',st.zone==='tabs'&&TABS[i].id===st.tab));
   coins.textContent='';coins.appendChild(icon('coin',2));el('span','et-num',coins,String(S.coins|0));
   const x=list[st.sel];nm.textContent=st.note&&performance.now()<st.noteT?st.note:(x?x.it.name:'');
-  const asking=!!st.ask;yes.style.display=no.style.display=asking?'':'none';msg.style.display=asking?'':'none';ok.style.display=asking?'none':'';
+  const asking=!!st.ask;yes.style.display=no.style.display=asking?'':'none';msg.style.display=asking?'':'none';nm.style.display=ok.style.display=asking?'none':'';
   if(asking){msg.textContent='';el('span','',msg,'Buy it for ');msg.appendChild(icon('coin',2));el('span','et-num',msg,String(st.ask.it.price));el('span','',msg,'?')}}
  function note(t){st.note=t;st.noteT=performance.now()+2600;refresh();setTimeout(refresh,2700)}
  function pick(x){st.ask=null;const id=x.it.id;
@@ -155,7 +179,8 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  // the mirror: her, turning on a tap, blinking now and then
  const c=View.crisp(cv,64,76);
  // Painting a frame costs a little, so the mirror repaints only when something changed.
- let lastKey='';const loop=()=>{if(done)return;if(!cv.isConnected){done=true;if(RO)RO.disconnect();res();return}const k=JSON.stringify([lookNow(),wornNow(),st.dir,cv.clientWidth,cv.clientHeight]);if(k!==lastKey){lastKey=k;c.fit();
+ let lastKey='';const loop=()=>{if(done)return;if(!cv.isConnected){done=true;if(RO)RO.disconnect();res();return}const k=JSON.stringify([lookNow(),wornNow().map(id=>id+!!View.img('assets/characters/wear-'+id+'.png')),st.dir,cv.clientWidth,cv.clientHeight]);// (again when a worn thing's picture has loaded)
+  if(k!==lastKey){lastKey=k;c.fit();
   const look=lookNow(),f=st.dir==='down'?Paperdoll.frame(look,'down','talk'):Paperdoll.frame(look,st.dir,0);
   c.fillStyle='rgba(40,24,30,.28)';c.fillRect(18,69,28,3);if(f){c.save();c.translate(32,71);c.drawImage(f,-24,-63,48,64);if(window.Actors)Actors.worn(c,wornNow(),st.dir,0,false);c.restore()}}
   raf=requestAnimationFrame(loop)};
@@ -163,6 +188,9 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  // opened from a piece of furniture whose things share a tab (the bag hooks and the hat stand both open Things): start at
  // that furniture's first card and scroll to it (text check, 18 Dec: the bag hooks opened at the glasses, the bags below)
  if(o.furniture){const fi=list.findIndex(x=>x.it&&x.it.furniture===o.furniture);if(fi>0){st.sel=fi;refresh();requestAnimationFrame(()=>{const b=cards[fi];if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest'});more()})}}
+ // opened for one thing (her wish, from the bag): she sees it on in the mirror at once, and "Buy it?" when she has the coins
+ if(o.pick){const pi=list.findIndex(x=>x.it&&x.it.id===o.pick),x=list[pi];if(x&&!owns(x)){st.sel=pi;if((S.coins|0)>=x.it.price)pick(x);else{st.trial=x;sayName(x.it.name);refresh()}
+  requestAnimationFrame(()=>{const b=cards[pi];if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest'});more()})}}
  loop();
  if(SH){nm.textContent=SH.hi;if(window.Snd)Snd.say(SH.hi,SH.voice)}
  if(TEST)box.dataset.dress='open'})};

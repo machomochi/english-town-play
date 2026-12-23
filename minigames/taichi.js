@@ -1,25 +1,26 @@
-/* EnglishTown mini-game: Tai Chi Says (April, the tai chi class in Green Park, with Granny Tao). Built 22 December 2026.
-   The morning class stands under the big tree, seen from behind, so her left is the left of the screen. Granny Tao calls the move:
-   "Left arm up." "Put your right hand on your head." "Right foot out." She takes hold of that hand or foot and moves it there, slowly.
-   The arm bends at the elbow and follows her finger, and it stays where she leaves it: each pose grows out of the last one, so
-   "Left arm down" comes too. When it is right the whole class moves the same way, a moment later.
-     - Slowly is the skill: the hand floats after her finger on a soft thread. If the finger runs away, the student wobbles, leaves
+/* EnglishTown mini-game: Sword Dance Says (April, Lady Wei's garden, with Madam Gongsun). Built 22 December 2026 as Tai Chi Says;
+   moved to Chang'an 23 December. The morning class stands on the stone floor under the peach tree, seen from behind, so her left is the
+   left of the screen: A-Luo in front, Lady Wei and a maid behind her, a wooden sword in every hand. Madam Gongsun calls the move:
+   "Left arm up." "Put your right hand on your head." "Right foot out." She takes hold of that hand or foot and moves it there, slowly;
+   the sword in the moving hand turns with it. The arm bends at the elbow and follows her finger, and it stays where she leaves it:
+   each pose grows out of the last one, so "Left arm down" comes too. When it is right the whole class moves the same way, a moment later.
+     - Slowly is the skill: the hand floats after her finger on a soft thread. If the finger runs away, A-Luo wobbles, petals
        fall, "Slowly, slowly!", and the arm goes back (a slip: time and the coin, never a heart).
      - Nothing marks the answer. Letting go is the answer; a hand let go near nothing just floats back.
-     - The wrong arm, side or place: Granny Tao says what it was ("That's your right arm.") and calls it again, the class shows the
+     - The wrong arm, side or place: Madam Gongsun says what it was ("That's your right arm.") and calls it again, the class shows the
        move, a heart once a call. She herself never shows it. The hint: the class shows it too.
      - The ring on the ground is the breath the move has; it is shorter as the class goes on, and the morning gets warmer.
    Levels: 1 one move, written; 2 a hand on a place, or two moves ("Left arm up." "And right foot out."), written in the first half;
    3 only heard, mostly two moves, and "No, not that one. The other one!"
-   Words: January's body words and directions (S.take), never typed here as a list to teach. No new pictures: the two students are
-   the clinic's patients from behind, cut out like a paper puppet by this file.
+   Words: January's body words and directions (S.take), never typed here as a list to teach. The class from behind, the teacher, the sword
+   and the garden are drawn by tools/april_people.py and tools/april_rooms.py; this file cuts the figures out like paper puppets.
    Parts of this file: the moves and lines, the paper puppet, the round, her hand, drawing.
    Needs minigames.js, parts.js and stage.js first. Plain script, offline. */
 (function(){
 'use strict';
 if(!window.MiniGames||!MiniGames.stage)return;
 const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,Sound,pic}=L,{R,step,panel,plate,INK,GOLD}=P;
-const BG='assets/world/bg-hopscotch.png',GRANNY='assets/characters/figure-mrslee.png';
+const A='assets/april/',BG=A+'bg-garden.png',TEACHER=A+'fig-gongsun.png',SWORD=A+'sword.png';
 
 /* ---------- the moves ---------- */
 /* what she can be asked: the word she hears for the arm or leg, and where it goes */
@@ -27,39 +28,40 @@ const MOVES=[['arm','up'],['arm','out'],['arm','down'],['hand','head'],['hand','
 const DIR={up:1,out:1,down:1},SIDES=['left','right'],LEG={leg:1,foot:1},cap=s=>s[0].toUpperCase()+s.slice(1);
 const call=(n,s,to)=>DIR[to]?cap(s)+' '+n+' '+to+'.':'Put your '+s+' hand on your '+to+'.',also=(n,s,to)=>{const l=call(n,s,to);return 'And '+l[0].toLowerCase()+l.slice(1);};
 const was=(n,s)=>"That's your "+s+' '+n+'.',wasAt=to=>DIR[to]?"No, that's "+to+'.':"No, that's your "+to+'.';
-const OTHER='No, not that one. The other one!',CALM='Nice and slow.',SLOW=['Slowly, slowly!','Again. Slowly, my girl.'],LATE='Never mind. Watch the class.',END='Well done, everyone! Same time tomorrow!';
-const GOOD=['Good girl.','Lovely. Breathe out.','Beautiful! Like water.','Very good. And again!'],CHAT=['How old are you, my girl? Never mind.','Did you eat breakfast? You must eat!','Do you have a boyfriend? Good, good.',"I'm seventy-eight, and look at me!"];
+const OTHER='No, not that one. The other one!',CALM='Nice and slow.',SLOW=['Slowly, slowly!','Slowly! You are not chopping wood!'],LATE='Never mind. Watch the class.',END='Very good, ladies! Same time tomorrow!';
+const GOOD=['Good. Very good!','Lovely. Breathe out.','Beautiful! Like water.','Yes! Strong arms!'],CHAT=['Lady Wei! Please stop talking!','My knees are old. My arms are strong!','Is that Pearl? No dogs in my class!','This sword is wood. It is not a stick!'];
 const other=s=>s==='left'?'right':'left',keyOf=(n,s)=>(s==='left'?'L':'R')+(LEG[n]?'L':'A'),sideOf=k=>k[0]==='L'?'left':'right';
 
 /* ---------- the paper puppet ---------- */
 /* every figure is one painting seen from behind: its arms and legs are cut out along these lines (pixels of the painting) and moved.
    All of it is for the left side; the right side is the same cut in the mirrored painting (x becomes mx - x). P the shoulder, H the
    palm, a how far the elbow is, w half of the soft bend there; hem: where the leg goes under the shorts, hip: what it turns about */
-const DOLL={
- w:{src:'assets/characters/figure-patient-w-back.png',mid:125.5,mx:250.5,P:[74,206],H:[31,279],a:38,w:12,s:15,
-  at:{down:[31,279],out:[-10,206],up:[14,147],head:[80,118],shoulder:[70,193],back:[108,243],knee:[76,318]},foot:[88,388],
-  arm:[[86,200],[86,236],[79,236],[73,244],[62,260],[52,274],[51,286],[45,300],[36,309],[-4,309],[-4,254],[28,254],[42,232],[52,216],[46,210],[57,200],[59,195],[66,195],[70,192],[74,197],[82,199]],
-  cut:[[83.5,198],[83.5,236],[80.5,239],[80,246],[75.5,254],[66,268],[50,309],[-4,309],[-4,254],[28,254],[42,232],[50,217],[46,210],[57,200],[59,195],[66,195],[70,192],[74,197],[80,199]],
-  leg:[[74,322],[90,322],[121,322],[121,330],[119,400],[58,400],[58,380],[78,372],[78,334],[74,333]],
-  legCut:[[74,317.5],[89.5,317.5],[89.5,322],[121,322],[122,330],[125,400],[56,400],[56,380],[74,370]],hem:324,top:[78,122],hip:[98,300]},
- m:{src:'assets/characters/figure-patient-m-back.png',mid:126.5,mx:253,P:[77,190],H:[33,276],a:49,w:11,s:27,
-  at:{down:[33,276],out:[-18,190],up:[20,112],head:[78,96],shoulder:[74,174],back:[108,236],knee:[78,318]},foot:[86,388],
-  arm:[[87,176],[87,236],[79,238],[70,248],[56,268],[51,284],[42,300],[34,307],[-4,307],[-4,254],[28,254],[36,238],[50,216],[47,211],[47,202],[54,196],[64,180],[72,170],[80,165]],
-  cut:[[74,173],[78,190],[84,206],[84,236],[79,241],[76,250],[62,268],[50,307],[-4,307],[-4,254],[28,254],[36,238],[50,216],[47,211],[47,202],[54,196],[64,180],[70,172]],
+const UP=60; /* the paintings are this much taller, for the hair on top; y counts from the top of the head */
+const CUT={mid:126.5,mx:253,P:[77,190],H:[33,274],a:49,w:11,s:27,
+  at:{down:[33,274],out:[-17,190],up:[20,112],head:[78,96],shoulder:[74,174],back:[108,236],knee:[78,318]},foot:[86,388],
+  arm:[[87,176],[87,236],[79,238],[70,248],[56,268],[53,284],[44,302],[34,307],[-4,307],[-4,250],[24,250],[36,232],[46,211],[47,202],[54,192],[64,178],[72,168],[80,165]],
+  cut:[[74,173],[78,190],[84,206],[84,236],[79,241],[76,250],[64,264],[50,307],[-4,307],[-4,250],[24,250],[36,232],[46,211],[47,202],[54,192],[64,178],[70,170]],
   leg:[[76,334],[118,334],[118,362],[113,400],[56,400],[56,382],[77,372]],
-  legCut:[[76,331],[90,331],[90,334.5],[120,334.5],[120,362],[115,400],[54,400],[54,382],[76,372]],hem:338,top:[79,116],hip:[98,312]}};
+  legCut:[[76,331],[90,331],[90,334.5],[120,334.5],[120,362],[115,400],[54,400],[54,382],[76,372]],hem:338,top:[79,116],hip:[98,312]};
+const DOLL={w:Object.assign({},CUT,{src:A+'back-aluo.png'}),l:Object.assign({},CUT,{src:A+'back-lady.png'}),m:Object.assign({},CUT,{src:A+'back-maid.png'})};
+/* how the wooden sword lies in a hand at each place (degrees, for the left hand); in between, the nearest places share it out */
+const TILT={down:104,out:192,up:262,head:238,shoulder:222,back:292,knee:150},SW=[128,28,15,14,0.74];
+function tilt(p){let s=0,n=0;for(const k in CUT.at){const a=CUT.at[k],w=1/(60+Math.pow(Math.hypot(a[0]-p[0],a[1]-p[1]),2));s+=w*TILT[k];n+=w;}return s/n*Math.PI/180;}
+function drawSword(c,x,y){const im=pic(SWORD);if(!im)return;c.save();c.translate(x,y);c.rotate(tilt([x,y]));c.scale(SW[4],SW[4]);c.drawImage(im,-SW[2],-SW[3],SW[0],SW[1]);c.restore();}
 const Q=3,DEG=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function path(c,p){c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();}
 function canvas(w,h){const cv=document.createElement('canvas');cv.width=Math.ceil(w);cv.height=Math.ceil(h);const q=cv.getContext('2d');q.imageSmoothingEnabled=false;return [cv,q];}
 /* cut one painting up, once: arms lie along x from the shoulder, so a bend is a row of thin upright slices */
 function cutOut(k){const D=DOLL[k];if(D.parts)return D.parts;const im=pic(D.src);if(!im)return null;const W=im.naturalWidth,H=im.naturalHeight;
  D.L=Math.hypot(D.H[0]-D.P[0],D.H[1]-D.P[1]);D.rest=Math.atan2(D.H[1]-D.P[1],D.H[0]-D.P[0]);
- const side=flip=>{const put=q=>{if(flip){q.translate(D.mx,0);q.scale(-1,1);}q.drawImage(im,0,0);};
+ const side=flip=>{const put=q=>{if(flip){q.translate(D.mx,0);q.scale(-1,1);}q.drawImage(im,0,-UP);};
   const [av,a]=canvas(170*Q,110*Q);a.scale(Q,Q);a.translate(30,55);a.rotate(-D.rest);a.translate(-D.P[0],-D.P[1]);path(a,D.arm);a.clip();put(a);
+  /* a dark line all round the sleeve, so a bent arm keeps its edge */
+  const [ov,o]=canvas(170*Q,110*Q);for(const [x,y] of [[-1,0],[1,0],[0,-1],[0,1]])o.drawImage(av,x*Q,y*Q);o.globalCompositeOperation='source-in';o.fillStyle='#2c1820';o.fillRect(0,0,ov.width,ov.height);o.globalCompositeOperation='source-over';o.drawImage(av,0,0);
   /* the leg goes on, under the shorts: its top rows, drawn longer */
   const [lv,l]=canvas(140*Q,130*Q);l.scale(Q,Q);l.translate(0,-275);l.save();path(l,D.leg);l.clip();put(l);l.restore();l.save();l.beginPath();l.rect(D.top[0],D.hip[1]-14,D.top[1]-D.top[0],D.hem+1-D.hip[1]+14);l.clip();l.translate(0,D.hem);l.scale(1,12);l.translate(0,-D.hem-3);l.beginPath();l.rect(0,D.hem-1,140,4);l.clip();put(l);l.restore();
-  return {arm:av,leg:lv};};
- const [bv,b]=canvas(W*2,H*2);b.scale(2,2);b.drawImage(im,0,0);b.globalCompositeOperation='destination-out';for(const f of [0,1]){b.save();if(f){b.translate(D.mx,0);b.scale(-1,1);}path(b,D.cut);b.fill();path(b,D.legCut);b.fill();b.restore();}
+  return {arm:ov,leg:lv};};
+ const [bv,b]=canvas(W*2,H*2);b.scale(2,2);b.translate(0,UP);b.drawImage(im,0,-UP);b.globalCompositeOperation='destination-out';for(const f of [0,1]){b.save();if(f){b.translate(D.mx,0);b.scale(-1,1);}path(b,D.cut);b.fill();path(b,D.legCut);b.fill();b.restore();}
  return D.parts={body:bv,L:side(false),R:side(true),W,H};}
 /* the bend: where a hand at (x, y) puts the whole arm. Returns the slices' angles: a0 at the shoulder, b more after the elbow */
 function chord(D,b){let x=0,y=0;const n=14,z=2*D.w/n;x+=D.a-D.w;for(let i=0;i<n;i++){const t=b*(i+0.5)/n;x+=Math.cos(t)*z;y+=Math.sin(t)*z;}const r=D.L-D.a-D.w;x+=Math.cos(b)*r;y+=Math.sin(b)*r;return [x,y];}
@@ -83,7 +85,8 @@ function doll(c,k,x,y,z,pose,o){o=o||{};const D=DOLL[k],p=cutOut(k);if(!p)return
  const mir=f=>{c.save();c.translate(D.mx,0);c.scale(-1,1);f();c.restore();};
  drawLeg(c,D,p.L.leg,pose.LL);mir(()=>drawLeg(c,D,p.R.leg,pose.RL));c.translate(0,drop);
  const l=reach(D,pose.LA[0],low(pose.LA)),r=reach(D,pose.RA[0],low(pose.RA));
- drawArm(c,D,p.L.arm,l,0);mir(()=>drawArm(c,D,p.R.arm,r,0));c.drawImage(p.body,0,0,p.W,p.H);
+ drawArm(c,D,p.L.arm,l,0);mir(()=>drawArm(c,D,p.R.arm,r,0));c.drawImage(p.body,0,-UP,p.W,p.H);
+ drawSword(c,l.x,l.y);mir(()=>drawSword(c,r.x,r.y));
  drawArm(c,D,p.L.arm,l,1);mir(()=>drawArm(c,D,p.R.arm,r,1));c.imageSmoothingEnabled=false;c.restore();}
 
 /* ---------- the round ---------- */
@@ -92,19 +95,19 @@ const clone=p=>({LA:p.LA.slice(),RA:p.RA.slice(),LL:p.LL.slice(),RL:p.RL.slice()
 const FOOT={down:[0,0],out:[40,0],up:[0,42]};
 const spot=(k,key,to)=>key[1]==='A'?DOLL[k].at[to]:FOOT[to];
 const LEAF=['..##.','.#oo#','#ooo#','#oo#.','.##..'];
-MiniGames.titles.taichi='Tai Chi Says';
+MiniGames.titles.taichi='Sword Dance Says';
 MiniGames.register('taichi',function(){
- const g={view:{minH:288},voice:'tao',rulebook:true,controls:'tap',capX:350,clock:[0,18,18,17],cfg:{warm:2,rush:8},minWords:6,maxWords:10,title:'TAI CHI SAYS',
-  card:{face:'assets/characters/face-mrslee.png',host:'Granny Tao',goal:'Listen, then move slowly.'}};
+ const g={view:{minH:288},voice:'gongsun',rulebook:true,controls:'tap',capX:350,clock:[0,18,18,17],cfg:{warm:2,rush:8},minWords:6,maxWords:10,title:'SWORD DANCE SAYS',
+  card:{face:A+'face-gongsun.png',host:'Madam Gongsun',goal:'Listen, then move slowly.'}};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.cfg={warm:2,rush:[0,7,8,8][lv]};
   const ok={left:1,right:1};MOVES.forEach(m=>m.forEach(w=>{ok[w]=1;}));return S.take(list,ctx,{takes:['body','direction'],only:w=>!!ok[w.id],n:[0,8,10,10][lv],month:4});};
  g.init=function(rt){this.rt=rt;this.q=null;this.wait=0.5;this.held=null;this.fin=new S.Finger(this);this.trail=[];this.leaves=[];this.breath=0;this.wob=0;this.idle=0;this.turns=0;this.slips=0;this.sel=null;this.hop=0;this.bye='';this.last='';
-  S.preload([BG,GRANNY,DOLL.w.src,DOLL.m.src]);this.st={LA:'down',RA:'down',LL:'down',RL:'down'};this.me=this.rest('w');
-  this.mates=[{k:'m'},{k:'w'}].map((m,i)=>({k:m.k,pose:this.rest(m.k),go:{},t:0,late:0.25+i*0.22}));this.onView(rt.vw);};
+  S.preload([BG,TEACHER,SWORD,DOLL.w.src,DOLL.l.src,DOLL.m.src]);this.st={LA:'down',RA:'down',LL:'down',RL:'down'};this.me=this.rest('w');
+  this.mates=[{k:'l'},{k:'m'}].map((m,i)=>({k:m.k,pose:this.rest(m.k),go:{},t:0,late:0.25+i*0.22}));this.onView(rt.vw);};
  g.rest=k=>({LA:DOLL[k].at.down.slice(),RA:DOLL[k].at.down.slice(),LL:[0,0],RL:[0,0]});
- /* Granny Tao faces the class from the left; her student is in front, big; two friends stand behind on both sides */
+ /* Madam Gongsun faces the class from the left; A-Luo is in front, big; Lady Wei and a maid stand behind on both sides */
  g.onView=function(v){const H=this.H=Math.round(v.H-v.bot),k=this.k=Math.min(0.76,(H-60)/400),f=this.y=H-11;this.x=410;
-  const z=Math.min(0.47,k*0.69);this.mates.forEach((m,i)=>{m.x=[212,572][i];m.y=Math.round(f-52*k);m.z=z;});this.gr={x:58,y:Math.round(f-62*k),h:Math.round(Math.min(400*k*0.8,H*0.62))};this.back=null;this.trail=[];};
+  const z=Math.min(0.47,k*0.69);this.mates.forEach((m,i)=>{m.x=[212,572][i];m.y=Math.round(f-52*k);m.z=z;});this.gr={x:58,y:Math.round(f-62*k),h:Math.round(Math.min(430*k*0.84,H*0.66))};this.back=null;this.trail=[];};
  /* from the painting to the screen and back */
  g.toX=(key,x)=>g.x+((key[0]==='L'?x:DOLL.w.mx-x)-DOLL.w.mid)*g.k;g.toY=y=>g.y+(y-397)*g.k;
  g.fromX=(key,x)=>{const q=(x-g.x)/g.k+DOLL.w.mid;return key[0]==='L'?q:DOLL.w.mx-q;};g.fromY=y=>(y-g.y)/g.k+397;
@@ -137,10 +140,10 @@ MiniGames.register('taichi',function(){
   if(t.clock){const c=t.clock;c.max=Math.max(c.max*(need.length>1?1.6:1),6*need.length);c.t=c.max;}
   /* a foot in the air comes down by itself when the next move is not about it */
   for(const k of ['LL','RL'])if(this.st[k]!=='down'&&!need.some(n=>n.key===k)){this.st[k]='down';this.drift=k;this.mates.forEach(q=>{q.go[k]='down';});}
-  if(chat){const q=this.q;q.t=0.5;S.speak(rt,[['tao',chat]]).then(()=>{q.over=true;});}else this.ask();};
+  if(chat){const q=this.q;q.t=0.5;S.speak(rt,[['gongsun',chat]]).then(()=>{q.over=true;});}else this.ask();};
  g.swap=function(t,id){const w=this.rt.words.find(x=>x.id===id)||Object.assign({},S.word(id));if(!w.id)return;if(w.pic!==true&&!w.draw)w.draw=S.hearIcon;const met=this.rt.dir.met,i=met.findIndex(x=>x===t.word);t.word=w;if(met.some(x=>x.id===id)){if(i>=0&&!this.rt.dir.miss[met[i].id]&&this.rt.dir.total===0)met.splice(i,1);return;}met.push(w);};
- g.ask=function(){const q=this.q;q.on=true;q.chat='';S.speak(this.rt,q.said.map(s=>['tao',s]),this.rt.turn.slow||this.rt.dir.slow);};
- g.onHear=function(){const q=this.q;if(q&&q.on&&!q.done)S.speak(this.rt,q.said.map(s=>['tao',s]),this.rt.dir.slow);};
+ g.ask=function(){const q=this.q;q.on=true;q.chat='';S.speak(this.rt,q.said.map(s=>['gongsun',s]),this.rt.turn.slow||this.rt.dir.slow);};
+ g.onHear=function(){const q=this.q;if(q&&q.on&&!q.done)S.speak(this.rt,q.said.map(s=>['gongsun',s]),this.rt.dir.slow);};
  g.showIt=function(){const q=this.q;q.show=true;this.mates.forEach(m=>{q.need.forEach(n=>{if(!n.done)m.go[n.key]=n.to;});m.t=0.05;});};
  g.onHint=function(){if(!this.live())return;this.rt.hint();this.plain();this.showIt();};
  /* after a mistake or a hint: the move itself, in plain words */
@@ -161,21 +164,21 @@ MiniGames.register('taichi',function(){
   const q=this.limit(h.key,p),at=DOLL.w.at,n=this.todo().find(a=>a.key===h.key);if(n&&n.to==='up'&&p[1]<70)return 'up'; /* high over her head is up too */let b=null,bd=52;for(const to in at){let d=Math.hypot(at[to][0]-q[0],at[to][1]-q[1]);if(n&&n.to===to)d-=8;if(to===h.from)d+=6;if(d<bd){bd=d;b=to;}}return b;};
  g.onUp=function(x,y,cancel){const h=this.held;if(!h||!h.off)return;if(!cancel){h.x=x;h.y=y;if(h.soft&&Math.hypot(this.fromX(h.key,x)-h.soft[0],this.fromY(y)-h.soft[1])>LAG){this.wobble();return;}}const to=cancel?h.from:this.near(h)||h.from;h.off=null;h.to=to;};
  /* her finger ran away from the hand */
- g.wobble=function(){const rt=this.rt,h=this.held;rt.slip();h.off=null;h.to=h.from;h.fell=true;this.wob=1;Sound.boing();const say=SLOW[this.slips%2];this.slips++;this.q.note=say;this.q.noteT=1.7;S.speak(rt,[['tao',say]]);
-  for(let i=0;i<7;i++)this.leaves.push({x:this.x-120+i*38+Math.random()*20,y:44-Math.random()*90,z:pick([2,3]),v:46+Math.random()*26,s:Math.random()*6,c:pick(['#e08a2c','#c9571f','#d9b13a','#7fa63a'])});};
+ g.wobble=function(){const rt=this.rt,h=this.held;rt.slip();h.off=null;h.to=h.from;h.fell=true;this.wob=1;Sound.boing();const say=SLOW[this.slips%2];this.slips++;this.q.note=say;this.q.noteT=1.7;S.speak(rt,[['gongsun',say]]);
+  for(let i=0;i<7;i++)this.leaves.push({x:this.x-120+i*38+Math.random()*20,y:44-Math.random()*90,z:pick([2,3]),v:46+Math.random()*26,s:Math.random()*6,c:pick(['#f0a3b4','#d9788f','#ffe0e6','#f7bcc8'])});};
  /* it has come to rest: the answer */
  g.settle=function(h){const rt=this.rt,t=rt.turn,q=this.q,to=h.to;this.held=null;this.sel=null;if(to===h.from||!q||q.done)return;
   const n=q.need.find(a=>!a.done&&a.key===h.key),e=this.endAt(h.key);this.st[h.key]=to;
   if(n&&n.to===to){n.done=true;q.note='';this.breath=1;Sound.tone(392,0.5,'sine',0.06);Sound.tone(587,0.7,'sine',0.045,null,0.12);this.mates.forEach(m=>{m.go[h.key]=to;m.t=m.late;});
    if(this.todo().length){rt.parts.push(new P.FX.Mark(e.x,Math.max(e.y,84),true));return;}
    if(!t.missed)q.need.forEach(a=>[a.n,a.s,a.to].forEach(id=>{if(S.word(id))rt.test(id,true);}));
-   rt.fxRight(e.x,Math.max(e.y,84));if(t.special)rt.fxHearts(this.x,this.toY(60));rt.endTurn();q.done=true;this.hop=0.3;this.bye=t.special?END:GOOD[this.turns%GOOD.length];if(!t.demo||t.special)S.speak(rt,[['tao',this.bye]]);this.wait=1.6/Math.max(0.8,rt.speed());return;}
+   rt.fxRight(e.x,Math.max(e.y,84));if(t.special)rt.fxHearts(this.x,this.toY(60));rt.endTurn();q.done=true;this.hop=0.3;this.bye=t.special?END:GOOD[this.turns%GOOD.length];if(!t.demo||t.special)S.speak(rt,[['gongsun',this.bye]]);this.wait=1.6/Math.max(0.8,rt.speed());return;}
   /* what it was: another arm or leg, or the right one in another place */
   const f=n||this.todo()[0],leg=h.key[1]==='L',mine=sideOf(h.key),noun=leg===!!LEG[f.n]?f.n:leg?to==='up'?'leg':'foot':DIR[to]?'arm':'hand';
   const line=n?wasAt(to):was(noun,mine),bad=n?S.word(f.to)?f.to:f.n:!!LEG[f.n]!==leg?f.n:f.s;q.tag=n?to:mine+' '+noun;q.tagKey=h.key;q.note=line;q.noteT=2.6;
   rt.fxWrong(e.x,Math.max(e.y,84));if(!t.missed&&!t.demo){if(bad!==t.word.id){rt.test(t.word.id,true);this.swap(t,bad);}rt.markMiss(t);}
-  this.plain();q.back=1.7;q.fix={key:h.key,to:h.from};if(rt.failed)return;this.showIt();S.speak(rt,[['tao',line]].concat(this.todo().map(a=>['tao',call(a.n,a.s,a.to)])));};
- g.onTimeUp=function(turn){const q=this.q;this.held=null;if(q){if(q.fix){this.st[q.fix.key]=q.fix.to;q.fix=null;}q.back=0;q.need.forEach(n=>{this.st[n.key]=n.to;n.done=true;this.mates.forEach(m=>{m.go[n.key]=n.to;m.t=m.late;});});q.done=true;this.bye=LATE;if(!this.rt.failed)S.speak(this.rt,[['tao',LATE]]);}this.wait=2;this.rt.endTurn(turn);};
+  this.plain();q.back=1.7;q.fix={key:h.key,to:h.from};if(rt.failed)return;this.showIt();S.speak(rt,[['gongsun',line]].concat(this.todo().map(a=>['gongsun',call(a.n,a.s,a.to)])));};
+ g.onTimeUp=function(turn){const q=this.q;this.held=null;if(q){if(q.fix){this.st[q.fix.key]=q.fix.to;q.fix=null;}q.back=0;q.need.forEach(n=>{this.st[n.key]=n.to;n.done=true;this.mates.forEach(m=>{m.go[n.key]=n.to;m.t=m.late;});});q.done=true;this.bye=LATE;if(!this.rt.failed)S.speak(this.rt,[['gongsun',LATE]]);}this.wait=2;this.rt.endTurn(turn);};
  /* keys: arrows go to a hand or a foot, E takes it; then arrows go from place to place and E moves it there, slowly */
  g.targets=function(){if(!this.live()||this.held)return [];const box=(id,p)=>({id,x:p.x-15,y:p.y-15,w:30,h:30});
   if(this.sel){const k=this.sel;return Object.keys(k[1]==='A'?DOLL.w.at:FOOT).map(to=>box('to-'+to,this.spotAt(k,to)));}
@@ -198,7 +201,7 @@ MiniGames.register('taichi',function(){
   /* the limb in her hand */
   if(h){if(h.off){const up=Math.min(1,dt*4);h.off[0]-=h.off[0]*up;h.off[1]-=(h.off[1]+h.up)*up;}
    const goal=h.off?this.limit(h.key,this.want(h)):spot('w',h.key,h.to),p=this.me[h.key],far=Math.hypot(goal[0]-p[0],goal[1]-p[1]);
-   /* a quiet point runs after her finger at tai chi speed: when it is left too far behind, she was too fast (never the arm's own way round) */
+   /* a quiet point runs after her finger at the speed of the dance: when it is left too far behind, she was too fast (never the arm's own way round) */
    if(h.off){const w=[this.fromX(h.key,h.x),this.fromY(h.y)],s=h.soft,dx=w[0]-s[0],dy=w[1]-s[1],n=Math.hypot(dx,dy),k=n>v*dt?v*dt/n:1;h.soft=[s[0]+dx*k,s[1]+dy*k];h.lag=n*(1-k);}
    if(h.off&&h.lag>LAG)this.wobble();
    else{const there=glide(this.me,h.key,goal,v*(h.fell?1.6:1.25)*dt,DOLL.w),step=Math.min(far,v*1.25*dt);h.way+=step;h.beep+=step;const e=this.endAt(h.key);
@@ -219,22 +222,22 @@ MiniGames.register('taichi',function(){
   f.x=a.x;f.y=a.y;f.go(go,null,V*this.k*(rt.turn.demo?0.85:1.1));};
 
  /* ---------- drawing ---------- */
- /* on the count of moves: a leaf */
+ /* on the count of moves: a petal */
  const leaf=(c,x,y,z,col)=>LEAF.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=='.')R(c,x+i*z,y+j*z,z,z,r[i]==='#'?'#4a2a12':col);});
- g.countPic=(c,x,y)=>leaf(c,x+1,y+4,3,'#7fb23f');
+ g.countPic=(c,x,y)=>leaf(c,x+1,y+4,3,'#f0a3b4');
  g.draw=function(c,t){const rt=this.rt,q=this.q,v=rt.vw,k=this.k,W=Math.ceil(v.W)+2;S.back(this,c,BG,{y:60,low:62});
   /* the morning: cool at first, warm at the end */
   const pr=rt.dir.total?rt.progress():0;c.globalAlpha=pr<0.5?0.16*(1-pr*2):0.12*(pr*2-1);R(c,-v.l-1,0,W,v.H,pr<0.5?'#3f6fb0':'#ffb02e');c.globalAlpha=1;
   const sway=Math.sin(t*1.7)*0.004;
-  /* Granny Tao */
-  const G=this.gr,im=pic(GRANNY),gw=G.h*184/400;S.blob(c,G.x,G.y-2,gw*0.42,0.3);if(im)S.cover(c,im,Math.round(G.x-gw/2),G.y-G.h*(1+sway)-L.hopY(this.hop),gw,G.h*(1+sway));
+  /* the teacher */
+  const G=this.gr,im=pic(TEACHER),gw=G.h*260/430;S.blob(c,G.x,G.y-2,gw*0.3,0.3);if(im)S.cover(c,im,Math.round(G.x-gw/2),G.y-G.h*(1+sway)-L.hopY(this.hop),gw,G.h*(1+sway));
   for(const m of this.mates){S.blob(c,m.x,m.y-1,66*m.z,0.3);doll(c,m.k,m.x,m.y,m.z,m.pose,{breath:1+Math.sin(t*1.7+m.x)*0.004,lean:this.lean(m.pose)});}
   /* the breath this move has left: a ring on the ground */
   const p=S.left(rt),x=this.x,y=this.y,rx=104*k,ry=22*k,live=q&&q.on&&!q.done;S.blob(c,x,y-1,70*k,0.34);
   if(live&&p!=null){c.lineCap='round';const arc=(w,col,f)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.ellipse(x,y-2,rx,ry,0,Math.PI/2-Math.PI*f,Math.PI/2+Math.PI*f);c.stroke();};arc(6,INK,p);arc(3.4,p>0.5?'#7ed6a5':p>0.25?'#ffd166':'#ff8a75',p);c.lineCap='butt';}
   if(this.breath>0){const b=1-this.breath;c.globalAlpha=this.breath*0.7;c.strokeStyle='#fff6d0';c.lineWidth=4;c.beginPath();c.ellipse(x,y-2,rx*(1+b*0.9),ry*(1+b*0.9),0,0,7);c.stroke();c.globalAlpha=1;}
   c.lineWidth=1;
-  /* her student */
+  /* A-Luo */
   const w=this.wob>0?Math.sin(this.wob*19)*0.075*this.wob:0;doll(c,'w',x,y,k,this.me,{lean:w+this.lean(this.me),breath:1+sway+(this.breath>0?Math.sin(this.breath*Math.PI)*0.014:0)});
   /* the soft trail of a slow hand */
   for(const a of this.trail){c.globalAlpha=Math.min(0.5,a.t*0.5);c.fillStyle='#fff2b0';c.beginPath();c.arc(a.x,a.y,2+a.t*4,0,7);c.fill();}c.globalAlpha=1;
@@ -257,9 +260,9 @@ MiniGames.register('taichi',function(){
   let ls;if(q.done){if(!this.bye)return;ls=[{s:this.bye}];}else if(q.chat)ls=[{s:q.chat}];else if(!q.on)return;
   else if(q.note)ls=[{s:q.note}];else{o.shown=rt.written()||!!(rt.turn&&rt.turn.missed);o.p=S.left(rt);ls=[];if(o.shown)q.said.forEach((s,i)=>{const many=q.need.length>1,at=s.indexOf(' on your ');if(at>0){const n=q.need[i];if(many&&n.done)s=cap(n.s)+' hand on your '+n.to+'.';else{ls.push({s:s.slice(0,at)});s=s.slice(at+1);}}ls.push(many?{s,done:q.need[i].done}:{s});});}
   o.lines=ls;S.beside(c,rt,o);};
- /* every line Granny Tao can say, for the voice list (game/tools/minigame-lines.js) */
+ /* every line Madam Gongsun can say, for the voice list (game/tools/minigame-lines.js) */
  g.allLines=function(){const o=[];for(const [n,to] of MOVES)for(const s of SIDES)o.push(call(n,s,to),also(n,s,to));for(const n of ['arm','hand','leg','foot'])for(const s of SIDES)o.push(was(n,s));
-  [...new Set(MOVES.map(m=>m[1]))].forEach(to=>o.push(wasAt(to)));return [...new Set(o.concat(OTHER,CALM,SLOW,LATE,END,GOOD,CHAT))].map(l=>['tao',l]);};
+  [...new Set(MOVES.map(m=>m[1]))].forEach(to=>o.push(wasAt(to)));return [...new Set(o.concat(OTHER,CALM,SLOW,LATE,END,GOOD,CHAT))].map(l=>['gongsun',l]);};
  return g;
 });
 })();

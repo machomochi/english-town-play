@@ -10,6 +10,10 @@
      - A letter ends by itself a moment after her finger lifts, or with the tick.
      - The guest says the letter or the room again when she waits; the ear and a tap on the guest do it too.
      - With keys: the arrows bring up a few letters to choose from (targets), then the keys on the board.
+   In March the film crew checks in (FILM): Mr Fang is in the book already (room 12), Kit, Mrs Poon, Leo and Vivian Lin in their
+   sunglasses, soldiers in their helmets; flowers for Vivian on the desk and film cases by the door. In other months: the old guests.
+   Day 30, or ctx.out: the crew checks out and it runs backwards. A guest puts a key on the desk: "Here is my key. Room fourteen." She
+   hangs it on that hook, asks for the name, hears it spelled, and ticks it in the book (a list of names, no rooms).
    Levels: 1 part of the name is in the book already and she writes two letters, the room is written; 2 whole names of 3 or 4 letters,
    the room written in the first half; 3 names of 5 or 6, two letters at a time, the room only heard. What to write is written nowhere.
    Parts of this file: names and lines, reading her handwriting, the desk, a guest's turn, her hand, drawing.
@@ -34,6 +38,16 @@ const VOICES={
  tom:{rooms:[0,1,3],names:[['Toby','look-9'],['Bob','look-10'],['Peter','look-9'],['Robert','look-10']]},
  ben:{rooms:[1,3,5],names:[['Adam','look-11'],['Ian','look-9'],['David','look-10'],['Harry','look-11']]},
  jo:{rooms:[1,5,6],names:[['Fred','look-12'],['Jack','look-11'],['Jacob','look-9'],['George','passer-lee']]}};
+/* the film crew; the others are the old voices with the names they have recorded, some of them in a soldier's helmet */
+const LEO='film-leo',FILM={kit:{rooms:[0,3,5],names:[['Kit','kit']]},poon:{rooms:[1,2,4],names:[['Poon','poon']]},leolin:{rooms:[0,2,6],names:[['Leo',LEO]]},vivian:{rooms:[1,3,4,5,6],names:[['Lin','vivian'],['Vivian','vivian']]},
+ anna:VOICES.anna,coco:VOICES.coco,chen:VOICES.chen,jo:VOICES.jo,
+ tom:{rooms:[0,1,3],names:[['Toby','soldier'],['Bob','look-11'],['Peter','soldier-2'],['Robert','soldier']]},ben:{rooms:[1,3,5],names:[['Adam','soldier-3'],['Ian','look-9'],['David','soldier-3'],['Harry','look-11']]}};
+/* who hands a key in on the last day */
+const OUT=['kit','poon','leolin','vivian','tom','anna','ben'],STAR={kit:'Thank you! I must run!',poon:'Thank you, my dear.',leolin:'Thank you. What a nice book!',vivian:'Oh, flowers! For me?'};
+const KEYIN='Here is my key.',ROOMO=t=>'Room '+t+'.',NAME='Your name, please?',NOT_ME="No, that's not my name.",OUTBYE='Goodbye! See you at the film!',OUTINTRO='They are all leaving today, miss. Hang up the keys, please.',OUTEND='All the keys are home. Thank you, miss.';
+/* the film is in town in March, and on the practice page; ctx.film says it outright */
+const filming=ctx=>{if(ctx&&ctx.film!=null)return !!ctx.film;try{return !!window.PRACTICE||!!window.Levels&&Levels.live()===3;}catch(e){return false;}};
+const sheetOf=w=>w===LEO?A+LEO+'.png':C+'char-'+w+'-walk.png';
 /* the same face in other clothes: never two of them in a row */
 const FACE={'look-1':1,'look-2':1,student:1,'look-7':2,'look-8':2,'passer-lily':2,'look-10':3,'look-11':3},alike=(a,b)=>a===b||!!FACE[a]&&FACE[a]===FACE[b];
 const HI=n=>'Hello! My name is '+n+'.',ROOM=t=>'Room '+t+', please.',THANKS='Thank you! See you later.',NOT_MINE="Sorry, that's not my room.";
@@ -128,12 +142,13 @@ MiniGames.register('guestbook',function(){
  const g={view:{minH:288},rulebook:true,controls:'tap',outro:true,voice:'hugo',capX:376,clock:[0,40,40,40],cfg:{warm:1,rush:3},minWords:4,maxWords:8,title:'GUEST BOOK',
   card:{face:C+'portrait-office-man.png',host:'Mr Hugo',goal:'Write the names and give out the keys.'},reader:{read,GL}};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),only=w=>!!NUM[w.id];
+  this.film=filming(ctx);this.out=!!(ctx&&ctx.out!=null?ctx.out:this.film&&ctx&&+ctx.day===30);this.folk=this.film?FILM:VOICES;if(this.out)this.card=Object.assign({},this.card,{goal:'Hang up the keys and tick the names.'});
   const got=S.take(list,ctx,{only,n:14,month:2}),pairs=[];for(const w of got){const p=PAIRS.findIndex(q=>q.indexOf(w.id)>=0);if(pairs.indexOf(p)<0&&pairs.length<(lv===1?3:4))pairs.push(p);}
   this.pairs=pairs;const ws=got.filter(w=>pairs.some(p=>PAIRS[p].indexOf(w.id)>=0));ws.forEach(w=>{w.draw=tag(NUM[w.id]);});
   this.cfg={warm:lv===1?2:1,rush:[0,7,6,5][lv]-(lv===1?2:1)-1-(((ctx||{}).known||[]).length?Math.min(2,ws.filter(w=>w.isNew).length):2)};return ws;};
- g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);bank();S.preload([A+'bg-tailor.png',A+'shelf-shop.png',A+'bg-classroom.png',S.card('key'),C+'char-office-man-walk.png'].concat(...Object.values(VOICES).map(v=>v.names.map(n=>C+'char-'+n[1]+'-walk.png'))));
-  const ids=shuffle([].concat(...this.pairs.map(p=>PAIRS[p])));this.keys=ids.map(id=>({id,n:NUM[id],out:false,back:0,sw:0,glow:0}));
-  this.used={};this.rows=[{name:'MARY',room:21,t:1}];this.scroll=0;this.cur=this.next=null;this.gone=[];this.ink=[];this.old=null;this.fly=[];this.hold=null;this.trace=false;this.st='gap';this.w=0.3;this.host=null;this.act=0;this.notes=0;this.layers={};this.onView(rt.vw);};
+ g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);bank();S.preload([A+'bg-tailor.png',A+'shelf-shop.png',A+'bg-classroom.png',S.card('key'),C+'char-office-man-walk.png'].concat(...Object.values(this.folk).map(v=>v.names.map(n=>sheetOf(n[1]))),this.film?[A+'film-bouquet.png',A+'film-cases.png']:[]));
+  const ids=shuffle([].concat(...this.pairs.map(p=>PAIRS[p])));this.keys=ids.map(id=>({id,n:NUM[id],out:this.out,back:0,sw:0,glow:0}));
+  this.used={};this.rows=[this.film?{name:'FANG',room:12,t:1}:{name:'MARY',room:21,t:1}];this.list=null;this.scroll=0;this.cur=this.next=null;this.gone=[];this.ink=[];this.old=null;this.fly=[];this.hold=null;this.trace=false;this.st='gap';this.w=0.3;this.host=null;this.act=0;this.notes=0;this.layers={};this.onView(rt.vw);};
  g.begin=function(){this.next=this.guest(this.room(this.rt.dir.q[0]));};
 
  /* ================= the desk ================= */
@@ -151,10 +166,20 @@ MiniGames.register('guestbook',function(){
  /* ================= a guest's turn ================= */
  /* which room comes next: the runner's word when its key is on the board, else one that was asked for least */
  g.room=function(top){const id=top&&NUM[top.word.id]?top.word.id:null,now=this.cur&&this.cur.num,k=id&&this.keys.find(q=>q.id===id);
-  if(k&&id!==now&&(!k.out||top.phase==='again'))return id;const u=q=>(this.used['#'+q.id]||0)+(q.out?0.5:0)+(this.keys.find(m=>m.id===mate(q.id)).out?0.3:0)+Math.random()*0.2;
+  if(k&&id!==now&&(!k.out===!this.out||top.phase==='again'))return id;const o=this.out?-1:1,u=q=>(this.used['#'+q.id]||0)+(q.out?0.5*o:0)+(this.keys.find(m=>m.id===mate(q.id)).out?0.3*o:0)+Math.random()*0.2;
   return this.keys.filter(q=>q.id!==now).sort((a,b)=>u(a)-u(b))[0].id;};
- g.guest=function(num){const p=PAIRS.findIndex(q=>q.indexOf(num)>=0),long=this.level===3,U=this.used,all=[],last=this.cur&&this.cur.who;
-  for(const v in VOICES)if(VOICES[v].rooms.indexOf(p)>=0)VOICES[v].names.forEach(n=>{if(n[0].length>4===long)all.push([(U[n[0]]||0)*3+(U[v]||0)+(last&&alike(last,n[1])?5:0)+Math.random()*0.6,v,n]);});
+ /* the last day: a page of names; a guest is one of those who are still here */
+ g.newPage=function(){const long=this.level===3,U=this.used,size=this.level===1?4:this.nRows>3&&long?8:6,all=[],now=this.cur&&this.cur.e&&!this.cur.e.tick?[this.cur.e]:[],
+   keep=now.concat((this.list||[]).filter(e=>!e.tick&&now.indexOf(e)<0)).slice(0,size-1),has=n=>keep.some(e=>e.n[0]===n[0]||e.n[0]!==n[0]&&STAR[e.v]&&e.n[1]===n[1]);
+  for(const v of OUT)FILM[v].names.forEach(n=>{if((long?n[0].length>4||STAR[v]&&n[0]!=='Lin':n[0].length<=4)&&!has(n))all.push({v,n,u:U[n[0]]||0});});
+  all.forEach(e=>{e.k=e.u*4+(STAR[e.v]?0:0.5)+Math.random();});all.sort((a,b)=>a.k-b.k);/* who has left stays away, unless the page would be too empty */const fresh=all.filter((e,i)=>!e.u||keep.length+i<4);
+  this.list=shuffle(keep.concat(fresh.slice(0,size-keep.length).map(e=>({v:e.v,n:e.n,up:e.n[0].toUpperCase(),tick:0,room:null}))));};
+ g.leaver=function(num){if(!this.list||this.list.filter(e=>!e.tick&&!e.taken).length<(this.level===1?1:2))this.newPage();
+  const p=PAIRS.findIndex(q=>q.indexOf(num)>=0),free=this.list.filter(e=>!e.tick&&!e.taken),fit=free.filter(e=>FILM[e.v].rooms.indexOf(p)>=0),e=pick(fit.length?fit:free),U=this.used;
+  if(!fit.length){const own=FILM[e.v].rooms.filter(i=>this.pairs.indexOf(i)>=0),ids=[].concat(...(own.length?own:FILM[e.v].rooms.slice(0,1)).map(i=>PAIRS[i])).filter(id=>this.keys.some(k=>k.id===id));const u=id=>(U['#'+id]||0)*2+(this.cur&&this.cur.num===id?3:0)+Math.random()*0.5;if(ids.length)num=ids.sort((a,b)=>u(a)-u(b))[0];}
+  e.taken=1;U[e.n[0]]=(U[e.n[0]]||0)+1;U['#'+num]=(U['#'+num]||0)+1;return {voice:e.v,name:e.n[0],up:e.up,who:e.n[1],num,e,x:50,y:0,al:0};};
+ g.guest=function(num){if(this.out)return this.leaver(num);const p=PAIRS.findIndex(q=>q.indexOf(num)>=0),long=this.level===3,U=this.used,all=[],last=this.cur&&this.cur.who;
+  const F=this.folk;for(const v in F)if(F[v].rooms.indexOf(p)>=0)F[v].names.forEach(n=>{if(n[0].length>4===long)all.push([(U[n[0]]||0)*3-(this.film&&STAR[v]?1.4:0)+(U[v]||0)+(last&&alike(last,n[1])?5:0)+Math.random()*0.6,v,n]);});
   const [,v,n]=all.sort((a,b)=>a[0]-b[0])[0];U[v]=(U[v]||0)+1;U[n[0]]=(U[n[0]]||0)+1;U['#'+num]=(U['#'+num]||0)+1;
   return {voice:v,name:n[0],up:n[0].toUpperCase(),who:n[1],num,x:50,y:0,al:0};};
  g.newGuest=function(){const rt=this.rt,d=rt.dir;let top=d.q[0];if(!top&&d.finale){rt.nextTurn();this.finish();return;}
@@ -162,26 +187,44 @@ MiniGames.register('guestbook',function(){
   const u=this.cur=this.next||this.guest(this.room(top));this.next=null;const w=rt.words.find(q=>q.id===u.num)||this.word(u.num);if(NUM[top.word.id])top.word=w;this.num=w;
   const t=rt.nextTurn();if(!t){this.cur=null;return;}
   /* the two keys that sound alike are both on the board */
-  for(const id of[u.num,mate(u.num)]){const k=this.keys.find(q=>q.id===id);if(k.out){k.out=false;k.back=0.4;}}
+  for(const id of[u.num,mate(u.num)]){const k=this.keys.find(q=>q.id===id);if(this.out){if(id===u.num)k.out=true;/* its hook is free */}else if(k.out){k.out=false;k.back=0.4;}}
   /* what she writes: two of the letters at level 1 and in the example, all of them later */
-  const some=this.level===1||t.demo?shuffle(u.up.split('').map((_,i)=>i)).slice(0,2):null;this.own=u.up.split('').map((_,i)=>!some||some.indexOf(i)>=0);this.done=u.up.split('').map(()=>0);
-  this.rows.push({name:u.up,room:null,t:0,cur:true});this.i=-1;this.said=0;this.tell=false;this.tries=0;this.bad=!t.demo&&rt.auto&&Math.random()<rt.err?pick(['letter','key']):null;
-  S.moreTime(t,(15+10*this.own.filter(Boolean).length)/40);this.st='walk';this.w=0;if(t.demo){this.host=INTRO;S.speak(rt,[['hugo',INTRO]]);}
+  const some=this.level===1||t.demo?shuffle(u.up.split('').map((_,i)=>i)).slice(0,2):null;this.own=u.up.split('').map((_,i)=>!some||some.indexOf(i)>=0);if(u.up==='POON')this.own[3]=false;/* the last letter is there already: three letters of this name make another word */this.done=u.up.split('').map(()=>0);
+  if(!this.out)this.rows.push({name:u.up,room:null,t:0,cur:true});this.i=-1;this.said=0;this.tell=false;this.tries=0;this.bad=!t.demo&&rt.auto&&Math.random()<rt.err?pick(['letter','key']):null;
+  S.moreTime(t,this.out?0.75:(15+10*this.own.filter(Boolean).length)/40);this.st='walk';this.w=0;if(t.demo){this.host=this.out?OUTINTRO:INTRO;S.speak(rt,[['hugo',this.host]]);}
   const left=d.q.length+(d.finale?0:1);this.next=left?this.guest(this.room(d.q[0])):null;};
  g.word=function(id){const w=Object.assign({},S.word(id));w.draw=tag(NUM[id]);return w;};
  g.live=function(){const t=this.rt.turn;return !!(this.cur&&t&&!t.done&&!t.timeUp&&!this.rt.ending);};
  /* the guest says it: the letters from here on (two at a time at level 3), or the room */
  g.spell=function(again){const rt=this.rt,u=this.cur;if(!again)this.said=Math.min(u.up.length,this.i+(this.level===3&&!rt.turn.demo&&!rt.dir.slow?2:1));this.quiet=0;S.speak(rt,u.up.slice(this.i,this.said).split('').map(k=>[u.voice,k]),rt.dir.slow);};
  g.ask=function(){this.quiet=0;S.speak(this.rt,[[this.cur.voice,ROOM(this.num.t)]],this.rt.turn.slow||this.rt.dir.slow);};
- g.onHear=function(){if(!this.live())return;if(this.st==='write')this.spell(true);else if(this.st==='room')this.ask();else if(this.st==='hello')S.speak(this.rt,[[this.cur.voice,HI(this.cur.name)]]);};
+ g.onHear=function(){if(!this.live())return;if(this.st==='hang'||this.st==='tick'){this.sayOut();return;}if(this.st==='write')this.spell(true);else if(this.st==='room')this.ask();else if(this.st==='hello')S.speak(this.rt,[[this.cur.voice,HI(this.cur.name)]]);};
  g.goOn=function(){const u=this.cur;this.i++;this.ink=[];this.trace=!!this.rt.turn.demo;this.fails=0;this.lift=0;this.act=0;this.again=0;
   if(this.i>=u.up.length){this.st='room';this.w=0;this.again=0;this.ask();return;}
   this.st='write';this.w=0.35;if(this.i>=this.said)this.spell();};
  /* spelling went wrong (or needed help): "spell" is marked, not the room number */
  g.markSpell=function(){const rt=this.rt,t=rt.turn;if(t.demo||t.missed||t.hint||t.word.id==='spell')return;const w=S.word('spell');if(!w)return;t.word=Object.assign({},w,{draw:S.hearIcon});if(!rt.dir.met.some(m=>m.id==='spell'))rt.dir.met.push(t.word);};
- g.onHint=function(){const rt=this.rt,t=rt.turn;if(!this.live()||(this.st!=='write'&&this.st!=='room')||t.demo)return;
+ g.onHint=function(){const rt=this.rt,t=rt.turn;if(!this.live()||['write','room','hang','tick'].indexOf(this.st)<0||t.demo)return;
+  if(this.st==='hang'||this.st==='tick'){this.tell=true;if(this.st==='hang')this.keys.find(k=>k.id===this.num.id).glow=9;else{this.markSpell();this.cur.e.glow=9;}this.sayOut();}else
   if(this.st==='write'){this.markSpell();this.trace=true;this.ink=[];this.spell(true);}else{this.tell=true;this.keys.find(k=>k.id===this.num.id).glow=9;this.ask();}
   if(!t.hint){t.hint=true;rt.ctx.hints=(rt.ctx.hints|0)+1;}Sound.pop();};
+
+ /* ---------- the last day: hang up the key, tick the name ---------- */
+ g.sayOut=function(ask){const rt=this.rt,u=this.cur,slow=rt.turn.slow||rt.dir.slow;this.quiet=0;if(this.st==='hang')S.speak(rt,(ask?[[u.voice,KEYIN]]:[]).concat([[u.voice,ROOMO(this.num.t)]]),slow);else S.speak(rt,(ask?[['nar',NAME]]:[]).concat(u.up.split('').map(k=>[u.voice,k])),slow);};
+ g.hang=function(k,x,y){const rt=this.rt,t=rt.turn,s=this.slot(this.keys.indexOf(k)),X=s.x+s.w/2,Y=s.y+s.h*0.6;if(!this.live()||this.st!=='hang')return;this.quiet=0;this.act=0;
+  if(k.id===this.num.id){k.out=false;k.sw=0.6;k.glow=0;this.desk1=false;if(!t.missed&&!t.hint)rt.test(k.id,true);rt.parts.push(new P.FX.Mark(X+26,Y-6,true));Sound.right(1);this.st='tick';this.tell=false;this.w=0.4;this.sayOut(true);return;}
+  k.sw=0.6;rt.fxWrong(X,Y);if(!t.missed){if(!NUM[t.word.id])t.word=this.num;rt.markMiss();}rt.test(this.num.id,false);if(this.tell)this.keys.find(q=>q.id===this.num.id).glow=9;this.tell=true;if(!rt.ending)S.speak(rt,[['nar',S.word(k.id).t],[this.cur.voice,ROOMO(this.num.t)]],true);};
+ g.tickName=function(e){const rt=this.rt,t=rt.turn,b=this.nameBox(this.list.indexOf(e));if(!this.live()||this.st!=='tick'||e.tick)return;this.act=0;this.quiet=0;
+  if(e===this.cur.e){e.tick=1;e.room=NUM[this.num.id];e.t=0;if(!t.missed&&!t.hint&&!t.demo)rt.test('spell',true);rt.fxRight(b.x+b.w-60,b.y+b.h/2);if(t.special)rt.fxHearts(this.GX,this.head+6);rt.endTurn();this.bye(OUTBYE);return;}
+  e.bad=0.9;this.markSpell();rt.fxWrong(b.x+b.w-60,b.y+b.h/2);if(!t.missed)rt.markMiss();if(this.tell)this.cur.e.glow=9;this.tell=true;this.no=1.5;if(!rt.ending)S.speak(rt,[[this.cur.voice,NOT_ME]].concat(this.cur.up.split('').map(k=>[this.cur.voice,k])),true);};
+ /* one name in the book: two pages, the same number of lines on both */
+ g.nameBox=function(i){const n=Math.ceil(this.list.length/2),p=i<n?this.pl:this.pr,h=Math.min(38,Math.floor((p.h-26)/Math.max(3,n)));return {x:p.x+5,y:p.y+24+(i%n)*h,w:p.w-14,h};};
+ g.nameAt=function(x,y){return this.list?this.list.find((e,i)=>!e.tick&&P.inBox(this.nameBox(i),x,y)):null;};
+ g.hookAt=function(x,y){return this.keys.find((k,i)=>P.inBox(this.slot(i),x,y))||null;};
+ g.names=function(c,t,live){const tk=live&&this.st==='tick';if(!this.list)return;this.list.forEach((e,i)=>{const b=this.nameBox(i),m=b.y+b.h/2,h=Math.min(22,b.h-9);
+   if(e.glow>0||e.bad>0){c.globalAlpha=e.bad>0?0.35:0.5+0.35*Math.sin(t*8);R(c,b.x,b.y+1,b.w,b.h-2,e.bad>0?'#e8705a':'#ffd76a');c.globalAlpha=1;}else if(tk&&!e.tick){c.globalAlpha=0.35+0.15*Math.sin(t*4);R(c,b.x,b.y+2,b.w,b.h-4,'#ffeeb0');c.globalAlpha=1;}
+   const z=18,bx=b.x+5,by=Math.round(m-z/2);step(c,bx,by,z,z,'#8a6a4a');step(c,bx+1.5,by+1.5,z-3,z-3,'#fffdf4');if(e.tick)P.tick(c,bx+3,by+2,2.1,'#2f9e68');
+   c.globalAlpha=e.tick?0.55:1;for(let j=0;j<e.up.length;j++)letter(c,e.up[j],b.x+40+j*21,m-h/2,h,PEN,2.4);if(e.room){c.globalAlpha=Math.min(1,e.t==null?1:e.t)*0.8;text(c,String(e.room),b.x+b.w-20,m+0.5,20,PEN,'center','J');}c.globalAlpha=1;});};
 
  /* ---------- a letter is finished ---------- */
  g.judge=function(){if(!this.ink.length||!this.live()||this.st!=='write')return;const k=this.cur.up[this.i],r=this.last||read(this.ink,k);this.last=null;this.hold=null;
@@ -199,34 +242,40 @@ MiniGames.register('guestbook',function(){
    if(!t.missed&&!t.hint&&!t.demo)rt.test('spell',true);rt.fxRight(this.GX+30,this.head+34);if(t.special)rt.fxHearts(this.GX,this.head+6);rt.endTurn();this.bye(THANKS);return;}
   k.sw=0.8;rt.fxWrong(x,y);if(!t.missed){if(!NUM[t.word.id])t.word=this.num;rt.markMiss();}rt.test(this.num.id,false);if(this.tell)this.keys.find(q=>q.id===this.num.id).glow=9;this.tell=true;this.no=2.4;this.act=0;this.quiet=0;
   if(!rt.ending)S.speak(rt,[['nar',S.word(k.id).t],[u.voice,NOT_MINE],[u.voice,ROOM(this.num.t)]]);};
- g.bye=function(line,by){const row=this.rows[this.rows.length-1];row.room=this.num&&NUM[this.num.id];row.t=0;this.st='bye';this.w=0.5;this.line=by?null:line;if(by)S.toast(this,line,2.4);S.speak(this.rt,[[by||this.cur.voice,line]]);};
+ g.bye=function(line,by){if(!this.out){const row=this.rows[this.rows.length-1];row.room=this.num&&NUM[this.num.id];row.t=0;if(!by&&this.film&&STAR[this.cur.voice])line=STAR[this.cur.voice];}this.st='bye';this.w=0.5;this.line=by?null:line;if(by)S.toast(this,line,2.4);S.speak(this.rt,[[by||this.cur.voice,line]]);};
  /* time up: Mr Hugo finishes the line, and the right key goes to the guest */
- g.onTimeUp=function(turn){this.hold=null;this.fin.stop();if(this.st!=='room'){this.st='write';if(!NUM[turn.word.id]||turn.missed){const w=S.word('spell');if(w&&!turn.hint&&this.rt.dir.met){turn.word=Object.assign({},w,{draw:S.hearIcon});if(!this.rt.dir.met.some(m=>m.id==='spell'))this.rt.dir.met.push(turn.word);}}}
+ g.onTimeUp=function(turn){this.hold=null;this.fin.stop();
+  if(this.out){const e=this.cur&&this.cur.e;if(this.cur){this.rt.test(this.num.id,this.st==='tick');if(this.st==='tick'){const w=S.word('spell');if(w){turn.word=Object.assign({},w,{draw:S.hearIcon});if(!this.rt.dir.met.some(m=>m.id==='spell'))this.rt.dir.met.push(turn.word);}}
+    const k=this.keys.find(q=>q.id===this.num.id);k.out=false;k.sw=0.6;k.glow=1.4;this.desk1=false;e.tick=1;e.room=NUM[this.num.id];e.t=0;}this.rt.endTurn(turn);this.bye(LATE,'hugo');this.w=1.6;return;}if(this.st!=='room'){this.st='write';if(!NUM[turn.word.id]||turn.missed){const w=S.word('spell');if(w&&!turn.hint&&this.rt.dir.met){turn.word=Object.assign({},w,{draw:S.hearIcon});if(!this.rt.dir.met.some(m=>m.id==='spell'))this.rt.dir.met.push(turn.word);}}}
   else this.rt.test(this.num.id,false);
   this.ink=[];this.trace=false;const u=this.cur;if(u){for(let j=Math.max(0,this.i),n=0;j<u.up.length;j++)if(this.own[j]&&!this.done[j]&&!this.fly.some(f=>f.i===j&&f.row===this.rows.length-1))this.fly.push({k:u.up[j],i:j,row:this.rows.length-1,b:{x:this.big.x-30,y:this.big.y,w:60,h:this.big.h},t:-0.25*n++,d:0.4});
    const k=this.keys.find(q=>q.id===this.num.id),s=this.slot(this.keys.indexOf(k));k.glow=1.6;this.late={k,x:s.x+s.w/2,y:s.y+30,t:1.1};}
   this.rt.endTurn(turn);this.bye(LATE,'hugo');this.w=1.6;};
- g.finish=function(){this.st='over';this.cur=null;this.host=BYE;this.w=1.2;P.bell();S.speak(this.rt,[['hugo',BYE]]);};
+ g.finish=function(){this.st='over';this.cur=null;this.host=this.out?OUTEND:BYE;this.w=1.2;P.bell();S.speak(this.rt,[['hugo',this.host]]);};
 
  /* ================= her hand ================= */
  g.onDown=function(x,y){if(!this.live())return false;const p=this.pr;
   if(this.st==='write'&&this.own[this.i]){if(this.tiles()&&!this.rt.isAuto()){const b=this.choices().find(q=>P.inBox(q,x,y));if(b){this.pick(b.id);return true;}}
    if(this.ink.length&&P.inBox(this.tick,x,y)&&!this.rt.isAuto()){this.judge();return true;}
    if(x<p.x-6||x>p.x+p.w+6||y<p.y-6||y>p.y+p.h+8)return false;this.hold={pen:true,x,y};this.ink.push([[x,y]]);this.lift=0;this.last=null;this.quiet=0;Sound.tone(1500,0.02,'triangle',0.02);return true;}
+  if(this.st==='hang'){const o=this.keySpot();if(Math.abs(x-o.x)>46||Math.abs(y-o.y)>40)return false;this.hold={hang:true,x,y,sx:x,sy:y,dx:o.x-x};this.quiet=0;Sound.pick();return true;}
+  if(this.st==='tick'){const e=this.nameAt(x,y);if(!e)return false;this.tickName(e);return true;}
   if(this.st==='room'){const k=this.keyAt(x,y);if(!k)return false;const s=this.slot(this.keys.indexOf(k));this.hold={k,x,y,sx:x,sy:y,dx:s.x+s.w/2-x,t:0};Sound.pick();return true;}
   return false;};
+ /* the key a guest has put on the desk */
+ g.keySpot=function(){return {x:this.GX+66,y:this.T-2};};
  const inPage=(p,x,y)=>[Math.max(p.x+3,Math.min(p.x+p.w-4,x)),Math.max(p.y+3,Math.min(p.y+p.h-3,y))];
  g.onMove=function(x,y){const h=this.hold;if(!h)return;h.x=x;h.y=y;if(h.pen){const s=this.ink[this.ink.length-1];if(!s)return;const q=inPage(this.pr,x,y),e=s[s.length-1];if(Math.hypot(q[0]-e[0],q[1]-e[1])>1.6){s.push(q);h.run=(h.run||0)+1;if(h.run%9===0)Sound.tone(2300+Math.random()*300,0.015,'triangle',0.006);}}};
  g.overGuest=function(h){return h.y-S.holdY()<this.T+22&&h.x<this.rk.x-30;};
  g.onUp=function(x,y,cancel){const h=this.hold;this.hold=null;if(!h)return;h.x=x;h.y=y;if(h.pen){/* a tap is not a letter */if(this.ink.length===1&&len(this.ink[0])<8){this.ink=[];this.nudge=0.8;return;}this.lift=0.001;return;}
-  if(cancel||!this.live())return;if(this.overGuest(h)||Math.hypot(x-h.sx,y-h.sy)<9)this.give(h.k,x+h.dx,y-S.holdY());else{h.k.sw=0.5;Sound.place();}};
+  if(cancel||!this.live())return;if(h.hang){const k=this.hookAt(x,y-S.holdY()*(this.rt.isAuto()?0:1))||this.hookAt(x,y);if(k)this.hang(k);else Sound.place();return;}if(this.overGuest(h)||Math.hypot(x-h.sx,y-h.sy)<9)this.give(h.k,x+h.dx,y-S.holdY());else{h.k.sw=0.5;Sound.place();}};
  g.onTap=function(x,y){if(!this.live())return true;if(x<this.rk.x&&y<this.bk.y+4)this.onHear();else if(this.st==='write'&&x<this.pr.x)this.nudge=0.8;return true;};
  /* with keys: a few letters to choose from, under the writing; they show once she uses an arrow */
  g.tiles=function(){return this.st==='write'&&this.rt.selId!=null&&L.keysHints()&&this.live();};
  g.choices=function(){const k=this.cur&&this.cur.up[this.i];if(!k)return [];const ls=(k+ALIKE[k]).split('').sort(),p=this.pr;return ls.map((q,i)=>({id:'L'+q,k:q,x:p.x+10+i*38,y:p.y+p.h-36,w:34,h:30}));};
- g.targets=function(){if(!this.live())return [];if(this.st==='write'&&this.own[this.i])return L.keysHints()?this.choices():[this.ink.length?Object.assign({id:'tick'},this.tick):Object.assign({id:'page'},this.pr)];
+ g.targets=function(){if(!this.live())return [];if(this.st==='hang')return this.keys.map((k,i)=>Object.assign({id:k.id},this.slot(i)));if(this.st==='tick')return this.list.map((e,i)=>Object.assign({id:'n'+i},this.nameBox(i))).filter((b,i)=>!this.list[i].tick);if(this.st==='write'&&this.own[this.i])return L.keysHints()?this.choices():[this.ink.length?Object.assign({id:'tick'},this.tick):Object.assign({id:'page'},this.pr)];
   return this.st==='room'?this.keys.map((k,i)=>Object.assign({id:k.id},this.slot(i))).filter(b=>!this.keys.find(k=>k.id===b.id).out):[];};
- g.pick=function(id){if(!this.live())return;if(id==='tick'){this.judge();return;}
+ g.pick=function(id){if(!this.live())return;if(this.st==='hang'){const k=this.keys.find(q=>q.id===id);if(k)this.hang(k);return;}if(this.st==='tick'){const e=this.list[+String(id).slice(1)];if(id[0]==='n'&&e)this.tickName(e);return;}if(id==='tick'){this.judge();return;}
   if(this.st==='write'&&id[0]==='L'&&this.own[this.i]&&id.length===2){this.rt.selId=null;if(id[1]===this.cur.up[this.i])this.settle(id[1],null);else{this.ink=[];this.wrong(id[1]);}if(this.st==='write'&&L.keysHints())this.rt.selId=this.choices()[0]&&this.choices()[0].id;return;}
   const i=this.keys.findIndex(k=>k.id===id);if(i>=0&&this.st==='room'){const s=this.slot(i);this.give(this.keys[i],s.x+s.w/2,s.y+20);}};
  g.onAct=function(){const t=this.targets()[0];if(t&&this.rt.selId==null)this.rt.selId=t.id;};
@@ -240,8 +289,9 @@ MiniGames.register('guestbook',function(){
   /* people */
   const go=(o,to,v)=>{o.al=Math.min(1,o.al+dt*3);const d=to-o.x,m=v*sp*dt;if(Math.abs(d)<=m){o.x=to;return true;}o.x+=Math.sign(d)*m;return false;};
   for(const e of this.gone)go(e,560,170);this.gone=this.gone.filter(e=>e.x<555);if(this.next)this.next.al=Math.min(1,this.next.al+dt*2);
+  if(this.list)for(const e of this.list){if(e.bad>0)e.bad-=dt;if(e.glow>0)e.glow-=dt;if(e.t!=null&&e.t<1)e.t+=dt*3;}
   if(u){const at=this.st==='walk'&&this.host?(rt.talkT>0?go(u,u.x,1)&&false:(this.host=null)):go(u,this.GX,150),talk=rt.talkT>0;
-   if(this.st==='walk'){if(at&&!talk){this.host=null;this.st='hello';this.w=0.5;P.bell();S.speak(rt,[[u.voice,HI(u.name)]]);}}
+   if(this.st==='walk'){if(at&&!talk){this.host=null;this.w=0.5;P.bell();if(this.out){this.st='hang';this.desk1=true;this.again=0;this.act=0;this.sayOut(true);}else{this.st='hello';S.speak(rt,[[u.voice,HI(u.name)]]);}}}
    else if(this.st==='hello'){if(!talk&&this.w<=0)this.goOn();}
    else if(this.st==='write'&&this.live()){
     if(!this.own[this.i]){if(!talk&&this.w<=0){this.done[this.i]=1;Sound.tone(660,0.05,'triangle',0.04);this.goOn();}}
@@ -249,6 +299,7 @@ MiniGames.register('guestbook',function(){
      if(this.lift>0&&!(this.hold&&this.hold.pen)){this.lift+=dt;if(this.lift>0.42&&!this.last)this.last=read(this.ink,u.up[this.i]);if(this.lift>(this.last&&this.last.ok?0.5:1.35))this.judge();}
      if(!this.ink.length&&!talk&&!rt.isAuto()){this.quiet+=dt;if(this.quiet>5&&this.again<3){this.again++;this.spell(true);}}}}
    else if(this.st==='room'&&this.live()&&!talk&&!this.hold&&!rt.isAuto()){this.quiet+=dt;if(this.quiet>6&&this.again<2){this.again++;this.ask();}}
+   else if((this.st==='hang'||this.st==='tick')&&this.live()&&!talk&&!this.hold&&!rt.isAuto()){this.quiet+=dt;if(this.quiet>6&&this.again<4){this.again++;this.sayOut();}}
    else if(this.st==='bye'&&!talk&&this.w<=0&&!this.late&&!this.fly.length){this.gone.push(u);this.cur=null;this.host=null;this.line=null;this.notes=0;this.st='gap';this.w=0.45/sp;}}
   else if(this.st==='gap'){if(this.w<=0&&!rt.ending&&(rt.dir.q.length||!rt.dir.finale||!this.gone.length))this.newGuest();}
   else if(this.st==='over'){if(this.w<=0&&!(rt.talkT>0)){this.w=99;rt.endRound();}}
@@ -257,6 +308,8 @@ MiniGames.register('guestbook',function(){
  g.auto=function(dt){const rt=this.rt,f=this.fin;if(!rt.isAuto()){if(f.busy())f.stop();return;}if(!this.live()||f.busy()||rt.talkT>0||rt.lockT>0||this.old||this.w>0)return;const slow=rt.turn.demo;
   if(this.st==='write'&&this.own[this.i]&&!this.ink.length){this.act+=dt;if(this.act<(slow?0.5:0.25))return;let k=this.cur.up[this.i];if(this.bad==='letter'){this.bad=null;k=ALIKE[k].split('').find(q=>!TWINS.test(q+k))||k;}
    const ss=place(k,this.big.x,this.big.y,this.big.h),run=i=>{if(!ss[i]||!this.live())return;f.go(ss[i].map(p=>[p[0],p[1],0]),()=>run(i+1),slow?430:900);};run(0);}
+  else if(this.st==='hang'){this.act+=dt;if(this.act<(slow?0.6:0.4))return;this.act=0;let k=this.keys.find(q=>q.id===this.num.id);if(this.bad==='key'){this.bad=null;k=this.keys.find(q=>q.id===mate(k.id));}const s=this.slot(this.keys.indexOf(k)),o=this.keySpot();f.go([[o.x,o.y,0.15],[o.x+90,o.y+20,0],[s.x+s.w/2,s.y+s.h*0.55,0.2]],null,slow?420:760);}
+  else if(this.st==='tick'){this.act+=dt;if(this.act<(slow?0.6:0.4))return;this.act=0;let e=this.cur.e;if(this.bad){this.bad=null;e=this.list.find(q=>q!==e&&!q.tick)||e;}const b=this.nameBox(this.list.indexOf(e));f.go([[b.x+b.w*0.5,b.y+b.h*0.6,0.2]],null,slow?420:760);}
   else if(this.st==='room'){this.act+=dt;if(this.act<(slow?0.6:0.4))return;this.act=0;let k=this.keys.find(q=>q.id===this.num.id);if(this.bad){this.bad=null;k=this.keys.find(q=>q.id===mate(k.id));}
    const s=this.slot(this.keys.indexOf(k)),y=S.holdY();f.go([[s.x+s.w/2,s.y+s.h*0.6,0.15],[s.x-60,this.T+60,0],[this.GX+20,this.T+y-14,0.2]],null,slow?420:760);}};
 
@@ -268,7 +321,7 @@ MiniGames.register('guestbook',function(){
  g.lobby=function(c){this.layer(c,'lobby',[A+'bg-tailor.png'],(o,v,im)=>{R(o,-v.l-1,0,v.W+2,this.T+4,'#efdcb8');if(!im)return;
   /* the wall and the door, turned round so the door is on the left; the tailor's things stay below the desk */
   const off=Math.round(Math.min(103-(this.head-12),205-this.T)),put=(x,fx)=>{flip(o,im,0,0,640,360,x,-off,fx);if(off<0)flip(o,im,0,0,640,-off,x,0,fx,true);};put(0,true);if(v.l>0)put(-640,false);if(v.W-v.l>640)put(640,false);
-  const y=Math.max(this.T-30,162-off+5);wood(o,298,y,118,22,{flat:1});text(o,'GRAND HOTEL',357,y+10,18,'#ffd976','center','J');});};
+  const y=Math.max(this.T-30,162-off+5);const sx=this.film?-6:0;wood(o,298+sx,y,118,22,{flat:1});text(o,'GRAND HOTEL',357+sx,y+10,18,'#ffd976','center','J');});};
  g.desk=function(c){this.layer(c,'desk',[A+'shelf-shop.png',A+'bg-classroom.png',A+'cafe-counter.png'],(o,v,im,wd,cc)=>{const x0=-Math.ceil(v.l)-1,x1=x0+Math.ceil(v.W)+3,T=this.T;
   R(o,x0,T,x1-x0,v.H-T,'#9a5f3a');if(wd){for(let y=T+40,k=0;y<v.H;y+=64,k++)for(let x=-640;x<1300;x+=640)flip(o,wd,0,288,640,64,x,y,false,k%2===1);}
   o.globalAlpha=0.22;R(o,x0,T+40,x1-x0,v.H-T,'#3a1a08');o.globalAlpha=0.3;R(o,x0,T+42,x1-x0,5,'#1a0c05');o.globalAlpha=1;
@@ -283,27 +336,31 @@ MiniGames.register('guestbook',function(){
    const g2=o.createLinearGradient(0,p.y+p.h-26,0,p.y+p.h+2);g2.addColorStop(0,'rgba(190,150,90,0)');g2.addColorStop(1,'rgba(190,150,90,0.22)');o.fillStyle=g2;o.fillRect(p.x,p.y,p.w,p.h+2);R(o,p.x,p.y,p.w,1,'#fffdf4');}
   R(o,l.x+l.w-0.5,l.y,1,l.h+2,'rgba(90,55,25,0.55)');
   /* left: the list, with a red line before the rooms; right: a line to write on */
+  if(this.out){for(const p of[l,r]){const e=p===r?6:0;text(o,'Name',p.x+44+e,p.y+12,14,'#a8895c');text(o,'Room',p.x+p.w-48,p.y+12,14,'#a8895c');R(o,p.x+6+e,p.y+22,p.w-18,1.5,'#c9a56a');}return;}
   text(o,'Name',l.x+12,l.y+12,14,'#a8895c');text(o,'Room',l.x+l.w-46,l.y+12,14,'#a8895c');R(o,l.x+6,l.y+22,l.w-18,1.5,'#c9a56a');R(o,l.x+l.w-54,l.y+5,1,l.h-8,'#e0a08c');
   for(let i=1;i<=this.nRows;i++)R(o,l.x+6,l.y+22+i*this.rowH,l.w-18,1,'#dccaa4');
   const q=this.big;for(const [y,dash] of[[q.y,1],[q.y+q.h/2,1],[q.y+q.h,0]]){if(!dash)R(o,r.x+14,y,r.w-26,1.5,'#d49a86');else for(let x=r.x+14;x<r.x+r.w-14;x+=9)R(o,x,y,5,1,'#e2d2ae');}};
  g.board=function(o,cc){const k=this.rk;o.globalAlpha=0.4;step(o,k.x-2,k.y+4,k.w+5,k.h+3,'#1a0c05');o.globalAlpha=1;wood(o,k.x,k.y,k.w,k.h,{flat:1});
   o.save();o.beginPath();o.rect(k.x+6,k.y+7,k.w-12,k.h-15);o.clip();R(o,k.x,k.y,k.w,k.h,'#5a2a22');if(cc)for(let y=k.y+7,j=0;y<k.y+k.h;y+=25,j++)for(let x=k.x+6,i=0;x<k.x+k.w;x+=44,i++)flip(o,cc,14,32,44,25,x,y,i%2===1,j%2===1);
   R(o,k.x+6,k.y+7,k.w-12,4,'rgba(20,8,4,0.4)');R(o,k.x+6,k.y+7,3,k.h,'rgba(20,8,4,0.3)');o.restore();};
- g.person=function(c,o,row){c.save();c.globalAlpha=Math.max(0,Math.min(1,o.al==null?1:o.al));const im=pic(C+'char-'+o.who+'-walk.png'),f=P.walkFrame(o,row||0);
+ g.person=function(c,o,row){c.save();c.globalAlpha=Math.max(0,Math.min(1,o.al==null?1:o.al));const im=pic(sheetOf(o.who)),f=P.walkFrame(o,row||0);
   if(im){c.imageSmoothingEnabled=false;c.drawImage(im,f.fr*48,f.row*64,48,64,Math.round(o.x)-48,this.head-6-(o.hop||0),96,128);}c.restore();};
  g.draw=function(c,t){const rt=this.rt,turn=rt.turn,u=this.cur,T=this.T,live=this.live();this.lobby(c);
   c.save();c.beginPath();c.rect(-rt.vw.l,0,rt.vw.W,T+2);c.clip();if(this.next)this.person(c,this.next,2);if(!this.hs)this.hs={who:'office-man',y:0};this.hs.x=this.HX;this.person(c,this.hs,0);for(const e of this.gone)this.person(c,e,2);if(u)this.person(c,u,0);c.restore();
-  this.desk(c);
+  if(this.film){const im=pic(A+'film-cases.png');c.save();c.beginPath();c.rect(-rt.vw.l,0,rt.vw.W,T+2);c.clip();if(im)c.drawImage(im,240,T-46);c.restore();}
+  this.desk(c);if(this.film&&!this.out){const im=pic(A+'film-bouquet.png');if(im){c.globalAlpha=0.3;R(c,418,T+6,40,4,'#1a0c05');c.globalAlpha=1;c.drawImage(im,398,T-88);}}
+  if(this.desk1&&u&&!(this.hold&&this.hold.hang)){const o=this.keySpot();if(live&&this.st==='hang')S.ring(c,o.x,o.y+4,18,t);key(c,o.x-14,o.y,0.8,-1.3);}
   if(u&&u.key)key(c,this.GX+30,T-6,0.62,1.3);
+  if(this.out)this.names(c,t,live);
   /* the list: earlier guests, then the line she is filling in */
   const l=this.pl;c.save();c.beginPath();c.rect(l.x,l.y+23,l.w,l.h-22);c.clip();
-  this.rows.forEach((r,j)=>{const q0=this.cell(0,j);if(q0.y<l.y-20||q0.y>l.y+l.h+20)return;const now=j===this.rows.length-1&&r.cur&&u&&!(this.st==='gap');
+  if(!this.out)this.rows.forEach((r,j)=>{const q0=this.cell(0,j);if(q0.y<l.y-20||q0.y>l.y+l.h+20)return;const now=j===this.rows.length-1&&r.cur&&u&&!(this.st==='gap');
    if(now){c.globalAlpha=0.5;R(c,l.x+4,q0.y-3,l.w-16,this.rowH-3,'#ffeeb0');c.globalAlpha=1;}
    for(let i=0;i<r.name.length;i++){const q=this.cell(i,j);if(!now||this.done[i])letter(c,r.name[i],q.x,q.y,q.h,PEN,2.6);
     else if(!this.own[i])letter(c,r.name[i],q.x,q.y,q.h,'#b9a37c',2.4);
     else{const on=this.st==='write'&&i>=this.i&&i<this.said;R(c,q.x-9,q.y+q.h+1,18,on?3:1.5,on?(i===this.i&&Math.sin(t*7)<-0.2?'#ffdf7a':'#e39a1c'):'#c2aa7c');}}
    if(r.room){c.globalAlpha=r.t;text(c,String(r.room),l.x+l.w-29,q0.y+q0.h/2+0.5,24,PEN,'center','J');c.globalAlpha=1;}});c.restore();
-  this.page(c,t,live);this.hooks(c,t,live);
+  if(!this.out)this.page(c,t,live);this.hooks(c,t,live);
   /* letters on their way to the line, a key on its way to the guest */
   for(const f of this.fly){if(f.t<0)continue;const e=Math.min(1,f.t/f.d),s=e*e*(3-2*e);if(f.key){key(c,f.x+(f.tx-f.x)*s,f.y+(f.ty-f.y)*s-Math.sin(e*3.14)*18,1-0.35*s,s*0.8);continue;}
    const q=this.cell(f.i,f.row),h=f.b.h+(q.h-f.b.h)*s,x=f.b.x+f.b.w/2+(q.x-f.b.x-f.b.w/2)*s,y=f.b.y+(q.y-f.b.y)*s-Math.sin(e*3.14)*14;
@@ -312,10 +369,12 @@ MiniGames.register('guestbook',function(){
   /* what people say */
   const bx=this.GX+36,by=this.head+2;if(u&&this.st!=='walk'&&this.st!=='gap'&&!this.host){let s=null,show=true,p=this.st==='bye'?null:S.left(rt);
    if(this.st==='hello')s='Hello! My name is\u2026';else if(this.st==='write'){s=u.up.slice(this.i,this.said).split('').join(', ');show=!!turn.demo;}else if(this.st==='room'){if(this.no>0&&rt.talkT>1){s=NOT_MINE;p=null;}else{s=ROOM(this.num.t);show=rt.written(turn)||this.tell;}}else if(this.st==='bye')s=this.line;
-   if(s)S.beside(c,rt,{x:bx,y:by,lines:[{s}],shown:show,p});}
+   if(this.st==='hang'){s=ROOMO(this.num.t);show=rt.written(turn)||this.tell;}else if(this.st==='tick'){if(this.no>0&&rt.talkT>1.2){s=NOT_ME;p=null;}else{s=u.up.split('').join(', ');show=!!turn.demo||this.tell;}}
+   if(s)S.beside(c,rt,{x:bx,y:by,lines:this.st==='hang'&&show?[{s:KEYIN},{s}]:[{s}],shown:show,p});}
   if(this.host)S.beside(c,rt,{x:this.HX+30,y:by,lines:[{s:this.host}],shown:true});
   /* the key in her hand, and where it goes */
-  const h=this.hold;if(h&&h.k){const over=this.overGuest(h),y=h.y-S.holdY()*(rt.isAuto()?0:1);if(u)S.ring(c,this.GX+30,T-2,16+(over?5:0),t,over?'#7fe0b0':GOLD);key(c,h.x+h.dx*0.3,y-14,1,Math.sin(t*9)*0.06);plate(c,String(h.k.n),h.x+h.dx*0.3+30,y-18,{z:20,h:22,flat:1,fill:GOLD,foot:'#d99a1c'});}
+  const h=this.hold;if(h&&h.hang){const y=h.y-S.holdY()*(rt.isAuto()?0:1),k=this.hookAt(h.x,y);if(k){const b=this.slot(this.keys.indexOf(k));S.ring(c,b.x+b.w/2,b.y+b.h*0.55,22,t,'#7fe0b0');}key(c,h.x+h.dx*0.3,y-14,1,Math.sin(t*9)*0.06);}
+  if(h&&h.k){const over=this.overGuest(h),y=h.y-S.holdY()*(rt.isAuto()?0:1);if(u)S.ring(c,this.GX+30,T-2,16+(over?5:0),t,over?'#7fe0b0':GOLD);key(c,h.x+h.dx*0.3,y-14,1,Math.sin(t*9)*0.06);plate(c,String(h.k.n),h.x+h.dx*0.3+30,y-18,{z:20,h:22,flat:1,fill:GOLD,foot:'#d99a1c'});}
   S.toastDraw(c,this,this.big.x,T-11);this.fin.draw(c);};
  g.strokes=function(c,ink,col){c.save();c.lineCap=c.lineJoin='round';c.strokeStyle=col;c.lineWidth=7;for(const s of ink)if(s.length)path(c,s.length<2?[s[0],[s[0][0]+0.1,s[0][1]]]:s);c.restore();};
  /* the right page: a letter to trace, her ink, the tick */
@@ -328,18 +387,22 @@ MiniGames.register('guestbook',function(){
   else if(this.ink.length&&!r){const b=this.tick;panel(c,b.x,b.y,b.w,b.h,P.TEAL,{lip:'#8fdcc0',foot:'#1c5c49'});P.tick(c,b.x+b.w/2-8,b.y+b.h/2-8,2.4);}};
  g.fade=function(c){const o=this.old;c.save();c.globalAlpha=Math.min(1,o.t*2.2);c.translate(o.col==='#cf4436'?Math.sin(o.t*50)*3*o.t:0,0);this.strokes(c,o.ink,o.col);c.restore();};
  /* the key board: a number, a hook, a key */
- g.hooks=function(c,t,live){const room=live&&this.st==='room',k=this.rk;if(room){c.globalAlpha=0.55+0.35*Math.sin(t*5);c.strokeStyle=GOLD;c.lineWidth=3;c.strokeRect(k.x+1.5,k.y+1.5,k.w-3,k.h-4);c.lineWidth=1;c.globalAlpha=1;}
+ g.hooks=function(c,t,live){const room=live&&(this.st==='room'||this.st==='hang'),k=this.rk;if(room){c.globalAlpha=0.55+0.35*Math.sin(t*5);c.strokeStyle=GOLD;c.lineWidth=3;c.strokeRect(k.x+1.5,k.y+1.5,k.w-3,k.h-4);c.lineWidth=1;c.globalAlpha=1;}
   this.keys.forEach((q,i)=>{const s=this.slot(i),x=Math.round(s.x+s.w/2),z=Math.min(1,(s.h-27)/46),y=s.y+Math.max(3,(s.h-26-50*z)*0.5),held=this.hold&&this.hold.k===q;
    if(q.glow>0){c.globalAlpha=0.55+0.4*Math.sin(t*8);step(c,s.x+3,s.y+2,s.w-6,s.h-4,'#ffd76a');c.globalAlpha=1;}
    R(c,x-3,y+20,6,5,INK);R(c,x-2,y+20,4,4,'#ffe08a');
    if(!q.out&&!held)key(c,x,y+20+(q.back>0?-q.back*20:0),z*0.92,(q.sw>0?Math.sin(q.sw*22)*q.sw*0.6:0));
-   panel(c,x-21,y,42,21,q.out?'#c9a56a':GOLD,{foot:q.out?'#a17f48':'#d99a1c',lip:'#fff0b8',flat:1});text(c,String(q.n),x,y+9.5,22,INK,'center','J');});
-  if(live&&!room&&this.st!=='bye'){c.globalAlpha=0.14;step(c,k.x,k.y,k.w,k.h,'#1a0c05');c.globalAlpha=1;}};
+   panel(c,x-21,y,42,21,q.out&&!this.out?'#c9a56a':GOLD,{foot:q.out&&!this.out?'#a17f48':'#d99a1c',lip:'#fff0b8',flat:1});text(c,String(q.n),x,y+9.5,22,INK,'center','J');});
+  if(live&&!room&&this.st!=='bye'&&!this.out){c.globalAlpha=0.14;step(c,k.x,k.y,k.w,k.h,'#1a0c05');c.globalAlpha=1;}};
  /* what the top bar counts: guests, by their suitcase tag */
  g.countPic=(c,x,y)=>{key(c,x+9,y,0.44,0);};
  /* every line this game can say, for the voice builder (tools/minigame-lines.js) */
  g.allLines=function(){const out=[];for(const v in VOICES){const V=VOICES[v],ks={};V.names.forEach(n=>{out.push([v,HI(n[0])]);n[0].toUpperCase().split('').forEach(k=>{ks[k]=1;});});Object.keys(ks).sort().forEach(k=>out.push([v,k]));
    V.rooms.forEach(p=>PAIRS[p].forEach(id=>{const w=S.word(id);if(w)out.push([v,ROOM(w.t)]);}));out.push([v,THANKS],[v,NOT_MINE]);}
+  /* the film crew, in and out */
+  const spell=n=>n.toUpperCase().split('');for(const v in STAR){const V=FILM[v],ks={};V.names.forEach(n=>{out.push([v,HI(n[0])]);spell(n[0]).forEach(k=>{ks[k]=1;});});Object.keys(ks).sort().forEach(k=>out.push([v,k]));V.rooms.forEach(p=>PAIRS[p].forEach(id=>{const w=S.word(id);if(w)out.push([v,ROOM(w.t)]);}));out.push([v,STAR[v]],[v,NOT_MINE]);}
+  for(const v of OUT){FILM[v].rooms.forEach(p=>PAIRS[p].forEach(id=>{const w=S.word(id);if(w)out.push([v,ROOMO(w.t)]);}));[KEYIN,NOT_ME,OUTBYE].forEach(s=>out.push([v,s]));}
+  out.push(['nar',NAME]);[OUTINTRO,OUTEND].forEach(s=>out.push(['hugo',s]));
   Object.keys(NUM).forEach(id=>{const w=S.word(id);if(w)out.push(['nar',w.t]);});[INTRO,CANT,LATE,BYE].forEach(s=>out.push(['hugo',s]));return out;};
  return g;
 });

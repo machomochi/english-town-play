@@ -3,7 +3,8 @@
 const TEST=/[?&]test=1/.test(location.search);
 let cur=null,ac=null;
 const Snd={muted:false,voice:null,
- stop(){if(cur){try{cur.pause()}catch(e){}cur=null}try{speechSynthesis.cancel()}catch(e){}},
+ turn:0,// goes up whenever a line starts or is stopped: a chain of lines ends when somebody else has spoken in between (a line that was cut off only resolves after its 8 s)
+ stop(){Snd.turn++;if(cur){try{cur.pause()}catch(e){}cur=null}try{speechSynthesis.cancel()}catch(e){}},
  tts(text,slow){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=slow?.6:.85;
    const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang)&&v.localService)||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
    let done=false;const end=()=>{if(!done){done=true;res()}};u.onend=u.onerror=end;setTimeout(end,1500+text.length*120);speechSynthesis.speak(u)}catch(e){res()}})},
@@ -22,7 +23,7 @@ const Snd={muted:false,voice:null,
  unlock(){if(TEST)return;try{if(!Snd.el){Snd.el=new Audio();Snd.el.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';const p=Snd.el.play();if(p&&p.catch)p.catch(()=>{})}}catch(e){}
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}
   try{if(!Snd._tts&&window.speechSynthesis){Snd._tts=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}},
- async seq(texts,voice,slow){for(const t of texts){await Snd.say(t,voice,slow);if(!TEST)await new Promise(r=>setTimeout(r,180))}},
+ async seq(texts,voice,slow){let me=Snd.turn;for(const t of texts){if(me!==Snd.turn)return;const p=Snd.say(t,voice,slow);me=Snd.turn;await p;if(!TEST)await new Promise(r=>setTimeout(r,180))}},
  beep(kind){if(Snd.muted||TEST)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
    const notes={ok:[660,880],no:[220,180],star:[660,880,1100],tap:[520]}[kind]||[440];
    notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(ac.destination);

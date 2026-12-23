@@ -1,7 +1,7 @@
-/* EnglishTown mini-game: Pick the Best One (April, Mr Gao's fruit stall in Green Park). Rebuilt 22 December 2026: she feels the
-   fruit with her own hand.
-   A fussy customer asks for one piece of fruit: "Can I have a mango, please? A big one, please. And not too heavy." In the crate
-   lie several mangoes that look alike, and some other fruit. She takes one out and it comes up close in her palm. There she finds
+/* EnglishTown mini-game: Pick the Best One (April, Old Zhou's fruit stall in Chang'an's West Market). Rebuilt 22 December 2026: she
+   feels the fruit with her own hand. Moved to Chang'an on 23 December (pictures: tools/april_people.py, april_rooms.py, april_things.py).
+   A fussy customer asks for one piece of fruit: "Can I have a peach, please? A big one, please. And not too heavy." In the crate
+   lie several peaches that look alike, and some other fruit. She takes one out and it comes up close in her palm. There she finds
    out what it is like, with the same moves as at a real stall:
      squeeze   press and hold: a ripe one gives under the finger and wobbles back; one that is not ripe stays hard and knocks
      turn      swipe sideways: it rolls round, and brown spots are mostly on the back
@@ -10,13 +10,13 @@
    or puts it back in the crate. Big and small are seen at once.
      - The wrong one jumps out of the basket again and the customer says what is wrong with it ("Hmm, this one is hard. I want a ripe
        one."): a heart, once per customer; the word she missed is the word that is marked. Dropping a fruit costs nothing.
-     - Mr Gao says what she feels ("It's soft. It's ripe!") the first time she feels it in the easy part of a round.
+     - Old Zhou says what she feels ("It's soft. It's ripe!") the first time she feels it in the easy part of a round.
      - Never two right ones: every other fruit of that kind is wrong in at least one thing that was asked for (make()).
    Levels: 1 one thing to listen for, 4 fruits, written; 2 two things, 6 fruits, written in the first half; 3 voice only, two or
    three things, with "not" and "very", and customers who change their mind ("Sorry, a small one, please."). The queue is the clock.
    Keys: the arrows go to a fruit, a move or the basket; E does it.
-   Words: seven fruits and big, small, fresh, old, ripe, heavy, by id from the curriculum (S.take). Pictures: the word cards of the
-   fruit, the hand and the basket, the park, the awning and the town's people, all in the game already. A card can't be read by a
+   Words: the fruit the West Market sold (peach, pear, apple, orange; pomegranates too, their name is only heard) and big, small, fresh, old, ripe, heavy, by id from the curriculum (S.take). Pictures: the word cards of the
+   fruit, the hand and the basket, the market street, people in Tang dress. A card can't be read by a
    script when the page is opened by double click, so the outline of each fruit stands here as letters (EDGE: left and right end of
    each of the 48 rows); with it the picture rolls round row by row, and spots roll with it.
    Needs minigames.js, parts.js and stage.js first. Plain script, offline. */
@@ -24,27 +24,27 @@
 'use strict';
 if(!window.MiniGames||!MiniGames.stage)return;
 const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,Sound,pic}=L,{R,step,text,panel,plate,INK,GOLD}=P;
-const F='assets/characters/',A='assets/world/',BASKET=A+'basket.png',PARK=A+'bg-hopscotch.png',STALL=A+'bg-flowers.png',WOOD=A+'kitchen-room.png',BOARD=A+'shelf-shop.png',GAO=F+'figure-jo.png';
+const A='assets/world/',BASKET=A+'basket.png',AP='assets/april/',STREET=AP+'bg-market.png',WOOD=A+'kitchen-room.png',BOARD=A+'shelf-shop.png',ZHOU=AP+'fig-zhou.png',SCALE=AP+'thing-steelyard.png',GRAPE='assets/cards/card-grape.png';
 /* the fruit a stall lets you feel, and which of them get soft when they are ripe */
 const EDGE={apple:'--UcUcScScQcQcOcOcOaOaOYCZBa9c9c7e7e5g5g5g5g3i3i3i3i3i3i3i3i3i3i3i3i5g5g5g6f7e7e7e9c9cBaBaEXEW--',
- banana:'--ZdZeXfXfXfYfZfZfZfZfZfXhXhVhVhVjVjTjTjTjSjSjQjQjOjOjMhMhKhHgHfBfBf4e4d2c2c2a2a2Y3X4W7T7TBPBP--',
- lemon:'--HhHhHhEkEkEkCkBkBkAk8h8h7h4k4k4k1k1k1k1k1k1k1k1k1k1k1k1k1k1k1h1h1h4e4e4d1b1a1a1Y1X1X1X4U4U4U--',
- mango:'--XaWaVaLaJaGbGcEdDeDeBeBfBgAgAhAhAh9h9h9h9h9h9h9h9h9h8h7g7g7f7e6e6d5c4b3a3Z3Y3X3W4T5T6Q7N7NAK--',
+ pomegranate:'OOGWGWHVHVHVHVIUIUIUIUHVFXDZCaBbAc9d8e7f6g6g5h5h5h4i4i4i4i4i4i4i5h5h5h6g6g7f8e9dAcBbCaEYGWKSLRLR',
  orange:'--BHBHBIBKBKBMBMDNDSESDWCW9Z9a7b6c6d6d6d6e4g4g4g4g4g4g4g4g4g4g4g4g4f4e6d6d6d7b7b9Z9ZBYBXCWGTGS--',
  peach:'--4V4V4V4V4V4V6S6S7X9Y9b7d6e6e5f5f5f5f4g2i2i2i2i2i2i2i2i2i3i5f5f5f5f5f6e6e6e9b9b9bCYCYCYHSISIS--',
  pear:'--IMININIPIPKPLPLPISISISFVFVFVFVFVDXDXDXDXDXDXDXDXAaAaAa7d7d7d7d7d7d7d7d7d7d7dAaAaAaCXDXFVFVFV--'};
-const FRUIT=Object.keys(EDGE),SOFT={mango:1,peach:1,pear:1,banana:1},NEAR={apple:['pear','peach','orange'],banana:['lemon','mango','pear'],lemon:['orange','banana','mango'],mango:['peach','orange','pear'],orange:['lemon','apple','peach'],peach:['orange','apple','mango'],pear:['apple','mango','peach']};
+const FRUIT=Object.keys(EDGE),SOFT={peach:1,pear:1},NEAR={apple:['pear','pomegranate','orange'],orange:['apple','peach','pear'],peach:['orange','apple','pomegranate'],pear:['apple','peach','pomegranate'],pomegranate:['apple','orange','peach']};
+/* a pomegranate has no word card: she only hears its name, and it is never tested */
+const FP=id=>id==='pomegranate'?AP+'thing-pomegranate.png':S.card(id),FW=id=>S.word(id)||{id,t:id};
 const D64='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkl',ROWS={};
 const rows=id=>ROWS[id]||(ROWS[id]=[...Array(48).keys()].map(y=>{const a=D64.indexOf(EDGE[id][y*2]),b=D64.indexOf(EDGE[id][y*2+1]);return a<0?null:[a,b];}));
 /* the describing words she is tested on, and the thing each one is about */
 const ABOUT={big:'size',small:'size',ripe:'ripe',fresh:'old',old:'old',heavy:'heavy'};
 
 /* ---------- what is said ---------- */
-/* the regulars of the park: their picture, their voice, and how they say thank you */
-const WHO=[{fig:'mrslee',v:'tao',ty:'Oh, perfect. Thank you, dear!'},{fig:'wu',v:'dean',ty:"That's the one. Thanks!"},{fig:'fong',v:'fen',ty:'Lovely! Thank you.'},{fig:'chan',v:'reed',ty:'Good one. Thank you.'}];
+/* the customers: their picture, their voice, and how they say thank you. Auntie Feng buys for the Lady; the camel driver is in a hurry */
+const WHO=[{fig:'feng',v:'feng',ty:'Perfect for my lady. Thank you!'},{fig:'camel',v:'qiao',ty:"That's the one. Thanks!"},{fig:'singer',v:'sis2',ty:'Lovely! Thank you.'},{fig:'merchant',v:'gatelau',ty:'Good one. Thank you.'},{fig:'kiteyu',v:'kiteyu',ty:'Oh, perfect. Thank you, dear!'}];
 const an=t=>(/^[aeiou]/.test(t)?'an ':'a ')+t,ASK=t=>'Can I have '+an(t)+', please?';
 const FIRST={big:'A big one, please.',small:'A small one, please.',ripe:'A ripe one, please.',fresh:'A fresh one, please.',heavy:'A nice heavy one, please.',light:'Not a heavy one, please.'};
-const TAIL={ripe:'And very ripe, please.',hard:"But not ripe yet. It's for Sunday.",fresh:'And not old, please.',heavy:'And it should feel heavy.',light:'And not too heavy.'};
+const TAIL={ripe:'And very ripe, please.',hard:"But not ripe yet. It's for tomorrow.",fresh:'And not old, please.',heavy:'And heavy, please.',light:'And not too heavy.'};
 const SORRY={big:'Sorry, a big one, please.',small:'Sorry, a small one, please.'};
 const WRONG={fruit:"Oh, that's the wrong fruit.",big:'Hmm, this one is too small.',small:'Hmm, this one is too big.',ripe:'Hmm, this one is hard. I want a ripe one.',hard:'Oh, this one is ripe already.',fresh:"Oh no, it has brown spots. It's old.",heavy:"Hmm, this one isn't heavy.",light:"Oh, it's too heavy for me."};
 const BYE='Sorry, I have to go.';
@@ -66,7 +66,7 @@ const canvas=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.hei
 
 /* ---------- a fruit, rolled round by the angle a (0 the front, PI the back), 48 x 48 ---------- */
 function paintFruit(cv,id,a,spots){
- const im=pic(S.card(id));if(!im)return false;const c=cv.getContext('2d'),rs=rows(id),co=Math.cos(a),t=(1-co)/2,back=co<0;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,48,48);c.imageSmoothingEnabled=false;
+ const im=pic(FP(id));if(!im)return false;const c=cv.getContext('2d'),rs=rows(id),co=Math.cos(a),t=(1-co)/2,back=co<0;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,48,48);c.imageSmoothingEnabled=false;
  if(back){c.translate(48,0);c.scale(-1,1);}
  const at=[];rs.forEach((r,y)=>{if(!r)return;const l=Math.round(lerp(r[0],47-r[1],t)),w=Math.round(lerp(r[1],47-r[0],t))-l+1;at[y]=[l,w];c.drawImage(im,r[0],y,r[1]-r[0]+1,1,back?48-l-w:l,y,w,1);});
  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';
@@ -74,8 +74,8 @@ function paintFruit(cv,id,a,spots){
  const put=(ang,v,f)=>{const y=Math.round(v),r=at[y];if(!r)return;const k=Math.cos(ang-a);if(k<0.12)return;f(r[0]+r[1]/2+Math.sin(ang-a)*r[1]*0.44,y,k);};
  const dot=(x,y,r,k,col)=>{c.fillStyle=col;for(let j=-Math.floor(r);j<=r;j++){const w=Math.max(1,Math.round(Math.sqrt(r*r-j*j)*2*k));c.fillRect(Math.round(x-w/2),y+j,w,1);}};
  spots.forEach(s=>put(s[0],s[1],(x,y,k)=>{dot(x,y,s[2]+1.6,k,'rgba(120,66,24,.42)');dot(x,y,s[2],k,'#6f421c');dot(x+k*0.6,y+1,s[2]-1.4,k,'#4a2811');if(s[2]>3){c.fillStyle='#8f5c2c';c.fillRect(Math.round(x-s[2]*0.45*k),y-2,Math.max(1,Math.round(2*k)),1);}}));
- /* the stall's little sticker: it shows that the fruit rolls */
- put(0.62,id==='banana'?30:27,(x,y,k)=>{dot(x,y,3.4,k,'#fdf6df');dot(x,y,2.2,k,'#2f8f73');});
+ /* Old Zhou's little red stamp: it shows that the fruit rolls */
+ put(0.62,27,(x,y,k)=>{const b=(r,col)=>{c.fillStyle=col;c.fillRect(Math.round(x-r*k),y-r,Math.max(1,Math.round(2*r*k)),2*r);};b(4,'#fdf0d2');b(3,'#a5281f');b(1,'#fdf0d2');});
  c.globalCompositeOperation='source-over';return true;}
 /* draws it: x the middle, y the lowest edge, z times its size; q how far the finger is pushed in (at fx, 0 to 48), st stretched */
 function putFruit(c,cv,x,y,z,q,fx,st){const w=48*z,h=48*z*(1+(st||0));c.imageSmoothingEnabled=z<1.5&&Math.abs(z*2-Math.round(z*2))>0.01;c.imageSmoothingQuality='high';/* a big fruit stays crisp while it moves and grows */
@@ -84,14 +84,14 @@ function putFruit(c,cv,x,y,z,q,fx,st){const w=48*z,h=48*z*(1+(st||0));c.imageSmo
 
 MiniGames.titles.melon='Pick the Best One';
 MiniGames.register('melon',function(){
- const g={view:{minH:288},voice:'gao',rulebook:true,controls:'tap',clock:[0,34,38,40],cfg:{warm:2,rush:6},minWords:5,maxWords:12,title:'PICK THE BEST ONE',capX:376,
-  card:{face:F+'face-jo.png',host:'Mr Gao',goal:'Feel the fruit. Find the right one.'}};
+ const g={view:{minH:288},voice:'zhou',rulebook:true,controls:'tap',clock:[0,34,38,40],cfg:{warm:2,rush:6},minWords:5,maxWords:12,title:'PICK THE BEST ONE',capX:376,
+  card:{face:AP+'face-zhou.png',host:'Old Zhou',goal:'Feel the fruit. Find the right one.'}};
  g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,6,5,5][lv]};
   const q=S.take(list,ctx,{only:w=>!!ABOUT[w.id]&&(lv>1||w.id!=='old'),n:6,month:4}),f=S.take(list,ctx,{only:w=>!!EDGE[w.id],n:[0,4,5,6][lv],month:4});
   /* the words she is asked about come out of both lists in turn */
   const o=[];for(let i=0;i<Math.max(q.length,f.length);i++){if(q[i])o.push(q[i]);if(f[i])o.push(f[i]);}
   o.forEach(w=>{if(w.pic===true)w.draw=(c,x,y,s)=>S.cover(c,S.card(w.id),x,y,12*s,12*s);});return o;};
- g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);S.preload([PARK,STALL,WOOD,BOARD,GAO,BASKET].concat(FRUIT.map(S.card),WHO.map(w=>F+'figure-'+w.fig+'.png')));
+ g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);S.preload([STREET,WOOD,BOARD,ZHOU,SCALE,GRAPE,BASKET].concat(FRUIT.map(FP),WHO.map(w=>AP+'fig-'+w.fig+'.png')));
   this.items=[];this.cu=null;this.ex=null;this.hold=null;this.line=shuffle(WHO);this.ph='';this.wait=0.2;this.act=0;this.idle=0;this.told={};this.gb=null;this.hy=0;this.hv=0;this.hin=0;this.bagT=0;this.puff=[];this.bagIn=0;this.axes=[];this.onView(rt.vw);};
 
  /* ---------- the places ---------- */
@@ -112,11 +112,11 @@ MiniGames.register('melon',function(){
   /* the fruit: the turn's word, or one that was not asked for just now */
   let fr=EDGE[id]?t.word:null;const say=[];
   let n=t.demo?2:lv===1?1:lv===2?(easy?1:2):easy?2:Math.random()<0.45?3:2;if(id==='old')n=Math.max(2,n);
-  let axes=ab?[ab]:[];if(t.demo){axes=['ripe','old'];fr=known.find(w=>SOFT[w.id])||S.word('mango');}
+  let axes=ab?[ab]:[];if(t.demo){axes=['ripe','old'];fr=known.find(w=>SOFT[w.id])||S.word('peach');}
   /* a different thing to look for each time */
   if(!this.axes.length||this.axes.length<3)this.axes=this.axes.concat(shuffle(['ripe','old','heavy','size']));
   for(let i=0;i<this.axes.length&&axes.length<n;i++){const a=this.axes[i];if(axes.indexOf(a)>=0||(a==='ripe'&&fr&&!SOFT[fr.id])||(a==='size'&&id==='fresh'))continue;axes.push(a);this.axes.splice(i--,1);}
-  if(!fr){const c=shuffle(known.concat(FRUIT.map(S.word).filter(w=>w&&!known.some(k=>k.id===w.id)))).filter(w=>(axes.indexOf('ripe')<0||SOFT[w.id])&&w.id!==this.lastF);fr=c.find(w=>known.indexOf(w)>=0)||c[0];}
+  if(!fr){const c=shuffle(known.concat(FRUIT.map(FW).filter(w=>(w.pic||w.id==='pomegranate'&&lv<3)&&!known.some(k=>k.id===w.id)))).filter(w=>(axes.indexOf('ripe')<0||SOFT[w.id])&&w.id!==this.lastF);fr=(lv<3&&!t.demo&&this.pom!==0&&(this.pom=(this.pom==null?2:this.pom)-1)===0&&c.find(w=>w.id==='pomegranate'))||c.find(w=>known.indexOf(w)>=0)||c[0];}
   this.lastF=fr.id;this.fruit=fr;
   /* how it is asked: the size first, or the word of this turn; the rest after it */
   const w=this.want={},soft=lv===3&&!easy;let first=axes.indexOf('size')>=0?'size':id==='old'?axes.find(a=>a!=='old'):ab&&ab!=='size'?ab:axes[0];
@@ -140,8 +140,8 @@ MiniGames.register('melon',function(){
  g.speak=function(v,ls){return S.speak(this.rt,ls.map(s=>[v,s]),this.rt.dir.slow);};
  g.onHear=function(){if(this.live())this.speak(this.cu.who.v,this.said);};
  g.onHint=function(){if(!this.live())return;this.rt.hint();this.speak(this.cu.who.v,this.said);this.glow=3;};
- /* Mr Gao says what she feels, the first time, in the easy part */
- g.felt=function(it,what,axis){const first=!it.see[axis];it.see[axis]=what;if(!first)return;it.seeT=0;const rt=this.rt,t=rt.turn,easy=t.demo||t.phase==='warm'||this.level===1;if(!easy||this.need.indexOf(axis)<0||(this.told[what]&&!t.demo))return;this.told[what]=1;this.gb={ls:FEEL[what],t:2.4};if(!(rt.talkT>0))this.speak('gao',[FEEL[what].join(' ')]);};
+ /* Old Zhou says what she feels, the first time, in the easy part */
+ g.felt=function(it,what,axis){const first=!it.see[axis];it.see[axis]=what;if(!first)return;it.seeT=0;const rt=this.rt,t=rt.turn,easy=t.demo||t.phase==='warm'||this.level===1;if(!easy||this.need.indexOf(axis)<0||(this.told[what]&&!t.demo))return;this.told[what]=1;this.gb={ls:FEEL[what],t:2.4};if(!(rt.talkT>0))this.speak('zhou',[FEEL[what].join(' ')]);};
 
  /* ---------- her hand ---------- */
  g.up=function(){return this.rt.isAuto()?0:S.holdY();};
@@ -188,7 +188,7 @@ MiniGames.register('melon',function(){
   if(this.fits(it)){if(!t.demo&&!t.missed){Object.values(this.keys).concat(this.fruit.id,this.very?['very']:[]).forEach(id=>{if(id!==t.word.id&&S.word(id))rt.test(id,true);});rt.test(t.word.id,true);}
    rt.fxRight(this.bagX,by);if(t.special)rt.fxHearts(this.bagX,by-10);rt.endTurn();this.ph='bye';this.byeT=1.7/Math.max(0.8,rt.speed());cu.hop=0.3;this.bagIn=1;this.reply=[cu.who.ty];this.speak(v,this.reply);return;}
   /* the wrong one: the customer says what is wrong with it, and that is the word that is marked */
-  const bad=it.id!==this.fruit.id?'fruit':this.faults(it,this.want)[0],id=bad==='fruit'?this.fruit.id:this.keys[bad]||this.fruit.id;rt.fxWrong(this.bagX,by);cu.shake=0.5;this.tries++;it.tried=1;
+  const bad=it.id!==this.fruit.id?'fruit':this.faults(it,this.want)[0],k=bad==='fruit'?this.fruit.id:this.keys[bad]||this.fruit.id,id=S.word(k)?k:t.word.id;rt.fxWrong(this.bagX,by);cu.shake=0.5;this.tries++;it.tried=1;
   if(!t.demo){rt.test(id,false);if(!t.missed){const w=this.entry(id);if(w&&w.id!==t.word.id){t.word=w;if(!rt.dir.met.some(m=>m.id===w.id))rt.dir.met.push(w);}rt.markMiss(t);}}
   it.see.ripe=it.see.ripe||(bad==='ripe'?'hard':bad==='hard'?'soft':null);it.badT=2.6;
   this.fault={it,k:bad,t:3};this.reply=bad==='fruit'?[WRONG.fruit,this.said[0]]:[WRONG[bad]];this.replyT=3;this.speak(v,this.reply);};
@@ -250,10 +250,11 @@ MiniGames.register('melon',function(){
   const c=this.items.filter(it=>it.st==='crate'&&!it.tried&&it.id===this.fruit.id&&(!this.want.size||it.size===this.want.size)).sort((a,b)=>t.demo?this.fits(a)-this.fits(b):0);const n=c[0]||this.items.find(it=>this.fits(it)&&it.st==='crate');if(n)tap(n);};
 
  /* ---------- the picture ---------- */
- g.countPic=(c,x,y)=>S.cover(c,S.card('mango'),x-1,y+2,20,20);
- g.back=function(){return (c)=>{const v=this.rt.vw,x0=-Math.ceil(v.l)-1,x1=640+Math.ceil(v.r)+1,ed=this.edge,sw=pic(STALL),kr=pic(WOOD),sh=pic(BOARD),fl=Math.ceil(v.H);c.imageSmoothingEnabled=false;
-   /* the stall's own awning over the top, and the wooden counter in front of her */
-   if(sw){for(let x=Math.floor(x0/57)*57;x<x1;x+=57)c.drawImage(sw,86,0,57,40,x,0,57,40);}
+ g.countPic=(c,x,y)=>S.cover(c,FP('pomegranate'),x+1,y+2,18,18);
+ g.back=function(){return (c)=>{const v=this.rt.vw,x0=-Math.ceil(v.l)-1,x1=640+Math.ceil(v.r)+1,ed=this.edge,kr=pic(WOOD),sh=pic(BOARD),fl=Math.ceil(v.H);c.imageSmoothingEnabled=false;
+   /* the stall's own cloth roof over the top, grapes and a hand scale hanging from its pole, and the wooden counter in front of her */
+   for(let x=Math.floor(x0/28)*28,i=0;x<x1;x+=28,i++){const red=(Math.round(x/28)%2+2)%2,a=red?'#b8362c':'#f3e3c2',d=red?'#8c2420':'#d8c094';R(c,x,0,28,30,a);R(c,x,0,3,30,red?'#cf5a48':'#fff6de');R(c,x+24,0,4,30,d);step(c,x,28,28,11,INK);step(c,x+1,24,26,13,a);R(c,x+3,33,22,3,d);}
+   R(c,x0,40,x1-x0,0.01,INK);const hang=(im,x,y,z)=>{if(!im)return;R(c,x-0.5,34,1.5,y-32,'#5a3a20');S.cover(c,im,x-z/2,y,z,z);};hang(pic(GRAPE),206,46,34);hang(pic(GRAPE),236,40,30);hang(pic(SCALE),300,38,44);
    if(kr){for(let y=ed,j=0;y<fl;y+=23,j++)for(let x=x0-(j%3)*90,i=j;x<x1;x+=300,i++){c.save();if(i%2){c.translate(x+300,y);c.scale(-1,1);}else c.translate(x,y);c.drawImage(kr,150,321,300,23,0,0,300,23);c.restore();}
     for(let y=ed+23;y<fl;y+=23)R(c,x0,y-1,x1-x0,1,'#5a2a12');c.globalAlpha=0.16;R(c,x0,ed,x1-x0,fl-ed,'#2a0f04');c.globalAlpha=1;}
    else R(c,x0,ed,x1-x0,fl-ed,'#9a5a2c');
@@ -266,10 +267,10 @@ MiniGames.register('melon',function(){
    c.save();for(const x of[q.x,q.x+q.w-7]){c.save();c.translate(x+7,q.y);c.rotate(Math.PI/2);plank(0,0,q.h,7);c.restore();}c.restore();
    plank(q.x-3,q.y-4,q.w+6,8);plank(q.x-3,q.y+q.h-9,q.w+6,12);for(const x of[q.x+2,q.x+q.w-5])for(const y of[q.y-1,q.y+q.h-4]){R(c,x,y,3,3,'#3a1a08');R(c,x,y,1,1,'#f0c890');}
   };};
- g.figure=function(c,who,x,o){o=o||{};const im=pic(F+'figure-'+who+'.png');if(!im)return;const h=this.figH*(o.k||1),w=h*im.naturalWidth/im.naturalHeight,y=this.figY+(o.y||0);
+ g.figure=function(c,who,x,o){o=o||{};const im=pic(AP+'fig-'+who+'.png');if(!im)return;const h=this.figH*(o.k||1),w=h*im.naturalWidth/im.naturalHeight,y=this.figY+(o.y||0);
   /* only what stands above the counter */
   c.save();c.beginPath();c.rect(-this.rt.vw.l-2,0,this.rt.vw.W+4,this.edge-3);c.clip();S.cover(c,im,Math.round(x-w/2),y,w,h);c.restore();};
- g.fresh=function(it){const key=(pic(S.card(it.id))?1:0)+'|'+Math.round(it.a*24);if(it.key===key)return true;if(paintFruit(it.cv,it.id,it.a,it.spots))it.key=key;return key[0]==='1';};
+ g.fresh=function(it){const key=(pic(FP(it.id))?1:0)+'|'+Math.round(it.a*24);if(it.key===key)return true;if(paintFruit(it.cv,it.id,it.a,it.spots))it.key=key;return key[0]==='1';};
  g.fruitAt=function(c,it,t){if(!this.fresh(it))return;const sh=it.shake>0?Math.sin(it.shake*50)*3:0;
   if(it.st==='crate'){const p=clamp(it.pop,0,1),z=it.z;if(p<=0)return;S.blob(c,it.x,it.y-1,20*z,0.34);const wob=this.idle>5&&!this.ex?Math.max(0,Math.sin(t*3-it.n))*3:0;putFruit(c,it.cv,it.x+sh,it.y-(1-p)*30-wob,z,0,24);return;}
   putFruit(c,it.cv,it.x+sh,it.y,it.z,it.q,it.fx,it.st==='held'?it.st2:0);};
@@ -285,11 +286,11 @@ MiniGames.register('melon',function(){
    else if(f==='light'){put(15,15,0,-3+b);for(const [w,col] of[[5,INK],[2.2,'#7ed6a5']]){c.strokeStyle=col;c.lineWidth=w*z;c.beginPath();c.moveTo(x-15*z,y+12*z);c.lineTo(x+15*z,y+12*z);c.stroke();}c.lineWidth=1;arrow(c,x-13.5*z,y-10*z,0,4*z,'#7ed6a5');arrow(c,x+13.5*z,y-10*z,0,4*z,'#7ed6a5');}
    else{put(17,17,0,6);arrow(c,x,y-(13+b)*z,0,6*z,GOLD);}}};
  g.backOf=function(it){if(!it.bcv){it.bcv=canvas(48,48);it.bok=false;}if(!it.bok)it.bok=paintFruit(it.bcv,it.id,Math.PI,it.spots);return it.bcv;};
- g.draw=function(c,t){const rt=this.rt,cu=this.cu,ed=this.edge,e=this.ex,ok=[STALL,WOOD,BOARD].map(s=>pic(s)?1:0).join('');
-  S.back(this,c,PARK,{y:0,key:ok+ed,over:this.back()});
-  /* the queue, Mr Gao, the customer */
+ g.draw=function(c,t){const rt=this.rt,cu=this.cu,ed=this.edge,e=this.ex,ok=[WOOD,BOARD,SCALE,GRAPE].map(s=>pic(s)?1:0).join('');
+  S.back(this,c,STREET,{y:0,key:ok+ed,over:this.back()});
+  /* the queue, Old Zhou, the customer */
   const qx=[612,672];[1,0].forEach(i=>{const w=this.line[i];if(w&&!(rt.dir.finale&&i>=0&&rt.plan().n-rt.plan().done<=1))this.figure(c,w.fig,qx[i]+(cu&&cu.in<1?(1-cu.in)*50:0),{k:0.72-i*0.06,y:(ed-this.figY)*0.2});});
-  const gx=this.gaoX=Math.max(80,Math.round(this.figH*0.303));this.figure(c,'jo',gx,{k:1.04,y:8});
+  const gx=this.zhouX=Math.max(80,Math.round(this.figH*0.303));this.figure(c,'zhou',gx,{k:1.04,y:4});
   if(cu){const u=cu.in*(2-cu.in),x=lerp(612,522,u)+(cu.out>0?cu.out*230:0)+(cu.shake>0?Math.sin(cu.shake*40)*3:0);this.figure(c,cu.who.fig,x,{k:lerp(0.72,1,u),y:lerp((ed-this.figY)*0.2,0,u)-L.hopY(cu.hop)});}
   /* the crate */
   for(const it of this.items)if(it.st==='crate'){if(this.glow>0&&this.cu&&this.fits(it))S.ring(c,it.x,it.y-24*it.z,Math.max(19,24*it.z),t);this.fruitAt(c,it,t);}
@@ -306,18 +307,18 @@ MiniGames.register('melon',function(){
   /* the three moves */
   if(e&&(e.st==='ex'||e.st==='toss'||e.st==='fall'||e.st==='held'))this.shown().forEach((a,i,l)=>{const b=this.chips[3-l.length+i],done=!!e.see[a],new1=done&&e.seeT<0.35;panel(c,b.x,b.y,b.w,b.h,done?'#fff4dc':'#6d4a35',done?{}:{lip:'#94694c',foot:'#4a2f20'});this.fresh(e);c.save();this.icon(c,a,e,b.x+b.w/2,b.y+b.h/2-1,(b.w/42)*(new1?1.15:1),t,done);c.restore();});
   /* what they say */
-  if(cu&&cu.in>=1&&!(cu.out>0)){const rep=this.reply,show=!!rep||rt.written(),ls=rep?rep.reduce((o,q)=>o.concat(this.ph==='bye'?[q]:q.match(/[^.!?]+[.!?]+/g).map(x=>x.trim())),[]):this.said;S.beside(c,rt,{side:'right',x:Math.round(520-this.figH*({mrslee:0.2325,wu:0.2425,fong:0.236,chan:0.25})[cu.who.fig]),y:Math.max(43,this.figY),ty:18,lines:ls.map(s=>({s})),shown:show,p:rep?(this.ph==='bye'&&this.bagIn?1:0.2):S.left(rt)});}
-  if(this.gb&&!(this.glow>0&&!e))S.beside(c,rt,{x:Math.round(this.gaoX+this.figH*0.19),y:Math.max(108,Math.round(ed-this.figH*0.25)),ty:14,lines:this.gb.ls.map(s=>({s})),shown:true});
+  if(cu&&cu.in>=1&&!(cu.out>0)){const rep=this.reply,show=!!rep||rt.written(),ls=rep?rep.reduce((o,q)=>o.concat(this.ph==='bye'?[q]:q.match(/[^.!?]+[.!?]+/g).map(x=>x.trim())),[]):this.said;S.beside(c,rt,{side:'right',x:Math.round(520-this.figH*0.21),y:Math.max(43,this.figY),ty:18,lines:ls.map(s=>({s})),shown:show,p:rep?(this.ph==='bye'&&this.bagIn?1:0.2):S.left(rt)});}
+  if(this.gb&&!(this.glow>0&&!e))S.beside(c,rt,{x:Math.round(this.zhouX+this.figH*0.19),y:Math.max(108,Math.round(ed-this.figH*0.25)),ty:14,lines:this.gb.ls.map(s=>({s})),shown:true});
   /* what the customer found wrong with it */
   const q=this.fault;if(q&&q.k!=='fruit'&&q.k!=='big'&&q.k!=='small'&&this.ph==='ask'){const a=q.k==='fresh'?'old':q.k==='ripe'||q.k==='hard'?'ripe':'heavy',it=q.it,o={id:it.id,cv:it.cv,spots:it.spots,see:{ripe:it.ripe?'soft':'hard',old:it.old?'spots':'clean',heavy:it.heavy?'heavy':'light'}},w=this.chipH+8,x=bx-w/2-bw/2-14;panel(c,x,this.bagY-w-4,w,w,'#ffe3dc',{line:P.RED});this.fresh(it);this.icon(c,a,o,x+w/2,this.bagY-w/2-5,w/42,t,true);}
-  if(q&&q.k==='fruit'&&this.ph==='ask'&&q.it.st==='crate'){const it=q.it;S.ring(c,it.x,it.y-24*it.z,24*it.z,0,P.RED);plate(c,S.word(it.id).t,it.x,it.y-6);}
+  if(q&&q.k==='fruit'&&this.ph==='ask'&&q.it.st==='crate'){const it=q.it;S.ring(c,it.x,it.y-24*it.z,24*it.z,0,P.RED);plate(c,FW(it.id).t,it.x,it.y-6);}
   /* what she holds is in front of everything */
   this.items.forEach(it=>{if(it.st==='held')this.fruitAt(c,it,t);});
   /* show the first move with a hand, when she waits */
   const slow=rt.turn&&rt.turn.phase==='warm'?1.6:5;if(this.live()&&!rt.isAuto()&&!this.hold&&e&&e.st==='ex'&&this.idle>slow&&!(rt.talkT>0)){const a=this.shown().filter(k=>this.need.indexOf(k)>=0&&!e.see[k])[0],y=e.y-22*e.z,u=(t%1.6)/1.6;if(a==='ripe')S.hand(c,e.x-6,y,Math.sin(t*4)>-0.3);else if(a==='old')S.hand(c,e.x-44+Math.min(1,u*1.4)*88,y,u<0.75);else if(a==='heavy')S.hand(c,e.x,y-Math.min(1,u*1.4)*60,u<0.75);}
   this.fin.draw(c);};
  /* every line this game can say, for the voice list (game/tools/minigame-lines.js) */
- g.allLines=function(){const o=[],T=FRUIT.map(id=>(S.word(id)||{t:id}).t);WHO.forEach(w=>{T.forEach(t=>o.push([w.v,ASK(t)]));[FIRST,TAIL,SORRY,WRONG].forEach(m=>Object.keys(m).forEach(k=>o.push([w.v,m[k]])));o.push([w.v,w.ty],[w.v,BYE]);});Object.keys(FEEL).forEach(k=>o.push(['gao',FEEL[k].join(' ')]));return o;};
+ g.allLines=function(){const o=[],T=FRUIT.map(id=>FW(id).t);WHO.forEach(w=>{T.forEach(t=>o.push([w.v,ASK(t)]));[FIRST,TAIL,SORRY,WRONG].forEach(m=>Object.keys(m).forEach(k=>o.push([w.v,m[k]])));o.push([w.v,w.ty],[w.v,BYE]);});Object.keys(FEEL).forEach(k=>o.push(['zhou',FEEL[k].join(' ')]));return o;};
  return g;
 });
 })();

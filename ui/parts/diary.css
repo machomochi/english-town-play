@@ -49,5 +49,7 @@ body.phone .dy-pic { width: 32px; height: 32px; }
 /* Phone text sizes (text check, 16 Dec): the date, the word under each card and the night's caption were 11 px on
    phones; 12 px is the smallest text the game uses. The night's lines wrap evenly, not with one word or character alone. */
 body.phone .dy-date, body.phone .dy-word, body.phone .dy-note { font-size: max(12px, calc(var(--u) * 11)); }
+body.phone .box.diary button.dy-sticker { padding-left: 0; padding-right: 0; }
+body.phone .dy-word { letter-spacing: -.3px; }   /* "seventeen" keeps its last letter on the line (text check, 23 Dec) */
 body.phone .dy-night { font-size: max(12px, calc(var(--u) * 11)); line-height: 1.25; }
 .dy-night > span { text-wrap: balance; }

@@ -1,20 +1,21 @@
-/* EnglishTown mini-game: The Interpreter (April, the park clinic, with Nurse Ruby). Built 22 December 2026 as a word machine.
-   Some patients at the park clinic speak no English. A patient shows what is wrong in pictures; Nurse Ruby asks Chloe: "What's wrong
+/* EnglishTown mini-game: The Interpreter (April, the Medicine Hall in Chang'an's West Market, with Doctor An). A word machine, built
+   22 December 2026 in a modern clinic, moved to Chang'an on 23 December (pictures: tools/april_people.py, tools/april_rooms.py).
+   Half the West Market comes from far away and speaks no English. A patient shows what is wrong in pictures; Doctor An asks Chloe: "What's wrong
    with him?" She spins big word wheels up and down until they make the sentence, then pulls the lever, and Chloe says it for him:
-   "His knee hurts." Ruby acts on exactly what was said.
-     - Right: Ruby brings the right thing, and the patient knows two words of English: "Thank you!"
-     - A real sentence that is not true: Ruby kindly does the wrong thing (soup for someone who is thirsty), or looks at the wrong
+   "His knee hurts." the doctor acts on exactly what was said.
+     - Right: the doctor brings the right thing, and the patient knows two words of English: "Thank you!"
+     - A real sentence that is not true: the doctor kindly does the wrong thing (soup for someone who is thirsty), or looks at the wrong
        person ("Oh, not her. Him!").
-     - True, but not what Ruby asked (level 3): "Thank you, but..." and she asks again.
-     - Not a sentence ("He are tired."): Chloe never says it aloud; Ruby says "Sorry?" and the wheel that is wrong shakes.
-     Each costs one heart a question at most; then Ruby's question is written, and after two misses the right word lights up.
+     - True, but not what the doctor asked (level 3): "Thank you, but..." and she asks again.
+     - Not a sentence ("He are tired."): Chloe never says it aloud; the doctor says "Sorry?" and the wheel that is wrong shakes.
+     Each costs one heart a question at most; then the doctor's question is written, and after two misses the right word lights up.
    The faces above the pictures show who it is about. The wheels hold the slips of plans/04-april/april-plan.md section 5 and start on wrong
    words. judge() reads any sentence the wheels can make; deal() only keeps a question where exactly one of them is right.
    The clock is the window: people come and wait outside until it is full. Then Chloe says it herself, one heart gone.
    Levels: 1 the question is written, one patient, two wheels move; 2 three wheels, "they", "their", and a friend beside the patient;
    3 the question is only heard, and the pictures show two things: only one is the answer.
    Keys: the arrows go to the top or bottom of a wheel or the lever, E turns it or pulls.
-   Words: by id through S.take (ONLY says which of April's words the game can ask). Pictures: the clinic, the park, painted people, cards.
+   Words: by id through S.take (ONLY says which of April's words the game can ask). Pictures: the Medicine Hall, the market lane, people in Tang dress, cards.
    Parts of this file: words and lines, questions, the machine, a turn, her hand, drawing.
    Needs minigames.js, parts.js and stage.js first. Plain script, offline. */
 (function(){
@@ -32,20 +33,21 @@ const ONLY={he:1,she:1,his:1,her:1,tired:1,hungry:1,thirsty:1,stomach:1,hurt:1,f
 /* the word in the word list that a word on a wheel stands for */
 const idOf=w=>({hurts:'hurt',pain:'hurt',feet:'foot',knees:'knee',hands:'hand',eyes:'eye','a fever':'fever','a headache':'headache','a cough':'cough','years old':'years'})[w]||w.toLowerCase();
 const ASK=q=>q.what==='age'?'How old is '+q.who+'?':"What's wrong with "+OBJ[q.who]+'?';
-/* what Ruby brings for it, and says */
-const GIVE={tired:['cup','Sit down. Have some tea.'],hungry:['soup','Here, have some soup.'],thirsty:['water','Here, have some water.'],cold:['coat','Here, put this coat on.'],pain:['ice','This ice will help.'],
- stomach:['bottle','This medicine will help.'],fever:['glass','Drink this, and rest.'],headache:['ice','Put this ice on your head.'],cough:['bottle','This medicine is for a cough.'],age:[null,'Thank you. I will write that down.']};
-const WRONG="Oh, that's not it? Sorry!",AGE_NO="Really? That can't be right.",WHO='Sorry, who do you mean?',AGAIN='Sorry? Can you say that again?',NOW='It hurt before? Or it hurts now?',BUT='Thank you, but...';
-const NOBODY={he:'He? Who is he?',she:'She? Who is she?',they:'They? I only see one person.'},NOT={he:'Oh, not her. Him!',she:'Oh, not him. Her!',they:'Oh, both of them!',one:'Oh, just one of them!'};
+/* what the doctor brings for it, and says */
+const GIVE={/* pictures: april_things.py */tired:['tea','Sit down. Have some hot tea.'],hungry:['soup','Here, have some soup.'],thirsty:['water','Here, have some water.'],cold:['robe','Here, put this robe on.'],pain:['herbs','These herbs are good for that.'],
+ stomach:['tea','This tea is good for your stomach.'],fever:['bowl','Drink this, and rest.'],headache:['cloth','Put this cool cloth on your head.'],cough:['herbs','These herbs are good for a cough.'],age:[null,'Thank you. I am writing that down.']};
+const WRONG="Oh, that's not it? Sorry!",AGE_NO="Really? That can't be right.",WHO='Sorry, who?',AGAIN='Sorry? Can you say that again?',NOW='Sorry? It hurts now, right?',BUT='Thank you, but...';
+const NOBODY={he:'He? Who is he?',she:'She? Who is she?',they:'They? There is only one person here.'},NOT={he:'Oh, not her. Him!',she:'Oh, not him. Her!',they:'Oh, both of them!',one:'Oh, just one of them!'};
 const THANKS='Thank you!';
 
 /* ---------------- people and pictures ---------------- */
-const A='assets/characters/',W='assets/world/',ROOM=W+'room-clinic.png',PARK=W+'bg-hopscotch.png',RUBY=A+'soft-nurse.png',HER=A+'soft-her.png';
-/* the patients: he or she, how old, whose voice says "Thank you!", and the middle of the head in the painting */
-const CAST=[{id:'lau',g:'he',age:'eighty',v:'lau',hx:106},{id:'tam',g:'he',age:'eighteen',v:'tom',hx:86},{id:'patient-m',g:'he',age:'thirty',v:'tom',hx:127,wide:1},
- {id:'chen',g:'she',age:'thirty',v:'anna',hx:80},{id:'yip',g:'she',age:'forty',v:'yip',hx:74},{id:'patient-w',g:'she',age:'eighteen',v:'rose',hx:125,wide:1}];
-const fig=p=>A+'figure-'+p.id+'.png';
-const WAIT=['look-4','look-7','look-9','look-1','look-10','look-6','look-12','look-8'];
+const A='assets/april/',ROOM=A+'bg-medicine.png',LANE=A+'bg-market.png',DOC=A+'soft-dran.png',HER=A+'soft-aluo.png',IT=k=>A+'thing-'+k+'.png';
+/* the patients, all from the market: he or she, how old, whose voice says "Thank you!" (every painted person is 260 x 430, the middle at 130) */
+const CAST=[{id:'grandpa',g:'he',age:'eighty',v:'liu'},{id:'camel',g:'he',age:'forty',v:'qiao'},{id:'wine',g:'he',age:'thirty',v:'gatelau'},{id:'soldier2',g:'he',age:'eighteen',v:'guard'},
+ {id:'dancer',g:'she',age:'eighteen',v:'sis3'},{id:'singer',g:'she',age:'thirty',v:'sis2'},{id:'weaver',g:'she',age:'forty',v:'sis1'}];
+const fig=p=>A+'fig-'+p.id+'.png';
+/* the ones who wait in the lane outside: small copies of painted people, so nobody there wears modern clothes */
+const WAIT=['merchant','maid2','soldier','kiteyu','uncle','singer','husband','gongsun'];
 
 /* ---------------- questions ---------------- */
 /* a question: {k, who, what:'wrong'|'age', people:[{p, facts}], wheels:[{words, right, set}], tail, answer}. facts: {wrong:[kind, value], age} */
@@ -81,7 +83,7 @@ function wheels(k,who,val,lv,also){const w=(words,right,set)=>({words:shuffle([.
  return [w(first,SUBJ[who]),w(['is','are','has'],BE(who),1),w([val].concat(also||[],some(STATE,[val].concat(also||[]),3-(also?1:0))).slice(0,4),val)];}
 const KIND=[0,['state','state','pain','pain','ill','age'],['state','both','pain','feet','ill','age','both','feet'],['mix','mix','two','two','twopain','ages','twoill','both','feet']];
 function deal1(lv,avoid){
- const k=pick(KIND[lv]),pool=CAST.filter(p=>avoid.indexOf(p.id)<0),a=pick(pool),pairOf=p=>pick(CAST.filter(x=>x.g!==p.g&&!(x.wide&&p.wide)&&(avoid.indexOf(x.id)<0||pool.length<3))),me=(p,wrong,age)=>({p,wrong:wrong||null,showAge:!!age});
+ const k=pick(KIND[lv]),pool=CAST.filter(p=>avoid.indexOf(p.id)<0),a=pick(pool),pairOf=p=>pick(CAST.filter(x=>x.g!==p.g&&(avoid.indexOf(x.id)<0||pool.length<3))),me=(p,wrong,age)=>({p,wrong:wrong||null,showAge:!!age});
  let q;const base=(k2,who,what,people,wh,tail)=>({k:k2,who,what,people,wheels:wh,tail:tail||''});
  if(k==='both'||k==='feet'){const b=pairOf(a),v=k==='both'?pick(STATE):pick(Object.keys(MANY)),kd=k==='both'?'state':'pain';q=base(k,'they','wrong',[me(a,[kd,v]),me(b,[kd,v])],wheels(kd,'they',v,lv));}
  else if(k==='mix'){const s=pick(STATE),age=Math.random()<0.5;q=base(k,a.g,age?'age':'wrong',[me(a,['state',s],1)],wheels('mix',a.g,age?a.age:s,lv,[age?s:a.age]));}
@@ -100,14 +102,14 @@ const mod=(a,n)=>((a%n)+n)%n;
 
 MiniGames.titles.interpreter='The Interpreter';
 MiniGames.register('interpreter',function(){
- const g={rulebook:true,controls:'tap',view:{minH:288},voice:'ruby',capX:376,clock:[0,30,32,30],cfg:{warm:2,rush:7},minWords:6,maxWords:10,title:'THE INTERPRETER',
-  card:{face:A+'spring-nurse.png',host:'Nurse Ruby',goal:'Spin the words and speak for the patient.'},_judge:judge,_deal:deal,_every:every,_say:sayOf};
+ const g={rulebook:true,controls:'tap',view:{minH:288},voice:'dran',capX:376,clock:[0,30,32,30],cfg:{warm:2,rush:7},minWords:6,maxWords:10,title:'THE INTERPRETER',
+  card:{face:A+'face-dran.png',host:'Doctor An',goal:'Spin the words. Speak for the patient.'},_judge:judge,_deal:deal,_every:every,_say:sayOf};
  const entry=id=>{const w=Object.assign({},S.word(id)||{id,t:id});w.draw=w.pic===true?(c,x,y,s)=>S.cover(c,S.card(id),x,y,12*s,12*s):S.hearIcon;return w;};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));
   const all=S.take(list,ctx,{only:w=>ONLY[w.id]&&ONLY[w.id]<=lv,n:16,month:4}),must=lv>1?['they','their','are','is']:['he','she','his','her'],first=all.filter(w=>must.indexOf(w.id)>=0);
   this.cfg={warm:2,rush:[0,6,7,8][lv]};return shuffle(first.concat(all.filter(w=>first.indexOf(w)<0)).slice(0,10));};
  g.init=function(rt){this.rt=rt;this.fin=new S.Finger(this);this.q=null;this.st='wait';this.stT=0.4;this.t0=0;this.pull=0;this.grab=null;this.last=null;this.crowd=[];this.crowdN=0;this.item=null;this.line=null;this.her=0;this.act=0;this.plan=null;this.wheels=[];
-  S.preload([ROOM,PARK,RUBY,HER].concat(CAST.map(fig),STATE.map(cardOf),PART.filter(p=>p!=='stomach').map(cardOf),Object.keys(GIVE).filter(k=>GIVE[k][0]).map(k=>S.card(GIVE[k][0])),CAST.map(p=>S.card(p.age)),[S.card('cake'),S.card('eye')],WAIT.map(w=>A+'char-'+w+'-walk.png')));this.onView(rt.vw);};
+  S.preload([ROOM,LANE,DOC,HER].concat(['tea','thirsty','water','robe','herbs','bowl','cloth','cold','fever'].map(IT)).concat(CAST.map(fig),STATE.map(cardOf),PART.filter(p=>p!=='stomach').map(cardOf),CAST.map(p=>S.card(p.age)),[S.card('eye')],WAIT.map(w=>A+'fig-'+w+'.png')));this.onView(rt.vw);};
 
  /* ================= where everything is ================= */
  g.onView=function(v){const fl=this.fl=Math.round(v.H-v.bot),mh=Math.max(134,Math.min(200,Math.round((fl-44)*0.45)));
@@ -127,11 +129,11 @@ MiniGames.register('interpreter',function(){
   if(q.ids.indexOf(t.word.id)<0){const id=q.ids.find(i=>rt.words.some(w=>w.id===i));if(id)t.word=rt.words.find(w=>w.id===id);}
   /* no wheel that moves starts on its right word */
   this.wheels=q.wheels.map(w=>{const right=w.words.indexOf(w.right),n=w.words.length,at=w.set?right:mod(right+1+Math.floor(Math.random()*(n-1)),n);return {words:w.words,right,set:w.set,p:at,goal:at,v:0,shake:0,lit:0,hold:null,click:at};});
-  this.fit();const n=q.people.length;q.people.forEach((x,i)=>{x.x=n>1?(i?153:62):104;x.no=0;x.hop=0;});if(n>1&&q.people[0].p.wide)q.people[0].x=70;if(n>1&&q.people[1].p.wide)q.people[1].x=140;
+  this.fit();const n=q.people.length;q.people.forEach((x,i)=>{x.x=n>1?(i?153:62):104;x.no=0;x.hop=0;});
   this.in=0;this.out=0;this.tell=false;this.help=false;this.wrongs=0;this.item=null;this.line=null;this.plan=null;this.act=0;this.go('come');this.ask();};
  g.go=function(st){this.st=st;this.stT=0;};
  g.speak=function(parts,show){this.line=show||null;S.speak(this.rt,parts,this.rt.turn&&this.rt.turn.slow||this.rt.dir.slow);};
- g.ask=function(){this.speak([['ruby',ASK(this.q)]]);};
+ g.ask=function(){this.speak([['dran',ASK(this.q)]]);};
  g.onHear=function(){if(this.live())this.ask();};
  g.onHint=function(){const t=this.rt.turn;if(!this.live()||!t||t.hint)return;this.rt.hint(t);this.help=true;this.ask();};
  g.live=function(){const t=this.rt.turn;return this.st==='play'&&!!t&&!t.done&&!this.rt.ending&&!this.rt.noMore;};
@@ -141,9 +143,9 @@ MiniGames.register('interpreter',function(){
   /* a sentence that is not English is never said aloud: only a mumble */
   if(j.ok||j.kind)this.speak([['nar',this.said]]);else{this.line=null;this.rt.speaking=0;[300,250,280,220].forEach((f,i)=>Sound.tone(f,0.09,'triangle',0.05,null,0.1+i*0.1));}};
  g.react=function(){const rt=this.rt,q=this.q,j=this.res,t=rt.turn,k=j.kind==='pain'?(j.val==='stomach'?'stomach':'pain'):j.kind==='age'?'age':j.val,give=GIVE[k];this.her=0;
-  const to=w=>w==='they'?q.people:q.people.filter(x=>x.p.g===w),bring=(ppl)=>{if(give&&give[0]&&ppl.length)this.item={src:S.card(give[0]),to:ppl,t:0,back:0};};
-  if(j.ok){bring(to(q.who));this.speak([['ruby',give[1]]],give[1]);this.go('good');const clear=!t.missed&&!t.hint;if(clear&&!t.demo)q.ids.forEach(id=>{if(S.word(id))rt.test(id,true);});this.landed=false;return;}
-  /* wrong: what Ruby does with it */
+  const to=w=>w==='they'?q.people:q.people.filter(x=>x.p.g===w),bring=(ppl)=>{if(give&&give[0]&&ppl.length)this.item={id:give[0],to:ppl,t:0,back:0};};
+  if(j.ok){bring(to(q.who));this.speak([['dran',give[1]]],give[1]);this.go('good');const clear=!t.missed&&!t.hint;if(clear&&!t.demo)q.ids.forEach(id=>{if(S.word(id))rt.test(id,true);});this.landed=false;return;}
+  /* wrong: what the doctor does with it */
   let say=[],w=j.w;const pair=q.people.length>1;
   if(j.why==='value'){const p=to(j.who);if(j.kind==='age')say=[AGE_NO];else{bring(p);say=[give[1],WRONG];}}
   else if(j.why==='person'){const p=to(j.who);if(!p.length)say=[NOBODY[j.who]];else{if(j.kind!=='age')bring(p);say=[q.who==='they'?NOT.they:j.who==='they'?NOT.one:NOT[q.who]];}}
@@ -152,7 +154,7 @@ MiniGames.register('interpreter',function(){
   const wh=this.wheels[w],word=idOf(wh.words[wh.right]);wh.shake=0.9;this.bad=w;this.wrongs++;rt.fxWrong(wh.x+wh.w/2,this.yc+8);
   if(!t.missed&&!t.demo){if(S.word(word)){if(word!==t.word.id){const e=entry(word);t.word=e;if(!rt.dir.met.some(m=>m.id===word))rt.dir.met.push(e);}}rt.markMiss(t);}
   if(this.item)this.item.no=1;else to(j.who||q.who).forEach(x=>{if(j.kind)x.no=0.8;});
-  this.lines=say;this.speak(say.map(s=>['ruby',s]),say[0]);this.sayT=0;this.go('bad');};
+  this.lines=say;this.speak(say.map(s=>['dran',s]),say[0]);this.sayT=0;this.go('bad');};
  g.onTimeUp=function(){this.grab=null;this.fin.stop();this.her=0;this.item=null;this.wheels.forEach(w=>{w.hold=null;w.goal=w.p+near(w.right-w.p,w.words.length);w.lit=9;});this.go('show');};
  const near=(d,n)=>{d=mod(d,n);return d>n/2?d-n:d;};
 
@@ -213,16 +215,16 @@ MiniGames.register('interpreter',function(){
   const b=this.lever(),y=this.mt+30;f.go([[b.x+b.w/2,y,0.1],[b.x+b.w/2,y+48,0]],null,demo?240:340);};
 
  /* ================= drawing ================= */
- function cardOf(v){return S.card({tired:'sleep',hungry:'rice',thirsty:'glass',fever:'hot',headache:'head'}[v]||v);}
+ function cardOf(v){return v==='thirsty'?IT('thirsty'):v==='cold'||v==='fever'?IT(v):S.card({tired:'sleep',hungry:'rice',headache:'head'}[v]||v);}
  g.countPic=(c,x,y)=>{step(c,x+4,y+2,10,10,INK);step(c,x+5,y+3,8,8,'#f3c39c');R(c,x+5,y+3,8,3,'#3a2a22');step(c,x+1,y+13,16,10,INK);step(c,x+2,y+14,14,9,'#3aa587');};
  /* a red zigzag: this is where it hurts */
  const ouch=(c,x,y,t,z)=>{const k=(z||1)*(1+0.1*Math.sin(t*7));c.save();c.translate(x,y);c.scale(k,k);const star=(r,f)=>{c.fillStyle=f;c.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8-Math.PI/2,q=i%2?r*0.5:r;c.lineTo(Math.cos(a)*q,Math.sin(a)*q);}c.closePath();c.fill();};star(11,INK);star(8.6,'#e23b2e');star(4,'#ffd14a');c.restore();};
  const PAIN={arm:[0.42,0.62],hand:[0.5,0.62],foot:[0.5,0.62],eye:[0.8,0.74],tooth:[0.72,0.3]};
  /* one picture: what is wrong, or how old */
- g.fact=function(c,x,kind,v,cx,y,z,t){if(kind==='age'){S.cover(c,S.card(x.p.age),cx-z*0.44,y-z*0.13,z*0.88,z*0.88);S.cover(c,S.card('cake'),cx-z*0.22,y+z*0.55,z*0.44,z*0.44);return;}
-  if(v==='stomach'){/* no card for it: a whole little figure, and the place */const im=pic(fig(x.p)),h=z*0.98;if(im){const w=h*im.naturalWidth/im.naturalHeight;S.cover(c,im,cx-w/2,y+z*0.01,w,h);}ouch(c,cx+(x.p.id==='lau'?z*0.03:0),y+h*0.62,t,z/60);return;}
+ g.fact=function(c,x,kind,v,cx,y,z,t){if(kind==='age'){S.cover(c,S.card(x.p.age),cx-z*0.46,y+z*0.03,z*0.92,z*0.92);return;}
+  if(v==='stomach'){/* no card for it: a whole little figure, and the place */const im=pic(fig(x.p)),h=z*0.98;if(im){const w=h*im.naturalWidth/im.naturalHeight;S.cover(c,im,cx-w/2,y+z*0.01,w,h);}ouch(c,cx,y+h*0.62,t,z/60);return;}
   S.cover(c,cardOf(v),cx-z/2,y,z,z);if(kind==='pain'&&PAIN[v])ouch(c,cx-z/2+PAIN[v][0]*z,y+PAIN[v][1]*z,t,z/66);};
- g.chip=function(c,p,cx,y,z){step(c,cx-z/2-1.5,y-1.5,z+3,z+3,INK);step(c,cx-z/2,y,z,z,p.g==='he'?'#cfe3f2':'#f6d9d3');const im=pic(fig(p));if(!im)return;c.save();c.beginPath();c.rect(cx-z/2+1,y+1,z-2,z-2);c.clip();const k=(z-2)/166;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,cx-p.hx*k,y+2,im.naturalWidth*k,im.naturalHeight*k);c.imageSmoothingEnabled=false;c.restore();};
+ g.chip=function(c,p,cx,y,z){step(c,cx-z/2-1.5,y-1.5,z+3,z+3,INK);step(c,cx-z/2,y,z,z,p.g==='he'?'#cfe3f2':'#f6d9d3');const im=pic(fig(p));if(!im)return;c.save();c.beginPath();c.rect(cx-z/2+1,y+1,z-2,z-2);c.clip();const k=(z-2)/184;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,cx-130*k,y+1-12*k,im.naturalWidth*k,im.naturalHeight*k);c.imageSmoothingEnabled=false;c.restore();};
  /* the picture bubble: a face, and under it what that person shows */
  g.show=function(c,t){const q=this.q,cells=[];q.people.forEach(x=>{const f=[];if(x.wrong)f.push(['w',x.wrong[0],x.wrong[1]]);if(x.showAge)f.push(['a','age',x.p.age]);if(f.length)cells.push({x,f});});
   const n=cells.reduce((a,b)=>a+b.f.length,0),room=this.low-this.top,z=n>1?48:Math.min(72,room-46),cw=n>1?52:z+8,w=n*cw+8,h=z+44,x0=n>1?204:210,y=Math.round(Math.max(this.top+Math.max(0,(room-h)*0.45),Math.min(this.mt-h-10,this.fl-this.figH-44))); /* by their heads */
@@ -231,12 +233,12 @@ MiniGames.register('interpreter',function(){
  g.person=function(c,x,off,t){const im=pic(fig(x.p));if(!im)return;const h=this.figH,w=h*im.naturalWidth/im.naturalHeight,no=x.no>0?Math.sin(x.no*26)*3:0,walk=off?Math.abs(Math.sin(this.t0*11))*4:0;S.blob(c,x.x+off,this.fl-7,46);
   S.cover(c,im,Math.round(x.x-w/2+off+no),this.fl-6-h-L.hopY(x.hop)*2-walk,w,h);};
  g.window=function(c,t){const w=this.win,left=S.left(this.rt),late=left!=null&&left<0.25&&this.st==='play';wood(c,w.x-6,w.y-6,w.w+12,w.h+14,late&&Math.sin(t*9)>0?{line:P.RED}:null);
-  c.save();c.beginPath();c.rect(w.x,w.y,w.w,w.h);c.clip();const im=pic(PARK);if(im)c.drawImage(im,196,62,w.w,w.h+10,w.x,w.y,w.w,w.h+10);
-  const y=w.y+72;this.crowd.forEach(p=>P.sprite(c,p.who,w.x+Math.round(p.x),y,p.moving?1:0,p.moving?Math.floor((p.d||0)/9)%4:0,true));
+  c.save();c.beginPath();c.rect(w.x,w.y,w.w,w.h);c.clip();const im=pic(LANE);if(im){const sy=172-w.h;c.drawImage(im,140,sy,w.w,w.h,w.x,w.y,w.w,w.h);}
+  const y=w.y+w.h+14;this.crowd.forEach(p=>{const f=pic(A+'fig-'+p.who+'.png');if(!f)return;const h=w.h+6,q=h*260/430;S.cover(c,f,Math.round(w.x+p.x-q/2),y-h+(p.moving?-Math.abs(Math.sin((p.d||0)*0.35))*2:0),q,h);});
   R(c,w.x,w.y,w.w,3,'rgba(30,14,6,0.28)');c.restore();R(c,w.x+w.w/2-2,w.y,4,w.h,P.LIP);R(c,w.x+w.w/2-2,w.y,1,w.h,'#dca05c');R(c,w.x-6,w.y+w.h,w.w+12,3,'#dca05c');};
- /* Nurse Ruby behind the counter, and what she says */
- g.ruby=function(c,t){const rt=this.rt,im=pic(RUBY),z=Math.min(108,this.edge-this.top+2),st=this.st,talk=rt.speaking>0&&st!=='say'&&st!=='show'&&!this.thx,f=st==='good'?(talk?4:4):st==='bad'&&this.stT<1.6?5:talk?(Math.floor(t*8)%2?3:2):(t%3.7)>3.55?1:0;
-  this.rx=374;if(im){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,f*256,0,256,256,this.rx-z/2,this.edge-z+1,z,z);c.imageSmoothingEnabled=false;}};
+ /* Doctor An behind the counter, and what she says */
+ g.doctor=function(c,t){const rt=this.rt,im=pic(DOC),z=Math.min(104,(this.edge-this.top+4)*256/286),st=this.st,talk=rt.speaking>0&&st!=='say'&&st!=='show'&&!this.thx,f=st==='good'?(talk?4:4):st==='bad'&&this.stT<1.6?5:talk?(Math.floor(t*8)%2?3:2):(t%3.7)>3.55?1:0;
+  this.rx=374;if(im){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,f*256,0,256,286,this.rx-z/2,this.edge+1-z*286/256,z,z*286/256);c.imageSmoothingEnabled=false;}};
  const lines2=(c,s,max)=>{if(textW(c,s,14)<=max)return [s];const w=s.split(' ');let b=null,bw=1e9;for(let i=1;i<w.length;i++){const m=Math.max(textW(c,w.slice(0,i).join(' '),14),textW(c,w.slice(i).join(' '),14));if(m<bw){bw=m;b=[w.slice(0,i).join(' '),w.slice(i).join(' ')];}}return b;};
  g.talk=function(c,t){const rt=this.rt,st=this.st,y0=this.win.y+this.win.h+13;if(this.her||st==='leave'||st==='over'||st==='wait')return;
   if(this.thx){const x=this.q.main,yy=this.fl-this.figH-2;S.bubble(c,rt,{x:Math.max(66,x.x),y:Math.max(this.top+32,yy+6),text:THANKS,shown:true,min:4,max:212});return;}
@@ -268,19 +270,19 @@ MiniGames.register('interpreter',function(){
   panel(c,b.x+1,b.y+b.h-24,b.w-2,22,live?'#3aa587':'#8b9a90',{lip:live?'#8fdcc0':'#b3beb6',foot:live?'#1c5c49':'#5f6b63',flat:1});text(c,'Say it',cx,b.y+b.h-14,14,'#fff','center');};
  /* Chloe comes up behind the machine to say it */
  g.chloe=function(c,t){if(!this.her)return;const k=Math.min(1,(this.st==='show'?this.stT-this.shown:this.stT)*6),z=Math.min(92,this.mt-this.top-4),im=pic(HER),x=632-z,good=!this.res||this.res.kind||this.st==='show',f=!good?5:this.stT<1.2?(Math.floor(t*8)%2?3:2):0;
-  if(im){c.save();c.beginPath();c.rect(x-20,0,z+40,this.mt+3);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,f*256,0,256,256,x,this.mt+3-z*k,z,z);c.imageSmoothingEnabled=false;c.restore();}
+  if(im){c.save();c.beginPath();c.rect(x-20,0,z+40,this.mt+3);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,f*256,30,256,256,x,this.mt+3-z*k,z,z);c.imageSmoothingEnabled=false;c.restore();}
   const fs=18,w=textW(c,this.said,fs)+26,bx=x-10-w,y=this.mt-41;panel(c,bx,y,w,33,'#ffffff');for(let i=0;i<5;i++){R(c,bx+w+i-0.5,y+10+i,1.2,12-2*i,INK);if(i<4)R(c,bx+w+i-1,y+11.5+i,1.2,9-2*i,'#fff');}text(c,this.said,bx+13,y+15,fs,good?INK:'#a08a78');};
  g.items=function(c){const i=this.item;if(!i)return;const e=x=>x*x*(3-2*x),back=Math.min(1,i.back);if(back>=1)return;const k=e(Math.min(1,i.t))*(1-e(back)),z=58;i.to.forEach(p=>{const x0=this.rx,y0=this.edge-24,x1=Math.min(184,p.x+this.figH*0.2),y1=this.fl-6-this.figH*0.36,x=x0+(x1-x0)*k+(p.no>0?Math.sin(p.no*26)*4:0),y=y0+(y1-y0)*k-Math.sin(Math.PI*k)*34;
-   S.cover(c,i.src,x-z/2,y-z/2,z,z);});};
- g.draw=function(c,t){const q=this.q;S.back(this,c,ROOM,{y:20,low:34});this.window(c,t);this.ruby(c,t);
-  if(q){const off=this.st==='come'?(1-this.in)*-250:this.st==='leave'?this.out*-260:0;[...q.people].sort((a,b)=>(b.p.wide||0)-(a.p.wide||0)).forEach(x=>this.person(c,x,off,t)); /* open arms go behind the other one */
+   S.cover(c,i.id==='soup'?S.card('soup'):IT(i.id),x-z/2,y-z/2,z,z);});};
+ g.draw=function(c,t){const q=this.q;S.back(this,c,ROOM,{y:20,low:34});this.window(c,t);this.doctor(c,t);
+  if(q){const off=this.st==='come'?(1-this.in)*-250:this.st==='leave'?this.out*-260:0;q.people.forEach(x=>this.person(c,x,off,t));
    if(this.st!=='come'&&this.st!=='leave'){if(!this.thx)this.show(c,t);
     /* whose turn it is: only when it is not the question itself */
     if(q.people.length>1&&(this.level<3||this.help))q.people.forEach(x=>{if(q.who!=='they'&&x.p.g!==q.who||this.thx||this.st==='good')return;const y=this.fl-this.figH-14+Math.round(Math.sin(t*5)*2);for(let j=0;j<10;j++)R(c,x.x-11+j,y-10+j*1.3,22-2*j,1.6,INK);for(let j=0;j<8;j++)R(c,x.x-8+j,y-8.6+j*1.3,16-2*j,1.6,GOLD);});}}
   this.chloe(c,t);if(q)this.talk(c,t);this.machine(c,t);this.leverDraw(c,t);this.items(c);this.fin.draw(c);};
 
  /* every line this game can say, for the voice list (game/tools/minigame-lines.js): the wheels can only make these real sentences */
- g.allLines=function(){const out=[],me=s=>out.push(['nar',s]),ru=s=>out.push(['ruby',s]);
+ g.allLines=function(){const out=[],me=s=>out.push(['nar',s]),ru=s=>out.push(['dran',s]);
   ['he','she','they'].forEach(w=>{STATE.forEach(s=>me(SUBJ[w]+' '+BE(w)+' '+s+'.'));Object.keys(MANY).forEach(p=>me(POSS[w]+' '+MANY[p]+' hurt.'));ru(ASK({who:w,what:'wrong'}));ru(NOBODY[w]);if(w==='they')return;
    PART.forEach(p=>me(POSS[w]+' '+p+' hurts.'));ILL.forEach(p=>me(SUBJ[w]+' has a '+p+'.'));Object.keys(AGE).forEach(a=>{me(SUBJ[w]+' is '+a+' years old.');me(SUBJ[w]+' is '+a+'.');});ru(ASK({who:w,what:'age'}));});
   for(const k in GIVE)ru(GIVE[k][1]);for(const k in NOT)ru(NOT[k]);[WRONG,AGE_NO,WHO,AGAIN,NOW,BUT].forEach(ru);[...new Set(CAST.map(p=>p.v))].forEach(v=>out.push([v,THANKS]));return out;};

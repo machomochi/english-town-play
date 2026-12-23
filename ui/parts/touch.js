@@ -67,6 +67,8 @@
     else { cv.style.left = cv.style.width = cv.style.right = ''; }
     if (window.View && View.resize) { View.resize(wide ? 360 * sw / hh : 640); }
     stage.style.transformOrigin = '0 0'; stage.style.transform = K < 1 ? 'scale(' + K + ')' : '';
+    // the least size of a button in stage units: 35 px of real screen, however small the picture is (QA, 23 Dec)
+    stage.style.setProperty('--tap', Math.ceil(35 / K) + 'px');
     var uw = Math.min(lw, lh * 16 / 9);   // the interface keeps the size it has in the 16:9 picture, wide or not
     var dpr = window.devicePixelRatio || 1, k = Math.floor(uw * dpr / 640 + 0.001), u = k >= 1 ? k / dpr : uw / 640;
     // whole screen pixels keep the pixel text crisp, but never at the price of text a quarter smaller than it should be
@@ -247,9 +249,10 @@
 
   /* ---------- the action button (walking) ---------- */
   var act = h('button', 'ph-act ph-ctl', null, stage); act.type = 'button'; act.id = 'ph-act'; act.setAttribute('aria-label', 'Go');
-  var actIco = h('span', 'ph-act-ico', null, act), actLast = '';
+  var actIco = h('span', 'ph-act-ico', null, act), actLast = '', openAt = -1e9;   // openAt: the last moment a screen was open
   function doAct() { var e = ET(); if (!walking() || !e.target) { return; } var t = e.target(); if (t && t.act) { setDirs({}); t.act(); } }
-  act.addEventListener('click', function (ev) { ev.stopPropagation(); doAct(); });
+  // OK sits where this button is: the second tap of a double tap on OK must not start a talk
+  act.addEventListener('click', function (ev) { ev.stopPropagation(); if (performance.now() - openAt > 400) { doAct(); } });
   // the prompt takes clicks on every device: ui/parts/pointer.js
   function iconFor(label) {
     label = String(label || '');
@@ -260,7 +263,6 @@
     if (/❤/.test(label)) { return 'heart'; }
     var e = ET();
     if (e && e.G.scene === 'out') { return 'door'; }
-    if (e && e.G.scene === 'home') { return 'bag'; }
     return 'go';
   }
 
@@ -451,7 +453,7 @@
   /* ---------- every frame: show what fits the moment ---------- */
   function frame() {
     if ((wideFit && wideWanted()) !== wideOn || fullWanted() !== fullOn) { layout(); }
-    var e = ET(), rt = mini(), walk = walking();
+    var e = ET(), rt = mini(), walk = walking(); if (window.UI && UI.isOpen) { openAt = performance.now(); }
     if (S.id !== null && ((S.mode === 'walk' && !walk) || (S.mode === 'mini' && !rt))) { stickEnd(); }
     if (drag.id !== null && !rt) { drag.id = null; drag.x = null; hold(''); }
     // walking: the action button appears when there is something to use

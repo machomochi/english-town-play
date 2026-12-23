@@ -19,6 +19,8 @@
 .box .set-c button.set-erase { color: var(--et-red-d); }
 .set-form { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 8) calc(var(--u) * 14); padding: calc(var(--u) * 2); text-align: left; }
 .box .set-form label { margin: 0; font-size: max(12px, calc(var(--u) * 12)); }
+/* the save code box: paper, not the browser's dark default */
+.box.set textarea { color: var(--et-ink); background: var(--et-white); border: calc(var(--u) * 2) solid var(--et-ink); border-radius: 0; resize: none; }
 .box .set-form input, .box .set-form select { min-height: calc(var(--u) * 34); font-size: max(13px, calc(var(--u) * 14)); }
 .set-acts { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 10); margin: calc(var(--u) * 14) calc(var(--u) * 2) calc(var(--u) * 6); }
 .box.set .fb { min-height: calc(var(--u) * 20); font-size: calc(var(--u) * 14); text-align: left; }

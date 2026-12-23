@@ -46,14 +46,17 @@
   function has(list, x) { return (list || []).indexOf(x) >= 0; }
   // Rows with a day (callbacks between people: Ben sends her for bread, Mrs Lee knows) play only on that day, first
   // in the practice (dayRows); his texts keep their own day lookup.
-  function shopRows(shop, format) { return F.rows(function (r) { return r.shop === shop && r.format === format && r.month <= month() && (!r.day || (format === 'text' && r.month === month())); }); }
+  function shopRows(shop, format) { var own = shop === 'home' && format !== 'teach' && homeHost(); return F.rows(function (r) { return r.shop === shop && r.format === format && (own ? r.month === month() : r.month <= month()) && (!r.day || (format === 'text' && r.month === month())); }); }
   function dayRows(shop, day) { return F.rows(function (r) { return r.shop === shop && r.day === day && r.format !== 'text' && r.month === month(); }); }
+  // A month whose home has its own keeper (own: true in the level file; April: Auntie Feng's kitchen) plays only its own rows
+  // there, in that keeper's voice; everywhere else home is Daniel, as before.
+  function homeHost() { var h = (D().SHOPS || {}).home; return month() >= 4 && h && h.own && h.voice ? h.voice : null; }
   function month() { return (D().LEVEL && D().LEVEL.month) || 1; }
   function pickFrom(list, seed) { return list.length ? list[Math.abs(seed | 0) % list.length] : null; }
   function screenFor(shop, step, total, extra) {
     // Old Town's other stores (levels/january-stores.js) have their person's voice, name and icon there
     var sh = D().SHOPS[shop] || (D().STORES || {})[shop], p = PLACE[shop] || (sh && sh.title ? [sh.title, sh.icon || 'shop'] : [shop, 'shop']);
-    var voice = shop === 'home' ? 'bf' : (sh && sh.voice);
+    var voice = shop === 'home' ? homeHost() || 'bf' : (sh && sh.voice);
     return Object.assign({ who: voice, voice: voice, title: p[0], icon: p[1], step: step, total: total }, extra || {});
   }
 
@@ -70,7 +73,7 @@
   function goalFor(t, shop) {
     var g = t.goal || GOALS[t.format] || '';
     if (!g) { return {}; }
-    var who = shop === 'home' || t.format === 'text' ? 'bf' : ((D().SHOPS[shop] || {}).voice);
+    var who = t.format === 'text' ? 'bf' : shop === 'home' ? homeHost() || 'bf' : ((D().SHOPS[shop] || {}).voice);
     var name = (window.Speaker && Speaker.name(who)) || 'them';
     var text = F.fill(g.replace(/\{name\}/g, name), { w: t.w, give: t.give });
     return { goal: text, goalPic: /:\s*$/.test(text) ? t.w : null };
@@ -81,25 +84,31 @@
   // From the recall day every turn is answered from memory (formats/recall.js, plans/lessons-plan.md Pass 3), so the old
   // word ladder that turned a well-known word into a 'say' turn is gone; Memory.mode is left for the mini-games.
 
-  function build(format, shop, known, focus, seed, used) {
+  function build(format, shop, known, focus, seed, used, all, n) {
+    // From April the answers are whole sentences full of small words (he, is, not), more than a visit's word set holds: the
+    // month's own rows may use every word she knows (all), not only the visit's set. The visit's set still comes first (focus).
+    var mine = !!all && month() >= 4;   // and its rows take turns by the visit (n), so each line is heard before one comes back
+    var can = function (r, w) { return has(known, w) || (mine && r.month === month() && (has(all, w) || !!(window.Memory && Memory.mastered(w)))); };   // a word she has mastered is not asked about any more, but she still knows it
     var rows = shopRows(shop, format).filter(function (r) { return !used[r.id]; });
     if (!rows.length) { rows = shopRows(shop, format); }
     // rows with a fixed answer (reply, and order rows without a slot): the words in her answer must be known
-    var fixed = rows.filter(function (r) { return !r.slot && r.answer && F.wordsIn(r.answer).every(function (w) { return has(known, w); }); });
+    var fixed = rows.filter(function (r) { return !r.slot && r.answer && F.wordsIn(r.answer).every(function (w) { return can(r, w); }); });
     if (format === 'reply' || (format === 'order' && fixed.length && seed % 3 === 0)) {
-      var r1 = pickFrom(fixed, seed); return r1 ? Object.assign({}, r1) : null;
+      var r1 = pickFrom(fixed, mine ? n : seed); return r1 ? Object.assign({}, r1) : null;
     }
     if (format === 'help') { var r2 = rows[0]; return r2 ? Object.assign({}, r2) : null; }
     // slot formats: line, oops, listen
     var cands = [];
-    rows.forEach(function (r) { (r.slot || []).forEach(function (w) { if (has(known, w)) { cands.push({ r: r, w: w, f: has(focus, w) }); } }); });
+    rows.forEach(function (r) { (r.slot || []).forEach(function (w) { if (can(r, w)) { cands.push({ r: r, w: w, f: has(focus, w) }); } }); });
     if (format === 'oops' || format === 'listen' || format === 'order') { cands = cands.filter(function (c) { return c.r.slot.length > 1; }); }
     if (!cands.length) { var r3 = format === 'order' ? pickFrom(fixed, seed) : null; return r3 ? Object.assign({}, r3) : null; }
     // prefer words not practised yet this visit, then today's focus words
     var fresh = cands.filter(function (c) { return !used['w:' + c.w]; });
     if (fresh.length) { cands = fresh; }
     var pref = cands.filter(function (c) { return c.f; });
-    var c = pickFrom(pref.length ? pref : cands, seed);
+    var pool = pref.length ? pref : cands;
+    if (mine) { var ids = []; pool.forEach(function (x) { if (ids.indexOf(x.r.id) < 0) { ids.push(x.r.id); } }); var turn = pickFrom(ids, n); pool = pool.filter(function (x) { return x.r.id === turn; }); }
+    var c = pickFrom(pool, seed);
     var t = Object.assign({}, c.r, { w: c.w });
     // Oops! brings the wrong thing; a Listen in chat with {give} names a second thing (the VOA-style wrong picture)
     if (format === 'oops' || (format === 'listen' && /\{a?(give|Give)\}/.test(c.r.line || ''))) {
@@ -208,13 +217,13 @@
     while (practice.length + story.length < want && tries < want * 4) {
       var fmt = order[k % order.length]; k++; tries++;
       if (fmt === last) { continue; }
-      var t = build(fmt, shop, known, focus, (info.day || 1) * 7 + n * 3 + k, used);
+      var t = build(fmt, shop, known, focus, (info.day || 1) * 7 + n * 3 + k, used, info.known, n);
       if (!t) { continue; }
       used[t.id] = 1; if (t.w) { used['w:' + t.w] = 1; } practice.push(t); last = fmt;
     }
     if (story.length) { practice = practice.concat(story); last = story[story.length - 1].format; }
     extra.forEach(function (fmt) {
-      var t = build(fmt, shop, known, focus, (info.day || 1) + n, used);
+      var t = build(fmt, shop, known, focus, (info.day || 1) + n, used, info.known, n);
       if (t && fmt === 'help') { t.game = helpGame(shop, n); }
       if (t && fmt !== last) { practice.push(t); last = fmt; }
     });
@@ -260,11 +269,24 @@
   }
 
   /* ---------- his text ---------- */
-  function hasText(day) { return F.rows(function (r) { return r.format === 'text' && r.day === day && r.month === month(); }).length > 0; }
+  // A month whose lines.csv has no text rows (February, March) sends DATA.TEXTS: [his text, her reply, word]. The same
+  // phone then builds her reply from its words, with one tile that doesn't belong (text check, 23 Dec: those months still
+  // opened the old bare box with emoji).
+  function textRow(day) {
+    var r = F.rows(function (x) { return x.format === 'text' && x.day === day && x.month === month(); })[0]; if (r) { return r; }
+    var t = (D().TEXTS || [])[day - 1]; if (!t) { return null; }
+    var low = String(t[1]).toLowerCase(), ws = String(t[1]).split(' '), n = Math.ceil(ws.length / (low.length > 16 ? 2 : 3)), want = [];   // few tiles: a second row of them would push his words out of the phone
+    while (ws.length) { want.unshift(ws.splice(-n).join(' ')); }
+    var odd = [low.length > 20 ? 'No!' : 'Sorry!', 'Goodbye!'].filter(function (w) { return low.indexOf(w.replace(/\W/g, '').toLowerCase()) < 0; });
+    return { id: 'text-' + month() + '-' + day, month: month(), day: day, format: 'text', line: t[0], answer: want.join('|'), options: odd.slice(0, 1) };
+  }
+  function hasText(day) { return !!textRow(day); }
   function text(day) {
-    var t = F.rows(function (r) { return r.format === 'text' && r.day === day && r.month === month(); })[0];
+    var t = textRow(day);
     if (!t) { return Promise.resolve(null); }
-    var ctx = { known: [], screen: { title: 'Phone', icon: 'phone' } };
+    // a world with no phone (DATA.LEVEL.notes, April) gets a paper note instead
+    var paper = !!(D().LEVEL && D().LEVEL.notes);
+    var ctx = { known: [], screen: paper ? { title: 'A note', icon: 'note' } : { title: 'Phone', icon: 'phone' } };
     return F.run(Object.assign({}, t), ctx);
   }
 

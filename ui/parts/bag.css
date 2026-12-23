@@ -1,0 +1,144 @@
+/* My bag (ui/parts/bag.js): the side pocket on the left, what she carries and her neighbours in the middle, the chosen one
+   large on the right. The same three columns and cards as My words (ui/parts/wordbook.css). */
+.box.mybag > .nm { margin-bottom: 0; }
+.box.mybag > .nm b { font-weight: 400; }
+.bag-body { flex: 1 1 0; min-height: 0; display: flex; gap: calc(var(--u) * 9); padding-top: calc(var(--u) * 6); }
+
+/* a word's picture at a whole number of screen pixels per picture pixel (--pp: one step of 48 picture pixels, set in bag.js) */
+.bag-body .e.pix > img { width: 48px; height: 48px; width: round(down, calc(var(--u) * var(--s, 48)), var(--pp, 48px)); height: round(down, calc(var(--u) * var(--s, 48)), var(--pp, 48px)); image-rendering: pixelated; }
+.bag-face { flex: none; width: calc(var(--u) * 31); height: calc(var(--u) * 33); overflow: hidden; display: grid; place-items: center; line-height: 0; }
+.bag-face > img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; image-rendering: auto; }
+
+/* ---------- left: the side pocket ---------- */
+.bag-pocket { flex: none; width: calc(var(--u) * 127); overflow-y: auto; display: flex; flex-direction: column; gap: calc(var(--u) * 9); padding: calc(var(--u) * 5) calc(var(--u) * 3) calc(var(--u) * 4); }
+/* her dad's photo: a paper print, the painting's own photo without its wooden frame (assets/story/photo.jpg) */
+.box button.bag-photo { flex: none; margin: 0; padding: calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 7); background: var(--et-white); display: block; text-align: center; font-size: max(13px, calc(var(--u) * 13)); line-height: 1.2; }
+.bag-print { display: block; margin-bottom: calc(var(--u) * 4); background: url("../../assets/story/photo.jpg") 53.6% 19.8% / 304% auto no-repeat; box-shadow: 0 0 0 var(--u) #2a1a1255; }
+.bag-print::before { content: ""; display: block; padding-top: 72%; }
+/* the notes under it: what she is saving for, and her wish (a button: it opens the mirror). They fill the rest of the column. */
+.bag-note, .box button.bag-note { flex: 1 1 auto; margin: 0; min-height: calc(var(--u) * 50); display: flex; align-items: center; gap: calc(var(--u) * 5); padding: calc(var(--u) * 5) calc(var(--u) * 6); background: var(--et-paper-2); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); text-align: left; font-size: max(12px, calc(var(--u) * 12.5)); line-height: 1.25; }
+.box button.bag-note { padding-bottom: calc(var(--u) * 8); background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink), inset 0 calc(var(--u) * -4) 0 0 var(--et-paper-3); }
+.bag-nt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 400; text-wrap: balance; }
+.bag-nt > b { font-size: max(13px, calc(var(--u) * 13.5)); line-height: 1.2; }
+.bag-nt > .bag-amt { display: flex; align-items: center; gap: calc(var(--u) * 3); }
+.bag-nt > .et-bar { display: block; margin-top: calc(var(--u) * 5); }
+.bag-np { flex: none; width: calc(var(--u) * 32); height: calc(var(--u) * 37); object-fit: contain; }
+canvas.bag-np { image-rendering: pixelated; }
+/* one note alone (the rent, from February on) fills the pocket under the photo: its coin on top, the words in the middle */
+.bag-note.solo { flex-direction: column; justify-content: center; text-align: center; gap: calc(var(--u) * 7); }
+.bag-note.solo > .bag-nt { flex: none; align-self: stretch; }
+.bag-note.solo .bag-amt { justify-content: center; }
+
+/* ---------- middle: the places in her bag, and the neighbours ---------- */
+.bag-mid { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: calc(var(--u) * 8); padding: calc(var(--u) * 5) calc(var(--u) * 4) calc(var(--u) * 4); }
+.bag-grid { flex: 1 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 9); min-height: calc(var(--u) * 112); }
+.box button.bag-card { margin: 0; padding: calc(var(--u) * 6) calc(var(--u) * 3) calc(var(--u) * 10); background: var(--et-white); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 5); font-size: max(13px, calc(var(--u) * 14)); line-height: 1.1; }
+.bag-pic { --s: 88; line-height: 0; display: grid; place-items: center; }
+.bag-w { font-size: max(15px, calc(var(--u) * 18)); font-weight: 700; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.box button.bag-card.sel, .box button.bag-who.sel { background: #ffe9ad; outline: calc(var(--u) * 2) solid var(--et-gold); outline-offset: calc(var(--u) * 2); }
+/* an empty place: a stitched pocket, with someone who sells presents looking out of it */
+.bag-hole, .box button.bag-hole { background: var(--et-paper-2); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-paper-3); border: calc(var(--u) * 2) dashed #b98f55; }
+.box button.bag-hole { padding: calc(var(--u) * 4) calc(var(--u) * 2); }
+.box button.bag-hole:hover:not(:disabled) { background: #f3e4bf; }
+.box button.bag-hole .bag-face { width: calc(var(--u) * 46); height: calc(var(--u) * 46); }
+.bag-goods { --s: 26; display: flex; gap: calc(var(--u) * 3); line-height: 0; }
+/* the goods are small, so they are shrunk smoothly like the painted faces beside them */
+.bag-body .bag-goods .e.pix > img { width: calc(var(--u) * 24); height: calc(var(--u) * 24); image-rendering: auto; }
+.bag-ft { flex: none; display: flex; justify-content: space-between; align-items: baseline; font-size: max(13px, calc(var(--u) * 14)); line-height: 1.1; padding-top: calc(var(--u) * 2); }
+.bag-ft > span { color: var(--et-wood); font-size: max(12px, calc(var(--u) * 13)); }
+.bag-folk { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 8) calc(var(--u) * 9); }
+.box.mybag .bag-folk button.bag-who { margin: 0; min-height: max(46px, calc(var(--u) * 46)); padding: calc(var(--u) * 3) calc(var(--u) * 2) calc(var(--u) * 6) calc(var(--u) * 4); display: flex; align-items: center; gap: calc(var(--u) * 4); text-align: left; background: var(--et-white); }
+.box.mybag .bag-folk button.bag-who.none { background: var(--et-paper-2); }
+.box.mybag .bag-folk button.bag-who.sel { background: #ffe9ad; }
+.bag-who > b { flex: 1; min-width: 0; font-size: max(12px, calc(var(--u) * 12)); line-height: 1.12; }
+.bag-who.none .bag-face { filter: grayscale(1); opacity: .5; }
+/* how many presents they had from her: a tag on the corner, clear of the name */
+.bag-n { position: absolute; right: calc(var(--u) * -3); bottom: calc(var(--u) * -3); display: inline-flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * 1) calc(var(--u) * 3); background: var(--et-white); box-shadow: 0 0 0 var(--u) var(--et-ink); font: 400 max(12px, calc(var(--u) * 13))/1 var(--et-f-px); }
+
+/* ---------- right: the chosen one, large ---------- */
+.bag-col { flex: none; width: calc(var(--u) * 138); display: flex; flex-direction: column; gap: calc(var(--u) * 9); padding: calc(var(--u) * 5) calc(var(--u) * 2) calc(var(--u) * 4) 0; }
+.bag-side { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: calc(var(--u) * 6); padding: calc(var(--u) * 6); background: var(--et-paper-2); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); }
+.bag-side > * { flex: none; }
+.bag-side.empty { gap: calc(var(--u) * 7); padding: calc(var(--u) * 5); }
+.bag-big { --s: 104; line-height: 0; }
+.bag-face.big { width: calc(var(--u) * 88); height: calc(var(--u) * 88); }
+.bag-side.seller { gap: calc(var(--u) * 5); }
+.bag-side.seller .bag-face.big { width: calc(var(--u) * 50); height: calc(var(--u) * 50); }
+.bag-word { font-size: calc(var(--u) * 20); font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; text-wrap: balance; }
+.bag-side.empty .bag-word { font-size: calc(var(--u) * 17); }
+.bag-line { font-size: max(13px, calc(var(--u) * 14)); line-height: 1.22; text-align: center; text-wrap: balance; }
+.bag-hear { display: flex; gap: calc(var(--u) * 9); }
+.box.mybag .bag-side .bag-hear button.ico { margin: 0; min-width: max(48px, calc(var(--u) * 48)); min-height: max(44px, calc(var(--u) * 42)); }
+.bag-got { display: flex; align-items: center; gap: calc(var(--u) * 3); font-size: max(12px, calc(var(--u) * 12)); color: var(--et-wood); white-space: nowrap; }
+/* what a seller has, with the prices */
+.bag-menu { --s: 26; display: flex; gap: calc(var(--u) * 6); }
+.bag-menu > span { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 2); line-height: 0; }
+.bag-body .bag-menu .e.pix > img { width: calc(var(--u) * 26); height: calc(var(--u) * 26); image-rendering: auto; }
+.bag-pr { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * 1) calc(var(--u) * 3); background: var(--et-white); box-shadow: 0 0 0 var(--u) var(--et-ink); font: 400 max(12px, calc(var(--u) * 13))/1 var(--et-f-px); }
+.box.mybag .bag-body .bag-col > button { margin: 0 calc(var(--u) * 2); flex: none; min-height: max(46px, calc(var(--u) * 44)); }
+
+/* ---------- from March on: two tabs over the middle (ui/parts/bag-year.js) ---------- */
+.bag-tabs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 9); }
+.box.mybag .bag-tabs button.bag-tab { margin: 0; min-height: max(44px, calc(var(--u) * 38)); padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 7); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); background: var(--et-paper-2); }
+.box.mybag .bag-tabs button.bag-tab.on { background: var(--et-gold); }
+.box.mybag .bag-tabs button.bag-tab.sel { outline: calc(var(--u) * 2) solid var(--et-gold); outline-offset: calc(var(--u) * 2); }
+/* the story's things: four to a row; the keepsakes: five, then four */
+.bag-grid.many { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; min-height: 0; }
+.bag-grid.keeps { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; min-height: 0; }
+.bag-grid.many .bag-pic, .bag-grid.keeps .bag-pic { --s: 64; position: relative; }
+.bag-grid.keeps .bag-pic { --s: 58; }
+.box .bag-grid.many button.bag-card, .box .bag-grid.keeps button.bag-card { padding: calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 8); gap: calc(var(--u) * 3); }
+.bag-grid.many .bag-w, .bag-grid.keeps .bag-w { font-size: max(12px, calc(var(--u) * 12)); line-height: 1.1; overflow-wrap: normal; }
+.bag-grid.many > .bag-hole, .bag-grid.keeps > .bag-hole { min-height: calc(var(--u) * 72); }
+.bag-grid.keeps > span.bag-hole { display: grid; place-items: center; color: #8a6237; font-size: max(12px, calc(var(--u) * 13)); font-weight: 700; }
+/* a thing she has not looked at yet */
+.bag-dot { position: absolute; right: calc(var(--u) * -3); top: calc(var(--u) * -3); width: calc(var(--u) * 9); height: calc(var(--u) * 9); background: var(--et-red); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+/* the chosen one: where it is from, its line, Read */
+.bag-side.thing { gap: calc(var(--u) * 4); padding: calc(var(--u) * 5); }
+.bag-top { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); }
+.bag-top > .bag-big { --s: 73; position: relative; }
+.bag-top > .bag-hear { flex-direction: column; gap: calc(var(--u) * 7); }
+.bag-from { margin-bottom: calc(var(--u) * -4); font-size: max(12px, calc(var(--u) * 12)); line-height: 1.1; color: var(--et-wood); }
+.bag-side.thing .bag-word { font-size: max(15px, calc(var(--u) * 17)); line-height: 1.1; }
+.bag-side.told { gap: calc(var(--u) * 9); }
+.box.mybag .bag-side button.bag-open { margin: 0; align-self: stretch; min-height: max(44px, calc(var(--u) * 32)); }
+.box.mybag .bag-side .bag-top button.ico { min-height: max(44px, calc(var(--u) * 37)); }
+.bag-side.reads .bag-from { display: none; }
+/* Pat's stamps in November */
+.bag-stamp { position: absolute; left: 50%; top: 84%; transform: translate(-50%, -50%) rotate(-10deg); padding: calc(var(--u) * 1) calc(var(--u) * 4) calc(var(--u) * 2); border: calc(var(--u) * 2) solid currentColor; background: #fffaf0d9; font: 400 max(12px, calc(var(--u) * 13))/1 var(--et-f-px); }
+.bag-big > .bag-stamp { font-size: max(16px, calc(var(--u) * 19)); }
+.bag-stamp.keep { color: #23694f; }
+.bag-stamp.back { color: #a02a24; }
+/* reading a thing's lines */
+.bag-rt { justify-content: flex-start; align-items: center; gap: calc(var(--u) * 10); }
+.box.mybag .bag-rt > button { margin: 0; min-width: calc(var(--u) * 62); min-height: max(44px, calc(var(--u) * 38)); }
+.bag-page { flex: 1 0 auto; display: flex; flex-direction: column; background: var(--et-white); box-shadow: 0 0 0 calc(var(--u) * 2) var(--et-ink); }
+.box.mybag .bag-page button.bag-l { margin: 0; min-height: max(44px, calc(var(--u) * 38)); padding: calc(var(--u) * 5) calc(var(--u) * 9); display: flex; align-items: center; gap: calc(var(--u) * 9); text-align: left; background: none; box-shadow: none; font-weight: 400; font-size: max(14px, calc(var(--u) * 15)); line-height: 1.2; }
+.bag-page button.bag-l + button.bag-l { border-top: var(--u) solid var(--et-paper-2); }
+.box.mybag .bag-page button.bag-l.sel { background: #ffe9ad; outline: none; }
+.bag-no { flex: none; width: calc(var(--u) * 17); color: var(--et-wood); font: 400 max(13px, calc(var(--u) * 15))/1 var(--et-f-px); text-align: right; }
+/* June: no bag, no photo. From then on the photo has no paper frame */
+.et-ic.lost { filter: grayscale(1); opacity: .35; }
+.bag-photo.gone .bag-print, .bag-print.lost { background: var(--et-paper-2); box-shadow: none; outline: calc(var(--u) * 2) dashed #b98f55; outline-offset: calc(var(--u) * -2); }
+.bag-print.lost { width: calc(var(--u) * 96); display: grid; place-items: center; font-size: calc(var(--u) * 40); color: #b98f55; }
+.bag-print.lost::before { display: none; }
+.box button.bag-photo.sel { outline: calc(var(--u) * 2) solid var(--et-gold); outline-offset: calc(var(--u) * 2); }
+.box button.bag-photo.bare { background: none; box-shadow: none; padding: 0 0 calc(var(--u) * 4); }
+.bag-photo.bare .bag-print { box-shadow: 0 0 0 calc(var(--u) * 1) var(--et-ink); }
+/* November: her old money, before the bank has changed it */
+.bag-old > span { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u) * 6) calc(var(--u) * 8); }
+
+/* ---------- "you got it": the picture flies to the button (life/bag.js) ---------- */
+.bag-fly { position: absolute; left: 50%; top: 42%; z-index: 9; width: calc(var(--u) * 96); height: calc(var(--u) * 96); object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 calc(var(--u) * 2) 0 #0005); }
+#b-bag.hop { animation: bag-hop .4s ease-out; }
+@keyframes bag-hop { 30% { transform: translateY(calc(var(--u) * -7)) scale(1.12); } 60% { transform: translateY(0) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { #b-bag.hop { animation: none; } }
+
+/* ---------- the button in the top row ---------- */
+#b-bag { position: relative; }
+#b-bag .et-ic { display: block; }
+.bag-num { position: absolute; left: calc(var(--u) * -5); top: calc(var(--u) * -5); min-width: calc(var(--u) * 13); padding: calc(var(--u) * 1) calc(var(--u) * 3); background: var(--et-gold); color: var(--et-ink); box-shadow: 0 0 0 var(--u) var(--et-ink); font: 400 max(12px, calc(var(--u) * 13))/1 var(--et-f-px); text-align: center; }
+/* a new thing in it; June: the bag is gone, only its outline is left */
+#b-bag.new::after { content: ""; position: absolute; right: calc(var(--u) * -4); top: calc(var(--u) * -4); width: calc(var(--u) * 9); height: calc(var(--u) * 9); background: var(--et-red); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+#b-bag.gone { background: #ead7aecc; box-shadow: none; outline: calc(var(--u) * 2) dashed var(--et-ink); outline-offset: calc(var(--u) * -2); }
+#b-bag.gone .et-ic { filter: grayscale(1); opacity: .4; }

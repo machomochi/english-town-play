@@ -125,13 +125,13 @@ function civ(k,f){return sheet('c_'+k+f,r=>{
  r(CX-hw-4,yT+1,4,12,man||kid?H:U);r(CX+hw,yT+1,4,12,man||kid?D:U);r(CX-hw-4,yT+1,1,12,'#fff3d0');
  const y=yT+10+(f?1:0);r(CX-7,y,14,9,'#c98f4e');r(CX-7,y,14,2,'#e6b878');r(CX+5,y,2,9,'#9c6a34');r(CX-1,y,2,9,'#5f7fb0');r(CX-7,y+4,14,1,'#5f7fb0');r(CX-3,y-2,6,2,'#5f7fb0');r(CX-9,y+3,3,4,SK);r(CX+6,y+3,3,4,SKD);
  /* the head */
- r(CX-7,yH+3,14,12,SK);r(CX-6,yH+15,12,1,SKD);r(CX+5,yH+5,2,9,SKD);r(CX-8,yH+7,1,3,SK);r(CX+7,yH+7,1,3,SKD);const e=yH+8;r(CX-5,e,2,3,EYE);r(CX+3,e,2,3,EYE);r(CX-5,e,1,1,'#fff');r(CX+3,e,1,1,'#fff');r(CX-2,yH+13,4,1,'#b0463c');if(!man)r(CX-6,yH+11,2,1,'#f0988a'),r(CX+4,yH+11,2,1,'#f0988a');
- r(CX-8,yH,16,4,HR);r(CX-7,yH-2,14,2,HR);r(CX-8,yH+3,2,6,HR);r(CX+6,yH+3,2,6,HR);const HL=man?'#ffffff':k==='mother'?'#7c5c50':'#4a3430';r(CX-5,yH-1,5,1,HL);
+ r(CX-7,yH+3,14,12,SK);r(CX-6,yH+15,12,1,SKD);r(CX+5,yH+5,2,9,SKD);r(CX-8,yH+7,1,3,SK);r(CX+7,yH+7,1,3,SKD);const e=yH+6;r(CX-5,e,2,3,EYE);r(CX+3,e,2,3,EYE);r(CX-5,e,1,1,'#fff');r(CX+3,e,1,1,'#fff');r(CX-2,yH+11,4,1,'#b0463c');r(CX-3,yH+10,1,1,'#b0463c');r(CX+2,yH+10,1,1,'#b0463c');if(!man)r(CX-7,yH+9,3,2,'#f3a593'),r(CX+4,yH+9,3,2,'#ea9582');
+ r(CX-8,yH,16,4,HR);r(CX-7,yH-2,14,2,HR);if(!man)r(CX-1,yH+3,2,1,SK);r(CX-8,yH+3,2,6,HR);r(CX+6,yH+3,2,6,HR);const HL=man?'#ffffff':k==='mother'?'#7c5c50':'#4a3430';r(CX-5,yH-1,5,1,HL);
  if(k==='mother'){r(CX-4,yH-7,8,5,HR);r(CX-3,yH-6,3,1,HL);r(CX+4,yH-5,4,1,GOLDP);r(CX-7,yH+1,3,1,'#b9a79c');}
  else if(k==='wife'){r(CX-5,yH-9,10,7,HR);r(CX-3,yH-8,3,1,HL);r(CX+4,yH-8,4,4,RED);r(CX+5,yH-7,2,2,'#ffd8a0');r(CX-8,yH-5,4,1,GOLDP);}
  else if(k==='sister'||k==='her'){/* two loops */for(const x of[-9,4]){r(CX+x,yH-7,5,7,HR);r(CX+x+2,yH-5,1,3,k==='her'?'#7fae9b':'#f0ab66');}r(CX-5,yH-1,10,1,k==='her'?'#f4ecd8':RED);}
  else if(k==='child'){r(CX-9,yH-4,4,4,HR);r(CX+5,yH-4,4,4,HR);r(CX-8,yH-1,2,2,RED);r(CX+6,yH-1,2,2,RED);}
- else{r(CX-3,yH-5,6,3,HR);r(CX-6,yH+12,12,4,HR);r(CX-4,yH+16,8,4,HR);r(CX-2,yH+20,4,4,HR);r(CX-2,yH+13,4,1,'#b0463c');r(CX-6,e-2,4,1,'#fff');r(CX+2,e-2,4,1,'#fff');}
+ else{r(CX-3,yH-5,6,3,HR);r(CX-6,yH+12,12,4,HR);r(CX-4,yH+16,8,4,HR);r(CX-2,yH+20,4,4,HR);r(CX-2,yH+13,4,1,'#b0463c');r(CX-6,e-1,4,1,'#fff');r(CX+2,e-1,4,1,'#fff');}
 });}
 /* the Sergeant's own head for the title card, as he looks in the game */
 function cardFace(){try{const im=soldier({tall:true,strong:true,old:false,mood:'',boss:true},0,0),cv=document.createElement('canvas');cv.width=cv.height=296;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.fillStyle='#e9c78c';c.fillRect(0,0,296,296);c.fillStyle='#d8b070';c.fillRect(0,200,296,96);c.drawImage(im,9,8,37,37,0,0,296,296);return cv.toDataURL();}catch(e){return null;}}
@@ -150,18 +150,19 @@ MiniGames.register('number3',function(){
   this.rt=rt;this.fin=new S.Finger({rt,onDown:(x,y)=>{const b=this.targets().find(q=>P.inBox(q,x,y,0));if(b)this.pick(b.id);return true;},onUp(){}});
   this.men=[];this.q=null;this.ph='gap';this.w=0.4;this.st={who:null,verb:null,word:null};this.used=[];this.talk=null;this.tries=0;this.show=0;this.act=0;this.dusk=0;this.beat=0;this.shut=0;this.dust=[];this.over=false;this.seen=0;this.last=null;this.vx=-60;
   /* five visitors: the first, three more, and the last one the runner keeps for the word she missed most */
-  const q=rt.dir.q,d=q.filter(t=>t.demo),o=q.filter(t=>!t.demo);const seen={};rt.dir.q=d.concat(o.filter(t=>t.phase==='warm').slice(0,1),o.filter(t=>t.phase!=='warm').sort((a,b)=>(a.phase==='rush')-(b.phase==='rush')).filter(t=>!seen[t.word.id]&&(seen[t.word.id]=1)).slice(0,3));
+  const q=rt.dir.q,d=q.filter(t=>t.demo),o=q.filter(t=>!t.demo);const w0=o.filter(t=>t.phase==='warm').slice(0,1),seen={};w0.forEach(t=>{seen[t.word.id]=1;});const mid=o.filter(t=>t.phase!=='warm').filter(t=>!seen[t.word.id]&&(seen[t.word.id]=1)).slice(0,3);for(const w of shuffle(rt.words)){if(mid.length>=3)break;if(!seen[w.id]){seen[w.id]=1;mid.push({word:w,phase:'rush',pic:false,text:false});}}rt.dir.q=d.concat(w0,mid);
   this.first=this.level===1&&!(rt.gsave&&rt.gsave.n>0);this.onView(rt.vw);};
  /* the screen: the tray of tiles at the bottom, two rows of at least 44 real pixels each; the parade ground above it */
  g.onView=function(v){
-  this.th=Math.max(34,Math.min(50,Math.ceil(44/v.u)));this.fl=Math.round(v.H-v.bot-(this.th*2+15));this.yB=Math.round(66+(this.fl-66)*0.36);this.kBig=Math.max(1,Math.floor(Math.min(2.6,(this.fl-92)/62)*v.S)/v.S);
+  this.th=Math.max(34,Math.min(50,Math.ceil(44/v.u)));this.fl=Math.round(v.H-v.bot-(this.th*2+15));this.yB=Math.round(66+(this.fl-66)*0.36);this.kBig=Math.max(1,Math.floor(Math.min(2,(this.fl-92)/62)*v.S)/v.S);
   if(this.men)this.place(true);};
- const X0=140,X1=506;
+ const X0=136,X1=510;
  /* where everybody stands: rows in depth, as big as the ground allows, so those who are left spread out and grow */
  g.place=function(now){
   const men=this.men.filter(s=>!s.out&&!s.front),n=men.length;if(!n)return;const S1=this.rt.vw.S,W=X1-X0,D=this.fl-7-68;let best=null;
   for(let r=1;r<=5;r++){const cols=Math.ceil(n/r),k=Math.min(2.4,W/(cols+(r>1?0.5:0))/33,D/(64+25*(r-1)));if(!best||k>best.k+0.01)best={r,cols,k};}
   const k=Math.max(1,Math.floor(best.k*S1+0.02)/S1),{r,cols}=best,sx=Math.min(W/(cols+(r>1?0.5:0)),62*k),sy=r>1?Math.min(40*k,(D-64*k)/(r-1)):0,wAll=sx*(cols-1+(r>1?0.5:0)),y0=this.fl-7-(r===1?Math.min(16,D*0.06):0);
+  if(n>14)men.sort((a,b)=>b.tall-a.tall||a.id-b.id);/* a big company: the tall ones stand at the back, so every face shows */
   men.forEach((s,i)=>{const row=Math.floor(i/cols),c=i%cols,inRow=row===r-1?n-row*cols:cols;/* the first row stands at the back */
    s.tx=X0+W/2-wAll/2+(c+(cols-inRow)/2)*sx+(r>1&&row%2?sx/2:0);s.ty=y0-(r-1-row)*sy;s.tk=k;if(now){s.x=s.tx;s.y=s.ty;s.k=k;}});};
 
@@ -237,7 +238,7 @@ MiniGames.register('number3',function(){
  g.found=function(helped){
   const rt=this.rt,q=this.q,k=this.kBig,w=this.left().filter(s=>s.want);this.ph='found';this.w=1.2;this.helped=helped;const n=w.length;
   w.forEach((s,i)=>{s.front=1;s.tx=(q.two?208:212)+i*34*k;s.ty=this.fl-5;s.tk=k;s.hop=0.4;s.glad=1;});
-  this.left().filter(s=>!s.want).forEach(s=>{s.out=1;s.d=Math.random()*0.3;});if(!helped)rt.fxRight(212,this.fl-70);if(rt.turn.special&&!helped)rt.fxHearts(140,this.fl-80);
+  this.left().filter(s=>!s.want).forEach(s=>{s.out=1;s.d=Math.random()*0.3;});if(!helped)rt.fxRight(212+26*k+(q.two?34*k:0),this.fl-40);if(rt.turn.special&&!helped)rt.fxHearts(140,this.fl-80);
   if(!rt.turn.missed&&!rt.turn.demo&&!rt.turn.hint)[q.v.w].concat(q.two?['they','are']:['he','is']).forEach(x=>{if(x!==rt.turn.word.id&&S.word(x))rt.test(x,true);});
   const s=q.v.him?HERFOUND:q.two?FOUND2(q.v.w):FOUND(q.v.w);this.talk={who:q.v.v,s,t:9};S.speak(rt,[[q.v.v,s]]);rt.endTurn();};
  g.onTimeUp=function(turn){this.fin.stop();this.st={who:null,verb:null,word:null};this.goers=[];this.left().forEach(s=>{if(s.want)s.hop=0.6;});this.lit=3;this.talk={who:BOSS,s:G.late,t:9};this.ph='late';this.w=1.4;this.shut=1;Sound.tone(80,0.5,'triangle',0.16);S.speak(this.rt,[[BOSS,G.late]]);this.rt.endTurn(turn);};
@@ -305,7 +306,7 @@ MiniGames.register('number3',function(){
   for(const x of[222,320,418]){R(c,x,top-20,2,64,'#5a3a24');R(c,x,top-22,2,2,GOLD);R(c,x+2,top-17,15,30,LINE);R(c,x+2,top-16,14,28,'#c4342f');R(c,x+2,top-16,3,28,'#e25a4a');R(c,x+13,top-16,3,28,'#8f2324');R(c,x+5,top+12,3,3,'#dcb67c');R(c,x+11,top+12,3,3,'#dcb67c');}
   for(const x of[182,366,452]){R(c,x,y-14,34,3,'#6a3c20');R(c,x,y-14,34,1,'#a8683a');R(c,x+1,y-14,3,18,'#6a3c20');R(c,x+30,y-14,3,18,'#6a3c20');for(let i=0;i<5;i++){R(c,x+6+i*5,y-32,1,34,'#9a6a3c');R(c,x+5+i*5,y-37,3,5,'#dfe6ee');R(c,x+5+i*5,y-32,3,2,RED);}}
   /* a willow over the wall on the left, and peach blossom */
-  R(c,96,top-10,5,14,'#6a4a30');for(let i=0;i<26;i++){const x=76+Math.floor(rnd()*46),q=top-26+Math.floor(rnd()*12);R(c,x,q,3,14+Math.floor(rnd()*18),rnd()<0.5?'#7f9f4c':'#9dbb5e');}
+  R(c,97,top-18,5,16,'#6a4a30');for(let i=0;i<44;i++){const u=rnd()*2-1,x=99+Math.round(u*24),q=top-34+Math.round(u*u*12);R(c,x,q,3,5,rnd()<0.5?'#8dac55':'#a9c56a');R(c,x+1,q+4,1+(i%2),12+Math.floor(rnd()*(20-8*(1-Math.abs(u)))),['#6f8f42','#84a350','#a0bd62'][i%3]);}
   R(c,40,top-14,3,16,'#6a4a30');for(let i=0;i<46;i++)R(c,20+Math.floor(rnd()*44),top-28+Math.floor(rnd()*22),4,3,pick2(rnd));
   /* the gate house: red posts, white wall, a long tile roof; its doors are drawn live */
   const x=GX,gy=y-60;R(c,x-8,gy+10,106,54,'#efe4cc');R(c,x-8,gy+10,106,2,'#fffaf0');for(const p of[x-8,x+8,x+76,x+92]){R(c,p,gy+10,6,54,'#a8322c');R(c,p,gy+10,2,54,'#d4584a');R(c,p-1,y+1,8,4,'#8a7a68');}R(c,x+14,gy+12,62,52,'#3a2418');
@@ -328,18 +329,18 @@ MiniGames.register('number3',function(){
   if(s.want&&(this.lit>0||this.ph==='found')){c.globalAlpha=0.5+0.3*Math.sin(t*7);c.fillStyle='#ffe25a';c.beginPath();c.ellipse(s.x,s.y-1,20*s.k,5*s.k,0,0,7);c.fill();c.globalAlpha=1;}
   this.put(c,soldier(s.glad&&!s.him&&s.mood!=='kind'&&s.front?s:s,w?0:f,w),s.x,s.y-hop,s.k);};
  /* the small painting in the visitor's hand: their soldier beside a red measuring post */
- g.picture=function(c){const q=this.q;if(!q||this.vx<0)return;const S1=this.rt.vw.S,k=Math.max(1,Math.floor(Math.min(1.7,(this.fl-120)/74)*S1)/S1),two=q.two,w=Math.round((two?66:44)*k+(two?0:8)),h=Math.round(70*k),x=Math.round(this.vx+30),y=this.fl-10-h,men=this.men.filter(s=>s.want);
+ g.picture=function(c){const q=this.q;if(!q||this.vx<0)return;const S1=this.rt.vw.S,two=q.two,k=Math.max(1,Math.floor(Math.min(66/(two?62:44),(this.fl-120)/74)*S1)/S1),w=Math.round((two?62:44)*k),h=Math.round(70*k),x=Math.round(this.vx+30),y=this.fl-10-h,men=this.men.filter(s=>s.want);
   c.globalAlpha=0.3;R(c,x+3,y+5,w,h,'#1a0c05');c.globalAlpha=1;R(c,x-1,y,w+2,h,LINE);R(c,x,y+1,w,h-2,'#fbf1d8');R(c,x+3,y+4,w-6,h-8,'#f3dfb0');R(c,x+3,y+h-12,w-6,8,'#d9b880');for(const yy of[y-4,y+h-2]){R(c,x-5,yy,w+10,6,LINE);R(c,x-4,yy+1,w+8,4,'#8a4a26');R(c,x-4,yy+1,w+8,1,'#c98550');R(c,x-5,yy+1,2,4,GOLDP);R(c,x+w+3,yy+1,2,4,GOLDP);}
   c.save();c.beginPath();c.rect(x+1,y+2,w-2,h-4);c.clip();men.forEach((s,i)=>this.put(c,soldier(s,0,0),x+(two?w*(i?0.74:0.26):w/2),y+h-7,k));c.restore();};
  g.bubble=function(c,o){
-  const rt=this.rt,s=o.s,f=o.p!=null,w=Math.round((s?textW(c,s,14)+36:34)+(f?20:0)),h=27,x=Math.round(o.right?634-w:6),y=39+(rt.vw.top||0),tx=Math.max(x+14,Math.min(x+w-14,o.tx)),n=Math.max(6,Math.min(20,Math.round(o.head-y-h)));
+  const rt=this.rt,s=o.s,f=o.p!=null,w=Math.round((s?textW(c,s,14)+36:34)+(f?20:0)),h=27,x=Math.round(o.right?634-w:6),y=39+(rt.vw.top||0),tx=Math.max(x+14,Math.min(x+w-14,o.tx)),n=Math.max(6,Math.min(30,Math.round(o.head-y-h-2)));
   rt.bubbles[s?'text':'listen']=(rt.bubbles[s?'text':'listen']|0)+1;panel(c,x,y,w,h,'#ffffff');for(let i=0;i<n;i++){const u=7*(1-i/n);R(c,tx-u,y+h-1.5+i,u*2,1.2,INK);if(u>1.8)R(c,tx-u+1.4,y+h-2+i,u*2-2.8,1.2,'#fff');}
   if(f)P.face(c,x+8+P.faceX(o.p,rt.t),y+5.5,o.p,15/13);P.speaker(c,x+w-18,y+8,o.on,rt.t);if(s)text(c,s,x+8+(f?20:0),y+13,14,INK);};
  g.draw=function(c,t){
   const rt=this.rt,v=rt.vw,fl=this.fl,q=this.q,turn=rt.turn,k=this.kBig,a=-Math.ceil(v.l)-1,W=Math.ceil(v.W)+3;this.scene(c);this.gate(c,t);
   const all=this.men.filter(s=>!s.lost).map(s=>[s.y,()=>this.man(c,s,t)]);all.push([fl-10,()=>this.drum(c,t)]);
   const bh=this.talk&&this.talk.who===BOSS&&rt.speaking>0;all.push([fl-3,()=>{S.blob(c,606,fl-4,20*k);this.put(c,soldier({tall:true,strong:true,old:false,mood:'',boss:true},0,0),606,fl-3-(bh&&Math.floor(t*7)%2?1:0),k,false);}]);
-  if(q&&this.vx>-60)all.push([fl-2,()=>{const w=Math.abs(this.vx-36)>1?Math.abs(Math.sin(t*11))*4:0;S.blob(c,this.vx-4,fl-3,12*k);this.put(c,civ(q.v.who,Math.floor(t*1.5)%2),this.vx-4,fl-3-w,k);}]);
+  const kv=q?q.v.who:this.over?'her':null;if(kv&&this.vx>-60)all.push([fl-2,()=>{const w=Math.abs(this.vx-36)>1?Math.abs(Math.sin(t*11))*4:0;S.blob(c,this.vx-4,fl-3,12*k);this.put(c,civ(kv,Math.floor(t*1.5)%2),this.vx-4,fl-3-w,k);}]);
   all.sort((x,y)=>x[0]-y[0]).forEach(x=>x[1]());
   for(const p of this.dust){c.globalAlpha=0.55*(1-p.t/p.d);step(c,Math.round(p.x),Math.round(p.y),p.z+4,p.z+2,'#efd7a6');c.globalAlpha=1;}
   /* gold light, then blue */
@@ -350,7 +351,6 @@ MiniGames.register('number3',function(){
   if(this.talk){const b=this.talk.who===BOSS;this.bubble(c,{s:this.talk.s,right:b,tx:b?606:this.vx,head:fl-3-62*k,p:null,on:rt.speaking>0});}
   if(this.ph==='found')this.men.filter(s=>s.front&&!s.out).forEach(s=>{if(s.st===0)P.plate(c,String(s.num),s.x,s.y-62*s.k-24,{h:20,fill:GOLD,foot:'#d99a1c'});});
   this.tray(c,t,a,W);
-  if(this.live()&&!rt.isAuto()&&this.idle>4&&!this.used.length&&!this.st.who)S.toastDraw(c,{_tt:1,_ts:'What is he like? Tap three words.'.replace('he',q.two?'they':'he').replace('What is they','What are they')},322,fl-32);else S.toastDraw(c,this,322,fl-32);
   this.fin.g.rt=rt;this.fin.draw(c);};
  /* the tray: who and the verb, what she says so far, then the describing words */
  g.tray=function(c,t,a,W){
@@ -363,7 +363,8 @@ MiniGames.register('number3',function(){
    panel(c,b.x,b.y+(on?1:0),b.w,b.h-(on?1:0),on?GOLD:col,{foot:on?'#d99a1c':foot,flat:on});c.globalAlpha=off&&!on?0.55:1;text(c,b.s,b.x+b.w/2,b.y+b.h/2-1+(on?1:0),16,INK,'center');c.globalAlpha=1;}
   /* her sentence, with her own small face, and how many she has left */
   const x=this.sx,y=fl+5,w=632-x,h=this.th;step(c,x,y,w,h,INK);step(c,x+1.5,y+1.5,w-3,h-3,'#fffdf4');const im=civ('her',0),z=Math.min(28,h-6);c.imageSmoothingEnabled=false;c.drawImage(im,14,15,28,28,x+4,y+h-3-z,z,z);
-  const s=[st.who,st.verb,st.word].filter(Boolean).join(' ')+(st.word?'.':''),tx=x+z+9;if(s)text(c,s,tx,y+h/2,17,INK);else{for(let i=0;i<3;i++)R(c,tx+i*30,y+h/2+6,22,2,'#d2bf98');}
+  const s=[st.who,st.verb,st.word].filter(Boolean).join(' ')+(st.word?'.':''),tx=x+z+9;const tip=this._tt>0?this._ts:!s&&this.live()&&!rt.isAuto()&&this.idle>4&&!this.used.length?'Tap three words.':'';/* a short word of help stands where her sentence will be, never over the soldiers */
+  if(tip)text(c,tip,tx,y+h/2+1,14,'#a5462c');else if(s)text(c,s,tx,y+h/2,17,INK);else{for(let i=0;i<3;i++)R(c,tx+i*30,y+h/2+6,22,2,'#d2bf98');}
   for(let i=0;i<4;i++){const px=x+w-40+i*9;R(c,px,y+4,7,7,INK);R(c,px+1,y+5,5,5,i<4-this.said?'#2f9e68':'#e2d4b4');}};
 
  /* every line this game can say, for the voice list (game/tools/minigame-lines.js) */

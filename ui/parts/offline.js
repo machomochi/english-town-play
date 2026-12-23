@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   if ((location.protocol !== 'https:' && !/[?&]swtest=1/.test(location.search)) || !('serviceWorker' in navigator) || !window.BUILD || !window.caches) { return; }
-  var B = window.BUILD, CORE = 'et-core', VOICE = 'et-voice', REC = 'offline-files.json', LIST = 'offline-list.js';
+  var B = window.BUILD, CORE = 'et-core', VOICE = 'et-voice', REC = 'offline-files.json', HEARD = 'offline-voices.json', LIST = 'offline-list.js';
   var VERSIONED = /\.(js|css|webmanifest)$/, PARALLEL = 8, STALL_MS = 30000;
   var state = { phase: 'check', bytes: 0, totalBytes: 0, files: 0, totalFiles: 0, failed: 0, done: false, error: '' };
   var readyRes, base = new URL('.', location.href).href;
@@ -54,6 +54,33 @@
   function lies(r, p) { return !!r.redirected || (/html/i.test(r.headers.get('content-type') || '') && !/\.html?$/i.test(p || '')); }
   function keySet(c) { return c.keys().then(function (ks) { var s = {}; ks.forEach(function (k) { s[k.url] = 1; }); return s; }); }
 
+  // Which voices are kept. Chrome refuses to list a cache of more than about 20,000 files ("Operation too large"), and the
+  // year's voices passed that on 23 Dec: every start then said "The phone could not keep the game files". Listing is slow too
+  // (a minute on Daniel's laptop). So the downloader writes its own list (HEARD) as each voice pack comes in, and that is
+  // what is read here, after a look at a few of its files. No list yet, or a file of it gone: the cache is asked, in one
+  // go where the browser allows it, else file by file (a few seconds, once).
+  function voiceSet(L, cc, vc) {
+    function there(k) { return vc.match(k).then(function (r) { return !!r; }, function () { return false; }); }
+    function oneByOne() {
+      var all = (L.voice || []).concat(L.extra || []).map(abs), s = {}, i = 0;
+      return (function batch() {
+        var part = all.slice(i, i + 250); i += 250; if (!part.length) { return s; }
+        return Promise.all(part.map(there)).then(function (ok) { ok.forEach(function (y, j) { if (y) { s[part[j]] = 1; } }); return batch(); });
+      })();
+    }
+    return cc.match(abs(HEARD)).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }).then(function (list) {
+      if (!Array.isArray(list) || !list.length) { return null; }
+      var s = {}, look = (L.extra || []).filter(function (p) { return list.indexOf(p) >= 0; }), step = Math.max(1, Math.floor(list.length / 30));
+      for (var i = list.length - 1; i >= 0; i -= step) { look.push(list[i]); }
+      list.forEach(function (p) { s[abs(p)] = 1; });
+      return Promise.all(look.map(function (p) { return there(abs(p)); })).then(function (ok) { return ok.every(Boolean) ? s : null; });
+    }).then(function (s) { return s || keySet(vc).catch(oneByOne); });
+  }
+  function writeVoices(cc, s) {
+    var list = Object.keys(s).map(function (u) { return decodeURIComponent(u.slice(base.length)); });
+    return cc.put(abs(HEARD), new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } })).catch(function () {});
+  }
+
   /* ---------- what is missing ---------- */
   function sizeOf(L, p) {
     var cs = L.csize || {}, sz = L.sizes || {};
@@ -67,7 +94,7 @@
     return 30000;
   }
   function plan(L, cc, vc) {
-    return Promise.all([readRec(cc), keySet(cc), keySet(vc)]).then(function (r) {
+    return Promise.all([readRec(cc), keySet(cc), voiceSet(L, cc, vc)]).then(function (r) {
       var rec = r[0], have = { et_core: r[1], et_voice: r[2] }, H = L.hash || {}, get = [], copy = [];
       var files = [LIST].concat(L.core || [], L.extra || [], L.voice || []);
       files.forEach(function (p) {
@@ -85,7 +112,7 @@
         if (had && (!h || rec.hash[p] === h || (rec.fresh && !rec.hash[p]))) { if (h) { rec.hash[p] = h; } return; }
         it.changed = had; get.push(it);
       });
-      return { rec: rec, get: get, copy: copy };
+      return { rec: rec, get: get, copy: copy, voices: have.et_voice };
     });
   }
 
@@ -98,7 +125,7 @@
     return Promise.all([caches.open(CORE), caches.open(VOICE)]).then(function (cs) {
       var cc = cs[0], vc = cs[1], C = { 'et-core': cc, 'et-voice': vc }, copied = 0;
       return plan(L, cc, vc).then(function (pl) {
-        var rec = pl.rec, extraLeft = 0, lastDone = Date.now(), left = { game: 0, her: 0, voices: 0 },
+        var rec = pl.rec, voices = pl.voices, extraLeft = 0, lastDone = Date.now(), left = { game: 0, her: 0, voices: 0 },
             scriptsLeft = 0, earlyWanted = false, earlyDone = false;
         function stage() { p.stage = left.game ? 'game' : left.her ? 'her' : 'voices'; }
         // the page, once its scripts and styles are in: it then opens with no internet to "No internet. Try again / Play now"
@@ -131,7 +158,7 @@
           var early = L.v === B ? cc.match(abs('index.html')).then(function (kept) { return !kept; }, function () { return false; }) : Promise.resolve(false);
           early.then(function (want) { earlyWanted = want; if (want && !scriptsLeft) { earlyKeep(); } });
           var stall = setInterval(function () { var s = Date.now() - lastDone > STALL_MS; if (s !== p.stalled) { p.stalled = s; tell(); } }, 2000);
-          return Promise.all([run(small, PARALLEL), run(big, 3)]).then(function () { clearInterval(stall); return writeRec(cc, rec); });
+          return Promise.all([run(small, PARALLEL), run(big, 3)]).then(function () { clearInterval(stall); return Promise.all([writeRec(cc, rec), writeVoices(cc, voices)]); });
         });
 
         function run(list, parallel) {
@@ -147,6 +174,7 @@
                 if (ok) {
                   p.files++; if (!it.pack) { p.bytes += it.size; }
                   if (it.hash) { rec.hash[it.p] = it.hash; }
+                  if (it.pack) { it.entries.forEach(function (e) { voices[abs(e[0])] = 1; }); writeVoices(cc, voices); } else if (it.cache === VOICE) { voices[it.key] = 1; }
                   if (VERSIONED.test(it.p)) { rec.at[it.p] = L.v; if (--scriptsLeft === 0 && earlyWanted) { earlyKeep(); } }
                   if (it.cache === VOICE && !/^audio\/voice\//.test(it.p) && --extraLeft === 0 && window.Speech && Speech.check) { Speech.check(); }
                 } else { p.failed++; }

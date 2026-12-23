@@ -17,17 +17,17 @@
                         go: 'Go to the kitchen door. Auntie Feng is there.', goWord: 'kitchen' }),
     parkclinic: place({ name: 'MEDICINE HALL', title: 'The Medicine Hall', npc: 'Doctor An', voice: 'dran', kokoro: 'af_bella', art: 'tang-dran', like: 'nurse',
                         go: 'Go to the Medicine Hall in the West Market.', goWord: 'medicine' }),
-    fruit:      place({ icon: 'shop', name: 'FRUIT STALL', title: "Old Zhou's fruit stall", npc: 'Old Zhou', voice: 'zhou', kokoro: 'am_echo', art: 'tang-zhou', like: 'jo',
+    fruit:      place({ icon: 'shop', name: 'FRUIT STALL', title: 'The fruit stall', npc: 'Old Zhou', voice: 'zhou', kokoro: 'am_echo', art: 'tang-zhou', like: 'jo',
                         go: "Go to Old Zhou's fruit stall in the West Market.", goWord: 'fruit' }),
     picnic:     place({ name: 'KITE CORNER', title: 'The kite corner', npc: 'Auntie Yu', voice: 'kiteyu', kokoro: 'af_sarah', art: 'tang-kiteyu', like: 'may',
                         go: 'Go to the kite corner on the lawn, by the pool.', goWord: 'kite' }),
-    pond:       place({ name: 'TEA STALL', title: 'The tea stall by the pool', npc: 'Jay', voice: 'jay', kokoro: 'bm_lewis', art: 'tang-jay', like: 'waiter',
+    pond:       place({ name: 'TEA STALL', title: 'The tea stall', npc: 'Jay', voice: 'jay', kokoro: 'bm_lewis', art: 'tang-jay', like: 'waiter',
                         go: 'Go to the tea stall by the boats.', goWord: 'tea' }),
-    pavilion:   place({ name: 'THE PAVILION', title: "Lady Wei's pavilion", npc: 'Lady Wei', voice: 'ladywei', kokoro: 'af_aoede', art: 'tang-ladywei', like: 'passer-lily',
+    pavilion:   place({ name: 'THE PAVILION', title: 'The pavilion', npc: 'Lady Wei', voice: 'ladywei', kokoro: 'af_aoede', art: 'tang-ladywei', like: 'passer-lily',
                         go: "Go to Lady Wei's pavilion in the garden.", goWord: 'garden' }),
     dogs:       place({ name: 'THE BARRACKS', title: 'The barracks gate', npc: 'Sergeant Guo', voice: 'guo', kokoro: 'bm_daniel', art: 'tang-guo', like: 'office-man',
                         go: 'Go to the barracks gate. Ask for Sergeant Guo.', goWord: 'horse' }),
-    photo:      place({ icon: 'shop', name: 'PAINTING SHOP', title: "Master Liu's painting shop", npc: 'Master Liu', voice: 'liu', kokoro: 'bm_fable', art: 'tang-liu', like: 'wu',
+    photo:      place({ icon: 'shop', name: 'PAINTING SHOP', title: 'The painting shop', npc: 'Master Liu', voice: 'liu', kokoro: 'bm_fable', art: 'tang-liu', like: 'wu',
                         go: "Go to Master Liu's painting shop in the East Market.", goWord: 'photo' })
   };
 
@@ -46,6 +46,12 @@
     var re = new RegExp('^\\W*((yes|no|oh)\\W+)?' + core.replace(/[^A-Za-z0-9' ]+/g, ' ').trim().split(/\s+/).join('\\W+') + '\\W*$', 'i');
     return Object.assign({ id: id, label: label, pic: '', re: re, ask: ask, ok: ok, hint: say, needs: needs, no: no }, more || {});
   }
+  // days(a, b, task): only from day a to day b (Little Five is ten, and eleven from his birthday on day 28). The runner knows
+  // only "this one day" (task.day), so the task has no day inside its days, like any other, and a day that never comes outside them.
+  function days(a, b, task) {
+    return Object.defineProperty(task, 'day', { enumerable: true, get: function () {
+      var s = window.ET && window.ET.S && window.ET.S(), d = s ? s.day : a; return d >= a && d <= b ? 0 : -1; } });
+  }
   var TALK = {
     home: [eve('Auntie Feng', 'There you are! You are always late.', 'Good. Sit down and eat.'),
       t('mine', 'Say the sock is not yours', 'mine', 'Look at this old sock. Is it yours?', 'No. It is not mine.', 'A soldier, then. I knew it.',
@@ -54,8 +60,8 @@
         ['Yes. It clean.', 'Yes. It are clean.', 'Yes. She is clean.']),
       t('they', 'Say where the two maids are', 'they', 'Where are the two new maids?', 'They are in the kitchen.', 'In my kitchen? Oh no.',
         ['They is in the kitchen.', 'They in the kitchen.', 'She is in the kitchen.']),
-      t('stay', 'Say you can stay and help', 'stay', 'There are so many cups to wash. Can you stay?', 'Yes. I can stay.', 'Good girl. Take the big bowl.',
-        ['Yes. I am stay.', 'Yes. I can to stay.', 'Yes. I stay can.']),
+      t('ready', 'Say you two are ready', 'we', 'So many cups to wash! Are you and the new girl ready?', 'Yes. We are ready.', 'Good girls. Start with the big bowls.',
+        ['Yes. We is ready.', 'Yes. We ready.', 'Yes. Us are ready.']),
       thanks('Auntie Feng', 'Here. The last bun is for you.', 'Eat it slowly. Now, bed!')],
     parkclinic: [eve('Doctor An', 'Good evening. Come in, come in.', 'Sit down, please.'),
       t('sick', 'Say your soldier is sick', 'sick', 'Is it your soldier again? Is he sick?', 'Yes. He is sick.', 'Soldiers are never sick. But okay.',
@@ -102,8 +108,10 @@
         ['Here your tea, my lady.', 'Here is you tea, my lady.', 'Here is her tea, my lady.'], { day: 1 }),
       t('sisters', 'Tell her about your sisters', 'daughter', 'I am an only daughter. And your family? Is it big?', 'Yes. I have four sisters.', 'Four! Is your house very noisy?',
         ['Yes. I have four sister.', 'Yes. I am four sisters.', 'Yes. I has four sisters.']),
-      t('years', 'Say how old your brother is', 'years', 'And your little brother? What is his age?', 'He is ten years old.', 'Ten! A good age for kites.',
-        ['He has ten years old.', 'He is ten year old.', 'His is ten years old.']),
+      days(1, 27, t('years', 'Say how old your brother is', 'years', 'And your little brother? How old is he?', 'He is ten years old.', 'Ten! A good age for kites.',
+        ['He has ten years old.', 'He is ten year old.', 'His is ten years old.'])),
+      days(28, 30, t('years2', 'Say how old your brother is', 'years', 'And your little brother? How old is he now?', 'He is eleven years old.', 'Eleven! Is he too big for a kite?',
+        ['He has eleven years old.', 'He is eleven year old.', 'His is eleven years old.'])),
       t('secret', 'Say it is your secret, together', 'secret', 'I have a letter here. Nobody knows. Is it our secret?', 'Yes. It is our secret.', 'Good. Now I can sleep.',
         ['Yes. It is we secret.', 'Yes. It is us secret.', 'Yes. It our secret.']),
       t('pin', 'Say the pin is yours now', 'mine', 'This pin is from my hair. It is for you.', 'Now it is mine!', 'A gift from a friend.',
@@ -115,7 +123,7 @@
       t('strong', 'Say he is not strong', 'strong', 'Number Three? Is he strong?', 'No. He is not strong.', 'I know. The bucket is stronger.',
         ['No. He not strong.', 'No. He is no strong.', 'No. She is not strong.']),
       t('funny', 'Say he is very funny', 'funny', 'Then what is good about him?', 'He is very funny.', 'Funny? Soldiers are not funny.',
-        ['He is very fun.', 'He very funny.', 'He is funny very.']),
+        ['He is very funny man.', 'He very funny.', 'He is funny very.']),
       t('him', 'Say the bread is for him', 'him', 'That bread smells good. Is it for me?', 'No. It is for him.', 'Hm. Go in. One minute!',
         ['No. It is for he.', 'No. It is for his.', 'No. It for him.']),
       bye('Sergeant Guo', 'That is the drum. Go home!', 'Walk fast!')],
@@ -126,7 +134,7 @@
         ['She is angry.', 'He angry.', 'He is anger.']),
       t('busy', 'Say the two maids are busy', 'busy', 'And these two maids, with all the boxes?', 'They are busy.', 'Right. I never see them sit.',
         ['They is busy.', 'They busy.', 'She is busy.']),
-      t('miss', 'Say you miss your family', 'miss', 'Is all your family in this city?', 'No. I miss them.', 'Tell me their faces. I can paint them.',
+      t('miss', 'Say you miss your family', 'miss', 'Is your family here, in this city?', 'No. I miss them.', 'Tell me their faces. I can paint them.',
         ['No. I miss they.', 'No. I am miss them.', 'No. I miss their.']),
       thanks('Master Liu', 'This little picture is for you.', 'Careful! It is still wet.')]
   };
@@ -141,7 +149,7 @@
     sis2:      { name: 'Sister Two', voice: 'sis2', role: "the maid's sister", art: 'tang-sis2', like: 'look-7', kokoro: 'af_river' },
     sis3:      { name: 'Sister Three', voice: 'sis3', role: "the maid's sister", art: 'tang-sis3', like: 'look-1', kokoro: 'af_jessica' },
     sis4:      { name: 'Sister Four', voice: 'sis4', role: "the maid's sister", art: 'tang-sis4', like: 'look-8', kokoro: 'af_sky' },
-    five:      { name: 'Little Five', voice: 'five', role: "the maid's brother, ten years old; the first to see she is someone new", art: 'tang-five', like: 'passer-bo', kokoro: 'af_kore' },
+    five:      { name: 'Little Five', voice: 'five', role: "the maid's brother, ten years old (eleven on day 28); the first to see she is someone new", art: 'tang-five', like: 'passer-bo', kokoro: 'af_kore' },
     silkcoco:  { name: 'Coco', voice: 'silkcoco', role: 'the silk shop in the East Market', art: 'tang-coco', like: 'boutique-owner', kokoro: 'af_nova' },
     gongsun:   { name: 'Madam Gongsun', voice: 'gongsun', role: 'teaches the sword dance in the garden', art: 'tang-gongsun', like: 'look-6', kokoro: 'bf_lily' },
     gatelau:   { name: 'The gatekeeper', voice: 'gatelau', role: 'shuts the ward gate at the evening drum', art: 'tang-gatelau', like: 'clerk', kokoro: 'am_eric' },
@@ -158,13 +166,14 @@
     ['dogs', 'picnic', 'parkclinic'], ['pavilion', 'photo', 'fruit'], ['picnic', 'parkclinic', 'dogs'], ['photo', 'fruit', 'home'], ['pavilion', 'parkclinic', 'dogs'],
     ['picnic', 'fruit', 'pond'], ['home', 'photo', 'pavilion'], ['pond', 'parkclinic', 'picnic'], ['home', 'fruit', 'dogs'], ['pavilion', 'photo', 'pond']];
 
-  // The line of the day (plans/04-april/story.md, "The 30 days").
-  var MISSIONS = ['I am far away. I am fine.', 'He is a soldier. It is very funny.', 'I have four sisters and one brother.', 'This is his. That is hers. It is not mine.', 'We are in the film. It is not a dream.',
-    'No more secrets. It is bad.', 'I am not A-Luo. I am Chloe.', 'He is not a soldier. He is my boyfriend.', 'The gate is shut. He is in the stables.', 'He is ten. He is very smart.',
-    'His stomach hurts. He is sick.', 'You are not a number. You are Daniel.', 'She is tired. She is kind.', 'You are busy. Are you happy?', 'I miss him. We are not together tonight.',
-    'It is sunny. She is not happy.', 'Her dog is small. It is very funny.', 'She is sad. Now she knows my name.', 'She is my friend. Her name is Lady Wei.', 'It is a ring. It is small and pale green.',
-    'They are not my family. They are very kind.', 'The boat is old. It is our boat.', 'He is not strong. He is funny.', "He is somebody's son. His mother is far away.", 'He is better. We are ready.',
-    'The water is cool. The bridge is not far.', 'This is her gift. Now it is mine.', 'Happy birthday! He is ten years old.', 'We are nervous. We are together.', 'We are on the boat. He is not dead!'];
+  // The line of the day (the final list: plans/04-april/english-check.md, section 2).
+  var MISSIONS = [
+    'I am far away. I am fine.', 'He is a soldier. It is very funny.', 'I have four sisters and one brother.', 'This is his. That is hers. It is not mine.', 'We are in the film. It is not a dream.',
+    'No more secrets. It is very bad.', 'I am not A-Luo. I am Chloe.', 'He is not a soldier. He is my boyfriend.', 'The gate is closed. He is not with me.', 'He is ten. I am his sister this month.',
+    'My soldier is sick. His stomach hurts.', 'You are not a number. You are Daniel.', 'Auntie Feng is tired. She is very kind.', 'You are very busy. Are you happy today?', 'I miss him. We are not together tonight.',
+    'It is sunny. She is not happy.', 'Her dog is very small. It is not shy!', 'My lady is sad. Her smile is not real.', 'She is my friend. Her name is Lady Wei.', 'It is a small green ring. It is his gift.',
+    'They are not my family. They are very kind.', 'The boat is old. It is our boat.', 'He is not strong. He is thin and funny.', "He is somebody's son. His mother is far away.", 'He is better on a horse. We are ready.',
+    'The water is cool. The bridge is not far.', 'This is her gift. Now it is mine.', 'Happy birthday! He is eleven years old.', 'We are nervous. We are ready. We are together.', 'We are on the boat. He is not dead!'];
 
   // His morning note, passed over the yard wall (there are no phones in Chang'an): [what he writes, her reply, word id].
   // Only a fallback: lines.csv rows of format text, month 4, win over these.
@@ -202,6 +211,7 @@
 
   // Where he waits in the hour before the drum (spots: the `wait` map of places/changan.js; the nights: story.md, "His
   // evening"). alone: they don't get their hour. sad: the sad picture too. with: who stands beside him.
+  // wear 'tang-him-bare': his helmet is off (off duty, or the scene takes it from him); on day 30 it is in the river.
   var CH = 'changan';
   var PICKUP = {
     1: { at: 'polo', place: CH, alone: true },
@@ -211,39 +221,43 @@
     5: { at: 'wardgate', place: CH },
     6: { at: 'wardgate', place: CH, hold: 'letter' },
     7: { at: 'polo', place: CH, with: 'guo' },
-    8: { at: 'fruitstall', place: CH, with: 'zhou' },
+    8: { at: 'fruitstall', place: CH, with: 'zhou', wear: 'tang-him-bare' },
     9: { at: 'westgate', place: CH, with: 'guard', alone: true },
     10: { at: 'stables', place: CH, alone: true },
-    11: { at: 'stables', place: CH, alone: true },
-    12: { at: 'pagoda', place: CH },
+    11: { at: 'stables', place: CH, alone: true, wear: 'tang-him-bare' },
+    12: { at: 'pagoda', place: CH, wear: 'tang-him-bare' },
     13: { at: 'wardgate', place: CH },
     14: { at: 'silkshop', place: CH },
     15: { at: 'noodles', place: CH, prop: 'bowls', alone: true, sad: true },
     16: { at: 'pool', place: CH },
-    17: { at: 'gardenwall', place: CH },
+    17: { at: 'gardenwall', place: CH, wear: 'tang-him-bare' },
     18: { at: 'wardgate', place: CH },
-    19: { at: 'barracksgate', place: CH },
+    19: { at: 'barracksgate', place: CH, wear: 'tang-him-bare' },
     20: { at: 'halldoor', place: CH },
-    21: { at: 'breadstall', place: CH, with: 'motherluo' },
+    21: { at: 'breadstall', place: CH, with: 'motherluo', wear: 'tang-him-bare' },
     22: { at: 'chunming', place: CH },
     23: { at: 'polo', place: CH, with: 'ladywei' },
     24: { at: 'barracksgate', place: CH },
     25: { at: 'stables', place: CH },
-    26: { at: 'bridge', place: CH },
-    27: { at: 'wardgate', place: CH },
-    28: { at: 'lawn', place: CH, with: 'five' },
+    26: { at: 'bridge', place: CH, wear: 'tang-him-bare' },
+    27: { at: 'wardgate', place: CH, wear: 'tang-him-bare' },
+    28: { at: 'lawn', place: CH, with: 'five', wear: 'tang-him-bare' },
     29: { at: 'barracksgate', place: CH },
-    30: { at: 'canal', place: CH }
+    30: { at: 'canal', place: CH, wear: 'tang-him-bare' }
   };
 
   // Snippets (plans/04-april/snippets.md): a painted moment with one line, once, after a job at `at` or on the evening `night`.
-  // soon: its painting is not made yet (nothing is painted: no money is spent), so the game skips it.
+  // All 24 are painted (plans/04-april/snippets.md). A row with soon: 1 would wait for its painting, and the game skips it.
   var SNIPPETS = [
-    { id: 'snip-m4-home', at: 'home' }, { id: 'snip-m4-parkclinic', at: 'parkclinic' }, { id: 'snip-m4-fruit', at: 'fruit' }, { id: 'snip-m4-picnic', at: 'picnic' },
-    { id: 'snip-m4-pond', at: 'pond' }, { id: 'snip-m4-pavilion', at: 'pavilion' }, { id: 'snip-m4-dogs', at: 'dogs' }, { id: 'snip-m4-photo', at: 'photo' },
-    { id: 'snip-m4-eve-6', night: 6 }, { id: 'snip-m4-eve-12', night: 12 }, { id: 'snip-m4-eve-15', night: 15 }, { id: 'snip-m4-eve-18', night: 18 },
-    { id: 'snip-m4-eve-20', night: 20 }, { id: 'snip-m4-eve-27', night: 27 }, { id: 'snip-m4-eve-29', night: 29 }, { id: 'snip-m4-eve-30', night: 30 }
-  ].map(function (s) { s.soon = 1; return s; });
+    { id: 'snip-m4-home', at: 'home' }, { id: 'snip-m4-photo', at: 'photo' }, { id: 'snip-m4-pavilion', at: 'pavilion' },
+    { id: 'snip-m4-pond', at: 'pond' }, { id: 'snip-m4-parkclinic', at: 'parkclinic' }, { id: 'snip-m4-dogs', at: 'dogs' },
+    { id: 'snip-m4-fruit', at: 'fruit' }, { id: 'snip-m4-picnic', at: 'picnic' }, { id: 'snip-m4-fruit-2', at: 'fruit', from: 8, to: 8 },
+    { id: 'snip-m4-home-2', at: 'home', from: 10, to: 10 }, { id: 'snip-m4-home-3', at: 'home', from: 13, to: 13 }, { id: 'snip-m4-picnic-2', at: 'picnic', from: 16, to: 16 },
+    { id: 'snip-m4-photo-2', at: 'photo', from: 18, to: 18 }, { id: 'snip-m4-home-4', at: 'home', from: 20, to: 20 }, { id: 'snip-m4-home-5', at: 'home', from: 24, to: 24 },
+    { id: 'snip-m4-dogs-2', at: 'dogs', from: 25, to: 25 }, { id: 'snip-m4-eve-6', night: 6 }, { id: 'snip-m4-eve-12', night: 12 },
+    { id: 'snip-m4-eve-15', night: 15 }, { id: 'snip-m4-eve-18', night: 18 }, { id: 'snip-m4-eve-20', night: 20 },
+    { id: 'snip-m4-eve-27', night: 27 }, { id: 'snip-m4-eve-29', night: 29 }, { id: 'snip-m4-eve-30', night: 30 }
+  ];
 
   Levels.add(4, {
     name: 'April',
@@ -255,7 +269,19 @@
     plan: PLAN,
     gift: { day: 27, shop: 'pavilion' },   // Lady Wei's hairpin, from her own hair
     // Coins, no rent. objectiveLang is '' on purpose: January's 'zh' would carry over (Levels.apply), and April's goals are English.
-    level: { places: [CH], costume: { her: 'tang-her', him: 'tang-him' }, objectiveLang: '' },
+    level: {
+      places: [CH], costume: { her: 'tang-her', him: 'tang-him' }, objectiveLang: '',
+      notes: true,                 // no phone here: his morning text is a paper note, and the water boy carries her answer (formats/text.js)
+      apart: { boat: 30 },         // she sleeps in the maids' room, he in the barracks: goodbyes, no carrying; day 30 ends on the boat (ui/parts/pickup.js)
+      // The bag (plans/inventory.md). Lady Wei's hairpin is the keepsake, so it is in the bag's own file, not here.
+      rent: false,                 // she sleeps in the General's house
+      saving: { name: 'Boat', total: 600, step: 75, from: 22, by: 30 },   // Old Qiao's flour boat: "Boat: 225 of 600 coins" under Today's mission and in her bag (ui/parts/mission.js)
+      bag: [
+        { id: 'pass', from: 22, pic: 'pass', name: 'my gate pass', line: 'My real name is on it.' },
+        { id: 'kite5', from: 28, out: 28, morning: true, word: 'kite', pic: 'kite', name: "Little Five's kite", line: 'It is his birthday today.' },
+        { id: 'roadbread', from: 29, word: 'bread', pic: 'loaf', name: 'bread for the road', line: "It is Auntie Feng's bread. It is still warm." }
+      ]
+    },
     missions: MISSIONS,
     texts: TEXTS,
     pickup: PICKUP,

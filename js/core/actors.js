@@ -117,6 +117,8 @@ Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length||costume('he
   for(let j=0;j<4;j++)for(let i=0;i<nw;i++){if((j===0||j===3)&&(i===0||i===nw-1))continue;const mid=i>3&&i<nw-4;if(back&&mid&&j<3)continue;
    const edge=j===0||j===3||i===0||i===nw-1;Pix.r(c,o[0]+nx+i,o[1]+ny+j,1,1,edge?P.K:(j===2?P.d:((i+j)%3?P.y:P.Y)))}
   if(dir!=='up'){const tx=dir==='down'?nx+nw-6:dir==='left'?nx+1:nx+nw-6;pic(c,o[0]+tx,o[1]+ny+3,['KyyyK','KyYyK','KyyyK','KyYyK','KdddK','.d.d.'],P)}}
+ // the gold name badge, pinned small on her top: seen only from the front
+ if(has('badge')&&dir==='down'){Pix.r(c,o[0]+28,o[1]+33,4,1,'#faeb66');Pix.r(c,o[0]+28,o[1]+34,4,1,'#e8bc42');Pix.r(c,o[0]+28,o[1]+35,4,1,'#4a2c26')}
  // glasses on the eyes: two lenses from the front, one from the side with its arm back to the ear
  const specs=(lens,rim,frame,big)=>{if(dir==='up')return;const w=big?6:5,h=big?5:4;EYES[dir].forEach(([ex,ey])=>{const x=o[0]+ex-(big?1:0),y=o[1]+ey;
    Pix.r(c,x,y,w,1,frame);Pix.r(c,x,y+h-1,w,1,rim);Pix.r(c,x,y,1,h,rim);Pix.r(c,x+w-1,y,1,h,rim);Pix.r(c,x+1,y+1,w-2,h-2,lens);if(big)Pix.r(c,x+1,y+1,2,1,'#8c8f92')});

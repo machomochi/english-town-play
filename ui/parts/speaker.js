@@ -82,11 +82,11 @@
     if (cos) { strip = true; soft = false; fig.classList.add('strip', 'cos'); fig.style.backgroundImage = 'url("' + ART + 'char-' + cos + '-talk.png")'; }
     else if (c.face) { var fimg = h('img'); fimg.alt = ''; fimg.draggable = false; fimg.src = ART + 'face-' + c.face + '.png'; fimg.style.imageRendering = 'auto'; fig.appendChild(fimg); }
     else if (strip) { fig.classList.add('strip'); if (soft) { fig.classList.add('soft'); } fig.style.backgroundImage = 'url("' + ART + (soft ? 'soft-' : 'bust-') + c.art + '.png")'; }
-    else if (c.art) { var img = h('img'); img.alt = ''; img.draggable = false; img.src = ART + 'portrait-' + c.art + '.png'; fig.appendChild(img); }
+    else if (c.art) { var img = h('img'); img.alt = ''; img.draggable = false; img.onerror = function () { img.remove(); }; img.src = ART + 'portrait-' + c.art + '.png'; fig.appendChild(img); }   // (no portrait of that sprite, like Tom's: the name alone, never a broken picture)
     var emo = h('div', 'sp-emote');
     el.appendChild(emo); el.appendChild(fig);
     var f = { el: el, id: id, strip: strip, talking: 0, mood: 0, timer: null, blinkAt: 0 };
-    function frame(n) { if (cos) { fig.style.backgroundPosition = (((n > 3 ? 0 : n) * 48 + 6) / 1.56) + '% 0'; } else if (strip) { fig.style.backgroundPosition = (n * 20) + '% 0'; } }
+    function frame(n) { if (cos) { fig.style.backgroundPosition = (((n > 3 ? 0 : n) * 48 + 6) / 1.56) + '% ' + (A.WHO[cos].up || 0) / .28 + '%'; } else if (strip) { fig.style.backgroundPosition = (n * 20) + '% 0'; } }
     f.frame = frame;
     // Mouth while the voice plays: closed, half, open, half at about 7 frames a second. Still art: a 2-unit bob.
     f.talk = function (p) {

@@ -13,6 +13,10 @@
    Levels: 1 "Go straight, then turn left at the bank.", written; 2 also past one corner and "It's near the park.", written in the
    first half; 3 also two turns, only heard. In levels 1 and 2 she only turns while walking up the page, so left is the left of
    the screen; the second turn in level 3 is the tourist's own left or right (the first round there shows it once).
+   In March the film is in town (FILM, `film` below): the walkers are Kit's soldiers. She calls on Mr Shum's radio: "Soldiers to the
+   costume tent, please!", the column follows the line in step, the oldest one always looks away and has to run after it, and Kit
+   is at the right tent to count them in. The corner words are the same, and the fountain is one of them (line 8 of the script: "Go
+   straight, and turn left at the fountain."). Tom and Anna are lost once. In every other month the tourists, as before.
    The way of playing is modelled on drawing a route on a minimal city map that grows; pictures, people, words and sounds are our own.
    Parts of this file: words and lines, the pages and questions, the streets and her line, a turn, drawing.
    Needs minigames.js, parts.js and stage.js first. Plain script, offline. */
@@ -33,12 +37,20 @@ const ASK=[p=>'Excuse me! Where is the '+p+'?',p=>'Hi! How do I get to the '+p+'
 /* the way, in one or two recordings said one after the other */
 const GO='Go straight,',past=p=>'Go straight past the '+p+',',then=(s,p)=>'then turn '+s+' at the '+p+'.',first=(s,p)=>'Turn '+s+' at the '+p+',',only=(s,p)=>'Turn '+s+' at the '+p+'.',near=p=>"It's near the "+p+'.';
 const HERE='Here it is! Thank you!',NOT_IT="Hmm, this isn't it.",NEVER="Never mind, I'll ask someone else.",BYE='Thanks for your help! Nobody is lost today.';
+/* the film: where the soldiers have to be (never tested), the shut tents and trucks nobody can tell apart, what Kit says */
+const WAY=A+'film-way-',SET=[['gate','gate'],['tent','costume tent'],['lunch','catering table'],['trailer','make-up trailer'],['truck','camera truck']].map(q=>({id:'film-'+q[0],t:q[1],src:WAY+q[0]+'.png',film:true})),SHUT=[1,2,3].map(n=>WAY+'plain-'+n+'.png'),FOUNTAIN='fountain',RADIO=WAY+'radio.png';
+const CALL=[p=>'Soldiers to the '+p+', please!',p=>'I need my soldiers at the '+p+', please!'],IN=['Here they are! Thank you!','Everyone is here! Thank you!'],BYE_FILM='Forty soldiers, and nobody is lost!',line8=(s,p)=>'and turn '+s+' at the '+p+'.';
+/* the film is in town in March, and on the practice page; ctx.film says it outright */
+const filming=ctx=>{if(ctx&&ctx.film!=null)return !!ctx.film;try{return !!window.PRACTICE||!!window.Levels&&Levels.live()===3;}catch(e){return false;}};
 const HOT={side:'#b5382c',place:'#1f7a5a'};
 const other=s=>s==='left'?'right':'left';
 
 /* ---------------- people ---------------- */
 /* the tourists: the town's own passers-by, a man's or a woman's voice; Tom and Anna are always the last two */
 const LOOKS=[['look-9','tom'],['look-1','anna'],['look-12','tom'],['look-5','anna'],['look-10','tom'],['look-2','anna'],['look-6','anna'],['look-11','tom']],TOM=['look-3','tom'],ANNA=['passer-lily','anna'];
+/* the column: the leader, the ones behind him in step, and the oldest, always last; GAP: from one to the next */
+const RANK=['soldier-3','soldier','soldier-3','soldier'],OLD='soldier-2',GAP=15;
+const chase=(m,x,y,v)=>{const dx=x-m.x,dy=y-m.y,d=Math.hypot(dx,dy);if(d<=v){m.x=x;m.y=y;}else{m.x+=dx/d*v;m.y+=dy/d*v;}};
 const SHUM='driver',HER='her',BUS=A+'prop-bus.png',TREE=A+'prop-tree.png',BUSH=A+'prop-bush.png';
 
 /* ---------------- the map ---------------- */
@@ -54,15 +66,16 @@ MiniGames.register('whichway',function(){
  const g={rulebook:true,controls:'tap',outro:true,view:{minH:288},voice:'shum',capX:350,clock:[0,28,26,26],cfg:{warm:2,rush:7},minWords:9,maxWords:13,title:'WHICH WAY?',
   card:{face:C+'spring-driver.png',host:'Mr Shum',goal:'Listen, then draw the way.'}};
  g.makeWords=function(list,ctx,opts){
-  const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),D=(window.DATA&&DATA.WORDS)||{};
-  const ws=L.takeWords(list,ctx,{takes:[...new Set(Object.keys(PLACE).map(id=>(D[id]||{}).group))],n:13,only:w=>!!PLACE[w.id]});
-  ws.forEach(w=>{const p=PLACE[w.id];if(p.t)w.t=p.t;if(p.b){w.src=A+'building-'+p.b+'.png';w.draw=(c,x,y,s)=>{const q=fit(w.src,12*s,12*s);if(q)put(c,q,x+(12*s-q.w)/2,y+(12*s-q.h)/2,q.w,q.h);};}else w.src=S.card(w.id);});
+  const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),D=(window.DATA&&DATA.WORDS)||{},film=this.film=filming(ctx);if(film)this.card=Object.assign({},this.card,{goal:'Listen, then draw the way for the soldiers.'});
+  const ws=L.takeWords(list,ctx,{takes:[...new Set(Object.keys(PLACE).map(id=>(D[id]||{}).group))],n:film?12:13,only:w=>!!PLACE[w.id]});
+  const fo=film&&S.word(FOUNTAIN);if(fo&&!ws.some(w=>w.id===FOUNTAIN)){const w=Object.assign({},fo),kn=((ctx||{}).known||[]).map(String);if(kn.length)w.isNew=kn.indexOf(FOUNTAIN)<0;ws.push(w);}
+  ws.forEach(w=>{const p=PLACE[w.id]||{b:1};if(p.t)w.t=p.t;if(p.b){w.src=p.b===1?WAY+'fountain.png':A+'building-'+p.b+'.png';w.draw=(c,x,y,s)=>{const q=fit(w.src,12*s,12*s);if(q)put(c,q,x+(12*s-q.w)/2,y+(12*s-q.h)/2,q.w,q.h);};}else w.src=S.card(w.id);});
   this.cfg={warm:2,rush:TURNS[lv]-3-Math.min(2,ws.filter(w=>w.isNew).length)};return ws;};
  g.init=function(rt){
-  const lv=this.level;this.rt=rt;this.fin=new S.Finger(this);S.preload([...S.hostPics(SHUM),...S.hostPics(HER),BUS,TREE,BUSH,S.card('phone')].concat(HOMES,rt.words.map(w=>w.src)));
+  const lv=this.level;this.rt=rt;this.fin=new S.Finger(this);S.preload([...S.hostPics(SHUM),...S.hostPics(HER),BUS,TREE,BUSH,S.card('phone')].concat(this.film?SHUT.concat(RADIO,SET.map(p=>p.src),['soldier','soldier-2','soldier-3','him-soldier','kit'].map(n=>C+'char-'+n+'-walk.png'),C+'char-soldier-talk.png',C+'face-kit.png'):HOMES,rt.words.map(w=>w.src)));
   /* level 3 has something new, the second turn: its first round shows the example again */
   const gs=rt.gsave;if(lv===3&&gs&&!gs.l3&&rt.round===1&&rt.opts.watch!==false){gs.l3=1;if(!rt.dir.q[0].demo)rt.dir.q.unshift({word:rt.words[0],phase:'show',pic:true,text:true,demo:true});}
-  this.st='wait';this.stT=0.5;this.pages=0;this.asked=0;this.usedMark={};this.usedAsk={};this.lastQ=null;this.q=null;this.said=null;this.talking=null;this.hold=null;this.ping=0;this.gold=0;this.big=null;this.small=this.gone=null;this.bub=null;this.oops=0;this.old=null;this.phoneT=0;this.swap=0;
+  this.st='wait';this.stT=0.5;this.pages=0;this.asked=0;this.usedMark={};this.usedAsk={};this.lastQ=null;this.q=null;this.said=null;this.talking=null;this.hold=null;this.ping=0;this.gold=0;this.big=null;this.small=this.gone=null;this.bub=null;this.oops=0;this.kit=null;this.puffs=[];this.colD=0;this.eight=0;this.old=null;this.phoneT=0;this.swap=0;
   this.queue=[];this.bus=null;this.look=0;this.left=rt.plan().n+(rt.dir.q[0]&&rt.dir.q[0].demo?1:0);this.half=Math.ceil(TURNS[lv]/2);
   this.onView(rt.vw);this.newPage();this.bring(1,true);
  };
@@ -75,11 +88,11 @@ MiniGames.register('whichway',function(){
  g.empty=function(r,s){return this.half2(r,s).filter(p=>!p.house);};
  g.sideHouse=function(r,s){const p=r>=1&&r<=2?this.plot(r,FAR[s]):null;return p&&p.side?p:null;};
  g.build=function(p,o){p.house=true;p.faded=!!o.faded;p.word=o.word||null;p.src=o.word?o.word.src:o.src;p.pop=o.pop||0;return p;};
- g.homeSrc=function(){if(!this.homes||!this.homes.length)this.homes=shuffle(HOMES);return this.homes.pop();};
+ g.homeSrc=function(){if(!this.homes||!this.homes.length)this.homes=shuffle(this.film?SHUT:HOMES);return this.homes.pop();};
  /* the words that mark the corners: a word to say again first, then her new words, then those that had the fewest turns */
  g.markers=function(){
   const rt=this.rt,back=rt.dir.q.filter(t=>t.phase==='again').map(t=>t.word.id),fresh=(rt.dir.fresh||[]).slice(0,2).map(w=>w.id);
-  const rank=w=>(back.indexOf(w.id)>=0?-20:0)+(!this.pages&&fresh.indexOf(w.id)>=0?-10:0)+(this.usedMark[w.id]||0)*2+(this.usedAsk[w.id]||0)*0.5+Math.random()*0.9;
+  const rank=w=>(this.film&&!this.pages&&w.id===FOUNTAIN?-15:0)+(back.indexOf(w.id)>=0?-20:0)+(!this.pages&&fresh.indexOf(w.id)>=0?-10:0)+(this.usedMark[w.id]||0)*2+(this.usedAsk[w.id]||0)*0.5+Math.random()*0.9;
   return rt.words.map(w=>[rank(w),w]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);};
  g.newPage=function(){
   const lv=this.level,ws=this.markers(),put=(r,c)=>{const w=ws.shift();this.usedMark[w.id]=(this.usedMark[w.id]||0)+1;return this.build(this.plot(r,c),{word:w});};
@@ -117,33 +130,35 @@ MiniGames.register('whichway',function(){
    if(this.end[r+s])add({kind:'near',r,s,by:this.end[r+s]});if(this.outer[r+s])for(const s2 of['left','right'])add({kind:'two',r,s,s2,by:this.outer[r+s]});}
   return out;};
  g.lines=function(q){const m=this.mark[q.r].word.t;
-  return q.kind==='go'?[GO,then(q.s,m)]:q.kind==='past'?[past(this.mark[q.r+1].word.t),then(q.s,m)]:q.kind==='near'?[only(q.s,m),near(q.by.word.t)]:[first(q.s,m),then(q.s2,q.by.word.t)];};
+  return q.kind==='go'?[GO,this.film&&this.mark[q.r].word.id===FOUNTAIN?line8(q.s,m):then(q.s,m)]:q.kind==='past'?[past(this.mark[q.r+1].word.t),then(q.s,m)]:q.kind==='near'?[only(q.s,m),near(q.by.word.t)]:[first(q.s,m),then(q.s2,q.by.word.t)];};
  /* wrong houses that look right: across the corner, and on the same side of another corner */
  g.traps=function(q){const across=this.faded(q.r,other(q.s)),also=[0,1,2].filter(r=>r!==q.r&&this.faded(r,q.s).length);return {across:across.length,also:also.length};};
  g.setTraps=function(q){const t=this.traps(q);if(!t.across)this.grow(q.r,other(q.s));if(!t.also)for(const r of shuffle([0,1,2]))if(r!==q.r&&this.grow(r,q.s))break;return this.traps(q);};
  /* the next question. want: the id of a word that has to come back (a place, left or right) */
  g.nextQ=function(phase,want){
-  const lv=this.level,no=this.turns,last=this.lastQ||{};
+  const lv=this.level,no=this.turns,last=this.lastQ||{},film=this.film,lost=film&&this.queue[0]&&!this.queue[0].late,tested=p=>film?p.q.word:p.word;
   /* a place she has found: two new ones, then a known one, and so on; at least two turns after it was found */
-  const known=this.plots.filter(p=>p.q&&no+1-p.found>=2),k0=want&&known.find(p=>p.word.id===want);
-  if(k0||!want&&known.length&&no>1&&no%2===0&&phase!=='show'&&phase!=='warm'&&phase!=='new'){const fresh=known.filter(p=>!p.again),p=k0||pick(fresh.length?fresh:known);p.again=1;return {kind:'known',plot:p,word:p.word,r:p.r,way:p.q};}
+  const known=this.plots.filter(p=>p.q&&no+1-p.found>=2&&(!film||p.word.film&&!lost)),k0=want&&known.find(p=>tested(p).id===want);
+  const none=film&&!lost&&known.length&&!SET.some(w=>!this.plots.some(p=>p.word===w));   /* the soldiers have been everywhere on this page */
+  if(k0||none||!want&&known.length&&no>1&&no%2===0&&phase!=='show'&&phase!=='warm'&&phase!=='new'){const fresh=known.filter(p=>!p.again),p=k0||pick(fresh.length?fresh:known);p.again=1;return {kind:'known',plot:p,word:tested(p),r:p.r,way:p.q};}
   /* a new one. No good one left: a house grows somewhere and we look again */
   let all=this.canAsk();for(let i=0;i<6&&all.length<3;i++){const r=Math.floor(Math.random()*3),s=pick(['left','right']);if(this.grow(r,s))all=this.canAsk();}
   if(!all.length)return null;
-  const score=q=>{const t=this.traps(q);let v=Math.random()*1.5+(t.across?1:this.empty(q.r,other(q.s)).length?0.3:-3)+(t.also?1:0)-(this.kinds[q.kind]||0)*1.6-(this.usedAsk['@'+q.word.id]||0)*0.8;
+  const score=q=>{const t=this.traps(q);let v=Math.random()*1.5+(t.across?1:this.empty(q.r,other(q.s)).length?0.3:-3)+(t.also?1:0)-(this.kinds[q.kind]||0)*1.6-(this.usedAsk['@'+q.word.id]||0)*0.8+(film&&!this.eight&&q.kind==='go'&&q.word.id===FOUNTAIN?q.s==='left'?7:5:0);
    if(want)v+=q.word.id===want||q.s===want?30:q.s2===want?25:0;
    if(last.r===q.r)v-=2.5;if(last.s===q.s&&last.s0===q.s)v-=3;
    if(phase==='show')v+=q.kind===(lv===3?'two':'go')?20:0;else if(phase==='warm')v+=q.kind==='go'?6:0;else if(lv===3&&q.kind==='two')v+=3;else if(lv===2&&q.kind!=='go')v+=1;
    if(q.kind==='go'&&q.r===2&&lv>1)v-=0.6;return v;};
   const q=all.map(x=>[score(x),x]).sort((a,b)=>b[0]-a[0])[0][1];
   /* what the tourist asks for: a place that is not on this page */
-  const here={};this.plots.forEach(p=>{if(p.word)here[p.word.id]=1;});const free=this.rt.words.filter(w=>!here[w.id]);if(!free.length)return null;
+  const here={};this.plots.forEach(p=>{if(p.word)here[p.word.id]=1;});const free=(film&&!lost?SET:this.rt.words).filter(w=>!here[w.id]);if(!free.length)return null;
   const use=w=>(this.usedAsk[w.id]||0)*3+(this.usedMark[w.id]||0)+Math.random();q.place=free.map(w=>[use(w),w]).sort((a,b)=>a[0]-b[0])[0][1];
   q.traps=this.setTraps(q);if(this.fits(q).length!==1)return null;
   this.usedAsk[q.place.id]=(this.usedAsk[q.place.id]||0)+1;this.usedAsk['@'+q.word.id]=(this.usedAsk['@'+q.word.id]||0)+1;this.kinds[q.kind]=(this.kinds[q.kind]||0)+1;return q;};
  /* the runner deals a word and a phase; the map decides which question fits it, so the turn gets the question's word */
  g.ask=function(){
   const rt=this.rt,d=rt.dir;if(!d.q.length&&d.finale){if(!this.talking){rt.nextTurn();this.finish();}return;}
+  if(this.film&&!this.queue.length)this.queue.push(this.guest());
   const top=d.q[0],phase=top?top.phase:'finale';let want=phase==='again'?top.word.id:null;
   if(!top){let n=0;for(const id in d.miss)if(d.miss[id]>n&&this.plots.some(p=>p.word&&p.word.id===id)){n=d.miss[id];want=id;}}
   if(this.pages<2&&this.turns>=this.half&&phase!=='again'){if(!this.talking)this.turnPage();return;}
@@ -151,15 +166,15 @@ MiniGames.register('whichway',function(){
   if(top)top.word=q.word;else{d.finale=true;d.q.push({word:q.word,phase:'finale',pic:false,text:false,special:true});}
   const t=rt.nextTurn();if(!t)return;
   this.q=q;this.asked++;this.lastQ={r:q.r,s:q.s,s0:(this.lastQ||{}).s};if(!t.demo)this.turns++;
-  const pl=q.kind==='known'?q.word:q.place;q.ask=pick(ASK)(pl.t);q.say=q.kind==='known'?null:this.lines(q);q.names=[pl.t].concat(q.kind==='known'?[]:[q.word.t],q.by?[q.by.word.t]:[],q.kind==='past'?[this.mark[q.r+1].word.t]:[]);
+  const who=this.queue.shift()||this.guest(),pl=q.kind==='known'?q.plot.word:q.place;q.ask=pick(who.late?CALL:ASK)(pl.t);if(q.kind==='go'&&q.word.id===FOUNTAIN)this.eight=1;q.say=q.kind==='known'?null:this.lines(q);q.names=[pl.t].concat(q.kind==='known'?[this.mark[q.way.r].word.t].concat(q.way.by?q.way.by.word.t:[],q.way.kind==='past'?this.mark[q.way.r+1].word.t:[]):[q.word.t],q.by?[q.by.word.t]:[],q.kind==='past'?[this.mark[q.r+1].word.t]:[]);
   /* the next person walks from the queue to the stop, and stands at the counter in the booth */
-  const who=this.queue.shift()||this.guest();this.small={who:who.who,voice:who.voice,x:who.x,y:who.y,go:[[VX[1],this.stopY]],al:1};this.big={who:who.who,x:236,to:170};
+  this.small={who:who.who,voice:who.voice,x:who.x,y:who.y,go:[[VX[1],this.stopY]],al:1,men:who.men,late:who.late};this.kit=null;this.big={who:who.who,x:236,to:170};
   this.line=[0];this.tip=this.at0();this.st='come';this.stT=0.4;this.help=false;this.gold=0;this.wrongs=0;this.err=null;this.act=0;
   if(q.kind==='known'){this.phoneT=2.4;Sound.tone(1100,0.12,'square',0.03);Sound.tone(1100,0.12,'square',0.03,null,0.2);rt.caption('Mr Shum is on the phone.',2.2);}
  };
  g.turnPage=function(){const v=this.rt.vw,cv=document.createElement('canvas');cv.width=Math.ceil(v.W*v.S);cv.height=Math.ceil(v.H*v.S);const c=cv.getContext('2d');c.setTransform(v.S,0,0,v.S,v.l*v.S,0);c.imageSmoothingEnabled=false;
   this.q=null;this.small=this.gone=null;this.back(c);this.houses(c);this.old=cv;this.st='page';this.stT=1.5;this.said=null;Sound.honk();this.newPage();};
- g.finish=function(){this.st='over';this.stT=0;this.q=null;this.small=null;this.speak([{who:'host',s:[['shum',BYE]]}]);P.bell();};
+ g.finish=function(){this.st='over';this.stT=0;this.q=null;this.small=null;this.speak([{who:'host',s:[['shum',this.film?BYE_FILM:BYE]]}]);P.bell();};
 
  /* ================= the streets and her line ================= */
  g.onView=function(v){
@@ -248,7 +263,7 @@ MiniGames.register('whichway',function(){
  g.speak=function(groups){const k=this.talking={groups,i:-1,t:0,end:true};this.said=null;this.nextGroup(k);};
  g.nextGroup=function(k){k.i++;const q=k.groups[k.i];if(!q){this.talking=null;return;}this.sayGroup(k);};
  g.sayGroup=function(k){const rt=this.rt,q=k.groups[k.i];k.t=0;k.end=false;k.redo=false;this.said=q;S.speak(rt,q.s,rt.turn&&rt.turn.slow||rt.dir.slow).then(()=>{if(this.talking!==k)return;if(rt.paused)k.redo=true;else k.end=true;});};
- g.talk=function(){const q=this.q;if(!q)return;const gs=[{who:'guest',s:[[this.small.voice,q.ask]]}];if(q.say)gs.push({who:'host',s:q.say.map(s=>['shum',s])});this.speak(gs);};
+ g.talk=function(){const q=this.q;if(!q)return;const gs=[this.small.late?{who:'radio',s:[['kit',q.ask]]}:{who:'guest',s:[[this.small.voice,q.ask]]}];if(q.say)gs.push({who:'host',s:q.say.map(s=>['shum',s])});this.speak(gs);};
  g.onHear=function(){if(this.live())this.talk();};
  g.onHint=function(){const t=this.rt.turn;if(this.live()&&!t.hint){this.help=true;this.rt.hint(t);}};
  /* she lifted at a door: the tourist sets off */
@@ -259,14 +274,14 @@ MiniGames.register('whichway',function(){
  const clean=ps=>{const o=[];for(const p of ps){if(o.length&&Math.hypot(p[0]-o[o.length-1][0],p[1]-o[o.length-1][1])<1)continue;if(o.length>1){const a=o[o.length-2],b=o[o.length-1];if(Math.abs((b[0]-a[0])*(p[1]-b[1])-(b[1]-a[1])*(p[0]-b[0]))<0.5&&((b[0]-a[0])*(p[0]-b[0])+(b[1]-a[1])*(p[1]-b[1]))>0)o.pop();}o.push(p);}return o;};
  g.path=function(k,back){const ps=clean(this.pts());if(!this.door||!this.door.side)ps.push([this.tip.x,this.tip.y-9]);let len=0;for(let i=1;i<ps.length;i++)len+=Math.hypot(ps[i][0]-ps[i-1][0],ps[i][1]-ps[i-1][1]);return {ps,len,d:k*len,back};};
  g.along=function(w){let d=Math.max(0,Math.min(w.len,w.d));for(let i=1;i<w.ps.length;i++){const [ax,ay]=w.ps[i-1],[bx,by]=w.ps[i],l=Math.hypot(bx-ax,by-ay);if(d<=l||i===w.ps.length-1){const k=l?Math.min(1,d/l):0;return [ax+(bx-ax)*k,ay+(by-ay)*k];}d-=l;}return w.ps[0];};
- g.pace=function(){return (215+(this.pitch-69)*1.9)*Math.max(0.85,this.rt.speed());};
+ g.pace=function(){return (215+(this.pitch-69)*1.9)*Math.max(0.85,this.rt.speed())*(this.small&&this.small.late?0.86:1);};
  /* the tourist is at the door */
  g.arrive=function(){
   const rt=this.rt,t=rt.turn,q=this.q,p=this.door,s=this.small,ok=p===q.plot;
   if(ok){const b=this.box(p),clear=!t.missed&&!t.hint;
    if(q.kind!=='known'){p.faded=false;p.word=q.place;p.src=q.place.src;p.found=this.turns;p.q=q;if(clear&&!t.demo){rt.test(q.word.id,true);rt.test(q.s,true);rt.test('turn',true);if(q.s2)rt.test(q.s2,true);if(q.by)rt.test(q.by.word.id,true);if(q.kind==='near')rt.test('near',true);if(q.kind==='go'||q.kind==='past')rt.test('straight',true);if(q.kind==='past')rt.test(this.mark[q.r+1].word.id,true);}}
    p.pop=0.6;p.name=2.4;s.hop=0.3;rt.fxRight(b.x+b.w/2,Math.max(this.top+40,b.y+10));if(t.special)rt.fxHearts(b.x+b.w/2,b.y+8);rt.endTurn(t);
-   this.st='found';this.stT=1.3;this.talking=null;this.speak([{who:'small',s:[[s.voice,HERE]]}]);return;}
+   this.st='found';this.stT=1.3;this.talking=null;if(s.late){p.name=0;this.kitAt();this.speak([{who:'small',by:this.kit,s:[['kit',pick(IN)]]}]);}else this.speak([{who:'small',s:[[s.voice,HERE]]}]);return;}
   /* the wrong door. The word that is marked is the one she got wrong: the corner's place, or the side */
   this.wrongs++;rt.fxWrong(s.x,Math.max(this.top+40,s.y-14));this.oops=1.6;
   if(!t.missed&&!t.demo){const w=this.slipOf(q);if(w.id!==t.word.id){rt.test(t.word.id,true);t.word=w;if(!rt.dir.met.some(m=>m.id===w.id))rt.dir.met.push(w);}rt.markMiss(t);}
@@ -279,16 +294,50 @@ MiniGames.register('whichway',function(){
  g.onTimeUp=function(turn){this.hold=null;this.fin.stop();this.st='late';this.stT=2.6;this.gold=0.001;this.line=[0];this.tip=this.at0();this.help=true;this.speak([{who:'small',s:[[this.small.voice,NEVER]]}]);this.rt.endTurn(turn);};
 
  /* ---------------- the minibus and the queue ---------------- */
- g.guest=function(){this.left--;const w=this.left===1?TOM:this.left<=0?ANNA:LOOKS[this.look++%LOOKS.length];return {who:w[0],voice:w[1],x:330,y:this.fl-6};};
- g.want=function(){return Math.min(5,1+Math.round(this.rt.progress()*4.4));};
+ g.guest=function(){this.left--;if(this.film)return this.squad();const w=this.left===1?TOM:this.left<=0?ANNA:LOOKS[this.look++%LOOKS.length];return {who:w[0],voice:w[1],x:330,y:this.fl-6};};
+ /* the film: a column gets off the minibus, the front one last, so they stand in order; Daniel is third in the last one. Tom and Anna once */
+ g.squad=function(){const y=this.fl-6,at=k=>(this.asked||this.queue.length?330:415)-k*GAP,two=this.left===Math.min(4,Math.ceil(this.rt.plan().n/2)),o=two?{who:TOM[0],voice:TOM[1],men:[{who:ANNA[0]}]}:{who:'soldier',voice:'tom',men:RANK.slice(0,this.look++<2?3:4).map((w,i)=>({who:this.left<=0&&i===1?'him-soldier':w})),late:{who:OLD}},n=o.men.length;
+  o.x=at(n);o.y=y;o.men.forEach((m,i)=>{m.x=at(n-1-i);m.y=y;m.al=1;});if(o.late)Object.assign(o.late,{x:at(n+3),y,al:1,d:0});return o;};
+ g.want=function(){if(this.film)return this.rt.progress()<0.5?1:2;return Math.min(5,1+Math.round(this.rt.progress()*4.4));};
  g.bring=function(n,now){this.bus={x:now?300:X0-90,n:Math.max(1,n),st:now?'stop':'in',t:now?0.9:0};};
  g.busStep=function(dt){
   const b=this.bus,sp=Math.max(1,this.rt.speed());
   if(b){if(b.st==='in'){b.x+=Math.max(30,(304-b.x)*3.4)*dt*sp;if(b.x>=300){b.x=300;b.st='stop';b.t=0.9;Sound.brake();}}
-   else if(b.st==='stop'){b.t-=dt*sp;if(b.t<0.5&&b.n>0){b.n--;b.t=0.8;if(this.left>0){const q=this.guest();q.x=b.x+34;this.queue.push(q);}}if(b.t<=0)b.st='out';}
+   else if(b.st==='stop'){/* the last soldier is still running for his column: the door stays shut, so he has the road for himself */const o=this.film&&this.st==='walk'&&this.small&&this.small.late;if(!o||o.d>30)b.t-=dt*sp;if(b.t<0.5&&b.n>0){b.n--;b.t=0.8;if(this.left>0){const q=this.guest();if(!q.men)q.x=b.x+34;this.queue.push(q);}}if(b.t<=0)b.st='out';}
    else{b.v=Math.min(230,(b.v||20)+260*dt);b.x-=b.v*dt*sp;if(b.x<X0-90)this.bus=null;}}
   else if(this.left>0&&this.queue.length<this.want()&&this.st!=='page'&&!this.rt.ending)this.bring(Math.min(2,this.want()-this.queue.length));
+  if(this.film){this.queue.forEach((q,i)=>{const x=546,y=this.fl-6-i*15,v=165*dt*sp,n=q.men.length;[q].concat(q.men).forEach((m,k)=>chase(m,x+k*GAP,m.x<x-40?this.fl-6:y,v));if(q.late)chase(q.late,x+n*GAP+22,q.late.x<x-40?this.fl-6:y,v);});return;}
   this.queue.forEach((q,i)=>{const to=450+i*23,d=to-q.x;q.x+=Math.sign(d)*Math.min(Math.abs(d),95*dt*sp);});};
+
+ /* the column on the map. Everyone is somewhere on her line: the leader at colD, the others GAP behind each other; before the stop the
+    line goes on to the right, where they wait in a row. The oldest one stands apart and looks round; when they are gone he runs */
+ g.march=function(dt){
+  const s=this.small,w=this.walk,st=this.st;for(const q of this.puffs)q.t-=dt;this.puffs=this.puffs.filter(q=>q.t>0);
+  const k=this.kit;if(k){k.al=st==='found'||this.gone?Math.min(1,k.al+dt*6):k.al-dt*4;if(k.al<=0)this.kit=null;}
+  if(!s||!s.men)return;const sp=Math.max(0.85,this.rt.speed()),n=s.men.length,on=!!w&&(st==='walk'||st==='back'||st==='found'||st==='lost'),b0=Math.floor(this.colD/12);
+  this.colD=!on?0:st==='walk'||st==='back'?w.d:this.colD+this.pace()*dt;if(st==='walk'&&s.late){const b=Math.floor(this.colD/12);if(b!==b0&&b%2===0)Sound.tone(b%4?92:104,0.035,'square',0.022);}
+  const at=d=>d>0&&on?this.along({ps:w.ps,len:w.len,d}):[VX[1]-d,this.stopY],v=(on?this.pace()*2.6:190*sp)*dt,end=(m,d)=>{if(st==='found'&&d>=w.len)m.al=Math.max(0,m.al-dt*8);else if(st==='late')m.al=Math.min(m.al,s.al);};
+  s.men.forEach((m,i)=>{const d=st==='lost'?Math.min(this.colD-(i+1)*GAP,w.len-(i+1)*10):this.colD-(i+1)*GAP,q=at(d);if(m.hop>0)m.hop-=dt;/* two files up a street, so every helmet shows */const up=d>4&&on&&Math.abs(at(d-3)[0]-q[0])<0.5;chase(m,q[0]+(up?i%2?5:-5:0),q[1],v);end(m,d);});
+  const o=s.late;if(!o)return;const rest=-(n*GAP+38);if(o.hop>0)o.hop-=dt;if(o.mark>0)o.mark-=dt;
+  if(!on){o.d=rest;o.run=0;}else if(st==='back')o.d=Math.max(rest,Math.min(o.d,w.d-(n+1)*GAP));
+  else if(!o.run){if(this.colD>52){o.run=1;o.hop=0.3;o.mark=0.75;Sound.tone(880,0.07,'square',0.03);}}
+  else if(o.mark<0.5){const to=(st==='lost'?Math.min(this.colD,w.len):this.colD)-(n+1)*(st==='lost'?11:GAP),d0=o.d;o.d=Math.max(o.d,Math.min(to,o.d+this.pace()*1.7*dt));o.fast=o.d-d0>this.pace()*1.2*dt;
+   if(o.fast&&Math.floor(o.d/22)!==Math.floor(d0/22))this.puffs.push({x:o.x,y:o.y,t:0.45});}
+  const q=at(o.d);chase(o,q[0],q[1],st==='come'?v:v*1.2);end(o,o.d);};
+ g.kitAt=function(){const p=this.door;if(p.side){this.kit={x:VX[p.c?2:0]+(p.c?-25:25),y:this.tip.y+12,al:0};return;}const ps=this.walk.ps,a=ps[ps.length-3]||ps[0],x=this.tip.x;let d=x>=a[0]?1:-1;if(x+d*24<X0+14||x+d*24>628)d=-d;this.kit={x:x+d*23,y:this.tip.y+3,al:0};};
+ g.allIn=function(){const s=this.small;return !s||!s.late||s.late.al<=0||this.stT<-2;};
+ /* everyone on the map, those further back first */
+ g.column=function(c,t){
+  const s=this.small,k=this.kit,out=[],st=this.st,go=this.walk&&(st==='walk'||st==='back'||st==='found'&&s&&s.al>0),fr=Math.floor(this.colD/12)%4,add=(m,who,face,beat,hop)=>{if(m.al>0)out.push({m,who,face,beat,hop:hop||0});};
+  if(s&&s.men){const row=st==='draw'||st==='come'?'left':st==='late'?'down':undefined;add(s,s.who,st==='draw'&&!s.go?'up':st==='lost'||st==='late'?'down':undefined,go?fr:-1,L.hopY(s.hop||0));
+   s.men.forEach(m=>add(m,m.who,m.x===m._wx&&m.y===m._wy?row:undefined,this.walk?fr:-1,L.hopY(m.hop||0)));
+   const o=s.late;if(o)add(o,o.who,!this.walk&&o.x===o._wx?['down','right','down','left'][Math.floor(t/0.9)%4]:o.run&&o.mark>0.5?'left':undefined,this.walk?Math.floor(o.d/(o.fast?7:12))&3:-1,L.hopY(o.hop||0));}
+  if(k)add(k,'kit','down',-1,this.talking?Math.abs(Math.sin(t*9))*2:0);
+  for(const q of this.puffs){const e=1-q.t/0.45;c.globalAlpha=0.75*(1-e);c.fillStyle='#fffaf0';for(const [dx,dy,r0] of [[0,0,3],[4,-1,2.2],[-4,0,2]]){c.beginPath();c.arc(q.x+dx*(1+e),q.y+dy-e*5,r0*(1+e*0.8),0,7);c.fill();}c.globalAlpha=1;}
+  out.sort((a,b)=>a.m.y-b.m.y);
+  for(const {m,who,face,beat,hop} of out){const f=L.walkOf(m,face),mv=f.i%4||m._mv>0;m._mv=f.i%4?4:(m._mv||0)-1;if(beat>=0&&mv)f.i=(f.i>>2)*4+beat;c.globalAlpha=Math.min(1,m.al);const shake=st==='lost'&&m===s?Math.round(Math.sin(t*16)*1.5):0;L.person(c,m.x+shake,m.y+4,{sheet:who},hop+(beat>=0&&mv&&beat%2?1:0),false,true,f);c.globalAlpha=1;
+   if(who==='him-soldier'&&!this.walk)L.heart(c,m.x-3.5,m.y-36-Math.abs(Math.sin(t*3))*3);
+   if(m.mark>0){text(c,'!',m.x,m.y-37,20,'#fff6df','center');text(c,'!',m.x,m.y-37,17,'#d03038','center');}}};
 
  g.update=function(dt){
   const rt=this.rt,t=rt.turn,s=this.small,sp=Math.max(0.85,rt.speed());
@@ -296,8 +345,8 @@ MiniGames.register('whichway',function(){
   const known=this.q&&this.q.kind==='known'&&this.st!=='over';this.swap=Math.max(0,Math.min(1,this.swap+(known?5:-5)*dt));
   const k=this.talking;if(k){k.t+=dt;if(k.redo&&!rt.paused)this.sayGroup(k);else if(k.end&&k.t>=(rt.opts.silent?0.35:0.1))this.nextGroup(k);}
   const b=this.big;if(b)b.x+=Math.sign(b.to-b.x)*Math.min(Math.abs(b.to-b.x),200*dt);
-  if(s&&s.hop>0)s.hop-=dt;if(s&&s.go){const [x,y]=s.go[0],dx=x-s.x,dy=y-s.y,d=Math.hypot(dx,dy),m=Math.min(d,110*sp*dt);if(d<0.5){s.x=x;s.y=y;s.go.shift();if(!s.go.length)s.go=null;}else{s.x+=dx/d*m;s.y+=dy/d*m;}}
-  this.busStep(dt);if(this.stT>0)this.stT-=dt;
+  if(s&&s.hop>0)s.hop-=dt;if(s&&s.go){const [x,y]=s.go[0],dx=x-s.x,dy=y-s.y,d=Math.hypot(dx,dy),m=Math.min(d,(s.late?190:110)*sp*dt);if(d<0.5){s.x=x;s.y=y;s.go.shift();if(!s.go.length)s.go=null;}else{s.x+=dx/d*m;s.y+=dy/d*m;}}
+  this.busStep(dt);if(this.stT>0||this.film&&this.st==='found')this.stT-=dt;if(this.film)this.march(dt);
   if(this.st==='over'){if(this.stT<=0&&!this.talking){this.stT=99;rt.endRound();}return;}
   if(rt.ending)return;
   if(this.st==='page'){if(this.stT<=0.4&&this.old)this.old=null;if(this.stT<=0){this.st='wait';this.stT=0;}}
@@ -305,13 +354,13 @@ MiniGames.register('whichway',function(){
   else if(this.st==='come'){if(this.stT<=0&&!this.talking){this.gone=null;this.st='draw';this.talk();}}
   else if(this.st==='walk'){rt.talkT=Math.max(rt.talkT,0.06);const w=this.walk;w.d=Math.min(w.len,w.d+this.pace()*dt);[s.x,s.y]=this.along(w);if(w.d>=w.len&&!this.talking)this.arrive();}
   else if(this.st==='lost'){rt.talkT=Math.max(rt.talkT,0.06);if(this.stT<=0&&!this.talking){this.st='back';this.walk=this.path(1,true);}}
-  else if(this.st==='back'){rt.talkT=Math.max(rt.talkT,0.06);const w=this.walk;w.d-=this.pace()*2.4*dt;[s.x,s.y]=this.along(w);if(w.d<=0){this.walk=null;this.line=[0];this.tip=this.at0();s.y=this.stopY;s._still=9;this.st='draw';this.big.to=170;this.act=0;this.said=this.q.say?{who:'host',s:this.q.say.map(x=>['shum',x])}:{who:'guest',s:[['',this.q.ask]]};}}
-  else if(this.st==='found'){if(this.stT<0.8)s.al=Math.max(0,s.al-dt*3);if(this.stT<=0)this.done();}
+  else if(this.st==='back'){rt.talkT=Math.max(rt.talkT,0.06);const w=this.walk;w.d-=this.pace()*2.4*dt;[s.x,s.y]=this.along(w);if(w.d<=0){this.walk=null;this.line=[0];this.tip=this.at0();s.y=this.stopY;s._still=9;this.st='draw';this.big.to=170;this.act=0;this.said=this.q.say?{who:'host',s:this.q.say.map(x=>['shum',x])}:{who:s.late?'radio':'guest',s:[['',this.q.ask]]};}}
+  else if(this.st==='found'){if(this.stT<0.8||s.late)s.al=Math.max(0,s.al-dt*(s.late?8:3));if(this.stT<=0&&this.allIn())this.done();}
   else if(this.st==='late'){this.gold=Math.min(1,this.gold+dt/1.1);if(this.stT<0.9&&s&&!s.go&&s.al>0){s.al=Math.max(0,s.al-dt*2);}if(this.stT<=0&&!this.talking)this.done();}
   this.auto(dt);this.fin.step(dt);
  };
  /* the next one steps up while this one is still saying thank you */
- g.done=function(){this.gone=this.talking&&this.small;this.small=null;this.big=null;this.q=null;this.walk=null;if(!this.gone)this.said=null;this.gold=0;this.line=[0];this.tip=this.at0();this.st='wait';this.stT=0.15;};
+ g.done=function(){if(this.kit&&this.door)this.door.name=2.4;this.gone=this.talking&&(this.said&&this.said.by||this.small);this.small=null;this.big=null;this.q=null;this.walk=null;if(!this.gone)this.said=null;this.gold=0;this.line=[0];this.tip=this.at0();this.st='wait';this.stT=0.15;};
  /* the example and the checks: the same finger drawing the way */
  g.auto=function(dt){const rt=this.rt,f=this.fin,t=rt.turn;if(!rt.isAuto()){if(f.busy())f.stop();return;}if(!this.live()||f.busy()||rt.lockT>0||this.talking)return;
   const show=t.demo&&!rt.auto;this.act+=dt;if(this.act<(show?0.6:0.25))return;this.act=0;let to=null;
@@ -376,9 +425,11 @@ MiniGames.register('whichway',function(){
    if(help)this.namesOf(c,q);
    if(this.st==='draw'&&!this.gold){const at=this.reached(),x=this.tip.x,y=this.tip.y,r=20+(this.ping>0?Math.sin(this.ping*20)*4:this.hold?0:Math.sin(t*5)*1.6);
     c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.strokeStyle=at?'#39c07a':GOLD;c.lineWidth=2.8;c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.lineWidth=1;}}
-  const s=this.small;if(s&&s.al>0){c.globalAlpha=s.al;if(!s.go&&s._still==null)s._still=0;const shake=this.st==='lost'?Math.round(Math.sin(t*16)*1.5):0;L.person(c,s.x+shake,s.y+4,{sheet:s.who},L.hopY(s.hop||0),false,true,L.walkOf(s,this.st==='draw'&&!s.go?'up':this.st==='lost'||this.st==='found'?'down':undefined));c.globalAlpha=1;}
+  const s=this.small;if(this.film)this.column(c,t);else if(s&&s.al>0){c.globalAlpha=s.al;if(!s.go&&s._still==null)s._still=0;const shake=this.st==='lost'?Math.round(Math.sin(t*16)*1.5):0;L.person(c,s.x+shake,s.y+4,{sheet:s.who},L.hopY(s.hop||0),false,true,L.walkOf(s,this.st==='draw'&&!s.go?'up':this.st==='lost'||this.st==='found'?'down':undefined));c.globalAlpha=1;}
   for(const p of this.plots)if(p.name>0&&p.word)this.name(c,p,p.name<0.3?p.name/0.3:1);
-  const sp=this.gone||s;if(sp&&this.said&&this.said.who==='small'&&rt.state==='play'){const say=this.said.s[0][1],ls=say===NEVER?[say.slice(0,11),say.slice(12)]:[say],left=sp.x+14+Math.max(...ls.map(l=>textW(c,l,14)))+36>638;
+  const sp=this.said&&this.said.by||this.gone||s;if(sp&&sp===this.kit&&this.said&&rt.state==='play'){ /* Kit talks from under the street, so the ones who are still coming stay in sight */
+   const say=this.said.s[0][1],w=textW(c,say,14)+22,x=Math.max(X0+4,Math.min(636-w,sp.x-w/2)),y=Math.min(this.fl-26,sp.y+15);panel(c,x,y,w,23,'#ffffff');for(let i=0;i<6;i++){R(c,sp.x-6+i,y+0.5-i*1.2,12-2*i,1.4,INK);if(i<5)R(c,sp.x-4.6+i,y+1.6-i*1.2,9.2-2*i,1.4,'#fff');}text(c,say,x+11,y+11.5,14,INK);}
+  else if(sp&&this.said&&this.said.who==='small'&&rt.state==='play'){const say=this.said.s[0][1],ls=say===NEVER?[say.slice(0,11),say.slice(12)]:[say],left=sp.x+14+Math.max(...ls.map(l=>textW(c,l,14)))+36>638;
    S.beside(c,rt,{x:sp.x+(left?-14:14),y:Math.max(this.top+4,Math.min(this.fl-17-ls.length*17,sp.y-36)),side:left?'right':undefined,lines:ls.map(l=>({s:l})),shown:true});}
  };
  g.nameAt=function(c,p){const b=this.box(p),w=textW(c,p.word.t,14)+14;return{p,w,x:Math.max(X0+w/2+3,Math.min(636-w/2,b.x+b.w/2))};};
@@ -397,6 +448,7 @@ MiniGames.register('whichway',function(){
   c.lineJoin=c.lineCap='butt';c.lineJoin='miter';c.lineWidth=1;};
  g.stop0=function(c,t){
   const b=this.bus,fl=this.fl;if(b){const im=fit(BUS,78,40);if(im){const y=fl-5-im.h+(b.st==='stop'?0:Math.round(Math.sin(t*22)*0.6)),x=b.x-im.w/2+40;S.blob(c,x+im.w/2,fl-5,im.w/2,0.25);if(b.st!=='out'){c.save();c.translate(x+im.w,y);c.scale(-1,1);put(c,im,0,0,im.w,im.h);c.restore();}else put(c,im,x,y,im.w,im.h);}}
+  if(this.film){const X=b?b.x+30:X0,out=[];this.queue.forEach(q=>[q].concat(q.men,q.late||[]).forEach(m=>{const f=L.walkOf(m,m.x===m._wx?m===q.late&&Math.floor(t/1.3)%3===1?'right':'down':undefined);if(m.x>=X)out.push([m,f]);}));out.sort((a,b)=>a[0].y-b[0].y).forEach(([m,f])=>L.person(c,m.x,m.y+2,{sheet:m.who},0,false,true,f));return;}
   this.queue.forEach(q=>{L.person(c,q.x,q.y+2,{sheet:q.who},0,false,true,L.walkOf(q,Math.abs(450+this.queue.indexOf(q)*23-q.x)<1?'down':undefined));});};
 
  /* ---------------- the booth: who is talking, and what they said ---------------- */
@@ -410,16 +462,20 @@ MiniGames.register('whichway',function(){
   if(k<1)one(SHUM,x0-k*150,on&&said&&said.who==='host',mood);if(k>0)one(HER,x0-(1-k)*150,on&&said&&said.who==='me',mood);
   const b=this.big;if(b&&b.x<232){const f=P.walkFrame(b,1);S.host(c,b.who,b.x,foot+2,2,{row:f.row,fr:f.fr});}
   c.restore();
+  /* the crew's radio, in the hand of whoever is there; up at the ear while Kit talks */
+  if(this.film&&(k<=0||k>=1)){const im=pic(RADIO),up=said&&said.who==='radio'&&this.talking;if(im){const x=up?78:76,y=foot-(up?94:62);c.drawImage(im,x,y,18,40);if(on&&up){c.strokeStyle='#ffd976';c.lineWidth=2;for(let i=0;i<2;i++){c.globalAlpha=0.4+0.6*Math.abs(Math.sin(t*8+i));c.beginPath();c.arc(x+10,y+12,13+i*6,-0.75,0.55);c.stroke();}c.globalAlpha=1;c.lineWidth=1;}}}
   if(this.phoneT>0){const im=fit(S.card('phone'),48,48),w=Math.sin(t*40)*(this.phoneT%0.8>0.35?2:0);if(im)put(c,im,86+w,foot-112,im.w,im.h);}
   /* how patient the tourist is: the face over their head */
   const p=S.left(rt);if(b&&b.x<174&&p!=null&&tu&&!tu.done&&!(this.phoneT>0))P.face(c,101+P.faceX(p,t),foot-112,p,20/13);
   /* the bubble */
   this.bub=null;if(rt.state!=='play'||!said||said.who==='small'||this.st==='late')return;
-  const guest=said.who==='guest',show=this.st==='over'||rt.written(tu)||this.help,words=said.s.map(x=>x[1]).join(' '),tail=guest?166:62;
-  const Z=15,ls=show?this.wrap(c,words,Z,170):[],w=show?Math.ceil(Math.max(...ls.map(l=>l.w)))+22:58,h=show?ls.length*18+13:36,tip=y0-1,bx=Math.round(Math.max(5,Math.min(X0-7-w,tail-w/2))),by=Math.max(this.top-2,tip-h-7);
+  const guest=said.who==='guest',radio=said.who==='radio',show=this.st==='over'||rt.written(tu)||this.help,words=said.s.map(x=>x[1]).join(' '),tail=guest?166:radio?90:62;
+  /* Kit is on the radio: her face is in the bubble */
+  const fc=radio?28:0,Z=15,ls=show?this.wrap(c,words,Z,170-fc):[],w=fc+(show?Math.ceil(Math.max(...ls.map(l=>l.w)))+22:58),h=show?ls.length*18+13:36,tip=y0-(radio?-14:1),bx=Math.round(Math.max(5,Math.min(X0-7-w,tail-w/2))),by=Math.max(this.top-2,tip-h-7);
   panel(c,bx,by,w,h,'#ffffff');const ty=by+h+7;for(let i=0;i<6;i++){R(c,tail-6+i,ty-8.5+i,12-2*i,1.2,INK);if(i<5)R(c,tail-4.6+i,ty-9+i,9.2-2*i,1.2,'#fff');}
-  if(show){ls.forEach((l,j)=>{let x=bx+11;for(const a of l.a){text(c,a.s,x,by+15+j*18,Z,a.f||INK);x+=a.w+l.sp;}});const ex=bx+w-24,ey=by-12;step(c,ex-1,ey-1,26,19,INK);step(c,ex,ey,24,17,'#e6f4ea');P.speaker(c,ex+6,ey+3,on,t);}
-  else{c.save();c.translate(bx+w/2-11,by+h/2-11);c.scale(2,2);P.speaker(c,0,0,on,t);c.restore();}
+  if(fc){const im=pic(C+'face-kit.png');if(im){const k=26/Math.max(im.naturalWidth,im.naturalHeight);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,bx+7,by+h/2-13,im.naturalWidth*k,im.naturalHeight*k);c.imageSmoothingEnabled=false;}}
+  if(show){ls.forEach((l,j)=>{let x=bx+11+fc;for(const a of l.a){text(c,a.s,x,by+15+j*18,Z,a.f||INK);x+=a.w+l.sp;}});const ex=bx+w-24,ey=by-12;step(c,ex-1,ey-1,26,19,INK);step(c,ex,ey,24,17,'#e6f4ea');P.speaker(c,ex+6,ey+3,on,t);}
+  else{c.save();c.translate(bx+(w+fc)/2-11,by+h/2-11);c.scale(2,2);P.speaker(c,0,0,on,t);c.restore();}
   rt.bubbles[show?'text':'listen']=(rt.bubbles[show?'text':'listen']|0)+1;
  };
  /* the words in lines, left and right in red, the places in green */
@@ -434,7 +490,9 @@ MiniGames.register('whichway',function(){
  g.allLines=function(){
   const names=Object.keys(PLACE).map(id=>PLACE[id].t||id).concat(LATER),out=[],way=[GO];
   names.forEach(n=>{way.push(past(n),near(n));for(const s of['left','right'])way.push(then(s,n),first(s,n),only(s,n));ASK.forEach(a=>out.push(['tom',a(n)],['anna',a(n)]));out.push(['shum',n]);});
-  way.forEach(s=>out.push(['shum',s],['nar',s]));['left','right'].forEach(s=>out.push(['shum',s]));[HERE,NOT_IT,NEVER].forEach(s=>out.push(['tom',s],['anna',s]));out.push(['shum',BYE]);return out;};
+  way.forEach(s=>out.push(['shum',s],['nar',s]));['left','right'].forEach(s=>out.push(['shum',s]));[HERE,NOT_IT,NEVER].forEach(s=>out.push(['tom',s],['anna',s]));out.push(['shum',BYE]);
+  /* the film: Kit on the radio, line 8, and the last word */
+  SET.forEach(p=>CALL.forEach(a=>out.push(['kit',a(p.t)])));IN.forEach(s=>out.push(['kit',s]));for(const s of['left','right'])['shum','nar'].forEach(v=>out.push([v,line8(s,FOUNTAIN)]));out.push(['shum',BYE_FILM]);return out;};
  return g;
 });
 })();

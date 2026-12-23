@@ -28,7 +28,7 @@
 /* phones: the stage is a phone-sized 16:9 box; fixed px sizes keep the text readable (phone.css sets body.phone) */
 body.phone .box.story .st-en { font-size: 19px !important; text-align: left !important; }
 body.phone .box.story .st-next { font-size: 18px !important; min-width: 96px; min-height: 44px; padding: 6px 14px; }
-body.phone .box.story .st-skip { font-size: 15px !important; min-height: 36px; padding: 4px 12px; }
+body.phone .box.story .st-skip { font-size: 15px !important; min-height: max(36px, var(--tap, 0px)); padding: 4px 12px; }
 body.phone .box.story .st-dots i { width: 8px; height: 8px; }
 body.phone .box.story .st-panel { left: 12px; right: 12px; bottom: 8px; gap: 6px; padding: 8px 12px 8px; }
 body.phone .box.story .st-tag { font-size: 18px; }

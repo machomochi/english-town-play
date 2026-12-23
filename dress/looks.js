@@ -112,7 +112,11 @@ Looks.THINGS=[{id:'cap',name:'Red cap',pic:'',price:60,furniture:'hat-stand',sho
  {id:'bow',name:'Pink bow',pic:'',price:30,furniture:'makeup-desk',shop:'lumi'},
  {id:'glasses',name:'Black glasses',pic:'',price:70,furniture:'makeup-desk',shop:'lumi'},
  // February's prize (plans/story.md): she buys it at Mui's clothes stall on day 30 with her first pay; main.js prizeItem() finds it by prize.
- {id:'bagr',name:'Red bag',pic:'',icon:'assets/outfits/icon-red-bag.png',price:0,prize:'February',furniture:'bag-hooks',gift:"Here's your red bag! It looks lovely on you."}];
+ {id:'bagr',name:'Red bag',pic:'',icon:'assets/outfits/icon-red-bag.png',price:0,prize:'February',furniture:'bag-hooks',gift:"Here's your red bag! It looks lovely on you."},
+ // March's prize: the gold name badge from Ms Grace at the Terrace, on day 29 (plans/03-march/story.md). old: not shown at her make-up desk before she has it.
+ {id:'badge',name:'Gold name badge',pic:'',price:0,prize:'March',old:true,furniture:'makeup-desk',gift:"Stand still. There! Now the guests know your name."},
+ // April's prize: Lady Wei's own hairpin, on day 27 (plans/04-april/story.md). old: not shown at her make-up desk before she has it.
+ {id:'hairpin',name:"Lady Wei's hairpin",pic:'',icon:'assets/outfits/icon-hairpin.png',price:0,prize:'April',old:true,furniture:'makeup-desk',gift:"Don't move. There! It looks lovely on you, Chloe."}];
 (function addThings(){const D=window.DATA;if(!D||!D.ITEMS)return;Looks.THINGS.forEach(t=>{if(!D.ITEMS.some(x=>x.id===t.id))D.ITEMS.push(t)})})();
 // The things that sit on her head: only one at a time.
 Looks.HEAD=['beret','cap','hat'];

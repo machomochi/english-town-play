@@ -20,7 +20,7 @@ function draw(){const e=ET(),T=TM();if(!e||!c||!T)return;const P=e.P,tx=P.x/16,t
  // a whole number of screen pixels per picture pixel; the browser fits that sharp picture to the circle
  const rr=cv.getBoundingClientRect(),dev=(rr.width||SZ)*(window.devicePixelRatio||1),n=Math.max(1,Math.ceil(dev/SZ-0.02));if(cv.width!==SZ*n){cv.width=SZ*n;cv.height=SZ*n}
  cv.style.imageRendering=Math.abs(dev-SZ*n)<1.5?'pixelated':'auto';
- c.setTransform(n,0,0,n,0,0);c.imageSmoothingEnabled=false;c.clearRect(0,0,SZ,SZ);c.save();c.beginPath();c.arc(SZ/2,SZ/2,SZ/2-3,0,Math.PI*2);c.clip();c.fillStyle='#3f7cc4';c.fillRect(0,0,SZ,SZ);
+ c.setTransform(n,0,0,n,0,0);c.imageSmoothingEnabled=false;c.clearRect(0,0,SZ,SZ);c.save();c.beginPath();c.arc(SZ/2,SZ/2,SZ/2-3,0,Math.PI*2);c.clip();c.fillStyle=(window.Places&&Places.current()&&Places.current().beyond)||'#3f7cc4';c.fillRect(0,0,SZ,SZ);
  const ox=Math.round(SZ/2-tx*K),oy=Math.round(SZ/2-ty*K);c.drawImage(plan.cv,ox,oy);
  // the way, see-through yellow (worked out again only when she moves to another tile)
  const g=T.goal(),wk=g?(Math.floor(tx)+','+Math.floor((P.y-2)/16)+'>'+g.x+','+g.y):'';if(wk!==wayKey){wayKey=wk;way=g?T.way():[]}

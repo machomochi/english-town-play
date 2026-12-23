@@ -10,6 +10,8 @@
    Every month's lines, Chinese and recordings (levels/lines-NN.js, levels/goals-zh-NN.js, js/voice-manifest-NN.js) come the
    same way, without being listed.
 
+   SHARED: her bag from March on (life/bag.js), once, before the first of those months.
+
    One block per month below, paths from game/, in load order (kit first, then places, games, jobs, the level file last).
    A month whose files have their own tags in index.html (February) needs nothing here.
    Change only your own month's block, so two threads' pushes don't clash. The voice list finds the games and jobs named here
@@ -19,19 +21,19 @@
   'use strict';
   var FILES = {
     /* March: the film on Central Square (the square itself, its jobs and the level file have their own tags in index.html) */
-    3: ['places/film-people.js', 'places/film-set.js', 'minigames/runlines.js', 'minigames/clapper.js', 'minigames/extras.js', 'minigames/still.js',
-      'life/march-popups.js', 'ui/parts/story-march.js'],
+    3: ['places/central-square-rooms.js', 'places/film-people.js', 'places/film-set.js', 'minigames/runlines.js', 'minigames/clapper.js', 'minigames/extras.js', 'minigames/still.js',
+      'jobs/film-set.js', 'life/march-popups.js', 'ui/parts/story-march.js'],
     /* April: Chang'an */
     4: ['places/changan-cast.js', 'places/changan-kinds.js', 'places/changan-props.js', 'places/changan.js', 'minigames/offscript.js', 'minigames/number3.js', 'minigames/drumrun.js',
-      'jobs/changan.js', 'life/changan.js', 'levels/04-april.js'],
+      'jobs/changan.js', 'life/changan.js', 'ui/parts/story-april.js', 'levels/04-april.js'],
     /* May: Bianjing */
     5: ['levels/words-05.js', 'places/bianjing-art.js', 'places/bianjing.js', 'places/bianjing-rooms.js', 'minigames/tongue.js', 'minigames/tabletalk.js', 'minigames/andthen.js', 'minigames/threesongs.js',
       'minigames/bronzemirror.js', 'minigames/forhim.js', 'minigames/canyou.js', 'minigames/oneword.js', 'minigames/teafoam.js', 'minigames/drumsong.js', 'minigames/polebalance.js', 'minigames/dragonboat.js',
-      'jobs/bianjing.js', 'life/bianjing.js', 'levels/05-may.js'],
+      'jobs/bianjing.js', 'life/bianjing.js', 'ui/parts/story-may.js', 'levels/05-may.js'],
     /* June: Shanghai, 1937 */
     6: ['levels/words-06.js', 'places/shanghai-cast.js', 'places/shanghai-art.js', 'places/shanghai-props.js', 'places/shanghai-rooms.js', 'places/shanghai-rooms2.js', 'places/shanghai.js',
       'minigames/witness.js', 'minigames/underbench.js', 'minigames/whichboy.js', 'minigames/pinclue.js', 'minigames/liftgirl.js', 'minigames/lostfound.js', 'minigames/ahfu.js', 'minigames/newbag.js',
-      'minigames/ballroom.js', 'minigames/tramrun.js', 'minigames/zongzi.js', 'minigames/neonsign.js', 'jobs/shanghai.js', 'life/shanghai.js', 'levels/06-june.js'],
+      'minigames/ballroom.js', 'minigames/tramrun.js', 'minigames/zongzi.js', 'minigames/neonsign.js', 'jobs/shanghai.js', 'life/shanghai.js', 'ui/parts/story-june.js', 'levels/06-june.js'],
     /* July: Sunny Island */
     7: ['levels/words-07.js', 'places/sunny-island.js', 'minigames/anything.js', 'minigames/traycheck.js', 'minigames/devbench.js', 'minigames/weatherboard.js', 'minigames/kencam.js',
       'minigames/slipwall.js', 'minigames/remember.js', 'minigames/shells.js', 'minigames/crabs.js', 'minigames/sandcastle.js', 'jobs/sunny-island.js', 'life/sunny-island.js', 'levels/07-july.js'],
@@ -62,11 +64,13 @@
   // the phone copy adds ?v=<build> to index.html's own tags (checks/publish-phone.sh): the same one goes on these
   var me = document.currentScript && document.currentScript.getAttribute('src') || '', v = (/\?.*$/.exec(me) || [''])[0];
   FILES[3] = FILES[3] || [];   // March's own files have their tags in index.html; its lines, Chinese and recordings come from here
-  Object.keys(FILES).forEach(function (n) {
-    if (!want(+n)) { return; }
+  function load(list) { list.forEach(function (f) { document.write('<script src="' + f + v + '" onerror="void 0"><\/script>'); }); }
+  var SHARED = ['life/bag-things.js', 'life/bag.js', 'ui/parts/bag-year.js'], wanted = Object.keys(FILES).filter(function (n) { return want(+n); });
+  if (wanted.length) { load(SHARED); }
+  wanted.forEach(function (n) {
     var nn = (n < 10 ? '0' : '') + n;
     // each month's own lines, Chinese and recordings first (built files; nobody lists them by hand)
-    ['levels/lines-' + nn + '.js', 'levels/goals-zh-' + nn + '.js', 'js/voice-manifest-' + nn + '.js'].concat(FILES[n]).forEach(function (f) { document.write('<script src="' + f + v + '" onerror="void 0"><\/script>'); });
+    load(['levels/lines-' + nn + '.js', 'levels/goals-zh-' + nn + '.js', 'js/voice-manifest-' + nn + '.js'].concat(FILES[n]));
   });
   window.LATER = FILES;   // for the checks
 })();

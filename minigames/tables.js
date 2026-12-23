@@ -11,6 +11,10 @@
        missing is no mistake: she may walk twice.
      - Whose order it was is hers to remember: from level 2 the guest's bubble closes. The ear says it all again.
      - Life goes on: whoever has eaten asks for the bill later, pays and goes home, and someone new sits down.
+   In March the film's people eat here (CREW, `film` below): soldiers in their helmets, Kit who is always late, Mr Fang who changes his
+   mind once in every order ("A large coffee. No, medium."), Leo in gold armour, and Vivian Lin, who only drinks tea ("Tea, please. No
+   milk, no sugar."). The square with the Tang gate and the set lamps is behind the rail. In every other month the old guests, their
+   lines and the courtyard are back, exactly as they were.
    Levels: 1 the order stays written, one table at a time; 2 written in the first half, then by ear, and "with"; 3 by ear, and two
    tables order one after the other.
    Keys: the arrows go to a dish or a table; E puts it on the tray, or carries the tray there.
@@ -30,16 +34,23 @@ const SIZE={large:1,medium:1},THING={card:'the card machine',cash:'the cash tray
 /* a drink with something in it; the plain one stands next to it */
 const WITH=[['tea','milk'],['tea','lemon'],['coffee','milk']];
 const key=q=>q.k+'|'+(q.sz||'')+'|'+(q.ex||''),same=(a,b)=>key(a)===key(b);
-const np=q=>THING[q.k]||FOOD[q.k]||(q.ex?'a '+q.k+' with '+q.ex:'a '+(q.sz?q.sz+' ':'')+q.k);
-const like=q=>"I'd like "+np(q)+',',also=q=>'and '+np(q)+', please.',is=q=>q.k==='noodles'?'These are noodles.':'This is '+np(q).replace('some ','')+'.';
+const np=q=>q.no?'tea, no milk':THING[q.k]||FOOD[q.k]||(q.ex?'a '+q.k+' with '+q.ex:'a '+(q.sz?q.sz+' ':'')+q.k);
+const like=q=>"I'd like "+np(q)+',',also=q=>'and '+np(q)+', please.',is=q=>q.no?'This is tea. No milk, no sugar.':q.k==='noodles'?'These are noodles.':'This is '+np(q).replace('some ','')+'.';
 const BILL='Can I have the bill, please?',MENU='Can I have the menu, please?',CC='Card or cash?',PAY={card:'Card, please.',cash:'Cash, please.'};
 const NOT="This isn't mine.",THANKS=['Thank you!','Wonderful, thank you!'],REST='Thank you! And the rest, please.',BYE='Thank you! Good night!';
+/* the film's own way of ordering: two things in seven words, one thing with "I'd like" */
+const PLAIN={k:'tea',no:1},cap=s=>s[0].toUpperCase()+s.slice(1),two=q=>cap(np(q)),one=q=>"I'd like "+np(q)+', please.',TEA=['Tea, please.','No milk, no sugar.'],LATE="Quick! I'm late.",other=z=>z==='large'?'medium':'large',NOPE=s=>'No, '+s+'.';
 const TAKE=n=>'Take this to table '+n+', please.',SLOW="Careful! Walk, don't run.",NEVER="Never mind. I'll take it.",END='A good evening. Not bad at all.';
 
 /* ---------------- pictures ---------------- */
-const A='assets/world/',C='assets/characters/',YARD=A+'bg-pairs.png',FRONT=A+'bg-flowers.png',TABLE=A+'cafe-table.png',LAMP=A+'prop-street-lamp.png',BOX=A+'prop-planter.png',BULB=A+'prop-lamp.png';
+const A='assets/world/',C='assets/characters/',YARD=A+'bg-pairs.png',FRONT=A+'bg-flowers.png',TABLE=A+'cafe-table.png',FAR=A+'film-terrace.png',CASES=A+'film-cases.png',SPOT=A+'film-clap-lamp.png',LAMP=A+'prop-street-lamp.png',BOX=A+'prop-planter.png',BULB=A+'prop-lamp.png';
 /* the guests: how they look and their voice; never two in the same clothes */
 const LOOKS=[['look-4','tom'],['look-7','anna'],['look-10','tom'],['look-5','rose'],['look-1','anna'],['look-9','tom'],['look-8','anna'],['look-6','rose'],['look-11','tom'],['look-2','anna']];
+/* the film's people: how they look, their voice, who they are; what each says when everything is right. Vivian and Leo come on day 8 */
+const CREW=[['soldier','tom','soldier'],['fang','fang','fang'],['kit','kit','kit'],['vivian','vivian','vivian'],['general','leolin','leo'],['soldier-2','tom','soldier'],['soldier-3','tom','soldier']];
+const NICE={soldier:'Thanks! The helmet stays on.',fang:'Good. No, very good!',kit:"Thanks! You're fast!",vivian:'Perfect. Thank you.',leo:"Thank you. You're the real star."};
+/* the film is in town in March, and on the practice page; ctx.film says it outright */
+const filming=ctx=>{if(ctx&&ctx.film!=null)return !!ctx.film;try{return !!window.PRACTICE||!!window.Levels&&Levels.live()===3;}catch(e){return false;}};
 const PX={large:48,medium:32,food:38,thing:42,with:38};
 const pxOf=q=>THING[q.k]?PX.thing:FOOD[q.k]?PX.food:q.ex?PX.with:PX[q.sz]||PX.medium;
 const canvas=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;return cv;};
@@ -70,20 +81,25 @@ MiniGames.register('tables',function(){
  const g={rulebook:true,controls:'tap',outro:true,view:{minH:288},voice:'grace',capX:374,clock:[0,42,36,34],cfg:{warm:2,rush:7},minWords:8,maxWords:16,title:'TABLE SERVICE',
   card:{face:C+'portrait-boutique-owner.png',host:'Ms Grace',goal:'Listen, fill the tray, and carry it to the right table.'}};
  g.makeWords=function(list,ctx,opts){
-  const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),take=(of,n)=>S.take(list,ctx,{only:w=>!!of[w.id],n,month:3}),nums={};NUM.forEach(n=>{nums[n]=1;});
-  this.dr=take(DRINK,[0,2,3,3][lv]);this.fd=take(FOOD,[0,3,3,4][lv]);this.sz=take(SIZE,2);this.pay=take({card:1,cash:1},2);this.nm=take(nums,4);this.bl=take({bill:1},1);
+  const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),film=this.film=filming(ctx),take=(of,n)=>S.take(list,ctx,{only:w=>!!of[w.id],n,month:3}),nums={};NUM.forEach(n=>{nums[n]=1;});
+  this.day=+(ctx||{}).day||0;this.dr=take(DRINK,film?4:[0,2,3,3][lv]);/* Vivian needs her tea */if(film)this.dr=this.dr.filter(w=>w.id==='tea').concat(this.dr.filter(w=>w.id!=='tea')).slice(0,[0,2,3,3][lv]);this.fd=take(FOOD,[0,3,3,4][lv]);this.sz=take(SIZE,2);this.pay=take({card:1,cash:1},2);this.nm=take(nums,4);this.bl=take({bill:1},1);
   this.wi=lv>1&&WITH.some(q=>this.dr.some(d=>d.id===q[0]))?take({with:1},1):[];this.mn=lv>1?take({menu:1},1):[];
   this.cfg={warm:2,rush:[0,5,5,4][lv]};
   return [].concat(this.sz,this.dr,this.fd,this.wi,this.pay,this.bl,this.mn,this.nm);};
  g.init=function(rt){
-  this.rt=rt;this.fin=new S.Finger(this);S.preload([YARD,FRONT,TABLE,LAMP,BOX,BULB].concat(['her','boutique-owner','passer-bo'].concat(LOOKS.map(l=>l[0])).map(w=>C+'char-'+w+'-walk.png'),['phone','plate','money','menu','milk','lemon'].concat(this.dr.map(w=>w.id),this.fd.map(w=>w.id)).map(S.card)));
-  this.bag=shuffle(LOOKS);this.tables=[0,1,2,3].map(i=>({i,who:this.bag.shift(),st:'menu',food:[],hop:0,t:i,walk:null,menu:true}));
+  this.rt=rt;this.fin=new S.Finger(this);S.preload([YARD,FRONT,TABLE,LAMP,BOX,BULB].concat(this.film?[FAR,CASES,SPOT,S.card('sugar')]:[]).concat(['her','boutique-owner','passer-bo'].concat((this.film?CREW:LOOKS).map(l=>l[0])).map(w=>C+'char-'+w+'-walk.png'),['phone','plate','money','menu','milk','lemon'].concat(this.dr.map(w=>w.id),this.fd.map(w=>w.id)).map(S.card)));
+  const early=shuffle([0,1,2,3]).slice(0,2);/* two tables have their food already */
+  this.bag=this.film?this.crew(early):shuffle(LOOKS);this.had={};this.tables=[0,1,2,3].map(i=>({i,who:this.bag.shift(),st:'menu',food:[],hop:0,t:i,walk:null,menu:true}));
   this.slots=[];for(let i=0;i<12;i++)this.slots.push({i,it:null,pop:0});['card','cash','menu'].forEach((k,i)=>{this.slots[9+i].it={k};});
   this.p={x:236,y:280,vx:0,vy:0,ax:0,ay:0,tilt:0,dt:0,dip:0,dd:0};this.on=[];this.air=[];this.fall=[];this.orders=[];this.sq=[];this.cur=null;this.talk=null;this.ph='gap';this.w=0.4;this.held=null;this.grab=null;this.go=null;this.no=0;this.used={};this.act=0;this.boy=null;this.lab=null;this.near=null;this.gface=0;this.gh=0;
   this.onView(rt.vw);this.p.x=this.home.x;this.p.y=this.home.y;
-  /* two tables have their food already */
-  shuffle([0,1,2,3]).slice(0,2).forEach((i,n)=>{const t=this.tables[i];t.st='ate';t.t=n-5;t.menu=false;t.food=[{k:this.dr[n%this.dr.length].id,sz:pick(['large','medium'])},{k:this.fd[n%this.fd.length].id}];});
+  early.forEach((i,n)=>{const t=this.tables[i];t.st='ate';t.t=n-5;t.menu=false;t.food=[{k:this.dr[n%this.dr.length].id,sz:pick(['large','medium'])},{k:this.fd[n%this.fd.length].id}];});
   this.fillPass(shuffle(this.dr.slice(0,2).reduce((a,d)=>a.concat([{k:d.id,sz:'large'},{k:d.id,sz:'medium'}]),[]).concat(this.fd.slice(0,3).map(f=>({k:f.id})))),true);};
+ /* who sits where when she starts: a soldier can order at once (from level 2 Mr Fang too); Vivian is the first new guest */
+ g.crew=function(early){const all=CREW.filter(q=>!this.day||this.day>7||q[2]!=='vivian'&&q[2]!=='leo'),take=id=>{const i=all.findIndex(q=>q[2]===id);return i<0?all.shift():all.splice(i,1)[0];},a=take('soldier'),b=take(this.level>1?'fang':'kit'),c=take(pick(['leo','soldier'])),d=take('soldier'),now=shuffle([a,b]),ate=shuffle([c,d]),out=[0,1,2,3].map(i=>early.indexOf(i)>=0?ate.pop():now.pop()),v=all.findIndex(q=>q[2]==='vivian');
+  return out.concat(v>=0?all.splice(v,1):[],shuffle(all));};
+ /* can this guest say that word? Vivian only ever has tea; Kit and Mr Fang take a size, nothing in it */
+ const can=(tb,id)=>{const p=tb.who[2];return !p||p==='soldier'||p==='leo'||(p==='vivian'?id==='tea'||id==='with':id!=='with');};
  /* the pass on the left, four shelves; the tables in a zigzag; the lane she walks in between them */
  g.onView=function(v){
   const fl=this.fl=Math.round(v.H-v.bot),x=fl-290;this.ub=Math.round(164+x*0.37);this.lb=Math.round(fl-9-Math.min(26,x*0.16));
@@ -99,7 +115,7 @@ MiniGames.register('tables',function(){
  g.left=o=>o.need.filter(n=>!n.ok);
  /* what kind of question comes next: the sentences first, a full tray or a bill in between */
  const SEQ={1:['order','order','order','bill','take','order','order','bill','take','order','order'],2:['order','order','order','take','bill','order','order','bill','take','order','order'],3:['order','order','double','bill','double','take','double','bill','double','take','double']};
- g.word=function(id){return this.rt.words.find(w=>w.id===id)||S.word(id);};
+ g.word=function(id){const w=this.rt.words.find(w=>w.id===id)||S.word(id);return w&&w.pic!==true&&!w.draw?Object.assign({},w,{draw:S.hearIcon}):w;};
  g.ask=function(){
   const rt=this.rt,d=rt.dir;if(!d.q.length&&d.finale){rt.nextTurn();this.finish();return;}
   const top=d.q[0],phase=top?top.phase:'finale',again=phase==='again'?top.word.id:null,lv=this.level;
@@ -111,10 +127,16 @@ MiniGames.register('tables',function(){
   let w=again&&(kind!=='order'||!THING[again]&&again!=='bill'&&NUM.indexOf(again)<0)?this.word(again):null,os=[];
   if(kind==='bill'){const tb=ate[0];let k=w&&THING[w.id]?w.id:few(this.pay.concat(this.used.menu||phase==='warm'||w?[]:this.mn)).id;
    /* the menu: someone who has just sat down */
-   if(k==='menu'&&free.length){os=[{tb:free[0],need:[{k}],kind:'menu'}];free[0].menu=false;}else{if(k==='menu')k='card';os=[{tb,need:[{k}],kind:'bill'}];}w=this.word(k);}
+   if(k==='menu'&&free.length){os=[{tb:free[0],need:[{k}],kind:'menu'}];free[0].menu=false;}else{if(k==='menu')k='card';os=[{tb,need:[{k}],kind:'bill',was:lv>1&&tb.who[2]==='fang'&&PAY[k]?k==='card'?'cash':'card':null}];}w=this.word(k);}
   else if(kind==='take'){const all=shuffle(this.tables.filter(t=>t.st==='menu'||t.st==='ate')).filter(t=>t!==this.last),n=w&&NUM.indexOf(w.id)>=0?w.id:few(this.nm.filter(m=>all.some(t=>NUM[t.i]===m.id))).id,tb=this.tables[NUM.indexOf(n)];w=this.word(n);
    const [dr,fd]=this.order(this.sz[0],null).need;os=[{tb,kind:'take',need:[{k:dr.k,sz:'large'},fd].concat(lv===1?[]:[{k:pick(this.fd.filter(x=>x.id!==fd.k)).id}])}];}
-  else{const ws=[].concat(this.sz,this.dr,this.fd,this.wi,this.wi);if(!w||!ws.some(q=>q.id===w.id))w=phase==='show'?this.sz[0]:few(ws);os=[this.order(w,free[0])];if(kind==='double')os.push(this.order(few(ws.filter(q=>q!==w)),free[1],os[0]));}
+  else{const ws=[].concat(this.sz,this.dr,this.fd,this.wi,this.wi);if(!w||!ws.some(q=>q.id===w.id))w=phase==='show'?this.sz[0]:few(ws);
+   let tb=free[0],tb2=free[1];
+   if(this.film){ /* Vivian and Mr Fang each get their turn; else someone who can say this word */
+    const star=!again&&phase!=='show'&&free.find(t=>!this.had[t.who[2]]&&(t.who[2]==='vivian'||t.who[2]==='fang'&&lv>1)),ok=free.filter(t=>can(t,w.id)&&!(phase==='show'&&t.who[2]!=='soldier'));
+    tb=star||ok.find(t=>t.who[2]!=='vivian')||ok[0]||free[0];if(star||!can(tb,w.id))w=tb.who[2]==='vivian'?this.dr[0]:few(star?this.sz:ws.filter(q=>can(tb,q.id)));
+    tb2=free.find(t=>t!==tb&&!(t.who[2]==='vivian'&&w.id==='tea'));if(!tb2)kind=kind==='double'?'order':kind;}
+   os=[this.order(w,tb)];if(kind==='double'){const w2=few(ws.filter(q=>q!==w&&can(tb2,q.id)));os.push(this.order(tb2.who[2]==='vivian'?this.dr[0]:w2,tb2,os[0]));}os.forEach(o=>{if(o.tb.who[2])this.had[o.tb.who[2]]=1;});}
   this.used[w.id]=(this.used[w.id]||0)+1;
   if(top)top.word=w;else{d.finale=true;d.q.push({word:w,phase:'finale',pic:false,text:false,special:true});}
   const t=rt.nextTurn();if(!t)return;if(!t.demo)this.no++;
@@ -125,30 +147,39 @@ MiniGames.register('tables',function(){
   if(kind==='take')os[0].need.forEach((n,i)=>{const s=this.slots.find(q=>q.it&&same(q.it,n));this.put(s,[[-26,-6],[24,-14],[2,22]][i],i*0.18);});
   this.sayAll();};
  g.order=function(w,tb,not){
-  const id=w.id,drinks=this.dr.map(d=>d.id),wi=WITH.filter(q=>drinks.indexOf(q[0])>=0);let q;
-  if(this.wi.length&&wi.length&&(id==='with'||!SIZE[id]&&this.level>1&&Math.random()<0.25)){const c=pick(wi.filter(x=>!DRINK[id]||x[0]===id).concat(id==='with'?[]:[]).length?wi.filter(x=>!DRINK[id]||x[0]===id):wi);q={k:c[0],ex:c[1]};}
-  else q={k:DRINK[id]?id:pick(drinks),sz:SIZE[id]?id:pick(this.sz).id};
+  const p=tb&&tb.who[2];if(p==='vivian')return {tb,kind:'order',need:[Object.assign({},PLAIN)]};
+  const id=w.id,no=not&&not.need[0].no,drinks=this.dr.map(d=>d.id).filter(d=>!no||d!=='tea'),wi=WITH.filter(q=>drinks.indexOf(q[0])>=0);let q;
+  if(this.wi.length&&wi.length&&(!tb||can(tb,'with'))&&(id==='with'||!SIZE[id]&&this.level>1&&Math.random()<0.25)){const c=pick(wi.filter(x=>!DRINK[id]||x[0]===id).concat(id==='with'?[]:[]).length?wi.filter(x=>!DRINK[id]||x[0]===id):wi);q={k:c[0],ex:c[1]};}
+  else q={k:DRINK[id]&&drinks.indexOf(id)>=0?id:pick(drinks),sz:SIZE[id]?id:pick(this.sz).id};
   /* the second table wants another food, and never the very same drink */
   if(not&&same(q,not.need[0]))q=q.ex?{k:q.k,sz:'large'}:{k:q.k,sz:q.sz==='large'?'medium':'large'};
-  const f=FOOD[id]&&!(not&&not.need[1].k===id)?id:pick(this.fd.filter(x=>!(not&&not.need[1].k===x.id))).id;
-  return {tb,kind:'order',need:[q,{k:f}]};};
+  /* a soldier's first orders are one thing: "I'd like a large coffee, please." */
+  if(p==='soldier'&&this.level===1&&!FOOD[id])return {tb,kind:'order',need:[q]};
+  const taken=not&&not.need[1]&&not.need[1].k,f=FOOD[id]&&taken!==id?id:pick(this.fd.filter(x=>taken!==x.id)).id;
+  return {tb,kind:'order',need:[q,{k:f}],was:p==='fang'&&this.level>1&&q.sz?other(q.sz):null};};
  /* what stands on the pass: what they want, and what could be mixed up with it */
  g.menuFor=function(os){
-  const out=[],add=q=>{if(out.length<9&&!out.some(o=>same(o,q)))out.push(q);};os.forEach(o=>o.need.forEach(add));
-  os.forEach(o=>{const q=o.need[0];if(FOOD[q.k])return;if(q.ex){const e=WITH.find(x=>x[0]===q.k&&x[1]!==q.ex);if(e)add({k:q.k,ex:e[1]});add({k:q.k,sz:'medium'});}else add({k:q.k,sz:q.sz==='large'?'medium':'large'});});
+  const out=[],plain=os.some(o=>o.need[0].no),add=q=>{/* only one plain tea on the pass when Vivian wants hers */if(plain&&q.k==='tea'&&q.sz)return;if(out.length<9&&!out.some(o=>same(o,q)))out.push(q);};os.forEach(o=>o.need.forEach(add));
+  os.forEach(o=>{const q=o.need[0];if(FOOD[q.k])return;if(q.no){add({k:'tea',ex:'milk'});add({k:'tea',ex:'sugar'});add({k:'tea',ex:'lemon'});}else if(q.ex){const e=WITH.find(x=>x[0]===q.k&&x[1]!==q.ex);if(e)add({k:q.k,ex:e[1]});add({k:q.k,sz:'medium'});}else add({k:q.k,sz:q.sz==='large'?'medium':'large'});});
   const f=shuffle(this.fd.map(x=>({k:x.id})));add(f[0]);add(f[1]);const d=pick(this.dr.filter(x=>!os.some(o=>o.need[0].k===x.id)).concat(os.length>1?this.dr:[]))||this.dr[0];add({k:d.id,sz:'large'});add({k:d.id,sz:'medium'});add(f[2]);return shuffle(out);};
  g.fillPass=function(list,now){
   const s9=this.slots.slice(0,9);s9.forEach(s=>{if(s.it&&!list.some(q=>same(q,s.it)))s.it=null;});const miss=list.filter(q=>!s9.some(s=>s.it&&same(s.it,q))),free=shuffle(s9.filter(s=>!s.it));
   miss.forEach((q,i)=>{const s=free[i];if(s){s.it=q;s.pop=now?0:0.3+i*0.06;}});};
- g.lines=function(o){const a=o.need[0],b=o.need[1];return o.kind==='bill'?['Can I have','the bill, please?',PAY[a.k]]:o.kind==='menu'?['Can I have','the menu, please?']:o.kind==='take'?['Take this to','table '+NUM[o.tb.i]+', please.']:["I'd like",np(a),'and '+np(b)+',','please.'];};
+ /* the lines of a bubble: [words, which thing of the order it is] */
+ g.lines=function(o){const a=o.need[0],b=o.need[1],p=o.tb.who[2],l=(...x)=>x.map(q=>Array.isArray(q)?q:[q]);
+  if(o.kind==='bill')return l('Can I have','the bill, please?').concat(o.was?l(PAY[o.was],NOPE(a.k)):l(PAY[a.k]));if(o.kind==='menu')return l('Can I have','the menu, please?');if(o.kind==='take')return l('Take this to','table '+NUM[o.tb.i]+', please.');
+  if(!this.film)return l("I'd like",[np(a),0],['and '+np(b)+',',1],'please.');if(a.no)return l([TEA[0],0],TEA[1]);if(!b)return l("I'd like",[np(a)+',',0],'please.');
+  if(p==='fang')return l([two({k:a.k,sz:o.was||a.sz})+'.',o.was?null:0]).concat(o.was?l([NOPE(a.sz),0]):[],l([cap(also(b)),1]));return l([two(a),0],[also(b),1]).concat(p==='kit'?l(LATE):[]);};
+ /* the same as clips, for the voice */
+ g.clips=function(o){const a=o.need[0],b=o.need[1],p=o.tb.who[2],v=o.tb.who[1];return (!this.film?[like(a),also(b)]:a.no?[TEA.join(' ')]:!b?[one(a)]:p==='fang'?[two({k:a.k,sz:o.was||a.sz})+'.'].concat(o.was?NOPE(a.sz):[],cap(also(b))):[two(a),also(b)].concat(p==='kit'?[LATE]:[])).map(x=>[v,x]);};
  /* talking, one person after the other: {o (whose bubble), s: [[voice, line], ...], me} */
  g.say=function(list){this.sq=list.slice();this.cur=null;this.talk=null;this.nextSay();};
  g.nextSay=function(){const q=this.cur=this.sq.shift()||null;if(!q)return;const t=this.rt.turn;this.curT=0.5+q.s.reduce((a,x)=>a+x[1].length,0)*0.032; /* long enough to read, also when a voice is missing */S.speak(this.rt,q.s,t&&t.slow||this.rt.dir.slow);if(q.t)this.talk={by:q.by,s:q.t,t:q.hold||1.8};if(q.by&&q.by.st)q.by.hop=0.3;if(q.by==='grace')this.gh=0.3;};
  g.sayAll=function(){const out=[];this.open().forEach(o=>{const v=o.tb.who[1];
    if(o.kind==='take')out.push({o,by:'grace',s:[['grace',TAKE(NUM[o.tb.i])]]});
-   else if(o.kind==='bill')out.push({o,by:o.tb,s:[[v,BILL]],n:2},{me:CC,s:[['nar',CC]]},{o,by:o.tb,s:[[v,PAY[o.need[0].k]]]});
+   else if(o.kind==='bill')out.push({o,by:o.tb,s:[[v,BILL]],n:2},{me:CC,s:[['nar',CC]]},{o,by:o.tb,s:o.was?[[v,PAY[o.was]],[v,NOPE(o.need[0].k)]]:[[v,PAY[o.need[0].k]]]});
    else if(o.kind==='menu')out.push({o,by:o.tb,s:[[v,MENU]]});
-   else out.push({o,by:o.tb,s:[[v,like(o.need[0])],[v,also(o.need[1])]]});});this.say(out);};
+   else out.push({o,by:o.tb,s:this.clips(o)});});this.say(out);};
  g.onHear=function(){if(this.live())this.sayAll();};
  g.onHint=function(){if(!this.live()||this.rt.turn.hint)return;this.rt.hint();this.sayAll();};
  g.next=function(){
@@ -251,7 +282,7 @@ MiniGames.register('tables',function(){
  g.served=function(o,extra){
   const rt=this.rt,t=rt.turn,tb=o.tb;o.done=true;const y=tb.b-66,mx=this.side(tb),more=this.open().length;if(!t.missed)this.good(o);
   if(extra){if(!more)rt.endTurn();}else if(more){rt.parts.push(new P.FX.Mark(mx,y,true));Sound.right(2);}else{rt.fxRight(mx,y);if(t.special)rt.fxHearts(tb.x,y-26);rt.endTurn();}
-  const bye=o.kind==='bill'?BYE:pick(THANKS);if(!extra)this.say([{by:tb,t:bye,s:[[tb.who[1],bye]]}]);
+  const bye=o.kind==='bill'?BYE:NICE[tb.who[2]]&&o.kind==='order'?NICE[tb.who[2]]:pick(THANKS.slice(tb.who[2]?1:0));if(!extra)this.say([{by:tb,t:bye,s:[[tb.who[1],bye]]}]);
   tb.paid=o.kind==='bill';if(o.kind==='menu')tb.menu=true;else if(!tb.paid){tb.st='ate';tb.t=rt.t;tb.menu=false;}
   if(!more){this.ph='done';this.w=0.7/Math.max(0.8,rt.speed());}this.homeward();};
  /* a tick or a cross goes beside the guest, on the side without a bubble */
@@ -305,9 +336,13 @@ MiniGames.register('tables',function(){
   if(yard){const y0=110-dy,strips=[[322,38],[84,26]];let y=y0,k=0;q.save();q.beginPath();q.rect(138,y0,364,322-110);q.clip();while(y<322-dy){const s=strips[k%2],fx=k%4>1;q.save();if(fx){q.translate(640,0);q.scale(-1,1);}q.drawImage(yard,138,s[0],364,s[1],138,y,364,s[1]);q.restore();y+=s[1];k++;}q.restore();
    /* a tall screen: more rows of paving under the painting */
    y=360-dy;while(y<H){const s=strips[k%2];for(let x=l-((l%364)+364)%364-364;x<l+W;x+=364)q.drawImage(yard,138,s[0],364,s[1],x,y,364,s[1]);y+=s[1];k++;}}
+  /* March: paving right across, and the square with the film's gate behind the rail */
+  if(this.film&&yard){for(let y=30-dy%1,k=0;y<H;k++){const s=[[322,38],[84,26]][k%2];for(let x=138-364*3,n=0;x<l+W;x+=364,n++){if(x+364<l)continue;q.save();if((n+(k%4>1?1:0))%2){q.translate(x*2+364,0);q.scale(-1,1);}q.drawImage(yard,138,s[0],364,s[1],x,y,364,s[1]);q.restore();}y+=s[1];}
+   const far=pic(FAR),y1=this.ub-42;if(far){R(q,l,30,W,y1-150-30,'#b9a3cf');q.drawImage(far,0,y1-150);if(l+W>640){q.save();q.translate(1280,0);q.scale(-1,1);q.drawImage(far,0,y1-150);q.restore();}q.globalAlpha=0.3;R(q,PASS,y1,l+W-PASS,5,'#1a0c14');q.globalAlpha=1;}}
   /* evening */
   q.globalCompositeOperation='multiply';q.fillStyle='#c2a8cf';q.fillRect(l,0,W,H);q.globalCompositeOperation='lighter';
   for(const [x,y,r,a] of [[438,this.ub-52,190,0.34],[214,60,150,0.22],[640,this.lb-40,150,0.16]]){const e=q.createRadialGradient(x,y,4,x,y,r);e.addColorStop(0,'rgba(255,176,84,'+a+')');e.addColorStop(1,'rgba(255,150,60,0)');q.fillStyle=e;q.fillRect(l,0,W,H);}
+  if(this.film)for(const [x,y,r,a] of [[312,this.ub-94,46,0.6],[466,this.ub-94,46,0.6],[389,this.ub-84,80,0.3],[592,this.ub-72,100,0.42]]){const e=q.createRadialGradient(x,y,2,x,y,r);e.addColorStop(0,'rgba(255,226,140,'+a+')');e.addColorStop(1,'rgba(255,170,80,0)');q.fillStyle=e;q.fillRect(l,0,W,H);}
   q.globalCompositeOperation='source-over';
   if(!fr)return;
   /* the pass: planks, a post, four shelves */
@@ -319,7 +354,7 @@ MiniGames.register('tables',function(){
   /* the awning, in the café's green */
   const aw=canvas(640,40),c=aw.getContext('2d');c.drawImage(fr,0,0,640,40,0,0,640,40);c.globalCompositeOperation='hue';c.fillStyle='#2f8f6c';c.fillRect(0,0,640,40);c.globalCompositeOperation='multiply';c.fillStyle='#eadfe0';c.fillRect(0,0,640,40);
   q.globalAlpha=0.28;R(q,l,38,W,7,'#1a0c14');q.globalAlpha=1;q.drawImage(aw,0,0);if(l<0){q.save();q.scale(-1,1);q.drawImage(aw,0,0);q.restore();}if(l+W>640){q.save();q.translate(1280,0);q.scale(-1,1);q.drawImage(aw,0,0);q.restore();}};
- g.back0=function(c){S.back(this,c,YARD,{y:40,low:30,key:[FRONT].map(s=>pic(s)?1:0).join('')+this.fl,over:q=>this.over(q)});};
+ g.back0=function(c){S.back(this,c,YARD,{y:40,low:30,key:[FRONT].concat(this.film?[FAR]:[]).map(s=>pic(s)?1:0).join('')+this.fl,over:q=>this.over(q)});};
  g.stand=function(c,src,x,y){const im=pic(src);if(im)c.drawImage(im,Math.round(x-im.naturalWidth/2),Math.round(y-im.naturalHeight));};
  g.drawTable=function(c,tb,t){
   const x=Math.round(tb.x),b=Math.round(tb.b),lit=this.near===tb;S.blob(c,x,b-3,34,0.3);if(lit){c.globalAlpha=0.55+0.25*Math.sin(t*8);disc(c,x,b-3,38,9,GOLD);c.globalAlpha=1;}
@@ -366,7 +401,8 @@ MiniGames.register('tables',function(){
   for(let i=0;i<9;i++){const x=214+i*52;if(x<634)R(c,x,38,1,5,INK),this.stand(c,BULB,x+1,54);}
   /* everyone and everything on the terrace, from the back to the front */
   const E=[];const add=(y,f)=>E.push([y,f]);
-  add(this.ub-30,()=>this.stand(c,LAMP,438,this.ub-30));add(this.gr.y,()=>P.sprite(c,'boutique-owner',this.gr.x,this.gr.y-L.hopY(this.gh),0,0));
+  if(this.film){add(this.ub-4,()=>{S.blob(c,612,this.ub-6,18,0.3);const im=pic(SPOT);if(im){c.save();c.translate(1224,0);c.scale(-1,1);this.stand(c,SPOT,612,this.ub-4);c.restore();}});add(this.ub+22,()=>{S.blob(c,586,this.ub+18,36,0.35);this.stand(c,CASES,586,this.ub+22);});}
+  else add(this.ub-30,()=>this.stand(c,LAMP,438,this.ub-30));add(this.gr.y,()=>P.sprite(c,'boutique-owner',this.gr.x,this.gr.y-L.hopY(this.gh),0,0));
   if(fl>330){add(this.mid-6,()=>{this.stand(c,BOX,612,this.mid-6);});add(this.mid-7,()=>{this.stand(c,BOX,204,Math.min(fl-120,this.mid+4));});}
   this.tables.forEach(tb=>{add(tb.b,()=>this.drawTable(c,tb,t));add(tb.walk?tb.walk.y:tb.b-38,()=>this.drawGuest(c,tb));});
   add(this.p.y,()=>this.drawHer(c));if(this.boy)add(this.boy.y,()=>{const f=P.walkFrame(this.boy,1);P.sprite(c,'passer-bo',this.boy.x,this.boy.y,f.row,f.fr);});
@@ -376,8 +412,8 @@ MiniGames.register('tables',function(){
   const p=S.left(rt);if(p!=null&&this.live())P.face(c,this.gr.x-8+P.faceX(p,t),this.gr.y-84,p,16/13);
   /* the orders */
   if(this.live()&&!this.talk)for(const o of this.open()){const mineNow=this.cur&&this.cur.o===o,w=rt.written(turn)||o.show;if(!w&&!mineNow||this.near===o.tb&&!mineNow)continue;
-   if(this.kind==='double'&&!mineNow&&this.cur)continue;let ls=this.lines(o);if(o.kind==='bill'&&this.cur&&(this.cur.n||this.cur.me))ls=ls.slice(0,2);
-   this.bubble(c,o.kind==='take'?'grace':o.tb,ls.map((s,i)=>({s,done:o.kind==='order'&&i&&i<3&&o.need[i-1].ok||null})),w);}
+   if(this.kind==='double'&&!mineNow&&this.cur)continue;let ls=this.lines(o);if(o.kind==='bill'&&this.cur&&(this.cur.n||this.cur.me))ls=ls.slice(0,2);else if(o.was&&o.kind==='bill')ls=ls.slice(2);
+   this.bubble(c,o.kind==='take'?'grace':o.tb,ls.map(q=>({s:q[0],done:q[1]!=null&&o.need[q[1]].ok||null})),w);}
   this.drawTray(c,t);
   if(this.cur&&this.cur.me)P.say(c,this.cur.me,this.p.x+30,this.p.y-HOLD-46,{on:rt.speaking>0,t,min:PASS+4,max:634});
   for(const a of this.air){if(a.t<0){if(a.tb||a.home)item(c,a.it,a.x,a.y);continue;}const e=Math.min(1,a.t/a.d),tr=this.trayAt(),tx=a.tray?tr.x+a.q.u:a.home?a.home.x:a.tb.x+(a.i?16:-17),ty=a.tray?tr.y+a.q.v*FLAT+3:a.home?a.home.y:a.tb.b-46;item(c,a.it,a.x+(tx-a.x)*e,a.y+(ty-a.y)*e-Math.sin(e*3.14)*26,a.tb?1-0.28*e:1);}
@@ -390,6 +426,11 @@ MiniGames.register('tables',function(){
  /* every line this game can say, for the voice builder (game/tools/minigame-lines.js) */
  g.allLines=function(){
   const out=[],w=o=>Object.keys(o).filter(id=>S.word(id)),dr=[].concat(...w(DRINK).map(k=>w(SIZE).map(sz=>({k,sz}))),WITH.map(q=>({k:q[0],ex:q[1]}))),fd=w(FOOD).map(k=>({k}));
+  const base=dr.filter(q=>q.sz),say=[BILL,MENU,PAY.card,PAY.cash,NOT,BYE,THANKS[1]];
+  /* the film's people */
+  dr.forEach(q=>out.push(['tom',one(q)]));for(const [v,ds] of [['tom',dr],['leolin',dr],['kit',base]]){ds.forEach(q=>out.push([v,two(q)]));if(v!=='tom')fd.forEach(q=>out.push([v,also(q)]));}
+  base.forEach(q=>out.push(['fang',two(q)+'.']));fd.forEach(q=>out.push(['fang',cap(also(q))]));['large','medium','card','cash'].forEach(s=>out.push(['fang',NOPE(s)]));
+  out.push(['kit',LATE],['vivian',TEA.join(' ')],['nar',is(PLAIN)],['nar',is({k:'tea',ex:'sugar'})]);for(const v of ['kit','fang','leolin','vivian'])say.concat(v==='vivian'?[]:REST).forEach(s=>out.push([v,s]));CREW.slice(0,5).forEach(q=>out.push([q[1],NICE[q[2]]]));
   for(const v of ['tom','anna','rose']){dr.forEach(q=>out.push([v,like(q)]));fd.forEach(q=>out.push([v,also(q)]));[BILL,MENU,PAY.card,PAY.cash,NOT,REST,BYE].concat(THANKS).forEach(s=>out.push([v,s]));}
   dr.concat(fd,['card','cash','menu'].map(k=>({k}))).forEach(q=>out.push(['nar',is(q)]));out.push(['nar',CC]);NUM.forEach(n=>out.push(['grace',TAKE(n)]));[SLOW,NEVER,END].forEach(s=>out.push(['grace',s]));return out;};
  return g;

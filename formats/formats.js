@@ -331,20 +331,34 @@
 
   /* ---------- her lines' list: centred between the place bar and the dialogue panel (Daniel, 16 Dec) ---------- */
   function placeList(wrap) {
+    // a long word's letters go six in a row (ls-wide) only when they would lie on the sentence itself: a wide board covers
+    // more of the scene (an overheard chat, the picture of the morning quiz), so the panel's empty edge comes first
+    function wide(top, k) {
+      if (!wrap.classList.contains('ls-recall') || box.querySelector('.ls-listen')) { return false; }
+      var ln = box.querySelector('.ls-panel .ls-line'), l = ln && ln.getBoundingClientRect();
+      return !!l && l.height > 0 && top + (4 + wrap.offsetHeight) * k > l.top;
+    }
     function fit() {
       if (!wrap.isConnected) { window.removeEventListener('resize', fit); return; }
       var top = box.querySelector('.ls-top'), p = box.querySelector('.ls-panel');
       if (!top || !p || !p.offsetHeight) { return; }
       var b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1;
       var t = top.getBoundingClientRect(), q = p.getBoundingClientRect(), tb = q.top - 14 * k;   // the name tab sticks out of the panel
-      var room = (tb - t.bottom) / k, hgt = wrap.offsetHeight, y = (t.bottom - b.top) / k + Math.max(4, (room - hgt) / 2);
+      // a long line on a small phone leaves too little height: the list closes up instead of lying on her first words (text check, 23 Dec)
+      wrap.classList.remove('ls-tight', 'ls-wide');
+      var room = (tb - t.bottom) / k; if (wrap.offsetHeight + 4 > room) { wrap.classList.add('ls-tight'); if (wide(t.bottom, k)) { wrap.classList.add('ls-wide'); } }
+      var hgt = wrap.offsetHeight, y = (t.bottom - b.top) / k + Math.max(4, (room - hgt) / 2);
       wrap.style.top = Math.round(y) + 'px'; wrap.style.bottom = 'auto';
       // on a small phone the centred objective would run over the list: it then starts just right of the list instead
       var g = box.querySelector('.ls-goal');
       if (g && g.style.display !== 'none') {
         g.style.left = ''; g.style.transform = ''; if (g.dataset.bar) { g.style.maxWidth = ''; delete g.dataset.bar; }
         var gr = g.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-        if (gr.left < wr.right + 8 * k && gr.bottom > wr.top) { g.style.left = Math.round((wr.right - b.left) / k + 10) + 'px'; g.style.transform = 'none'; }
+        if (gr.left < wr.right + 8 * k && gr.bottom > wr.top) {   // and clear of the place bar with its progress squares, with the room to the right edge for its words (a long goal in April ran over them)
+          var gx = Math.round(Math.max((wr.right - b.left) / k + 10, gr.top < t.bottom ? (t.right - b.left) / k + 8 : 0));
+          g.style.left = gx + 'px'; g.style.transform = 'none'; g.style.maxWidth = Math.max(120, box.offsetWidth - gx - 8) + 'px'; g.dataset.bar = 1;
+          var gzh = g.querySelector('.ls-goal-zh'); if (gzh) { zhFit(gzh); }
+        }
         else if (g.clearBar) { g.clearBar(); }   // still clear of the place bar (screen(), clearBar)
       }
     }

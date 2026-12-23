@@ -63,7 +63,7 @@ function arrow(x,y){y+=pulse()*2;R(x-3,y-12,6,7,K);R(x-2,y-11,4,6,'#ffd43b');for
 const OW=40,OH=22;
 const B=Town.B,DRIVER=Town.DRIVER,BF=Town.BF;
 // Doors are shut at night, except home.
-Town.isOpen=b=>!!b.open&&!(night()&&b.id!=='home');
+Town.isOpen=b=>!!b.open&&(!night()||b.id==='home'||lateOpen(b.id));
 const SPOTS0=[[10,9],[19,9],[26,10],[33,9],[22,13],[9,13],[16,14],[30,14],[35,13],[2,10]];
 const SPOTS=new Proxy(SPOTS0,{get:(a,k)=>{const L=(window.Town&&Town.lost)||a;return k==='length'?L.length:L[k]}});
 function sparkle(x,y){const p=pulse();R(x-1,y-5+p,2,10-2*p,'#ffd43b');R(x-5+p,y-1,10-2*p,2,'#ffd43b');R(x-1,y-1,2,2,'#fff')}
@@ -223,10 +223,11 @@ const wrongFor=n=>{if(n.no&&n.no.length>1)return Games.shuffle(n.no.slice()).sli
   (n.say||[]).forEach(s=>{if(/\{a?[wW]\}/.test(s))ws.forEach(w=>out.push(put(s,w)));else out.push(s)});return out.filter((s,i)=>n.re.test(s)&&out.indexOf(s)===i).slice(0,10)};
  // The task's picture without emoji (text check, 15 Dec): the word card whose emoji matches, else a pixel icon, else none.
  const TICON={'🙋':'person','👋':'person','🤕':'person','😊':'heart','❤️':'heart','❤':'heart','✅':'tick','🎨':'star','☀️':'sun','📱':'phone','👜':'bag'};
- const taskPic=(e,d)=>{const sp=UI.el('span','','ico tpic',d),W=D.WORDS,id=Object.keys(W).find(k=>W[k]&&!W[k].col&&W[k].p===e);
+ // A task with no picture of its own shows the card of the word it needs (23 Dec: it took the first word with no emoji, a sunrise for "Large or medium?").
+ const taskPic=(e,d,t)=>{const sp=UI.el('span','','ico tpic',d),W=D.WORDS,own=t&&typeof t.needs==='string'&&W[t.needs]?(W[t.needs].col?'colour':t.needs):'',id=e?Object.keys(W).find(k=>W[k]&&!W[k].col&&W[k].p===e)||(TICON[e]?'':own):own;
   if(id){const im=document.createElement('img');im.alt='';im.draggable=false;im.onerror=()=>im.remove();im.src='assets/cards/card-'+id+'.png';sp.appendChild(im)}
   else if(window.Icons&&TICON[e]&&(!Icons.names||Icons.names.indexOf(TICON[e])>=0))sp.appendChild(Icons.el(TICON[e],2))};
- const draw=()=>{tl.innerHTML='';tasks.forEach(t=>{const d=UI.el('div','','task'+(done[t.id]?' done':'')+(t===next()?' now':''),tl);if(window.Icons){const bx=UI.el('span','','et-box',d);if(done[t.id])bx.appendChild(Icons.el('tick',1));taskPic(t.pic,d)}else UI.el('span',(done[t.id]?'☑ ':'☐ ')+t.pic+' ','ico',d);UI.el('span',t.label,'',d)})};
+ const draw=()=>{tl.innerHTML='';tasks.forEach(t=>{const d=UI.el('div','','task'+(done[t.id]?' done':'')+(t===next()?' now':''),tl);if(window.Icons){const bx=UI.el('span','','et-box',d);if(done[t.id])bx.appendChild(Icons.el('tick',1));taskPic(t.pic,d,t)}else UI.el('span',(done[t.id]?'☑ ':'☐ ')+t.pic+' ','ico',d);UI.el('span',t.label,'',d)})};
  const hint=()=>{const n=next();if(!n)return;if(REC&&!held[n.id]){held[n.id]=1;ctx.hints++;offer();return}ctx.hints++;er.className='fb';er.textContent='';if(window.Icons&&Icons.el){er.appendChild(Icons.el('hint',1));er.appendChild(document.createTextNode(' '+n.hint))}else er.textContent='💡 '+n.hint;Snd.say(n.hint);if(reps)[...reps.children].forEach(b=>b.classList.toggle('hinted',b.dataset.w===n.hint));focus()};hb.onclick=hint;
  UI.hint=()=>{const n=next();return n?n.hint:''};
  // only: a tapped reply counts for the question being asked, not for a later one
@@ -267,12 +268,16 @@ function summary(){S.diary[S.day]={date:today(),words:S.todayWords.slice(),stars
    He says good night, the day is saved, and the next day opens on the next real day (or with the helper button).
    A month with no D.PICKUP table: he comes to her, as before. */
 const night=()=>S.phase==='nap'||S.phase==='asleep';
-Town.npcVisible=()=>!night();
+// a month may keep some doors open in the evening (June's ballroom and noodle stall): late: ['paramount'] in its level
+const lateOpen=id=>S.phase==='nap'&&((D.LEVEL||{}).late||[]).includes(id);
+Town.npcVisible=()=>!night()||lateOpen(G.scene);
 function placeBF(){if(S.phase!=='nap'||S.carry||(window.PickUp&&PickUp.done(S))){G.bf=null;return}
  if(window.PickUp&&PickUp.on()){G.bf=PickUp.spot(S,G);if(G.bf)return}
  G.bf=G.scene==='out'?{scene:'out',x:Math.min(OW*T-12,P.x+18),y:P.y}:G.scene==='home'?{scene:'home',x:Math.min(226,P.x+22),y:Math.max(112,P.y)}:null}
 async function pickUp(){if(window.PickUp&&PickUp.on()&&PickUp.row(S.day)){if(window.Cooking&&Cooking.dinner)await Cooking.dinner();const r=await PickUp.play(S.day);if(window.Snippets)await Snippets.night(S.day);UI.close();// that evening's snippet, once
   // a night alone: he goes, she walks home by herself (the bed works without him)
+  // April's last night ends on the boat with him: straight into the night, no walk and no bed (ui/parts/pickup.js, boat)
+  if(r&&r.boat){S.pickDone=S.day;G.bf=null;save();return nap()}
   if(r&&r.alone){S.pickDone=S.day;G.bf=null;save();
    // a sad night: no walk across town after the card, she is in her room and the night goes on (player review, 17 Dec)
    if(r.sad){if(B.some(b=>b.id===G.scene))leave();G.scene='home';P.x=112;P.y=140;P.dir='up';hud();savePlace();return bed()}return tellQuest()}S.carry=true;G.bf=null;save();Snd.beep('star');return tellQuest()}
@@ -305,7 +310,7 @@ async function bed(){if(S.phase==='nap'){if(!S.carry&&!(window.PickUp&&PickUp.do
 // Her clothes, hair and things (game/dress/wardrobe.js); the old close-up only if the wardrobe is missing.
 function dress(canBuy,f){if(window.Wardrobe)return Wardrobe.open(canBuy?{shop:'lumi'}:{furniture:f||'wardrobe'});return Belongings.open(canBuy?'rack':(f||'wardrobe'),{S,save,hud,back:View.snapshot()})}
 // A small choice popup (Lumi: dress up or play). Back (or Esc, or a tap outside it on a phone) closes it with nothing picked.
-function menu(title,opts){return new Promise(res=>{UI.open(false);$('box').classList.add('ph-popup');UI.el('div',UI.nice(title),'nm');const row=UI.el('div','','row');opts.forEach((o,i)=>{const b=UI.el('button',o[0],'opt',row);b.dataset.k=i+1;b.style.fontFamily='var(--emoji)';b.style.fontSize='2.6em';b.style.minWidth='3em';b.style.minHeight='2.6em';b.onclick=()=>res(o[1])});
+function menu(title,opts){return new Promise(res=>{UI.open(false);$('box').classList.add('ph-popup');UI.el('div',UI.nice(title),'nm');const row=UI.el('div','','row');opts.forEach((o,i)=>{const b=UI.el('button',o[0],'opt',row);b.dataset.k=i+1;b.style.minHeight='calc(var(--u) * 52)';b.style.minWidth='calc(var(--u) * 150)';b.onclick=()=>res(o[1])});
  const bk=UI.el('button','Back','',UI.el('div','','center'));bk.dataset.back=1;bk.onclick=()=>res(null);// data-go is for forward buttons only: Enter must not press Back (ui-spec, Controls 13)
 UI.onKey=k=>{if(k==='escape'){res(null);return true}}})}
 
@@ -341,7 +346,7 @@ async function counter(id){if(lessonHere(id))return visit(id);
  if(window.Visits&&!OWN_COUNTER[id])return Visits.counter(id);
  if(id==='clinic')return heal();
  if(window.Jobs&&Jobs.forShop&&!night()){const jid=Jobs.forShop(id);if(jid){const r=await Jobs.offer(jid,null,{extra:'I just want to practise.'});if(r!=='extra')return}}
- if(id==='lumi'){const pick=await menu('Lumi',[['👗','dress'],['🎮','play']]);if(pick==='dress')return dress(true);if(pick==='play')return practice(id,true);return}
+ if(id==='lumi'){const pick=await menu('Lumi',[['Try on clothes','dress'],['Play a game','play']]);if(pick==='dress')return dress(true);if(pick==='play')return practice(id,true);return}
  return practice(id)}
 async function lostItem(l){const r=window.Lessons?(await Lessons.find(l.w,{known:known()})).ok:await Games.pickRound({title:'Look!',word:l.w,mode:'read',ctx:{known:known()}});if(r){S.lost=S.lost.filter(x=>x!==l);S.mistakes=S.mistakes.filter(w=>w!==l.w);S.coins+=2;Snd.beep('star')}}
 /* ---------- January's Home and Street lessons: him in her room, Lily outside, only while that visit is the mission ---------- */
@@ -387,7 +392,7 @@ function findTarget(){const tx=Math.floor(P.x/T),ty=Math.floor((P.y-2)/T);
  if(G.scene==='home'&&lessonHere('home')){const h=himAtHome();if(Math.hypot(P.x-h.x,P.y-h.y)<28)return{label:UI.nice(CONFIG.boyfriendName)+' ❤️',act:()=>run(()=>visit('home'))}}
  if(G.scene==='out'&&lessonHere('street')){const l=lilyAt();if(Math.hypot(P.x-l.x,P.y-l.y)<26)return{label:'Lily',act:()=>run(()=>visit('street'))}}
  if(G.bf&&G.bf.scene===G.scene&&Math.hypot(P.x-G.bf.x,P.y-G.bf.y)<(window.PickUp&&PickUp.on()?36:26))return{label:UI.nice(CONFIG.boyfriendName)+' ❤️',act:()=>run(pickUp)};
- if(G.scene==='out'){for(const b of B){if(ty===b.dy&&Math.abs(P.x-(b.dx*T+8))<12)return(b.open&&!(night()&&b.id!=='home'))?{label:UI.nice(b.word||b.name),act:()=>enter(b.id)}:{label:UI.nice(b.word||b.name)+' 🔒',act:()=>run(()=>UI.say('',"Sorry, it's closed right now.",'nar','🌙'))}}
+ if(G.scene==='out'){for(const b of B){if(ty===b.dy&&Math.abs(P.x-(b.dx*T+8))<12)return Town.isOpen(b)?{label:UI.nice(b.word||b.name),act:()=>enter(b.id)}:{label:UI.nice(b.word||b.name)+' 🔒',act:()=>run(()=>UI.say('',"Sorry, it's closed right now.",'nar','🌙'))}}
   if(!night()&&Math.hypot(P.x-(DRIVER.tx*T+8),P.y-(DRIVER.ty*T+12))<24)return{label:'Talk',act:()=>run(()=>counter('bus'))};
   if(!night()&&!(window.PickUp&&PickUp.on())&&Math.hypot(P.x-(BF.tx*T+8),P.y-(BF.ty*T+12))<24)return{label:'Talk',act:()=>run(()=>UI.say(CONFIG.boyfriendName,S.phase==='tasks'?'Hello!':'Good job!','bf','❤️'))};
   for(const l of S.lost){const s=SPOTS[l.s];if(s&&Math.hypot(P.x-(s[0]*T+8),P.y-(s[1]*T+12))<16)return{label:'Look',act:()=>run(()=>lostItem(l))}}
@@ -407,8 +412,8 @@ $('box').addEventListener('click',e=>{if(window.TEST||G.mini||!e.isTrusted||e.ta
  if(n-mash.t<500&&Math.hypot(e.clientX-mash.x,e.clientY-mash.y)<14){e.stopPropagation();e.preventDefault();return}mash.t=n;mash.x=e.clientX;mash.y=e.clientY},true);
 const mashKey=k=>{if(window.TEST||G.mini||!/^[1-9]$|^enter$|^ $/.test(k))return false;const n=performance.now();if(k===mash.k&&n-mash.kt<500)return true;mash.k=k;mash.kt=n;return false};
 window.addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;const k=e.key.toLowerCase();
- // A held-down key repeats: ignore the repeats, so holding E can't skip lines she hasn't read.
- if(UI.isOpen){if((e.repeat&&(k==='e'||k==='enter'||k===' '))||mashKey(k)){e.preventDefault();return}if(UI.keys(k))e.preventDefault();return}if(G.busy)return;
+ // A held-down key repeats: ignore the repeats, so holding E can't skip lines she hasn't read, and holding T, B, M or I doesn't close what it opened.
+ if(UI.isOpen){if((e.repeat&&/^(e|enter| |t|b|m|i)$/.test(k))||mashKey(k)){e.preventDefault();return}if(UI.keys(k))e.preventDefault();return}if(G.busy)return;
  if(MOVE[k]){keys[MOVE[k]]=true;e.preventDefault()}else if((k==='e'||k==='enter')&&target&&!e.repeat){e.preventDefault();target.act()}else if(k==='m')Minimap.open();else if(k==='escape'&&!e.repeat)$('b-set').click()});// Esc while walking: Settings, what the gear opens (ui-spec, Controls 7)
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(MOVE[k])keys[MOVE[k]]=false});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -446,7 +451,7 @@ function draw(){const q=quest(),out=G.scene==='out',people=[],inBed=G.inBed&&G.s
   if(lessonHere('street')){const l=lilyAt();people.push({who:'passer-lily',x:l.x,y:l.y+2,dir:'down',seed:9})};
   (Town.people||[]).forEach((q,i)=>people.push({who:q.who,x:q.x*T+8,y:q.y*T+14,dir:q.dir||'down',seed:4+i}))}
  if(G.scene==='home'&&lessonHere('home')){const h=himAtHome();people.push({who:'him',x:h.x,y:h.y+2,dir:h.x>P.x?'left':'right',seed:2})}
- if(G.bf&&G.bf.scene===G.scene){people.push({who:'him',x:G.bf.x,y:G.bf.y,dir:G.bf.x>P.x?'left':'right',seed:2});if(window.PickUp)PickUp.people(G).forEach(q=>people.push(q))}
+ if(G.bf&&G.bf.scene===G.scene){people.push({who:(window.PickUp&&PickUp.wear&&PickUp.wear())||'him',x:G.bf.x,y:G.bf.y,dir:G.bf.x>P.x?'left':'right',seed:2});if(window.PickUp)PickUp.people(G).forEach(q=>people.push(q))}
  // Carrying him home: he rides piggyback on her shoulders (drawn just behind her). In bed: both tucked in (props.js).
  const ride=S.carry&&!inBed&&!G.bf;// the two of them are one sprite then (char-her-carry-walk.png, js/core/actors.js)
  Props.sleepers=inBed?(window.PickUp&&PickUp.done(S)?['her']:['her','him']):null;// a night alone: his pillow stays empty

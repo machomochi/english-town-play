@@ -43,5 +43,5 @@
   display: grid; place-items: center; font-size: calc(var(--u) * 9); line-height: 1; color: var(--et-ink); }
 
 /* phone: big enough to tap, clear of the notch */
-body.phone .box.tmap .tm-bar .et-btn { min-height: 40px; min-width: 52px; }
-body.phone .box.tmap button.tm-stop { min-height: 40px; }
+body.phone .box.tmap .tm-bar .et-btn { min-height: max(40px, var(--tap, 0px)); min-width: 52px; }
+body.phone .box.tmap button.tm-stop { min-height: max(40px, var(--tap, 0px)); }

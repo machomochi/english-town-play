@@ -294,7 +294,9 @@
   function stepPainted(key, k) { var L = READY[key] && STEPS[key], f = L && L[Math.min(k, L.length - 1)], im = f && SIMG[f]; return im && im.complete && im.naturalWidth ? im : null; }
   ST.stepPainted = stepPainted;
   function scene(m, kind) {
-    return SCENES[m + (kind ? '-' + kind : '')] || SCENES[m] || function (c, t) { sky(c, [['#22284a', 60], ['#2f3a66', 60], ['#3f4f80', 60]]); stars(c, t, 20, m, 120); };
+    // a later month's own pictures: window.STORY_SCENES (its own file, like ui/parts/story-march.js), same keys as SCENES
+    var X = window.STORY_SCENES || {}, k = m + (kind ? '-' + kind : '');
+    return X[k] || SCENES[k] || X[m] || SCENES[m] || function (c, t) { sky(c, [['#22284a', 60], ['#2f3a66', 60], ['#3f4f80', 60]]); stars(c, t, 20, m, 120); };
   }
 
   /* ---------- the screen ---------- */
@@ -309,14 +311,16 @@
     return new Promise(function (res) {
       UI.open(true);
       var bx = document.getElementById('box'); bx.classList.add('story');
-      var pk = photo ? 'frame' : tx.month + (tx.kind ? '-' + tx.kind : ''), art = opts.art ? { src: opts.art } : (!photo && stepPainted(pk, 0)) || painted(pk), raf = 0, t0 = Date.now();
+      var own = photo && (window.STORY_SCENES || {})[tx.month + '-frame'];   // a month whose room is another world draws the photo in it (April: '4-frame')
+      var pk = photo ? 'frame' : tx.month + (tx.kind ? '-' + tx.kind : ''), art = opts.art ? { src: opts.art } : (!photo && stepPainted(pk, 0)) || (own ? null : painted(pk)), raf = 0, t0 = Date.now(), at = 0;
       if (art) {   // a painting: smooth scaling, cropped to fill like the drawings
         var pic = h('img', 'st-pic st-paint', null, bx); pic.src = art.src; pic.alt = ''; pic.setAttribute('aria-hidden', 'true');
       } else {
-        var cv = h('canvas', 'st-pic', null, bx); cv.width = 320; cv.height = 180; cv.setAttribute('aria-hidden', 'true');
+        // a drawing gets (c, time, sentence number, sentence); .big: it is made for a canvas twice as fine (ui/parts/story-april.js)
+        var draw = own || (photo ? SCENES.frame : scene(tx.month, tx.kind)), fine = draw.big ? 2 : 1;
+        var cv = h('canvas', 'st-pic', null, bx); cv.width = 320 * fine; cv.height = 180 * fine; cv.setAttribute('aria-hidden', 'true');
         var c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
-        var draw = photo ? SCENES.frame : scene(tx.month, tx.kind);
-        var frame = function () { draw(c, Date.now() - t0); if (!still()) { raf = requestAnimationFrame(frame); } };
+        var frame = function () { draw(c, Date.now() - t0, at, steps[at] && steps[at].en); if (!still()) { raf = requestAnimationFrame(frame); } };
         frame();
       }
       if (!photo) { h('div', 'st-tag', NAMES[(tx.month || 1) - 1], bx); }
@@ -369,6 +373,7 @@
       }
       function show(k) {
         i = k; en.textContent = steps[k].en; if (zh) { zh.textContent = steps[k].zh; }
+        if (at !== k) { at = k; t0 = Date.now(); if (frame && still()) { frame(); } }
         // the sentence's own painting, when the screen has one per sentence
         var sp = !photo && !opts.art && pic && stepPainted(pk, k); if (sp && pic.src !== sp.src) { pic.src = sp.src; }
         [].forEach.call(dots.children, function (d, j) { d.className = j < k ? 'was' : j === k ? 'now' : ''; });
@@ -388,7 +393,7 @@
       function go() { if (i < steps.length - 1) { show(i + 1); } else if (tx.kind === 'snip' && !viewing) { view(); } else { finish(); } }
       next.onclick = function (ev) { ev.stopPropagation(); go(); };
       skip.onclick = function (ev) { ev.stopPropagation(); finish(); };
-      UI.onKey = function (k) { if (k === 'e' || k === 'enter' || k === ' ' || (viewing && (k === 'escape' || k === 'x'))) { go(); } };
+      UI.onKey = function (k) { if (k === 'e' || k === 'enter' || k === ' ' || ((viewing || tx.kind === 'frame') && (k === 'escape' || k === 'x'))) { go(); } };
       fit(); show(0);
     });
   };
@@ -415,6 +420,10 @@
   // lines she has read, and under frame-dad the month it last showed.
   ST.photoId = function () {
     var s = S() || {}, d = +s.day || 1, seen = (s.story && !Array.isArray(s.story) && s.story) || {};
+    // a month with its own lines (frame-m<month>-d<day> rows: April): the latest one whose day has come
+    var own = '', best = 0, L = (window.LINES && LINES.lines) || [];
+    L.forEach(function (r) { var q = /^frame-m(\d+)-d(\d+)$/.exec(r.id || ''); if (q && +q[1] === month() && +q[2] <= d && +q[2] > best) { best = +q[2]; own = r.id; } });
+    if (own) { return own; }
     var id = month() > 1 || d >= 25 ? 'frame-d25' : d >= 21 ? 'frame-d' + d : d >= 12 ? 'frame-d12' : 'frame-d1';
     return seen[id] && seen['frame-dad'] !== month() && row('frame-dad') ? 'frame-dad' : id;
   };

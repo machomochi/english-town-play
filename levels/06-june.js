@@ -3,11 +3,30 @@
 (function () {
   'use strict';
   var D = window.DATA; if (!D || !window.Levels) { return; }
-  // the curriculum files June's store words under `mart`; in June the store is the Sun (January's Mini mart keeps its own)
-  var MW = (D.MONTH_WORDS || {})[6]; if (MW && MW.order && MW.order.mart) { MW.order.sun = MW.order.mart; delete MW.order.mart; }
+  // The new words, by the day and the place that teach them (plans/06-june/english-check.md, section 1: one new question word
+  // a day, in the order the case needs them, and the heavy days first). The curriculum files all 77 under three places
+  // (station, mart, taxi); here every person teaches the words that belong to them, each in an intro line of their own.
+  var TEACH = [[1, 'wharf', 'wharf ship'], [1, 'news', 'newspaper thing'], [1, 'station', 'exit entrance bench'],
+    [2, 'water', 'corner opposite'], [2, 'lane', 'stairs some any'], [3, 'wonton', 'another'], [3, 'news', 'person someone of'], [3, 'station', 'what at train'],
+    [4, 'lane', 'inside outside'], [4, 'taxi', 'rickshaw driver show take'], [5, 'news', 'hear clue'], [5, 'water', 'in on'], [5, 'sunlift', 'lift floor soap toothbrush'],
+    [6, 'taxi', 'address find lost'], [6, 'sun', 'box snack charger'], [7, 'gpo', 'building pen paper'], [7, 'news', 'question answer out around'],
+    [8, 'sun', 'towel toothpaste shampoo cost'], [9, 'taxi', 'ask tell'], [9, 'station', 'under behind nextto infrontof'], [10, 'sunlift', 'toilet'], [10, 'news', 'who'],
+    [11, 'sun', 'get lookfor other'], [11, 'taxi', 'when tram'], [12, 'station', 'between'], [13, 'news', 'which'], [14, 'taxi', 'how thief police'], [15, 'sun', 'same different'],
+    [17, 'news', 'because'], [17, 'paramount', 'put give'], [19, 'taxi', 'safe'], [20, 'attic', 'why roof'], [26, 'pawn', 'tissue']];
+  var MW = (D.MONTH_WORDS || {})[6], DAY = {}, ORDER = {};
+  TEACH.forEach(function (t) { t[2].split(' ').forEach(function (w) { DAY[w] = t[0]; (ORDER[t[1]] = ORDER[t[1]] || []).push(w); }); });
+  if (MW && MW.order) {
+    // a word added to the curriculum later is still taught: at its own place, on that place's next visit
+    Object.keys(MW.order).forEach(function (s) { MW.order[s].forEach(function (w) { var at = s === 'mart' ? 'sun' : s; if (!DAY[w]) { DAY[w] = 1; (ORDER[at] = ORDER[at] || []).push(w); } }); });
+    MW.order = ORDER;
+  }
+  // what a visit teaches: the place's words due by today that she doesn't know yet, five at most (a word with no card waits)
+  function newWords(shop, S, day) {
+    return (ORDER[shop] || []).filter(function (w) { var W = D.WORDS[w]; return W && W.pic !== false && DAY[w] <= day && !(S.known || {})[w]; }).slice(0, 5);
+  }
   var G = ['listen', 'match', 'catch', 'spell'];
   function place(o) { return Object.assign({ icon: 'shop', words: [], games: G.slice(), talk: [], goPic: '' }, o); }
-  // The lesson places. The new words are taught at station, sun (the curriculum's mart) and taxi; the others use them again.
+  // The lesson places.
   // The Sun has two doors on purpose: the front door and the desk (sun), and the lift hall round the side (sunlift).
   var SHOPS = {
     station:   place({ name: 'NORTH STATION', title: 'Lost property', npc: 'Mr Gu', voice: 'shgu', art: 'passer-lee', go: 'Go to the North Station. Find Mr Gu.', goWord: 'exit' }),
@@ -25,11 +44,12 @@
     pawn:      place({ name: 'PAWNSHOP', title: 'Pawnshop', npc: 'Mr Qian', voice: 'shqian', art: 'clerk', go: 'Go to the pawnshop in the old lanes.', goWord: 'ring' })
   };
   // Three places a day, none two days running (checks/months.js); each day's places follow story.md, "The 30 days".
+  // Daniel sleeps at the wharf from day 12 to day 16, so no day from 12 to 17 has a lesson at home.
   var PLAN = [
     ['wharf', 'news', 'station'], ['water', 'lane', 'home'], ['wonton', 'news', 'station'], ['lane', 'home', 'taxi'], ['news', 'water', 'sunlift'],
     ['home', 'taxi', 'sun'], ['lane', 'gpo', 'news'], ['water', 'sun', 'home'], ['wonton', 'taxi', 'station'], ['lane', 'sunlift', 'news'],
-    ['home', 'sun', 'taxi'], ['gpo', 'water', 'station'], ['lane', 'wonton', 'news'], ['home', 'station', 'taxi'], ['water', 'lane', 'sun'],
-    ['wonton', 'gpo', 'sunlift'], ['home', 'sun', 'paramount'], ['lane', 'wonton', 'wharf'], ['taxi', 'paramount', 'water'], ['news', 'lane', 'attic'],
+    ['home', 'sun', 'taxi'], ['gpo', 'water', 'station'], ['lane', 'wonton', 'news'], ['gpo', 'station', 'taxi'], ['water', 'lane', 'sun'],
+    ['wonton', 'gpo', 'sunlift'], ['news', 'sun', 'paramount'], ['lane', 'wonton', 'wharf'], ['taxi', 'paramount', 'water'], ['news', 'lane', 'attic'],
     ['wonton', 'sun', 'water'], ['home', 'news', 'station'], ['lane', 'taxi', 'wharf'], ['gpo', 'sunlift', 'sun'], ['wharf', 'lane', 'paramount'],
     ['home', 'water', 'pawn'], ['lane', 'sun', 'wharf'], ['taxi', 'news', 'attic'], ['home', 'pawn', 'paramount'], ['lane', 'taxi', 'wharf']
   ];
@@ -66,7 +86,7 @@
       price("It's far, miss. And there's a big hill.", 'For you, a good price. ...Okay, there is no hill.', 'driver'),
       t('address', 'address', 'Give Ah Fu the address', "What's the address? My legs are good. My ears are not.", 'Here is the address.', /\bhere('s|\s+is)\s+the\s+address\b/i, 'The short way or the nice way? I like the nice way.', ['Here the address is.', 'Here is address the.', 'Here are the address.']),
       t('when', 11, 'Ask when the boy comes', 'The boy with the cap? Oh, I see him. Ask me!', 'When does he come?', /\bwhen\s+does\s+(he|the\s+boy)\s+come\b(?!s)/i, 'At twelve, with the Hangzhou train. That boy is never late.', ['When he comes?', 'When does he comes?', 'When do he come?']),
-      t('how', 14, 'Ask how the boy leaves', "Ha! He's fast, that boy. Faster than me!", 'How does he go?', /\bhow\s+does\s+(he|the\s+boy)\s+(go|leave)\b/i, 'On the back of the tram, to Nanjing Road. He never pays!', ['How he goes?', 'How does he goes?', 'How do he go?']),
+      t('how', 14, 'Ask how the boy gets there', "Ha! He's fast, that boy. Faster than me!", 'How does he get there?', /\bhow\s+does\s+(he|the\s+boy)\s+(go|leave|get\s+(there|to|home|away))\b/i, 'He takes the tram. On the back of it! He never pays!', ['How he gets there?', 'How does he gets there?', 'How do he get there?']),
       t('five', 28, 'Ask if he can take five children', 'I have one seat and two legs, miss. What do you need?', 'Can you take five children?', /\bcan\s+you\s+take\s+(the\s+)?five\s+children\b/i, 'Three in the seat, two on my back. Easy!', ['You can take five children?', 'Can you take five childs?', 'Can you to take five children?']),
       t('free', 30, 'Ask how much it is today', "Three little girls! They're lighter than your shopping.", 'How much is it today?', /\bhow\s+much\s+is\s+it\b/i, "Nothing. I'm not working today. I'm just going the same way.", ['How much it is today?', 'How many is it today?', 'How much does it today?']),
       thanks('Ah Fu', 'Here we are! Only one short cut!', 'My legs say thank you, too.'),
@@ -82,7 +102,7 @@
     sunlift: [hi('Pearl', 'Going up! Oh, hi! Come in, come in!', 'Tell me everything. We have five floors.'),
       t('fifth', 'floor', 'Tell Pearl which floor you want', 'Which floor, please?', 'The fifth floor, please.', /\bfifth\s+floor\b/i, 'Fifth floor! Ice and music!', ['The five floor, please.', 'The floor fifth, please.', 'Fifth the floor, please.']),
       t('what', 'what', 'Ask what is on the fifth floor', 'Everybody goes to the fifth floor. Everybody!', "What's on the fifth floor?", /\bwhat('s|\s+is)\s+on\s+the\s+fifth\s+floor\b/i, "An ice rink and a dance hall. Ice! In June! I love it here.", ['What on the fifth floor is?', "What's in the fifth floor?", "What's on fifth the floor?"]),
-      t('toilet', 'toilet', 'Ask where the toilet is', 'You have a question. I can see it in your face.', 'Where is the toilet?', /\bwhere('s|\s+is)\s+the\s+toilet\b/i, 'Second floor, behind the hats. Everybody asks me that!', ['Where the toilet is?', 'Where is toilet the?', 'Where the toilet?']),
+      t('toilet', 'toilet', 'Ask where the toilet is', 'You have a question. I can see it in your face.', 'Where is the toilet?', /\bwhere('s|\s+is)\s+the\s+toilet\b/i, 'Second floor, behind the shoes. Everybody asks me that!', ['Where the toilet is?', 'Where is toilet the?', 'Where the toilet?']),
       t('work', 16, 'Ask who the boy works for', 'The boy with the cap? He carries flowers. Big, expensive ones!', 'Who does he work for?', /\bwho\s+does\s+(he|the\s+boy)\s+work\s+for\b/i, "A singer! Miss Bai, at the Paramount. I didn't tell you that.", ['Who he works for?', 'Who does he works for?', 'Who do he work for?']),
       thanks('Pearl', 'Here we are! Mind the step.', "You're welcome! Come and ride with me again!"),
       bye('Pearl', 'Going down! Are you coming?', 'Bye! Take the stairs, you look so strong!')],
@@ -97,8 +117,8 @@
       t('help', '', 'Ask if you can help', 'So much to wash, and only two hands!', 'Can I help you?', /\bcan\s+i\s+help(\s+you)?\b/i, 'You can sit down and eat. That helps me.', ['I can help you?', 'Can I to help you?', 'Can I helping you?']),
       t('tea', 'some', 'Ask for some tea', 'You look tired. Sit, sit.', 'Can I have some tea, please?', /\bcan\s+i\s+have\s+some\s+tea\b(?!s)/i, 'Tea? In this house you get tea and soup.', ['Can I have some teas, please?', 'I can have some tea, please?', 'Can I has some tea, please?']),
       t('key', 'which', 'Ask which key is yours', 'Keys, keys! Front door, back door, your door.', 'Which key is mine?', /\bwhich\s+(key|one)\s+is\s+mine\b/i, 'The small one. The big one is for my rice. Nobody touches my rice.', ['Which key mine is?', 'Which key is my?', 'Which is mine key?']),
-      t('room', 2, 'Ask Mrs Zhou for a room', "Yes? You're standing on my clean step.", 'Do you have a room?', /\bdo\s+you\s+have\s+(a|any)\s+rooms?\b/i, 'Upstairs, at the back. Does he always walk that fast the wrong way?', ['You have a room?', 'Do you has a room?', 'Do you have room a?']),
-      t('bowls', 13, 'Tell Mrs Zhou where he is', 'Two bowls, and only one of you. Where is he?', "He's at the wharf.", /\bat\s+the\s+wharf\b/i, 'My husband was lost for forty years. He said it was a short cut. ...Eat, my girl.', ["He's in the wharf at.", "He's at wharf the.", 'He at wharf.']),
+      t('room', 2, 'Ask Mrs Zhou for a room', "Yes? You're standing on my clean step.", 'Do you have a room for two?', /\bdo\s+you\s+have\s+(a|any)\s+rooms?\b/i, 'Upstairs, at the back. You have a room now. Is he always lost?', ['You have a room for two?', 'Do you has a room for two?', 'Do you have room a for two?']),
+      t('bowls', 13, 'Tell Mrs Zhou where he is', 'Two bowls, and only one of you. Where is he?', "He's at the wharf.", /\bat\s+the\s+wharf\b/i, 'My husband was lost for forty years. "It\'s a short cut!" ...Eat, my girl.', ["He's in the wharf at.", "He's at wharf the.", 'He at wharf.']),
       t('sister', 23, 'Ask her to visit her sister', 'My sister writes to me every week. The country is so quiet, she says!', 'Can you visit your sister?', /\bcan\s+you\s+visit\s+(your\s+sister|her)\b/i, "This summer? Why? It's hot there, too.", ['You can visit your sister?', 'Can you visits your sister?', 'Can you visit you sister?']),
       t('promise', 30, 'Ask her one more time', "I'm not crying. It's the onions.", 'Please visit your sister.', /^\W*(please,?\s+)?(can\s+you\s+)?visit\s+your\s+sister\b/i, 'Such a fuss! All right, all right. I promise.', ['Please visits your sister.', 'Please to visit your sister.', 'Please visit you sister.']),
       thanks('Mrs Zhou', 'Take some buns upstairs with you.', "Eat them hot. That's all I ask."),
@@ -122,14 +142,14 @@
     attic: [hi('Little Six', "Who is it? We're not here.", "...It's the lady from the shop."),
       t('names', 'what', "Ask the girls' names", 'These are my sisters. They never talk. ...They never stop talking.', 'What are your names?', /\bwhat\s+are\s+(your|their)\s+names\b/i, 'Big, Second, Third and Little. Little bites.', ['What your names are?', 'What is your names?', 'What are you names?']),
       t('snack', 'snack', 'Ask if they want a snack', "They're looking at your bag. Sorry.", 'Do you want a snack?', /\bdo\s+you\s+want\s+(a|some)\s+snacks?\b/i, 'One each! ...She took three. She always takes three.', ['Are you want a snack?', 'Do you wants a snack?', 'Do you want snack a?']),
-      t('photo', 20, 'Ask why he has your photo', "I don't have your bag. I sold it. I have this.", 'Why do you have my photo?', /\bwhy\s+do\s+you\s+have\s+(my\s+photo|it)\b/i, 'He looks like a dad. They like to look at him.', ['Why you have my photo?', 'Why do you has my photo?', 'Why you do have my photo?']),
+      t('photo', 20, 'Ask why he has your photo', "I don't have your bag. I sold it. I have this.", 'Why do you have this photo?', /\bwhy\s+do\s+you\s+have\s+((my|this|that)\s+photo|it|this)\b/i, "The man didn't want it. We do. He looks like a dad.", ['Why you have this photo?', 'Why do you has this photo?', 'Why you do have this photo?']),
       t('come', 28, 'Ask them to come with you', 'Why are you here? We gave you the photo.', 'Can you come with us?', /\bcan\s+you\s+come\s+with\s+us\b/i, "Why? ...You're scared. All right. But children don't sail alone.", ['You can come with us?', 'Can you coming with us?', 'Can you come with we?']),
       thanks('Little Six', "Here. I didn't bend it.", "It's nothing."),
       bye('Little Six', 'You can come back. But knock first.', 'Bye. Mind the third step. It bites.')],
     paramount: [hi('Miss Bai', 'Is the door open again? Nobody shuts doors here.', 'Sit down, if you like. Not on the dress.'),
       t('sing', 'what', 'Ask what she sings', 'I sing at nine, at ten and at eleven.', 'What do you sing?', /\bwhat\s+do\s+you\s+sing\b/i, 'Sad songs. People love to dance to sad songs.', ['What you sing?', 'What does you sing?', 'What do you sings?']),
-      t('bag', 17, 'Say why you want the boy', 'Little Six? Why do you want him?', 'He has my bag.', /\bhe\s+has\s+my\s+(bag|photo)\b/i, 'Then it is sold. He has four sisters.', ['He have my bag.', 'He has me bag.', 'He is has my bag.']),
-      t('photo', 17, 'Tell her what you want', 'And now? Are you going to tell the police?', 'No. I want my photo.', /\bi\s+want\s+(my|the|a)\s+photo\b/i, '...A photo. Nobody ever comes here for a photo.', ['No. I wants my photo.', 'No. I want me photo.', 'No. I am want my photo.']),
+      t('bag', 17, 'Say why you want the boy', 'Little Six? Why do you want him?', 'Because he has my bag.', /\bhe\s+has\s+my\s+(bag|photo)\b/i, 'Then the bag is sold. He has four sisters.', ['Because he have my bag.', 'Because he has me bag.', 'Because of he has my bag.']),
+      t('photo', 17, 'Tell her what you want', 'And now? Do you want to tell the police?', 'No. I want my photo.', /\bi\s+want\s+(my|the|a)\s+photo\b/i, '...A photo. Nobody ever comes here for a photo.', ['No. I wants my photo.', 'No. I want me photo.', 'No. I am want my photo.']),
       t('flowers', 19, 'Ask when the flowers come', "You again! No, I can't tell you where he lives.", 'When do the flowers come?', /\bwhen\s+do\s+the\s+flowers\s+come\b(?!s)/i, 'At six. And then a boy walks home. I said nothing.', ['When the flowers come?', 'When does the flowers come?', 'When do the flowers comes?']),
       t('ring', 25, 'Ask where her ring is', "You're looking at my hand.", 'Where is your ring?', /\bwhere('s|\s+is)\s+your\s+ring\b/i, 'It is sending my mother and father to the sea for the summer.', ['Where your ring is?', 'Where is you ring?', 'Where are your ring?']),
       t('girls', 29, 'Ask her to take the four girls', "My parents are leaving tomorrow. I'm staying here.", 'Can you take four girls?', /\bcan\s+you\s+take\s+(the\s+)?four\s+girls\b/i, "And you can't tell me why. ...All right. I have four nieces now.", ['You can take four girls?', 'Can you take four girl?', 'Can you to take four girls?']),
@@ -140,7 +160,7 @@
       t('which', 'which', 'Ask which ship it is', 'No, no, not that one! That one is full of fish.', 'Which ship is it?', /\bwhich\s+(ship|one)\s+is\s+it\b/i, "The white one. The one that doesn't smell.", ['Which ship it is?', 'Which the ship is it?', 'Which ship does it?']),
       t('safe', 'safe', 'Ask if the ship is safe', 'I sleep on that ship myself.', 'Is it safe?', /\bis\s+(it|the\s+ship)\s+safe\b/i, "The ship is very safe. The soup is not.", ['It is safe?', 'Is safe it?', 'Does it safe?']),
       t('daniel', 18, 'Ask where Daniel is', "Lunch? For me? No. It's never for me.", 'Where is Daniel?', /\bwhere('s|\s+is)\s+(daniel|he)\b/i, 'The young man with the wrong box? By the gate.', ['Where Daniel is?', 'Where does Daniel?', 'Where are Daniel?']),
-      t('cost', 23, 'Ask how much a ticket costs', 'Two people, going south? Look at the board, please.', 'How much does a ticket cost?', /\bhow\s+much\s+(does\s+a\s+ticket\s+cost|is\s+a\s+ticket)\b(?!s)/i, 'Three hundred each. No, not two hundred. No.', ['How much a ticket costs?', 'How much does a ticket costs?', 'How much do a ticket cost?']),
+      t('cost', 23, 'Ask the price of two tickets', 'Two people, going south? Look at the board, please.', 'How much do two tickets cost?', /\bhow\s+much\s+(do\s+(two\s+|the\s+)?tickets\s+cost|does\s+(a|one)\s+ticket\s+cost|are\s+(two\s+|the\s+)?tickets|is\s+(a|one)\s+ticket)\b(?!s)/i, 'Three hundred each. No, not two hundred. No.', ['How much two tickets cost?', 'How much does two tickets cost?', 'How much do two ticket cost?']),
       t('five', 25, 'Ask if five children can go', 'Tickets for children? How many children?', 'Can five children go?', /\bcan\s+(five|the)\s+children\s+(go|come)\b(?!e?s)/i, 'With a mother or a father, yes. Alone? No. No, no, no.', ['Five children can go?', 'Can five childs go?', 'Can five children goes?']),
       t('tickets', 27, 'Ask for two tickets', 'The next boat south is in August. So? How many for this one?', 'Can I have two tickets, please?', /\bcan\s+(i|we)\s+have\s+two\s+tickets\b/i, 'Yes. ...I said yes. Please tell nobody.', ['I can have two tickets, please?', 'Can I have two ticket, please?', 'Can I has two tickets, please?']),
       t('us', 30, 'Tell Mr Ho who the children are with', 'All these children! Who are they with?', "They're with us!", /\b(they're|they\s+are)\s+with\s+(us|me)\b/i, 'With you, with the singer, with the cook... Fine! Get on! All of you!', ['They with us!', "They're with we!", "They're with our!"]),
@@ -155,13 +175,19 @@
   };
   Object.keys(TALK).forEach(function (id) { SHOPS[id].talk = TALK[id]; });
 
-  // Real-life missions: the line of the day she says to him (plans/06-june/story.md, "The 30 days").
-  var MISSIONS = ['Can you help me?', 'Do you have a room?', "What's in the bag?", 'Can you take me to the shop?', 'Do you have any soap?',
-    "It's next to the stairs.", 'Where is the police station?', "What's in the box?", "It's next to the exit.", 'Who is that person?',
-    'When does the train come?', 'Where are you?', 'Which one is it?', 'How do we get there?', "It's on the fifth floor.",
-    'Who do you work for?', 'Why do you want it?', 'Excuse me. Which bus is this?', "What's your address?", 'Why do you have my photo?',
-    'Do you have any sisters?', 'What does it say?', 'How much does it cost?', 'What month is it?', 'When do you come home?',
-    "What's that in the window?", 'Can I have two tickets, please?', 'Can you come with me?', 'Who can help them?', 'Where are we going?'];
+  // Real-life missions: the line of the day (the final list: plans/06-june/english-check.md, section 2). She also builds it, or
+  // a part of it, that day: in the day's own row at a place, or in her answer to him in the evening.
+  var MISSIONS = [
+    "I lost my bag. Can you help me, please?", "Do you have a room for two? We're very tired.", "What is in my bag? A photo of my dad.",
+    "I need a towel. Can you take me to the shop?", "Do you have any soap? I need a toothbrush, too.", "Which floor do you want, madam? The lift is opposite.",
+    "Where is the police station? This is the post office!", "What is in it? Some soap, a towel and a photo.", "Where is the bench? It's next to the exit.",
+    "Who is that boy? I don't know his name.", "When does the boy come? At twelve, with the train.", "Where is Daniel? I'm at the bench, and he isn't here.",
+    "Which boy is it? The small one with the grey cap.", "How does he get to Nanjing Road? He takes the tram.", "Is he on the fifth floor? I can see his cap!",
+    "Who does he work for? He takes flowers to a singer.", "I need him because he has my photo. Where is he?", "Excuse me. Which ship is this for? The one on the left?",
+    "What is his address? It's behind this shop, up the stairs.", "Why do you have this photo? It's mine. He's my dad.", "Why does he take things? Because he has four small sisters.",
+    "Do I want the police? No, because he's a good brother.", "How much do two tickets cost? We don't have a lot of money.", "Why am I sad? Don't ask me, because I can't tell you.",
+    "Your song is beautiful. But where is your ring, Miss Bai?", "What is that in the window? Is it Miss Bai's ring?", "Can I have two tickets, please? When does the ship go?",
+    "Can you come with us? Please say yes, and don't ask why.", "Can you take five children? Why not? Who can I ask?", "Where does this ship go? I don't know, but I can ask."];
   // June has no phone: his morning text is a note on the pillow (on the cold days, under the door). The notes are the
   // text-m6-d<day> rows of curriculum/lines/06-june.csv; the short form the level needs is read from them.
   var TEXTS = (window.LINES ? LINES.lines : []).filter(function (r) { return r.month === 6 && r.format === 'text'; })
@@ -170,23 +196,56 @@
   // Where he waits each evening (ui/parts/pickup.js; the spots are the `wait` map in places/shanghai.js; the nights are in
   // story.md, "His evening", and the lines are pickup-m6-d<day>). Cold and alone 12 to 16; 25 and 28 he works on for the
   // children, and she knows where he is. with: who stands beside him; the keepers go home at night, so they are named here (18: the stranger he asks). hold: napkin is his map (3, 6) and Mr Ding's newspaper (22), letter is the
-  // stamp (7), his pay (16) and the tickets (27).
+  // stamp (7), his pay (16) and the tickets (27); 17 is the black umbrella he bought that afternoon (November's damaged one).
+  // wear 'shhim': straight from the wharf, in his work shirt, braces and cap (places/shanghai-cast.js)
   var PICKUP = {
     1: { at: 'board' }, 2: { at: 'wronglane' }, 3: { at: 'tramstop', hold: 'napkin' }, 4: { at: 'sun' }, 5: { at: 'bridge' },
-    6: { at: 'news', with: 'shding', hold: 'napkin' }, 7: { at: 'gpo', hold: 'letter' }, 8: { at: 'water', with: 'shtang' }, 9: { at: 'wharfgate', with: 'shboss' }, 10: { at: 'wonton', with: 'shwen' },
+    6: { at: 'news', with: 'shding', hold: 'napkin' }, 7: { at: 'gpo', hold: 'letter' }, 8: { at: 'water', with: 'shtang' }, 9: { at: 'wharfgate', with: 'shboss', wear: 'shhim' }, 10: { at: 'wonton', with: 'shwen' },
     11: { at: 'bench' }, 12: { at: 'bridge', alone: true, sad: true }, 13: { at: 'creek', alone: true, sad: true },
-    14: { at: 'wonton', with: 'shwen', prop: 'bowls', alone: true, sad: true }, 15: { at: 'wharfgate', with: 'shboss', sleep: true, alone: true, sad: true },
-    16: { at: 'window', hold: 'letter', alone: true, sad: true }, 17: { at: 'paramount' }, 18: { at: 'tramstop', with: 'shman1' }, 19: { at: 'waterback' },
-    20: { at: 'atticstairs', with: 'shsix' }, 21: { at: 'wonton', with: 'shwen', prop: 'bowls' }, 22: { at: 'news', with: 'shding', hold: 'napkin' }, 23: { at: 'steamerline', with: 'shho' },
-    24: { at: 'customs' }, 25: { at: 'wharfgate', with: 'shboss', alone: true }, 26: { at: 'pawn' }, 27: { at: 'steamerline', with: 'shho', hold: 'letter' },
-    28: { at: 'wharfside', alone: true }, 29: { at: 'galley', with: 'shcook', hold: 'rice' }, 30: { at: 'rail' }
+    14: { at: 'wonton', with: 'shwen', prop: 'bowls', alone: true, sad: true }, 15: { at: 'wharfgate', with: 'shboss', wear: 'shhim', sleep: true, alone: true, sad: true },
+    16: { at: 'window', hold: 'letter', alone: true, sad: true }, 17: { at: 'paramount', hold: 'umbrella' }, 18: { at: 'tramstop', with: 'shman1' }, 19: { at: 'waterback' },
+    20: { at: 'atticstairs', with: 'shsix' }, 21: { at: 'wonton', with: 'shwen', prop: 'bowls' }, 22: { at: 'news', with: 'shding', hold: 'napkin' }, 23: { at: 'steamerline', with: 'shho', wear: 'shhim' },
+    24: { at: 'customs' }, 25: { at: 'wharfgate', with: 'shboss', wear: 'shhim', alone: true }, 26: { at: 'pawn' }, 27: { at: 'steamerline', with: 'shho', wear: 'shhim', hold: 'letter' },
+    28: { at: 'wharfside', wear: 'shhim', alone: true }, 29: { at: 'galley', with: 'shcook', hold: 'rice' }, 30: { at: 'rail' }
   };
   Object.keys(PICKUP).forEach(function (d) { PICKUP[d].place = 'shanghai'; });
 
+  // The weather (js/alive.js and js/core/light.js read DATA.TOWN.days, January's list of twelve): June is hazy and dry until the
+  // first plum rain on the evening of day 17. Then it rains on day 19 as well, and on day 26, when the ring is in the window.
+  function wet() { var S = window.ET && ET.S && ET.S(); return !!S && (S.day === 17 ? S.phase === 'nap' : S.day === 19 || S.day === 26); }
+  var use = Levels.use, dryDays = D.TOWN && D.TOWN.days;
+  if (dryDays) {
+    var wetDays = dryDays.map(function (d) { return Object.defineProperty(Object.assign({}, d), 'rain', { enumerable: true, get: wet }); });
+    Levels.use = function () { var n = use.apply(Levels, arguments); D.TOWN.days = n === 6 ? wetDays : dryDays; return n; };   // (another month gets its own list back)
+  }
+
   Levels.add(6, {
     name: 'June', story: 'June', place: 'shanghai', home: 'shanghai', weekday1: 'Tuesday',
-    level: { places: ['shanghai'] },
-    shops: SHOPS, people: {}, plan: PLAN, gift: { day: 30, shop: 'wharf' },
+    // objectiveLang is '' on purpose: January's 'zh' would carry over (Levels.apply), and June's goals are English.
+    // help 'off': from May on no Chinese help line (plans/subtitle-fade-plan.md).
+    level: {
+      help: 'off',
+      places: ['shanghai'], costume: window.SH && SH.costume, objectiveLang: '',   // her 1937 clothes: places/shanghai-cast.js
+      notes: true,                                   // no phone here: his morning text is a paper note (formats/text.js)
+      late: ['paramount', 'wonton'],                 // these two stay open in the evening (js/main.js, Town.isOpen)
+      rent: { landlord: 'Mrs Zhou' },                // the back room, every ten days (game/life/rent.js, plans/economy.md)
+      // The bag (plans/inventory.md, "June: the bag is gone"). Stolen on day 1; the new one comes from the Sun on day 11. Dad's
+      // photo is away from its pocket until day 20. The marble of day 30 is the keepsake, so it is in the bag's own file.
+      // Two tickets for the Morning Star, 25 coins after each day's work from day 6, and Mr Ma's last pay on day 27 makes it 600:
+      // "Two tickets: 175 of 600 coins" under Today's mission and in her bag (ui/parts/mission.js). On the other days it is the rent.
+      saving: { name: 'Two tickets', total: 600, step: 25, from: 6, by: 27 },
+      noBag: [1, 10], noPhoto: [1, 19],
+      bag: [
+        { id: 'soap6', from: 5, out: 21, word: 'soap', name: 'a bar of soap', line: 'It smells like tea.' },
+        { id: 'brush6', from: 5, word: 'toothbrush', name: 'my new toothbrush', line: 'I asked for it. It works!' },
+        { id: 'pen6', from: 7, word: 'pen', name: 'a pen', line: 'For all my questions.' },
+        { id: 'paper6', from: 7, out: 9, word: 'paper', name: 'some paper', line: 'Seven sheets. One for every question.' },
+        { id: 'list6', from: 8, out: 21, pic: 'list', name: 'my list', line: 'What is in my bag? A photo of my dad.' },
+        { id: 'towel6', from: 8, word: 'towel', name: 'a new towel', line: 'Not the green one.' },
+        { id: 'tickets6', from: 27, out: 30, pic: 'tickets', name: 'two tickets', line: 'The Morning Star. Day thirty, at night.' }
+      ]
+    },
+    shops: SHOPS, people: {}, plan: PLAN, gift: { day: 30, shop: 'wharf' }, newWords: newWords,
     missions: MISSIONS, texts: TEXTS, pickup: PICKUP, snippets: [], ready: false
   });
 })();

@@ -609,7 +609,7 @@ const FACES={'Nurse Amy':'spring-nurse','Ben':'spring-barista','May':'face-may',
  'Mr Ho':'face-ho','Farmer Jo':'face-jo','Uncle Bo':'face-bo','Lily':'face-lily','Miss Chen':'face-chen','Mr Tam':'face-tam'};
 Runner.prototype.drawCard=function(c){
  const g=this.game,cd=g.card,t=this.t;
- if(FACES[cd.host])cd.face='assets/characters/'+FACES[cd.host]+'.png';// one painted face per person, whatever the game passed (May's card was still the old man's, 18 Dec)
+ if(FACES[cd.host]&&!/\/face-bj-/.test(cd.face||''))cd.face='assets/characters/'+FACES[cd.host]+'.png';// one painted face per person, whatever the game passed (May's card was still the old man's, 18 Dec); a face in Bianjing's clothes stays (the month of May)
  if(cd.who===undefined)cd.who=(!cd.face&&!cd.art&&hostWho(cd.host))||null;
  if(!this.view){c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;}
  frame(c,26,22,268,136,'#e9b949');frame(c,29,25,262,130,'#fdf8ec');
