@@ -54,34 +54,34 @@ g.rect(0,20,1,4,'.').rect(0,21,1,2,'=').rect(W-1,20,1,4,'.').rect(W-1,21,1,2,'='
    Lesson buildings keep their ids (cafe, lumi, clinic, mart, home), so lessons, saves and the playthrough check work. */
 const B=[
  // Temple Lane row
- {id:'school',name:'School',kind:'school',x:3,y:4,w:10,h:6,dx:8,wall:'#f2e6c8',band:'#3d6895',roof:'#b2513a',open:1,npc:'look-2',who:'Miss Chen',say:'Hello! The children are in class. Come back after school!'},
+ {id:'school',name:'School',kind:'school',x:3,y:4,w:10,h:6,dx:8,wall:'#f2e6c8',band:'#3d6895',roof:'#b2513a',open:1,npc:'look-2',who:'Miss Chen',voice:'chen',say:'Hello! The children are in class. Come back after school!'},
  {id:'stationery',name:'Pens',kind:'shop',x:20,y:5,w:5,h:5,dx:23,wall:'#fdf3e0',band:'#3f8a52',roof:'#6f8a7e',awning:['#3f8a52','#fbf0d6'],open:1,npc:'student',say:'Hi! We have pens, paper and stickers.'},
  {id:'bookshop',name:'Books',kind:'shop',x:26,y:5,w:5,h:5,dx:29,wall:'#efe3d0',band:'#7a3a5a',roof:'#5e3a24',open:1,npc:'grandma',say:'Hello, dear. Take your time and look around.'},
  {id:'laundromat',name:'Wash',kind:'shop',x:31,y:4,w:6,h:6,dx:35,wall:'#e6eef6',band:'#3d6895',roof:'#7a7a72',awning:['#85aacc','#f3f5f6'],open:1,npc:'passer-lily',say:'Hi! The machines are all busy today.'},
  {id:'temple',name:'Temple',kind:'temple',x:42,y:4,w:7,h:6,dx:45,wall:'#c8443a',band:'#f1d413',roof:'#3f8a52',open:1,npc:'grandma',who:'the temple keeper',say:'Welcome. You can make a wish at the tree.'},
- {id:'farmhouse',name:'Farm',kind:'farmhouse',x:55,y:3,w:5,h:5,dx:56,wall:'#f2e2c4',band:'#8a4a32',roof:'#b2513a',open:1,npc:'jo',who:'Farmer Jo',say:'Hello! The hens are laying well today.'},
+ {id:'farmhouse',name:'Farm',kind:'farmhouse',x:55,y:3,w:5,h:5,dx:56,wall:'#f2e2c4',band:'#8a4a32',roof:'#b2513a',open:1,npc:'jo',who:'Farmer Jo',voice:'jo',say:'Hello! The hens are laying well today.'},
  {id:'barn',name:'Barn',kind:'barn',x:61,y:2,w:5,h:4,dx:63,wall:'#b2513a',band:'#f3efe2',roof:'#6f6a5e',dy:6},
  // Old Street, north side
- {id:'bakery',name:'Bakery',kind:'shop',x:2,y:15,w:6,h:5,dx:7,wall:'#fbeed6',band:'#c08a4e',roof:'#8a4a32',awning:['#c08a4e','#fbf0d6'],open:1,npc:'grandma',who:'Mrs Lee',say:'Good morning! The bread is still warm.'},
+ {id:'bakery',name:'Bakery',kind:'shop',x:2,y:15,w:6,h:5,dx:7,wall:'#fbeed6',band:'#c08a4e',roof:'#8a4a32',awning:['#c08a4e','#fbf0d6'],open:1,npc:'grandma',who:'Mrs Lee',voice:'mrslee',say:'Good morning! The bread is still warm.'},
  {id:'cafe',name:'Café',x:9,y:15,w:6,h:5,wall:'#f4ecd8',band:'#5a3a22',roof:'#8a4a32',awning:['#ce2e32','#fbf0d6'],open:1,word:'café'},
  {id:'lumi',name:'Lumi',x:20,y:15,w:6,h:5,wall:'#fff5f8',band:'#b0527a',roof:'#7a3a5a',awning:['#e8a0b4','#fff5f8'],open:1},
  {id:'barber',name:'Barber',kind:'shop',x:27,y:15,w:4,h:5,dx:29,wall:'#eef3f6',band:'#2b3e5c',roof:'#3d4f6e',awning:['#ce2e32','#f3f5f6'],open:1,npc:'office-man',who:'Mr Kwok',say:'Hello! A little shorter today?'},
- {id:'flowers',name:'Flowers',kind:'stall',x:32,y:16,w:3,h:4,dx:34,wall:'#f3c9d6',band:'#3f8a52',roof:'#e8a0b4',open:1,npc:'passer-lily',who:'Lily',say:'Hi! These roses came in this morning.'},
+ {id:'flowers',name:'Flowers',kind:'stall',x:32,y:16,w:3,h:4,dx:34,wall:'#f3c9d6',band:'#3f8a52',roof:'#e8a0b4',open:1,npc:'passer-lily',who:'Lily',voice:'lily',say:'Hi! These roses came in this morning.'},
  {id:'mart',name:'Shop',x:47,y:15,w:7,h:5,wall:'#eef3e2',band:'#e87820',roof:'#7a7a72',awning:['#e87820','#fbf0d6'],open:1,word:'shop'},
- {id:'noodles',name:'Noodles',kind:'shop',x:55,y:15,w:6,h:5,dx:58,wall:'#f6e2c6',band:'#ce2e32',roof:'#5e3a24',awning:['#ce2e32','#faeb66'],open:1,npc:'waiter',who:'Uncle Bo',say:'Hi! Sit down. The soup is hot today.'},
+ {id:'noodles',name:'Noodles',kind:'shop',x:55,y:15,w:6,h:5,dx:58,wall:'#f6e2c6',band:'#ce2e32',roof:'#5e3a24',awning:['#ce2e32','#faeb66'],open:1,npc:'waiter',who:'Uncle Bo',voice:'unclebo',say:'Hi! Sit down. The soup is hot today.'},
  {id:'clinic',name:'Clinic',x:72,y:15,w:6,h:5,wall:'#fafafa',band:'#3aa66a',roof:'#6f8a7e',open:1,word:'clinic'},
  // Home Lane
  {id:'home',name:'Home',x:3,y:25,w:6,h:5,wall:'#f2e2c4',band:'#6b7fa8',roof:'#3d5a9a',open:1,word:'home'},
  {id:'fong',name:'Fong',kind:'house',x:14,y:25,w:5,h:5,dx:16,wall:'#e8d8c0',band:'#7a4a2e',roof:'#8a4a32',npc:'grandma',who:'Auntie Fong'},
  {id:'ho',name:'Ho',kind:'house',x:29,y:25,w:4,h:5,dx:31,wall:'#dfe6d4',band:'#3a704f',roof:'#3d5a9a'},
  // Harbour Steps path
- {id:'tailor',name:'Tailor',kind:'shop',x:51,y:25,w:6,h:5,dx:55,wall:'#f3e8f0',band:'#6b4a8a',roof:'#4a3a5e',awning:['#b0527a','#fff5f8'],open:1,npc:'boutique-owner',who:'Mrs Yip',say:'Hello! Do you need anything sewn today?'},
+ {id:'tailor',name:'Tailor',kind:'shop',x:51,y:25,w:6,h:5,dx:55,wall:'#f3e8f0',band:'#6b4a8a',roof:'#4a3a5e',awning:['#b0527a','#fff5f8'],open:1,npc:'boutique-owner',who:'Mrs Yip',voice:'yip',say:'Hello! Do you need anything sewn today?'},
  {id:'lau',name:'Lau',kind:'tong',x:58,y:24,w:6,h:6,dx:62,wall:'#e6d2b0',band:'#5e3a24',roof:'#6f6a5e'},
  {id:'kwan',name:'Kwan',kind:'tong',x:65,y:24,w:5,h:6,dx:68,wall:'#d6dfe6',band:'#3d4f6e',roof:'#6f6a5e'},
  // Harbour Road
- {id:'fish',name:'Fish',kind:'stall',x:27,y:32,w:6,h:4,dx:30,wall:'#d9eef6',band:'#2f6cb8',roof:'#85aacc',open:1,npc:'look-11',who:'Uncle Chan',say:'Fresh fish! Caught this morning!'},
- {id:'shoes',name:'Shoes',kind:'shop',x:40,y:31,w:5,h:5,dx:42,wall:'#efe3d0',band:'#5e3a24',roof:'#8a4a32',open:1,npc:'office-man',who:'Uncle Ming',say:'Hello! Are your shoes all right?'},
- {id:'boathut',name:'Boats',kind:'hut',x:70,y:33,w:6,h:4,dx:74,wall:'#c08a4e',band:'#2f6cb8',roof:'#3d5a9a',open:1,npc:'look-4',who:'Mr Tam',say:'Hi! The sea is so calm today.'}
+ {id:'fish',name:'Fish',kind:'stall',x:27,y:32,w:6,h:4,dx:30,wall:'#d9eef6',band:'#2f6cb8',roof:'#85aacc',open:1,npc:'look-11',who:'Uncle Chan',voice:'chan',say:'Fresh fish! Caught this morning!'},
+ {id:'shoes',name:'Shoes',kind:'shop',x:40,y:31,w:5,h:5,dx:42,wall:'#efe3d0',band:'#5e3a24',roof:'#8a4a32',open:1,npc:'office-man',who:'Uncle Ming',voice:'ming',say:'Hello! Are your shoes all right?'},
+ {id:'boathut',name:'Boats',kind:'hut',x:70,y:33,w:6,h:4,dx:74,wall:'#c08a4e',band:'#2f6cb8',roof:'#3d5a9a',open:1,npc:'look-4',who:'Mr Tam',voice:'tam',say:'Hi! The sea is so calm today.'}
 ];
 
 /* ---------- things ---------- */
@@ -166,12 +166,12 @@ const spots=[
    Each stands on open ground, never just north of a tree, the minibus or a building, where only a head would show
    (realism review #5, 18 Dec: Grandpa Lau and Mr Wu were behind the banyan, Farmer Jo behind a farm tree). */
 const people=[
- {id:'lau',who:'passer-lee',x:36,y:18,dir:'down',name:'Grandpa Lau',say:["Hello! Have you read the news today?","The old tree is older than me!","Lovely day for sitting outside."]},
- {id:'fong',who:'grandma',x:15,y:31,dir:'down',name:'Auntie Fong',say:["Good morning, neighbour!","Have you eaten yet?","Come and play cards with me later."]},
- {id:'chen',who:'look-2',x:13,y:11,dir:'down',name:'Miss Chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
- {id:'jo',who:'jo',x:60,y:10,dir:'down',name:'Farmer Jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
- {id:'ho',who:'look-10',x:54,y:20,dir:'down',name:'Mr Ho',say:["These boxes are heavy!","I bring fruit to the corner shop every morning."]},
- {id:'wu',who:'wu',x:43,y:18,dir:'down',name:'Mr Wu',say:["Hello! Do you play cards?","I sit under this tree every afternoon."]}];
+ {id:'lau',who:'passer-lee',x:36,y:18,dir:'down',name:'Grandpa Lau',voice:'lau',say:["Hello! Have you read the news today?","The old tree is older than me!","Lovely day for sitting outside."]},
+ {id:'fong',who:'grandma',x:15,y:31,dir:'down',name:'Auntie Fong',voice:'fong',say:["Good morning, neighbour!","Have you eaten yet?","Come and play cards with me later."]},
+ {id:'chen',who:'look-2',x:13,y:11,dir:'down',name:'Miss Chen',voice:'chen',say:["Hello! The children love the hopscotch.","School finishes at three today."]},
+ {id:'jo',who:'jo',x:60,y:10,dir:'down',name:'Farmer Jo',voice:'jo',say:["Hi there! The hens are busy today.","The apples on the hill are nearly ready."]},
+ {id:'ho',who:'look-10',x:54,y:20,dir:'down',name:'Mr Ho',voice:'ho',say:["These boxes are heavy!","I bring fruit to the corner shop every morning."]},
+ {id:'wu',who:'wu',x:43,y:18,dir:'down',name:'Mr Wu',voice:'wu',say:["Hello! Do you play cards?","I sit under this tree every afternoon."]}];
 
 /* ---------- town life (js/alive.js) ---------- */
 const alive={

@@ -9,13 +9,18 @@ const Snd={muted:false,voice:null,
  tts(text,slow){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(String(text).replace(/¥(\d+)/g,'$1 yuan'));u.lang='en-US';u.rate=slow?.6:.85;
    const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang)&&v.localService)||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
    let done=false;const end=()=>{if(!done){done=true;res()}};u.onend=u.onerror=end;setTimeout(end,1500+text.length*120);speechSynthesis.speak(u)}catch(e){res()}})},
+ // Her own name can't be recorded: "Good morning, Mei!" is said as "Good morning!" in the recorded voice, never whole in the robot voice (the screen keeps the name).
+ noName(text){const n=window.ET&&ET.S&&(ET.S()||{}).name;return n?String(text).split(', '+n).join(''):text},
+ // The same for her own money, which is a new number every day: "Rent: ¥300 on day 10. You have ¥495." is said without the second sentence.
+ noMoney(text){return String(text).replace(/\s*\b(You have|There is) (¥\d+|\d+ coins?)( left)?\./g,'').replace(/, but you have (¥\d+|\d+ coins?)\./,'.').trim()},
  // Says one line. voice is a key from the voice manifest ("nar", "ben", ...). Resolves when it ends.
  say(text,voice,slow){if(Snd.muted||TEST||!text)return Promise.resolve();Snd.stop();
   // a microphone held open between tries turns the speaker down: let it go before the game speaks (speech/mic.js)
   try{if(window.SpeechMic&&SpeechMic.release)SpeechMic.release()}catch(e){}
   const M=window.VOICE_MANIFEST||{};
   // Snd.voice = the shopkeeper she is with: plain words are said in that voice when a recording exists.
-  const f=((!voice||voice==='nar')&&Snd.voice&&M[Snd.voice+'|'+text])||M[(voice||'nar')+'|'+text]||M['nar|'+text];
+  const file=t=>((!voice||voice==='nar')&&Snd.voice&&M[Snd.voice+'|'+t])||M[(voice||'nar')+'|'+t]||M['nar|'+t];
+  const f=file(text)||file(Snd.noName(text))||file(Snd.noMoney(text));
   if(!f)return Snd.tts(text,slow);
   return new Promise(res=>{const a=Snd.el||new Audio();a.onended=a.onerror=null;a.src='audio/voice/'+f;cur=a;a.playbackRate=slow?.7:1;let done=false;const end=()=>{if(!done){done=true;res()}};
    a.onended=end;a.onerror=()=>{Snd.tts(text,slow).then(end)};setTimeout(end,8000);a.play().catch(()=>end())})},

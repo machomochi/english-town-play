@@ -5808,5 +5808,17 @@ window.VOICE_MANIFEST=Object.assign(window.VOICE_MANIFEST||{},{
 "bjm3|I have all four stamps. I've never been so proud.": "bjm3/i-have-all-four-stamps-i-ve-ne-4701.mp3",
 "surfer|Goodbye, snow. It was nice to meet you once.": "surfer/goodbye-snow-it-was-nice-to-me-1d87.mp3",
 "nar|One line tonight. Old Street. I read it four times.": "nar/one-line-tonight-old-street-i--240e.mp3",
-"nar|It is empty. It sounds much bigger now.": "nar/it-is-empty-it-sounds-much-big-fe07.mp3"
+"nar|It is empty. It sounds much bigger now.": "nar/it-is-empty-it-sounds-much-big-fe07.mp3",
+"nar|I'd like to make an appointment for next Friday, please. Today is Friday too, but I think you mean another one.": "nar/i-d-like-to-make-an-appointmen-8c68.mp3",
+"nar|They cancelled my appointment, so I'd like to make a new one. Is next Friday possible? Could you confirm it, please?": "nar/they-cancelled-my-appointment--8c78.mp3",
+"nar|I'd like to make an appointment with the doctor, because my boyfriend has a cough. Could he come with me this morning?": "nar/i-d-like-to-make-an-appointmen-a1b3.mp3",
+"nar|If you rest and keep warm, you'll be better by Friday. You should listen to the doctor, not to the pirate.": "nar/if-you-rest-and-keep-warm-you--14bc.mp3",
+"nar|I'd like to change my appointment to three o'clock, because I work in the mornings. Could you confirm that for me, please?": "nar/i-d-like-to-change-my-appointm-968d.mp3",
+"nar|Sorry, could you repeat that, please? I understood the first half, but the second half was as fast as a train.": "nar/sorry-could-you-repeat-that-pl-d088.mp3",
+"nar|I'd like to return this dress, because it belongs to the film. I'd like to keep this pin, because Lady Wei gave it to me.": "nar/i-d-like-to-return-this-dress--421c.mp3",
+"nar|I'd like to return this robe, because I don't like the colour. It's my real reason, and in May I couldn't say it.": "nar/i-d-like-to-return-this-robe-b-d281.mp3",
+"nar|I'd like to return this umbrella. It's damaged, because we took it to the island in a storm. I don't need a refund.": "nar/i-d-like-to-return-this-umbrel-0402.mp3",
+"nar|I'd like to return this ring, because it has a long way to go. If I keep it, my mother will never get it.": "nar/i-d-like-to-return-this-ring-b-d0f0.mp3",
+"nar|Friday is too late for us, because we have to leave on Tuesday. Could I see her tomorrow, if she has five minutes?": "nar/friday-is-too-late-for-us-beca-d84c.mp3",
+"nar|If I can't get an appointment, I should talk to her at breakfast. She might be angry with me, but she has to eat!": "nar/if-i-can-t-get-an-appointment--1e76.mp3"
 });

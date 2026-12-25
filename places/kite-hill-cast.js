@@ -50,7 +50,7 @@
   } });
   // the walk home, with him on her back, in the same clothes (tools/draft/september/carry.py; on hat days he wears the hat)
   Object.defineProperty(KH.costume, 'her-carry', { enumerable: true, get: function () { return 'kh-her-carry' + String(KH.costume.her).slice(6); } });
-  if (window.Actors) { ['', '-yellow', '-check', '-dress', '-hat'].forEach(function (k) { Actors.WHO['kh-her-carry' + k] = { walk: 1, fh: 80, world: 9 }; }); }
+  if (window.Actors) { ['', '-yellow', '-check', '-dress', '-hat'].forEach(function (k) { Actors.WHO['kh-her-carry' + k] = { walk: 1, fh: 72, world: 9 }; }); }
   // their painted faces on the talk screen in the same clothes, six looks each (soft-kh-*.png, tools/draft/september/moods.py); she takes the hat off to talk
   KH.heads = { bf: 'kh-him' }; KH.looks = ['her', 'bf'];
   Object.defineProperty(KH.heads, 'her', { enumerable: true, get: function () { return String(KH.costume.her).replace('-hat', ''); } });

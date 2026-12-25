@@ -43,32 +43,32 @@ g.rect(8,0,2,1,'d').rect(38,44,3,1,'a').rect(W-1,34,1,2,'a');
    Lesson places keep the shop ids of game/levels/02-february.js. */
 const B=[
  // Wet Market Hall: stalls under the roof
- {id:'veg',name:'Vegetables',kind:'stall',x:3,y:16,w:5,h:3,wall:'#dff0d0',band:'#3f8a52',roof:'#86c96a',open:1,npc:'grandma',who:'Auntie Ping',say:'Come, come! Everything is fresh this morning.'},
- {id:'fishmarket',name:'Fish',kind:'stall',x:10,y:16,w:5,h:3,wall:'#d9eef6',band:'#2f6cb8',roof:'#85aacc',open:1,npc:'nurse',who:'Auntie Kam',say:'Fresh fish! My brother caught these this morning!'},
+ {id:'veg',name:'Vegetables',kind:'stall',x:3,y:16,w:5,h:3,wall:'#dff0d0',band:'#3f8a52',roof:'#86c96a',open:1,npc:'grandma',who:'Auntie Ping',voice:'ping',say:'Come, come! Everything is fresh this morning.'},
+ {id:'fishmarket',name:'Fish',kind:'stall',x:10,y:16,w:5,h:3,wall:'#d9eef6',band:'#2f6cb8',roof:'#85aacc',open:1,npc:'nurse',who:'Auntie Kam',voice:'kam',say:'Fresh fish! My brother caught these this morning!'},
  {id:'tofu',name:'Tofu',kind:'stall',x:3,y:21,w:5,h:3,wall:'#f6f0dc',band:'#c08a4e',roof:'#e8c48a'},
  {id:'meat',name:'Meat',kind:'stall',x:10,y:21,w:5,h:3,wall:'#f3d6d0',band:'#ce2e32',roof:'#ea5c5b'},
  // Tea Restaurant Row
- {id:'chaa',name:'Tea Restaurant',kind:'shop',x:22,y:3,w:8,h:6,dx:26,wall:'#f6e2c6',band:'#2f6c5a',roof:'#5e3a24',awning:['#2f6c5a','#faeb66'],open:1,npc:'waiter',who:'Fai',say:'Sit anywhere. The menu is on the wall.'},
+ {id:'chaa',name:'Tea Restaurant',kind:'shop',x:22,y:3,w:8,h:6,dx:26,wall:'#f6e2c6',band:'#2f6c5a',roof:'#5e3a24',awning:['#2f6c5a','#faeb66'],open:1,npc:'waiter',who:'Fai',voice:'fai',say:'Sit anywhere. The menu is on the wall.'},
  {id:'noodlebar',name:'Noodles',kind:'shop',x:36,y:4,w:5,h:5,dx:38,wall:'#f6e2c6',band:'#ce2e32',roof:'#8a4a32',awning:['#ce2e32','#fbf0d6']},
  {id:'dumplings',name:'Dumplings',kind:'shop',x:43,y:4,w:5,h:5,dx:45,wall:'#fbeed6',band:'#c08a4e',roof:'#8a4a32',awning:['#c08a4e','#fbf0d6']},
  {id:'dessert',name:'Dessert',kind:'shop',x:50,y:4,w:6,h:5,dx:53,wall:'#fff5f8',band:'#b0527a',roof:'#7a3a5a',awning:['#e8a0b4','#fff5f8']},
  // Temple Court
- {id:'court',name:'Temple',kind:'temple',x:67,y:2,w:7,h:6,dx:70,wall:'#c8443a',band:'#f1d413',roof:'#3f8a52',open:1,npc:'passer-lee',who:'Old Mr Yuen',say:'Welcome. Mind the lanterns. The paint is still wet.'},
+ {id:'court',name:'Temple',kind:'temple',x:67,y:2,w:7,h:6,dx:70,wall:'#c8443a',band:'#f1d413',roof:'#3f8a52',open:1,npc:'passer-lee',who:'Old Mr Yuen',voice:'yuen',say:'Welcome. Mind the lanterns. The paint is still wet.'},
  // Dry Goods Alley
- {id:'rice',name:'Rice',kind:'shop',x:44,y:11,w:6,h:5,dx:47,wall:'#efe3d0',band:'#8a5a32',roof:'#6f6a5e',awning:['#c08a4e','#fbf0d6'],open:1,npc:'grandma',who:'Mrs Choi',say:'Rice, oil and spices! I sell it all by weight.'},
+ {id:'rice',name:'Rice',kind:'shop',x:44,y:11,w:6,h:5,dx:47,wall:'#efe3d0',band:'#8a5a32',roof:'#6f6a5e',awning:['#c08a4e','#fbf0d6'],open:1,npc:'grandma',who:'Mrs Choi',voice:'choi',say:'Rice, oil and spices! I sell it all by weight.'},
  {id:'drygoods',name:'Dry goods',kind:'shop',x:52,y:12,w:5,h:4,dx:54,wall:'#e6d2b0',band:'#5e3a24',roof:'#6f6a5e'},
  // Market Lane, north side
- {id:'clothes',name:'Clothes',kind:'stall',x:21,y:22,w:5,h:4,dx:23,wall:'#f3e8f0',band:'#6b4a8a',roof:'#b0527a',open:1,npc:'boutique-owner',who:'Mui',say:'New things every Friday! Have a look.'},
- {id:'icetea',name:'Ice cream',kind:'shop',x:27,y:21,w:5,h:5,dx:29,wall:'#fdf3e0',band:'#e87820',roof:'#7a7a72',awning:['#faeb66','#fdf3e0'],open:1,npc:'passer-bo',who:'Leo',say:'Hey! Lemon tea or ice cream?'},
- {id:'nails',name:'Nails',kind:'shop',x:36,y:21,w:4,h:5,dx:38,wall:'#fff5f8',band:'#b0527a',roof:'#7a3a5a',awning:['#e8a0b4','#fff5f8'],open:1,npc:'passer-lily',who:'Kiki',say:'Hi, gorgeous! Sit, sit. What colour today?'},
- {id:'lucky',name:'Lucky draw',kind:'stall',x:44,y:22,w:4,h:4,dx:46,wall:'#faeb66',band:'#ce2e32',roof:'#ce2e32',open:1,npc:'driver',who:'Mr Luk',say:'Lucky draw! Lucky draw! Everyone wins today!'},
+ {id:'clothes',name:'Clothes',kind:'stall',x:21,y:22,w:5,h:4,dx:23,wall:'#f3e8f0',band:'#6b4a8a',roof:'#b0527a',open:1,npc:'boutique-owner',who:'Mui',voice:'mui',say:'New things every Friday! Have a look.'},
+ {id:'icetea',name:'Ice cream',kind:'shop',x:27,y:21,w:5,h:5,dx:29,wall:'#fdf3e0',band:'#e87820',roof:'#7a7a72',awning:['#faeb66','#fdf3e0'],open:1,npc:'passer-bo',who:'Leo',voice:'leo',say:'Hey! Lemon tea or ice cream?'},
+ {id:'nails',name:'Nails',kind:'shop',x:36,y:21,w:4,h:5,dx:38,wall:'#fff5f8',band:'#b0527a',roof:'#7a3a5a',awning:['#e8a0b4','#fff5f8'],open:1,npc:'passer-lily',who:'Kiki',voice:'kiki',say:'Hi, gorgeous! Sit, sit. What colour today?'},
+ {id:'lucky',name:'Lucky draw',kind:'stall',x:44,y:22,w:4,h:4,dx:46,wall:'#faeb66',band:'#ce2e32',roof:'#ce2e32',open:1,npc:'driver',who:'Mr Luk',voice:'luk',say:'Lucky draw! Lucky draw! Everyone wins today!'},
  {id:'snacks',name:'Snacks',kind:'stall',x:50,y:22,w:4,h:4,dx:52,wall:'#fbeed6',band:'#e87820',roof:'#e87820'},
  {id:'phones',name:'Phones',kind:'shop',x:55,y:21,w:6,h:5,dx:58,wall:'#e6eef6',band:'#3d6895',roof:'#3d4f6e'},
  // Home Lane: the new flat (Mr Lau lives downstairs) and the next building
  {id:'home',name:'Home',kind:'tong',x:22,y:32,w:6,h:6,dx:25,wall:'#e6d2b0',band:'#6b7fa8',roof:'#6f6a5e',open:1,word:'home'},
  {id:'flats',name:'Flats',kind:'tong',x:30,y:33,w:5,h:5,dx:32,wall:'#d6dfe6',band:'#3d4f6e',roof:'#6f6a5e'},
  // Bargain Street, north side
- {id:'bargain',name:'Bargains',kind:'stall',x:50,y:30,w:5,h:4,dx:52,wall:'#efe3d0',band:'#5e3a24',roof:'#8a4a32',open:1,npc:'office-man',who:'Tony',say:'Shoes, bags, belts! Best price on the street!'},
+ {id:'bargain',name:'Bargains',kind:'stall',x:50,y:30,w:5,h:4,dx:52,wall:'#efe3d0',band:'#5e3a24',roof:'#8a4a32',open:1,npc:'office-man',who:'Tony',voice:'tony',say:'Shoes, bags, belts! Best price on the street!'},
  {id:'bags',name:'Bags',kind:'stall',x:56,y:30,w:4,h:4,dx:58,wall:'#f3c9d6',band:'#b0527a',roof:'#e8a0b4'},
  {id:'watches',name:'Watches',kind:'stall',x:65,y:30,w:4,h:4,dx:67,wall:'#d9dde6',band:'#2b3e5c',roof:'#85aacc'}
 ];
@@ -125,9 +125,9 @@ const spots=[
 // Mr Lau, the landlord, at his door downstairs; Slick Sam's folding table on Bargain Street on day 15 only (plans/story.md).
 const feb=()=>window.ET&&ET.S&&ET.S().month===2;
 const people=[
- {id:'mrlau',who:'clerk',x:21,y:39,dir:'down',name:'Mr Lau',say:["Rent is due every ten days.","Good morning. Wipe your feet, please.","The stairs are clean. Keep them clean."]},
- {id:'slicksam',who:'barista',x:46,y:36,dir:'down',name:'Sam',when:()=>feb()&&ET.S().day===15,say:["Rice cooker! Half price! Today only!","Very good quality. Trust me!"]},
- {id:'porter',who:'driver',x:12,y:10,dir:'down',name:'Mr Ho',say:["These crates are heavy!","The trucks come every morning at five."]}];
+ {id:'mrlau',who:'clerk',x:21,y:39,dir:'down',name:'Mr Lau',voice:'mrlau',say:["Rent is due every ten days.","Good morning. Wipe your feet, please.","The stairs are clean. Keep them clean."]},
+ {id:'slicksam',who:'barista',x:46,y:36,dir:'down',name:'Sam',when:()=>feb()&&ET.S().day===15,voice:'sam',say:["Rice cooker! Half price! Today only!","Very good quality. Trust me!"]},
+ {id:'porter',who:'driver',x:12,y:10,dir:'down',name:'Mr Ho',voice:'ho',say:["These crates are heavy!","The trucks come every morning at five."]}];
 
 /* ---------- town life (js/alive.js) ---------- */
 const alive={

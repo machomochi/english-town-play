@@ -5978,5 +5978,6 @@ window.VOICE_MANIFEST=Object.assign(window.VOICE_MANIFEST||{},{
 "bjplayer|Okay. My sister can hold it. She's six!": "bjplayer/okay-my-sister-can-hold-it-she-9bd0.mp3",
 "nar|Yes! Give me the pole!": "nar/yes-give-me-the-pole-6542.mp3",
 "bf|They need one more drummer on the red boat! Can you do it?": "bf/they-need-one-more-drummer-on--f79f.mp3",
-"bf|Okay. We can shout from here!": "bf/okay-we-can-shout-from-here-2e40.mp3"
+"bf|Okay. We can shout from here!": "bf/okay-we-can-shout-from-here-2e40.mp3",
+"nar|Daniel is very angry. I don't know what I like.": "nar/daniel-is-very-angry-i-don-t-k-9b58.mp3"
 });

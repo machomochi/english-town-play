@@ -74,6 +74,8 @@
   // ?month=12 (checks, Daniel's month picker) loads one month: the words of the months before it come along, as they do in her own game
   var only = /[?&]month=(\d+)/.exec(location.search);
   if (only && +only[1] > 5 && !/[?&]practice=1(&|$)/.test(location.search)) { for (var k = 5, ws = []; k < +only[1] && k < 13; k++) { ws.push('levels/words-' + (k < 10 ? '0' : '') + k + '.js'); } load(ws); }
+  // ... and their recordings: a line that March and April share is on March's list only, so a month opened alone spoke it in the robot voice
+  if (only && +only[1] > 3 && !/[?&]practice=1(&|$)/.test(location.search)) { for (var j = 3, vs = []; j < +only[1] && j < 13; j++) { vs.push('js/voice-manifest-' + (j < 10 ? '0' : '') + j + '.js'); } load(vs); }
   wanted.forEach(function (n) {
     var nn = (n < 10 ? '0' : '') + n;
     // each month's own lines, Chinese and recordings first (built files; nobody lists them by hand)

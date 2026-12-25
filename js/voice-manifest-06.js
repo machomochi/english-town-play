@@ -3215,5 +3215,11 @@ window.VOICE_MANIFEST=Object.assign(window.VOICE_MANIFEST||{},{
 "shma|Okay! Come back any time.": "shma/okay-come-back-any-time-c5f7.mp3",
 "shma|Wow, that was great!": "shma/wow-that-was-great-3b29.mp3",
 "shma|Well done!": "shma/well-done-60e2.mp3",
-"shma|Good try! Again next time?": "shma/good-try-again-next-time-fdda.mp3"
+"shma|Good try! Again next time?": "shma/good-try-again-next-time-fdda.mp3",
+"nar|Which boy is it? The small one with the grey cap.": "nar/which-boy-is-it-the-small-one--1676.mp3",
+"nar|How does he get to Nanjing Road? He takes the tram.": "nar/how-does-he-get-to-nanjing-roa-963d.mp3",
+"nar|Who does he work for? He takes flowers to a singer.": "nar/who-does-he-work-for-he-takes--de09.mp3",
+"nar|Excuse me. Which ship is this for? The one on the left?": "nar/excuse-me-which-ship-is-this-f-2f00.mp3",
+"nar|What is his address? It's behind this shop, up the stairs.": "nar/what-is-his-address-it-s-behin-c6e4.mp3",
+"nar|Where does this ship go? I don't know, but I can ask.": "nar/where-does-this-ship-go-i-don--6de3.mp3"
 });

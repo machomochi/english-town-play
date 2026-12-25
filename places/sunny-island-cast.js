@@ -72,7 +72,7 @@
   Object.defineProperty(SI.costume, 'him', { enumerable: true, get: function () { var d = day(); return !d || d > 29 ? '' : d < 2 ? 'shhim' : 'si-him'; } });
   // the walk home with him on her back: one sheet of the two of them (painted by Gemini, cut by tools/cut_piggyback.py)
   Object.defineProperty(SI.costume, 'her-carry', { enumerable: true, get: function () { var d = day(); return !d ? '' : d < 2 ? 'sh-her-carry' : 'si-her-carry'; } });
-  if (window.Actors) { Actors.WHO['si-her-carry'] = { walk: 1, fh: 80, world: 7 }; Actors.WHO['sh-her-carry'] = Actors.WHO['sh-her-carry'] || { walk: 1, fh: 80, world: 6 }; }
+  if (window.Actors) { Actors.WHO['si-her-carry'] = { walk: 1, fh: 72, world: 7 }; Actors.WHO['sh-her-carry'] = Actors.WHO['sh-her-carry'] || { walk: 1, fh: 72, world: 6 }; }
   // the same for the talk screen and the small faces: painted, six looks each (soft-<name>.png, tools/draft/june/moods.py)
   SI.heads = {}; SI.looks = ['her', 'bf'];
   Object.defineProperty(SI.heads, 'her', { enumerable: true, get: function () { return SI.costume.her.replace('-work', ''); } });   // her apron is below the picture

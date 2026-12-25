@@ -60,7 +60,7 @@
   Object.defineProperty(SH.costume, 'him', { enumerable: true, get: function () { var S = window.ET && ET.S && ET.S(); return S && S.day > 1 ? 'shhim' : ''; } });
   // the walk home with him on her back: one sheet of the two of them (painted by Gemini, cut by tools/cut_piggyback.py)
   Object.defineProperty(SH.costume, 'her-carry', { enumerable: true, get: function () { return SH.costume.him && 'sh-her-carry'; } });
-  if (window.Actors) { Actors.WHO['sh-her-carry'] = { walk: 1, fh: 80, world: 6 }; }
+  if (window.Actors) { Actors.WHO['sh-her-carry'] = { walk: 1, fh: 72, world: 6 }; }
   // the same for the talk screen and the small faces: painted, six looks each (soft-<name>.png, tools/draft/june/moods.py)
   SH.heads = {}; SH.looks = ['her', 'bf'];
   Object.defineProperty(SH.heads, 'her', { enumerable: true, get: function () { return SH.costume.her; } });

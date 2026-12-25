@@ -41,7 +41,7 @@
   if (A && A.world) {
     A.world(12, own);
     // she carries him home on her back in the evening (actors.js, 'her-carry'): the two of them in their coats, painted by Gemini (Daniel, 25 Dec; tools/cut_piggyback.py)
-    A.WHO['dec-her-carry'] = { walk: 1, fh: 80, world: 12 };
+    A.WHO['dec-her-carry'] = { walk: 1, fh: 72, world: 12 };
     // up: a small person's close-up on the talk screen starts this many rows lower
     [['mum', 4], ['mum-winter', 4], ['lao-si', 5], ['lao-si-winter', 4], ['lao-san', 2], ['lao-san-winter', 2], ['lao-wu', 12], ['lao-wu-winter', 9]].forEach(function (u) { if (A.WHO[u[0]]) { A.WHO[u[0]].up = u[1]; } });
   }

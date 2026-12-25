@@ -339,7 +339,8 @@ function askName(){return new Promise(res=>{UI.open(false);const qn=UI.el('div',
  const inp=UI.el('input','','',row);inp.id='name-input';inp.maxLength=20;inp.autocomplete='off';inp.spellcheck=false;inp.style.fontSize='20px';inp.style.padding='6px 10px';inp.style.width='12em';
  // No microphone for her name (Daniel, 16 Dec: it kept not hearing her): she types it.
  const ok=UI.el('button','OK','',UI.el('div','','center'));ok.dataset.go=1;ok.style.cssText='min-width:96px;min-height:44px;font-size:20px;margin-top:10px';
- const done=()=>{const v=inp.value.replace(/[<>]/g,'').trim().slice(0,20);if(!v){inp.focus();return}S.name=v;try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.name=v;localStorage.setItem(SAVE,JSON.stringify(j))}else save()}catch(e){}Snd.say('Hi, '+v+'!','bf').then(()=>res())};
+ let said=false;/* a second tap on OK goes on: it only started "Hi!" again, and each start waited its full 8 seconds */
+ const done=()=>{if(said){Snd.stop();return res()}const v=inp.value.replace(/[<>]/g,'').trim().slice(0,20);if(!v){inp.focus();return}said=true;S.name=v;try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&typeof j==='object'&&j.v===1){j.name=v;localStorage.setItem(SAVE,JSON.stringify(j))}else save()}catch(e){}Snd.say('Hi, '+v+'!','bf').then(()=>res())};
  ok.onclick=done;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done()};UI.onKey=()=>true;
  Snd.say('What is your name?','bf');if(!window.PHONE)setTimeout(()=>inp.focus(),30)})}
 

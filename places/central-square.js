@@ -133,19 +133,19 @@ g.rect(0,22,1,2,'=');
 /* ---------- buildings ---------- */
 const B=[
  // Old Library Steps: the library, English Corner inside
- {id:'library',name:'Library',kind:'school',x:7,y:3,w:10,h:7,dx:12,wall:'#e6dcc6',band:'#2f5a3a',roof:'#5e5a52',open:1,npc:'may',who:'Miss Bell',say:'Welcome to English Corner! Everyone here is new.'},
+ {id:'library',name:'Library',kind:'school',x:7,y:3,w:10,h:7,dx:12,wall:'#e6dcc6',band:'#2f5a3a',roof:'#5e5a52',open:1,npc:'may',who:'Miss Bell',voice:'bell',say:'Welcome to English Corner! Everyone here is new.'},
  {id:'bookcart',name:'Books',kind:'stall',x:19,y:7,w:4,h:3,wall:'#f3efe2',band:'#3d6895',roof:'#85aacc'},
  // Bank Street
- {id:'bank',name:'Bank',kind:'shop',x:58,y:3,w:6,h:6,dx:61,wall:'#e6eef6',band:'#2b3e5c',roof:'#3d4f6e',open:1,npc:'passer-lee',who:'Victor',say:'Good morning. Please take a number.'},
- {id:'post',name:'Post office',kind:'shop',x:65,y:3,w:6,h:6,dx:68,wall:'#f6e8d6',band:'#ce2e32',roof:'#8a4a32',awning:['#ce2e32','#fbf0d6'],open:1,npc:'grandma',who:'Rose',say:'Hello, love! Stamps are on the left.'},
+ {id:'bank',name:'Bank',kind:'shop',x:58,y:3,w:6,h:6,dx:61,wall:'#e6eef6',band:'#2b3e5c',roof:'#3d4f6e',open:1,npc:'passer-lee',who:'Victor',voice:'victor',say:'Good morning. Please take a number.'},
+ {id:'post',name:'Post office',kind:'shop',x:65,y:3,w:6,h:6,dx:68,wall:'#f6e8d6',band:'#ce2e32',roof:'#8a4a32',awning:['#ce2e32','#fbf0d6'],open:1,npc:'grandma',who:'Rose',voice:'rose',say:'Hello, love! Stamps are on the left.'},
  // the town hall: its doors stay shut to her (dy is up on the steps); the notices on the door are the spot 'townhall'
  {id:'townhalldoor',name:'Town Hall',kind:'townhall',x:72,y:3,w:7,h:6,dx:75,dy:7,wall:'#d9d2c2',band:'#4a3a2a',roof:'#ece6d8'},
  // the Minibus Terminus: the ticket booth (talked to through its window)
- {id:'terminus',name:'Tickets',kind:'stall',x:4,y:16,w:5,h:4,dx:6,wall:'#faeb66',band:'#2f6c5a',roof:'#3f8a52',open:1,npc:'driver',who:'Mr Shum',say:'Market Lane! Every ten minutes! Mind the step!'},
+ {id:'terminus',name:'Tickets',kind:'stall',x:4,y:16,w:5,h:4,dx:6,wall:'#faeb66',band:'#2f6c5a',roof:'#3f8a52',open:1,npc:'driver',who:'Mr Shum',voice:'shum',say:'Market Lane! Every ten minutes! Mind the step!'},
  // Hotel Corner: the Grand Hotel's front door (front desk), the Terrace Café on the square, the staff door round the side
  {id:'lobby',name:'Grand Hotel',kind:'grandhotel',x:58,y:15,w:19,h:7,dx:71,wall:'#f3efe2',band:'#8a6a24',roof:'#5e3a24',awning:['#8a6a24','#f3efe2'],open:1,npc:'office-man',who:'Mr Hugo',say:'Good afternoon, miss. Welcome to the Grand Hotel.'},
- {id:'terrace',name:'Terrace Cafe',kind:'shop',x:63,y:23,w:7,h:5,dx:66,wall:'#fbf0d6',band:'#2f6c5a',roof:'#5e3a24',awning:['#2f6c5a','#fbf0d6'],open:1,npc:'boutique-owner',who:'Ms Grace',say:'We are busy. Walk quickly, smile, and never run.'},
- {id:'staff',name:'Staff',kind:'shop',x:72,y:25,w:5,h:4,dx:74,wall:'#d6dfe6',band:'#3d4f6e',roof:'#6f6a5e',open:1,npc:'student',who:'Nora',say:"Staff only! Oh, it's you. Come in."},
+ {id:'terrace',name:'Terrace Cafe',kind:'shop',x:63,y:23,w:7,h:5,dx:66,wall:'#fbf0d6',band:'#2f6c5a',roof:'#5e3a24',awning:['#2f6c5a','#fbf0d6'],open:1,npc:'boutique-owner',who:'Ms Grace',voice:'grace',say:'We are busy. Walk quickly, smile, and never run.'},
+ {id:'staff',name:'Staff',kind:'shop',x:72,y:25,w:5,h:4,dx:74,wall:'#d6dfe6',band:'#3d4f6e',roof:'#6f6a5e',open:1,npc:'student',who:'Nora',voice:'nora',say:"Staff only! Oh, it's you. Come in."},
  // Arcade Passage: small shops along the south side of the square (watches, keys, stamps, sweets)
  {id:'watchshop',name:'Watches',kind:'shop',x:18,y:30,w:5,h:4,dx:20,wall:'#d9dde6',band:'#2b3e5c',roof:'#6f6a5e'},
  {id:'keys',name:'Keys',kind:'shop',x:24,y:30,w:5,h:4,dx:26,wall:'#efe3d0',band:'#8a5a32',roof:'#6f6a5e'},
@@ -224,7 +224,7 @@ const people=[
  {id:'finn',shop:'fountain',who:'look-11',x:33,y:21,dir:'down',name:'Finn',voice:'finn',say:['La la la... Oh, hi! Any requests?','This song is about the square. Everyone is in it.','Coins in the hat, please! Just kidding.']},
  {id:'tourists',who:'look-3',x:73,y:23,dir:'down',name:'Tom',voice:'tom',when:mar,say:['Excuse me! Where is the station?','We went to the ferry. Again!','This city is so big!']},
  {id:'jin',who:'passer-lee',x:29,y:4,dir:'right',name:'Old Mr Jin',voice:'jin',say:['Five in a row. Black goes first.','Nobody beats me on Sundays.']},
- {id:'doorman',who:'waiter',x:68,y:22,dir:'down',name:'Doorman',say:['Good afternoon! Welcome to the Grand Hotel.','The Terrace is round the corner, miss.']}];
+ {id:'doorman',who:'waiter',x:68,y:22,dir:'down',name:'Doorman',voice:'doorman',say:['Good afternoon! Welcome to the Grand Hotel.','The Terrace is round the corner, miss.']}];
 
 /* ---------- town life (js/alive.js) ---------- */
 const alive={
