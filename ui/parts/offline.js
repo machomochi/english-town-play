@@ -352,7 +352,15 @@
   function launch() {
     var L = window.OFFLINE; if (!L || !L.voice) { waitPlay(false); if (box) { box.remove(); } readyRes(false); return; }
     navigator.serviceWorker.register('sw.js?v=' + B).catch(function () {});
-    go(L, true);
+    filmFirst(function () { go(L, true); });
+  }
+  // The loading film (3 MB) first, then the hundreds of megabytes: beside them it came too late and the start screen
+  // looked like a slide show (Daniel, 25 Dec). startscene.js says when it is all here, or can't play; 15 s at most.
+  function filmFirst(then) {
+    var done = false, t = 0;
+    function on() { if (done) { return; } done = true; clearTimeout(t); document.removeEventListener('loadingfilm', on); then(); }
+    if (window.LoadingFilmOn || !document.querySelector('#lf .lf-film')) { on(); return; }
+    document.addEventListener('loadingfilm', on); t = setTimeout(on, 15000);
   }
   function go(L, first) {
     state.phase = 'download'; state.error = ''; buttons([]);

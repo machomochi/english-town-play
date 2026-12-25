@@ -4,8 +4,11 @@
      (assets/loading/film.mp4, about 20 s, no sound, looping). The still shows before any script loads; this file moves
      #lf into the start screen and the film fades in over the still as soon as it plays. The bar underneath follows the
      real download (ui/parts/offline.js); the film just loops.
-   - A phone that won't play video by itself (iPhone Low Power Mode, WeChat's browser): the six stills
-     (assets/loading/shot1.jpg to shot6.jpg) one after another, about 3 s each, with a slow push-in.
+   - A phone that won't play video by itself (iPhone Low Power Mode, WeChat's browser): the same film, drawn picture by
+     picture (ui/parts/filmdraw.js). Until the film has arrived the first still waits; it is never given up on
+     (Daniel, 25 Dec: "it looks like its on powerpoint slides": it used to fall back to stills after 6 s, for good).
+   - Only a phone that can do neither gets the six stills (assets/loading/shot1.jpg to shot6.jpg), about 3 s each, with a
+     slow push-in, and her first touch starts the film. checks/loadingfilm.js tries every one of these.
    - Reduced motion and ?test=1: the first still and the bar only.
    - Until the art is made (index.html #lf data-film="off", nothing asked for): a stand-in, the moving pixel town below, drawn from pictures already
      in the game (Chloe carries Daniel along Old Street, the cat behind, shops sliding past).
@@ -46,25 +49,73 @@
     start.classList.add('has-film'); if (town.stop) { town.stop(); }
   }
   if (img) { if (img.complete && img.naturalWidth) { shown(); } else { img.addEventListener('load', shown); } }
+  // The film: the video when the phone allows it, else drawn (filmdraw.js), else the stills until her first touch.
+  var drawn = null, cantDraw = false, asked = false, settled = false, film = null, bytes = null, waiting = 0, movedAt = 0, lastT = 0, blobUrl = '';
+  function begun(el) {   // the film is moving, in the video or on the canvas
+    filmOn = true; film = el; clearTimeout(waiting); lf.classList.remove('sliding'); lf.classList.add('film-on');
+    [].forEach.call(lf.querySelectorAll('.lf-still'), function (p) { if (p !== img) { p.remove(); } });   // the stand-in stills lie over the film
+    shown(); if (el !== vid || bytes) { filmSettled(); }   // a film still coming in settles once it is all here (watch, below)
+  }
+  function filmSettled() { if (settled) { return; } settled = true; window.LoadingFilmOn = true; try { document.dispatchEvent(new Event('loadingfilm')); } catch (e) {} }   // offline.js starts the big download now
+  function draw() {   // no video: draw it
+    if (drawn || !lf) { return; }
+    clearTimeout(waiting);
+    if (cantDraw || !window.FilmDraw || !FilmDraw.can() || !/^https?:$/.test(location.protocol)) { slides(); return; }
+    if (!bytes) {   // the video was reading the film itself: ask for it whole
+      if (asked) { return; } asked = true;
+      fetch('assets/loading/film.mp4', { priority: 'high' }).then(function (r) { if (!r.ok) { throw new Error('film'); } return r.arrayBuffer(); })
+        .then(function (b) { bytes = b; if (start.isConnected) { draw(); } }, function () { slides(); });
+      return;
+    }
+    var cv = document.createElement('canvas'); cv.className = 'lf-film lf-drawn';
+    if (vid) { vid.style.display = 'none'; try { vid.pause(); } catch (e) {} lf.insertBefore(cv, vid); } else { lf.appendChild(cv); }
+    drawn = FilmDraw.play(bytes, cv, {
+      start: function () { stopFilm(); begun(cv); },
+      loop: function () { if (first) { reveal(); } },
+      fail: function () { drawn = null; cantDraw = true; cv.remove(); filmOn = false; lf.classList.remove('film-on'); if (vid) { vid.style.display = ''; } slides(); }
+    });
+  }
+  function tryVideo() {
+    if (!vid || drawn) { return; }
+    try { var pr = vid.play(); if (pr && pr.catch) { pr.catch(function (e) { if (!vid || filmOn || (e && e.name === 'AbortError')) { return; } draw(); }); } } catch (e) { draw(); }
+    // some phones never say no, the video just doesn't start; one that only waits for a slow line gets up to 20 s
+    var t0 = performance.now(); clearTimeout(waiting);
+    (function look() {
+      waiting = setTimeout(function () {
+        if (filmOn || !vid || drawn) { return; }
+        if (vid.readyState < 3 && !vid.error && !vid.paused && performance.now() - t0 < 20000) { look(); return; }
+        draw();
+      }, 2500);
+    })();
+  }
   if (vid) {
-    vid.addEventListener('playing', function () { filmOn = true; lf.classList.add('film-on'); shown(); });
-    vid.addEventListener('error', function () { slides(); });
-    var lastT = 0;   // the film has no end event while it loops: a jump back to the start means it went round once
-    vid.addEventListener('timeupdate', function () {
-      if (!vid) { return; }   // a last event after Play let the film go
+    vid.addEventListener('playing', function () { if (!drawn) { movedAt = performance.now(); begun(vid); } });
+    vid.addEventListener('error', function () { if (vid && vid.getAttribute('src') && !drawn) { draw(); } });
+    vid.addEventListener('timeupdate', function () {   // the film has no end event while it loops: a jump back to the start means it went round once
+      if (!vid || drawn) { return; }   // a last event after Play let the film go
       var t = vid.currentTime, d = vid.duration;
       if (first && (t < lastT - 1 || (d && t >= d - 0.15))) { reveal(); }
-      lastT = t;
+      if (t !== lastT) { movedAt = performance.now(); } lastT = t;
     });
-    try { var pr = vid.play(); if (pr && pr.catch) { pr.catch(function () { slides(); }); } } catch (e) { slides(); }
-    setTimeout(function () { if (!filmOn) { slides(); } }, 6000);   // Low Power Mode never says no, it just doesn't play
-  }
+    vid.removeAttribute('onerror');   // index.html's own, for before this file runs
+    if (window.LoadingFilm) {
+      window.LoadingFilm.then(function (b) {
+        if (!vid) { return; }
+        bytes = b; blobUrl = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); vid.src = blobUrl; tryVideo();
+      }, function () { slides(); });   // the film itself didn't come
+    } else { tryVideo(); }
+    // back from another app the phone has paused it; and her first touch may start a video that was refused
+    document.addEventListener('visibilitychange', function () { movedAt = performance.now(); if (!document.hidden && vid && filmOn && !drawn && vid.paused) { try { vid.play().catch(function () {}); } catch (e) {} } });
+    ['touchend', 'pointerup', 'keydown'].forEach(function (n) { document.addEventListener(n, function () {
+      if (!vid || filmOn || !start.isConnected || !(vid.currentSrc || vid.src)) { return; }
+      try { var p = vid.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {}
+    }, true); });
+  } else { filmSettled(); }
 
   // the six stills, one after another, each with a slow push-in
   function slides() {
     if (sliding || filmOn || still || !lf) { return; }
-    sliding = true; lf.classList.add('sliding');
-    if (vid) { stopFilm(); }
+    sliding = true; lf.classList.add('sliding'); filmSettled();
     var pics = [];
     for (var i = 1; i <= 6; i++) {
       var im = i === 1 && img && img.isConnected ? img : document.createElement('img');
@@ -73,7 +124,7 @@
     }
     var k = 0;
     (function next() {
-      if (!lf.isConnected) { return; }
+      if (!lf.isConnected || filmOn) { return; }   // gone, or the film has started after all
       var live = pics.filter(function (p) { return p.isConnected && p.complete && p.naturalWidth; });
       if (live.length) { shown(); }
       live.forEach(function (p, j) { p.classList.toggle('show', j === k % live.length); });
@@ -90,13 +141,18 @@
     lf.insertBefore(bg, lf.firstChild);
     var bx = bg.getContext('2d'), bgT = setInterval(function () {
       if (!start.isConnected || !lf.isConnected) { clearInterval(bgT); return; }
-      var src = vid && filmOn ? vid : (lf.querySelector('.lf-still.show') || lf.querySelector('.lf-still'));
-      try { if (src && (src.videoWidth || src.naturalWidth)) { bx.drawImage(src, 0, 0, 32, 18); } } catch (e) {}
+      var src = filmOn && film ? film : (lf.querySelector('.lf-still.show') || lf.querySelector('.lf-still'));
+      try { if (src && (src.videoWidth || src.naturalWidth || src.width)) { bx.drawImage(src, 0, 0, 32, 18); } } catch (e) {}
     }, 125);
   }
-  function stopFilm() { if (!vid) { return; } try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} vid.remove(); vid = null; }
+  function stopFilm() { if (!vid) { return; } try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} vid.remove(); vid = null; if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; } }
   // after Play the start screen is gone: let the film go
-  var watch = setInterval(function () { if (!start.isConnected) { clearInterval(watch); stopFilm(); } }, 1000);
+  // ... and a video that stopped by itself is drawn instead
+  var watch = setInterval(function () {
+    if (!start.isConnected) { clearInterval(watch); clearTimeout(waiting); stopFilm(); if (drawn) { drawn.stop(); drawn = null; } bytes = null; window.LoadingFilm = null; return; }
+    if (vid && filmOn && !settled) { try { if (vid.buffered.length && vid.buffered.end(vid.buffered.length - 1) >= vid.duration - 0.5) { filmSettled(); } } catch (e) {} }
+    if (vid && filmOn && !drawn && !cantDraw && vid.readyState >= 3 && !document.hidden && performance.now() - movedAt > 2500) { draw(); }
+  }, 1000);
 
   // ---------- the laptop's start screen (Daniel, 19 Dec: "everytime you open the game, i should see the opening scene") ----------
   // The same film, title and Play as the phone's Tap to play; Play (or Enter or Space once it shows) starts the day.
