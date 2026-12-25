@@ -40,6 +40,9 @@ const SPOTS=[[[57,107],[377,123],[168,182,1],[188,232,1],[432,186,1],[408,234,1]
 const HIDE=[{id:'wardrobe',x:BED+445,y:30,w:67,h:84,ix:BED+478,iy:111},{id:'bed',x:BED+24,y:110,w:102,h:92,ix:BED+76,iy:151},{id:'rug',x:BED+240,y:154,w:120,h:84,ix:BED+268,iy:210,flat:1},
  {id:'fridge',x:KIT+10,y:106,w:80,h:124,ix:KIT+57,iy:205,low:1},{id:'cupboard1',x:KIT+195,y:172,w:65,h:50,ix:KIT+228,iy:212,low:1},{id:'cupboard2',x:KIT+325,y:172,w:65,h:50,ix:KIT+358,iy:212,low:1},
  {id:'basket',x:HALL+382,y:166,w:71,h:72,ix:HALL+417,iy:186},{id:'door',x:HALL+555,y:49,w:67,h:149,ix:HALL+588,iy:196}];
+/* a tall thing on the floor in front of a cupboard: her tap on the door would hit it instead, and cost a heart */
+const front=(id,q)=>(BIG.test(id)||/^(jeans|sweater|teddy)$/.test(id))&&HIDE.some(h=>h.low&&Math.abs(h.x+h.w/2-q[0])<48&&q[1]>h.y+h.h/2);
+const lay=(bag,id)=>{let i=bag.length-1;while(i>0&&front(id,bag[i]))i--;return bag.splice(i,1)[0];};
 /* painted things that answer a tap, for fun only: hers on the stands, and a few that make a sound */
 const TOYS=[{x:BED+533,y:28,w:40,h:30,say:'hat'},{x:BED+546,y:62,w:24,h:52,say:'bag'},{x:BED+150,y:48,w:38,h:36,say:'book'},{x:BED+125,y:60,w:34,h:48,f:900},{x:BED+345,y:40,w:62,h:62,f:1400},{x:KIT+250,y:6,w:180,h:92,f:1900},{x:KIT+448,y:14,w:96,h:78,f:1200},{x:HALL+40,y:122,w:62,h:92,f:240},{x:HALL+456,y:60,w:50,h:140,f:1500}];
 
@@ -101,8 +104,8 @@ MiniGames.register('late',function(){
   free().filter(h=>!h.flat).forEach((h,i)=>{h.toy=h.id==='fridge'?'apple':i===0?'cat':i===1?'teddy':i===2?'ball':'';if(h.toy==='cat'&&h.low)h.toy='teddy';});
   /* the rest in the open, spread over the rooms */
   const bags=SPOTS.map((r,i)=>shuffle(r).map(s=>[s[0]+[BED,KIT,HALL][i],s[1],s[2]]));let r=0;
-  for(const w of shuffle(all)){if(hid.has(w.id))continue;for(let k=0;k<3&&!bags[r%3].length;k++)r++;const s=bags[r++%3].pop();if(s)this.items.push(this.make(w,s[0],s[1],null,s[2]));}
-  for(const id of JUNK){if(this.hides.some(h=>h.toy===id))continue;for(let k=0;k<3&&!bags[r%3].length;k++)r++;const s=bags[r++%3].pop();if(s)this.items.push(Object.assign(this.make({id,t:''},s[0],s[1],null,s[2]),{junk:true}));}};
+  for(const w of shuffle(all)){if(hid.has(w.id))continue;for(let k=0;k<3&&!bags[r%3].length;k++)r++;const s=lay(bags[r++%3],w.id);if(s)this.items.push(this.make(w,s[0],s[1],null,s[2]));}
+  for(const id of JUNK){if(this.hides.some(h=>h.toy===id))continue;for(let k=0;k<3&&!bags[r%3].length;k++)r++;const s=lay(bags[r++%3],id);if(s)this.items.push(Object.assign(this.make({id,t:''},s[0],s[1],null,s[2]),{junk:true}));}};
  g.make=(w,x,y,box,f)=>({w,id:w.id,x,y,box,f,rot:box||!FLAT.test(w.id)?0:(Math.random()-0.5)*0.5,shake:0,glow:0,name:0,hop:0});
  g.iy=function(o){return o.y+(o.f?this.ex*0.75:0)+(o.box&&o.box.id==='rug'?this.ex*0.4:0);};
  g.out=o=>!o.box||o.box.open&&o.box.k>0.6;
@@ -186,7 +189,7 @@ MiniGames.register('late',function(){
   if(!d.q.length&&!d.finale){const t=rt.nextTurn();if(t){this.used.has(t.word.id)&&this.again(t.word);if(this.slots.length>4)this.slots=[];this.slots.push({t,w:t.word,line:pick(ASK(t.word)),last:true});this.call(this.slots.length-1);return;}}
   this.ph='bye';this.w=0;this.goal=this.max();this.him={x:HALL+130,y:234,k:0,row:2};this.bub={s:BYE,show:true,t:2.6};S.speak(rt,[[V,BYE]]);};
  /* he has lost the same thing again: it is somewhere else now */
- g.again=function(w){if(this.items.some(o=>o.id===w.id))return;const all=[].concat(...SPOTS.map((r,i)=>r.map(s=>[s[0]+[BED,KIT,HALL][i],s[1],s[2]]))),s=pick(all.filter(q=>!this.items.some(o=>Math.hypot(o.x-q[0],o.y-q[1])<30)&&(q[0]<this.cam-20||q[0]>this.cam+640/this.z+20)))||all[0];this.items.push(this.make(w,s[0],s[1],null,s[2]));};
+ g.again=function(w){if(this.items.some(o=>o.id===w.id))return;const all=[].concat(...SPOTS.map((r,i)=>r.map(s=>[s[0]+[BED,KIT,HALL][i],s[1],s[2]]))),s=pick(all.filter(q=>!front(w.id,q)&&!this.items.some(o=>Math.hypot(o.x-q[0],o.y-q[1])<30)&&(q[0]<this.cam-20||q[0]>this.cam+640/this.z+20)))||all[0];this.items.push(this.make(w,s[0],s[1],null,s[2]));};
  /* he runs to the door and out */
  g.leave=function(dt){const m=this.him,door=this.hides[7],rt=this.rt;if(this.goal!=null&&this.max()-this.cam>260)return;if(m.x<HALL+588){m.x=Math.min(HALL+588,m.x+250*dt);m.k+=dt*9;m.row=2;if(m.x>HALL+470&&!door.open)this.openUp(door);return;}
   m.row=3;if(m.y>199){m.y-=46*dt;m.k+=dt*7;return;}if(!m.gone){m.gone=true;door.open=false;this.w=1.1;Sound.honk();Sound.tone(150,0.1,'triangle',0.08,90,0.2);return;}

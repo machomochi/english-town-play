@@ -15,6 +15,7 @@ body.phone.ph-wide .stage { overflow: visible; box-shadow: none; }
 /* ---------- away from the bottom edge: nothing within 24 px of it (--tw-keep is what the stage still needs) ---------- */
 body.phone .ph-act { bottom: max(28px, var(--tw-keep, 0px)); }
 body.phone .prompt { bottom: max(12px, var(--tw-keep, 0px)); }
+body.phone .prompt.by-act { left: auto; right: 14px; transform: none; bottom: calc(max(28px, var(--tw-keep, 0px)) + 102px); }
 body.phone .ph-mact, body.phone .ph-bus { bottom: max(20px, var(--tw-keep, 0px)); }
 
 /* ---------- tap to walk: a gold ring where she is going ---------- */

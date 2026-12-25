@@ -462,7 +462,9 @@
     var t = walk && e && e.target ? e.target() : null;
     act.classList.toggle('on', !!t);
     act.classList.toggle('by-map', !!(e && e.G.scene === 'out'));   // on the street the round minimap has the corner
-    var sw = stickWanted() || S.id !== null; stick.classList.toggle('on', sw); if (sw) { stickShow(); }
+    // in a room the word for that button sits by the button: in the middle it lay over the doormat, and a tap on the way out opened a talk (25 Dec)
+    var pr = document.getElementById('prompt'); if (pr) { pr.classList.toggle('by-act', !!(e && e.G.scene !== 'out')); }
+    var sw = stickWanted() || S.id !== null; stick.classList.toggle('on', sw); if (sw && S.id === null) { stickShow(); }   // under her finger it stays put: coming through a door the picture moves, and pushing left walked her right (25 Dec)
     if (t) { var ic = iconFor(t.label, t.pop, t.person); if (ic !== actLast) { actLast = ic; actIco.innerHTML = '';
       // a closed door: the same hanging Closed sign as the prompt, not a lock (Daniel, 18 Dec)
       if (ic === 'lock') { h('span', 'et-closed', 'Closed', actIco); } else { icon(actIco, ic, 4); } } }

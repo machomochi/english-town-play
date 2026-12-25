@@ -69,6 +69,7 @@
   var live = [];   // figures with running timers, cleaned when they leave the page
   function figure(id) {
     var c = CAST[id] || {}, L = window.DATA && DATA.LEVEL, own = L && L.heads && L.heads[id];
+    if (own && /\/|^portrait-/.test(own)) { own = null; }   // a small face with a folder or a kind in its name (April's) is for the lists only (head, below): on the talk screen they keep their own talking picture
     if (own) { c = Object.assign({}, c, { face: own }); }   // a month in another world with painted faces of its own (May)
     var el = h('div', 'sp-who');
     el.setAttribute('aria-hidden', 'true');
@@ -246,9 +247,10 @@
 
   // The small face beside a name (Today's mission, the word book, the bag, the diary): the picture's name in assets/characters.
   // A month in another world gives its own with DATA.LEVEL.heads, voice to face file: { fong: 'bj-sun' } is face-bj-sun.png.
+  // A name with a folder or a kind in it is used as it stands ('../april/face-feng', 'portrait-waiter').
   function head(id) {
     var c = CAST[id], H = window.DATA && DATA.LEVEL && DATA.LEVEL.heads, own = H && H[id];
-    return own ? 'face-' + own : !c ? '' : c.face ? 'face-' + c.face : c.art ? 'portrait-' + c.art : '';
+    return own ? (/\/|^portrait-/.test(own) ? own : 'face-' + own) : !c ? '' : c.face ? 'face-' + c.face : c.art ? 'portrait-' + c.art : '';
   }
   window.Speaker = { CAST: CAST, head: head, BUSTS: BUSTS, SOFT: SOFT, colour: colour, EMOTE: EMOTE, who: who, name: displayName, figure: figure, say: say, dim: dim, wordFromEmoji: wordFromEmoji, NOPIC: NOPIC };
 })();

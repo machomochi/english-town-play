@@ -228,7 +228,8 @@ MiniGames.register('haggle',function(){
  g.shine=function(c,x,y,t){for(let i=0;i<8;i++){const a=i*0.785+t*0.5,r=56+Math.sin(t*3+i)*5,q=x+Math.cos(a)*r,w=y+Math.sin(a)*r*0.86;R(c,q-1,w-4,2,8,'#fff6c8');R(c,q-4,w-1,8,2,'#fff6c8');R(c,q-1.5,w-1.5,3,3,GOLD);}};
  /* every line this game can say, for the voice list (game/tools/minigame-lines.js) */
  g.allLines=function(WORDS){const out=[],seen={},add=(v,s)=>{if(!seen[v+'|'+s]){seen[v+'|'+s]=1;out.push([v,s]);}};
-  for(const id in WORDS||{}){const w=WORDS[id];if(w&&w.group==='clothes'&&w.pic!==false&&!((w.month|0)>2))add(TONY,nice(w));}
+  const M2=((window.DATA&&DATA.MONTH_WORDS||{})[2]||{}).words||{},ALL=Object.assign({},WORDS,M2);/* February's clothes too: the voice list hands over January's words only */
+  for(const id in ALL){const w=ALL[id];if(w&&w.group==='clothes'&&w.pic!==false&&!((w.month|0)>2))add(TONY,nice(w));}
   Object.keys(NAME).map(Number).forEach(n=>{add(TONY,price(n));add(HER,offer(n));if(n>5){add(TONY,said(n));add(TONY,only(n));}if(partner(n)&&n>=30)add(TONY,not(n));});
   DOWN.forEach(q=>add(TONY,q[0]));[NO,DEAL,TOUGH,GIFT,LATE,BEST].forEach(s=>add(TONY,s));add(HER,YES);return out;};
  return g;
