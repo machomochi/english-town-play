@@ -98,9 +98,12 @@ MiniGames.register('towncal',function(){
   const rt=this.rt,d=rt.dir;if(!d.q.length&&d.finale){rt.nextTurn();this.finish();return;}
   const top=d.q[0],phase=top?top.phase:'finale';let want=top?top.word.id:null;if(!top){let n=0;for(const id in d.miss)if(d.miss[id]>n){n=d.miss[id];want=id;}}
   /* the one who has waited longest; a child with a party when the word is "before" or "after" */
-  let i=-1,best=-1;this.seats.forEach((s,j)=>{const w=s.wait+((want==='before'||want==='after')&&s.kind==='party'?99:0);if(w>best){best=w;i=j;}});this.on=i;const s=this.seats[i];let q=null;
+  let i=-1,best=-1;this.seats.forEach((s,j)=>{if(s.st!=='up')return;const w=s.wait+((want==='before'||want==='after')&&s.kind==='party'?99:0);if(w>best){best=w;i=j;}});this.on=i;const s=this.seats[i];let q=null;
   if(this.level===3&&phase!=='show'&&phase!=='warm'&&(this.asked%4===3||s.kind==='more'))q=this.askEvent(want);
-  if(!q&&s.kind!=='day')q=this.askParty(s,want)||this.askEvent(want);if(!q){if(this.birth[s.k])s.k=this.kids.find(k=>!this.birth[k]&&!this.seats.some(o=>o.k===k))||s.k;q=this.askDay(phase,want);}
+  if(!q&&s.kind==='party')q=this.askParty(s,want)||this.askEvent(want);
+  /* nobody has two birthdays: a child without one sits down instead, or Miss Ho asks */
+  if(!q&&this.birth[s.k]){const k=this.kids.find(k=>!this.birth[k]&&!this.seats.some(o=>o.k===k));if(k!=null){s.k=k;s.kind='day';}else q=this.askEvent(want);}
+  if(!q)q=this.askDay(phase,want);
   if(q.kid<0)this.on=-1;
   const main=want&&q.words.indexOf(want)>=0?want:q.words[0];if(top)top.word=this.wordOf(main);else{d.finale=true;d.q.push({word:this.wordOf(main),phase:'finale',pic:false,text:false,special:true});}
   const t=rt.nextTurn();if(!t)return;this.asked++;this.q=q;this.lastM=q.m;this.lastD=q.d;this.nm[q.m]=(this.nm[q.m]|0)+1;this.wrongs=0;this.help=false;this.glow=false;this.act=0;this.reply=null;this.bad=null;this.only=null;t.said=q.parts.join(' ');

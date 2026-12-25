@@ -254,15 +254,15 @@
   // OK sits where this button is: the second tap of a double tap on OK must not start a talk
   act.addEventListener('click', function (ev) { ev.stopPropagation(); if (performance.now() - openAt > 400) { doAct(); } });
   // the prompt takes clicks on every device: ui/parts/pointer.js
-  function iconFor(label) {
+  function iconFor(label, pop, person) {   // pop: a small surprise on the street (game/life), never a door; person: somebody outdoors who has a lesson
     label = String(label || '');
-    if (/^Talk/.test(label)) { return 'person'; }
+    if (person || /^Talk/.test(label)) { return 'person'; }
     if (/^Bed/.test(label)) { return 'moon'; }
     if (/^Look/.test(label)) { return 'hint'; }
     if (/🔒/.test(label)) { return 'lock'; }
     if (/❤/.test(label)) { return 'heart'; }
     var e = ET();
-    if (e && e.G.scene === 'out') { return 'door'; }
+    if (e && e.G.scene === 'out' && !pop) { return 'door'; }
     return 'go';
   }
 
@@ -338,7 +338,9 @@
     // covers the place bar above or the first answer below. A strip with no picture just gets its gold edge for a moment.
     var spot = g.querySelector('.ls-goal-pic');
     g.classList.add('look');
-    if (spot) { spot.classList.add('ph-look'); if (!spot.querySelector('.ph-hand')) { var hd = h('span', 'ph-hand', null, spot); icon(hd, 'cursor', 2); } }
+    if (spot) { spot.classList.add('ph-look'); if (!spot.querySelector('.ph-hand')) { var hd = h('span', 'ph-hand', null, spot); icon(hd, 'cursor', 2);
+      // on a small phone a long objective reaches the edge of the picture: half a pointer says nothing, the ring is enough
+      if (hd.getBoundingClientRect().right + 9 > box.getBoundingClientRect().right) { hd.remove(); } } }
     clearTimeout(goalT);
     goalT = setTimeout(function () { g.classList.remove('look'); if (spot) { spot.classList.remove('ph-look'); var x = spot.querySelector('.ph-hand'); if (x) { x.remove(); } } }, 4200);
   }
@@ -461,7 +463,7 @@
     act.classList.toggle('on', !!t);
     act.classList.toggle('by-map', !!(e && e.G.scene === 'out'));   // on the street the round minimap has the corner
     var sw = stickWanted() || S.id !== null; stick.classList.toggle('on', sw); if (sw) { stickShow(); }
-    if (t) { var ic = iconFor(t.label); if (ic !== actLast) { actLast = ic; actIco.innerHTML = '';
+    if (t) { var ic = iconFor(t.label, t.pop, t.person); if (ic !== actLast) { actLast = ic; actIco.innerHTML = '';
       // a closed door: the same hanging Closed sign as the prompt, not a lock (Daniel, 18 Dec)
       if (ic === 'lock') { h('span', 'et-closed', 'Closed', actIco); } else { icon(actIco, ic, 4); } } }
     stage.classList.toggle('ph-open', !!(window.UI && UI.isOpen));

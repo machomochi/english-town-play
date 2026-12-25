@@ -138,7 +138,7 @@ function mixer(){const x=AU.x;if(!x)return;const t=x.currentTime,S=ST(),G=ET()&&
 // Birds by day, crickets in the evening, drips in the rain, cups in the café.
 let nextBird=0,nextCrick=0,nextDrip=0,nextClink=0;
 function ambientEvents(){const x=AU.x;if(!x||x.state!=='running'||muted())return;const S=ST(),G=ET().G,t=now(),out=G.scene==='out',rain=!!today().rain;
- if(out&&!rain&&S.phase==='tasks'&&t>nextBird){nextBird=t+rnd(3,9);sfx('chirp',{v:rnd(.5,1)})}
+ if(out&&!rain&&S.phase==='tasks'&&t>nextBird&&!(PL()||{}).still){nextBird=t+rnd(3,9);sfx('chirp',{v:rnd(.5,1)})}
  if((S.phase==='nap'||S.phase==='asleep')&&(out||G.scene==='home')&&t>nextCrick){nextCrick=t+rnd(.6,2.5);sfx('cricket')}
  if(rain&&t>nextDrip){nextDrip=t+rnd(.15,.9);sfx('drip')}
  if(G.scene==='cafe'&&t>nextClink){nextClink=t+rnd(3,8);sfx('clink')}}
@@ -259,7 +259,7 @@ const PL=()=>window.Town&&Town.alive;
 const pl=(k,def)=>{const a=PL();return a?(a[k]||(Array.isArray(def)?[]:null)):def};
 const OWn=()=>(window.Town&&Town.OW)||OW,OHn=()=>(window.Town&&Town.OH)||OH;
 const BOARD={tx:22,ty:9};
-function board(){const b=pl('board',[BOARD.tx,BOARD.ty]);return b&&{tx:b[0],ty:b[1]}}
+function board(){const b=pl('board',[BOARD.tx,BOARD.ty]);return b&&b.length?{tx:b[0],ty:b[1]}:null}// a place with board: null has none
 function drawDaily(t){const d=today(),m=mem();
  // notice board with today's poster
  {const BD=board();if(BD)at(BD.ty*T+18,()=>{View&&V34()&&View.world(c);const bx=BD.tx*T+1,by=BD.ty*T-2;R(bx+2,by+12,2,8,'#7a4a24');R(bx+11,by+12,2,8,'#7a4a24');R(bx,by,15,14,K);R(bx+1,by+1,13,12,'#c08a4e');

@@ -133,7 +133,7 @@ MiniGames.register('holdline',function(){
  /* q: to (the place), v (who calls), parts (what they say), words (tested; the first is the main one), msg and when for a message */
  g.asCall=c=>({kind:'call',to:at(c.to),v:c.v,parts:[c.s],k:[c.k],words:c.w,n:c.n,id:c.s});
  g.asMsg=function(m,i,fix){
-  const a=m.at[i],b=fix?m.fix:a,q={kind:'msg',to:at(m.to),v:m.v,msg:m,a:b,parts:[m.s,when(a)],k:[],id:m.s,n:fix?3:a[2]%30||a[3]?3:2};if(fix){q.parts.push(m.fix[3]);q.first=a;}
+  const a=m.at[i],b=fix?m.fix.slice(0,3)/* the 4th is what they say, not before or after */:a,q={kind:'msg',to:at(m.to),v:m.v,msg:m,a:b,parts:[m.s,when(a)],k:[],id:m.s,n:fix?3:a[2]%30||a[3]?3:2};if(fix){q.parts.push(m.fix[3]);q.first=a;}
   const day=TM.DAY[b[0]].toLowerCase(),tm=timeId(b);q.words=[day,tm].concat(m.w);
   /* the two wrong cards are one detail away: what was said first, a look-alike day, a near time */
   const same=(x,y)=>x[0]===y[0]&&x[1]===y[1]&&x[2]===y[2]&&(x[3]||'')===(y[3]||''),o=[],add=x=>{if(!same(x,b)&&!o.some(y=>same(x,y)))o.push(x);};if(fix)add(a);
@@ -366,7 +366,7 @@ MiniGames.register('holdline',function(){
   if(p!=null){const X=x+8,Y=y+h-8.5,ww=w-16;R(c,X,Y,ww,4,'#eadfc8');R(c,X,Y,ww*p,4,p>0.5?'#46b07f':p>0.25?'#f2b632':'#d2483c');}
   this.bub={x,y,w,h};};
  g.note=function(c,x,y,i){/* a card that has been pinned up, small */R(c,x+2,y+3,30,21,'rgba(18,8,3,.35)');R(c,x,y,30,21,INK);R(c,x+1,y+1,28,19,i%2?'#fff3c4':'#fffaf0');R(c,x+4,y+8,18,1,'#8f8375');R(c,x+4,y+11,22,2,'#3d5a8c');R(c,x+4,y+15,13,2,'#3d5a8c');spr(c,'pin',x+10,y-3);};
- g.card=function(c,k,x,y,z,t){/* a message card */
+ g.paper=function(c,k,x,y,z,t){/* a message card */
   const w=k.w*z,h=k.h*z,lift=k.st==='held'||this.arm===k,bad=k.bad>0;c.globalAlpha=0.3;step(c,x-w/2+(lift?5:2),y-h/2+(lift?9:4),w,h,'#1a0c05');c.globalAlpha=1;
   const X=x-w/2,Y=y-h/2,good=this.glow&&k.ok&&this.st!=='plug';step(c,X,Y,w,h,good?'#c9740c':INK);step(c,X+1.5,Y+1.5,w-3,h-3,bad?'#ffd9cf':good?'#fff0a0':'#fffaf0');R(c,X+1.5,Y+3,w-3,5*z,bad?'#cf4436':'#c8553d');for(let i=0;i<Math.floor(w/9);i++)R(c,X+5+i*9,Y+4,3,3,'#7e2f22');
   if(z<0.7){R(c,X+6*z,Y+h*0.45,w*0.6,2,'#8f8375');R(c,X+6*z,Y+h*0.65,w*0.8,2,'#3d5a8c');return;}
@@ -396,8 +396,8 @@ MiniGames.register('holdline',function(){
   /* what lies on the desk */
   const dy=ty+Math.round((this.dh-44)/2);if(!this.cards.some(k=>k.st!=='gone')){spr(c,'book',206,dy);spr(c,'bell',60,dy+8);}spr(c,'phone',540,ty+4);spr(c,'cup',588,ty+this.dh-38);if(t%2<2){c.globalAlpha=0.4;for(let i=0;i<3;i++){const a=(t*0.5+i/3)%1;R(c,Math.round(605+i*4+Math.sin(t*2+i)*2),Math.round(ty+this.dh-38-a*14),2,3,'#fff');}c.globalAlpha=1;}
   this.strip(c,t);top.forEach(k=>this.drawCord(c,k));
-  for(const k of this.cards){if(k.st==='gone'||k.st==='held'||k.st==='fly')continue;const e=Math.max(0,Math.min(1,k.t/0.28)),out=k.st==='out';if(out){k.oy=(k.oy||0)+4;if(k.oy>120)continue;}const X=k.x+k.w/2+(k.bad>0.9?Math.sin(t*50)*3:0),Y=k.y+k.h/2+(1-e)*(1-e)*90+(k.oy||0)-(this.arm===k?6:0);this.card(c,k,X+k.ax,Y+k.ay,1,t);}
-  for(const k of this.cards){if(k.st==='held'){this.card(c,k,k.hx,k.hy,1,t);}else if(k.st==='fly'){const m=Math.min(1,k.t/0.24),p=this.place(k.pl),X=p.x+22,Y=p.y+p.h-15;this.card(c,k,k.fx+(X-k.fx)*m,k.fy+(Y-k.fy)*m,1-m*0.8,t);}}
+  for(const k of this.cards){if(k.st==='gone'||k.st==='held'||k.st==='fly')continue;const e=Math.max(0,Math.min(1,k.t/0.28)),out=k.st==='out';if(out){k.oy=(k.oy||0)+4;if(k.oy>120)continue;}const X=k.x+k.w/2+(k.bad>0.9?Math.sin(t*50)*3:0),Y=k.y+k.h/2+(1-e)*(1-e)*90+(k.oy||0)-(this.arm===k?6:0);this.paper(c,k,X+k.ax,Y+k.ay,1,t);}
+  for(const k of this.cards){if(k.st==='held'){this.paper(c,k,k.hx,k.hy,1,t);}else if(k.st==='fly'){const m=Math.min(1,k.t/0.24),p=this.place(k.pl),X=p.x+22,Y=p.y+p.h-15;this.paper(c,k,k.fx+(X-k.fx)*m,k.fy+(Y-k.fy)*m,1-m*0.8,t);}}
   this.dotSay(c,t);this.fin.draw(c);};
  /* what Dot says, over her head */
  g.dotSay=function(c,t){

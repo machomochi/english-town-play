@@ -46,7 +46,7 @@ const WIN=[438,26],WH=[[10,116],[132,98],[236,102]],ROW=32; /* the window in the
 MiniGames.titles.newbag='Fill the New Bag';
 MiniGames.register('newbag',function(){
  const g={view:{minH:288},cfg:{warm:2,rush:3},rulebook:true,controls:'tap',clock:[0,32,28,26],minWords:4,maxWords:8,title:'FILL THE NEW BAG',capX:374,outro:true,voice:GIRL,
-  card:{host:'The shop girl',who:GIRL,goal:'Ask, pay, and pack your new bag!'}};
+  card:{host:'The shop girl',face:'assets/characters/face-shclerk.png',who:GIRL,goal:'Ask, pay, and pack your new bag!'}};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.cfg={warm:2,rush:[0,3,3,4][lv]};
   const a=S.take(list,ctx,{only:w=>GOODS.indexOf(w.id)>=0&&(w.id!=='charger'||lv>1),n:lv>2?5:4,month:6}),b=S.take(list,ctx,{only:w=>ASKS.indexOf(w.id)>=0,n:3,month:6}),o=[];
   while(a.length||b.length){if(a.length)o.push(a.shift());if(a.length&&o.length<3)o.push(a.shift());if(b.length)o.push(b.shift());}

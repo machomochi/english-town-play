@@ -7,7 +7,8 @@
    Surprise.after(sh, id)   main.js, at the end of a lesson visit, before "Bye! See you!"
    Surprise.give(o)         one surprise now: o = {who, voice, title, kinds} (also used by game/life/presents.js)
    Chance: one in three after the first and the last lesson of a day (the second one has the errand), two in three
-   once two days have passed without one. Not on the day the month's prize is given.
+   once two days have passed without one. Not on the day the month's prize is given,
+   and not in a month that says surprises: false in its level (October: no cookies and no clocks in 599 BC).
    Saves: S.surprise = {day: game day of the last one, kind: its kind, n: how many so far}; added here when missing.
    Needs: formats/formats.js; jobs/capsules.js for toys, js/alive.js's room things (S.alive.decor) for room gifts.
    Lines: game/tools/life-lines.js lists them for recording. Offline, plain script, window.Surprise. */
@@ -51,7 +52,7 @@ function kindsNow(s,wanted){const k=[];if(toyFor(s))k.push('toy');if(decorFor(s)
 Surprise.can=kinds=>{const s=S();return !!s&&kindsNow(s,kinds).length>0};
 Surprise.after=async function(sh,id){const s=S();if(!s||!sh)return false;const m=mine(s);
  if(m.day===s.day||!(s.visit===1||s.visit===3)||sh.voice==='bf')return false;// not from him: he has his own moments
- const D=window.DATA||{};if(D.GIFT&&s.day===D.GIFT.day)return false;
+ const D=window.DATA||{};if(D.GIFT&&s.day===D.GIFT.day||D.LEVEL&&D.LEVEL.surprises===false)return false;
  const chance=s.day-m.day>2?2/3:1/3;if(Math.random()>=chance)return false;
  return Surprise.give({who:sh.voice,voice:sh.voice,name:sh.npc,title:sh.name})};
 

@@ -102,7 +102,7 @@
     im.onerror = function () { w.remove(); };
     w.appendChild(im); parent.appendChild(w);
     var n = sp.name ? sp.name(voice) : c.name;
-    if (n) { var t = document.createElement('b'); t.textContent = n; w.appendChild(t); if (sp.colour) { t.style.background = sp.colour(voice); } }
+    if (n) { var t = document.createElement('b'); t.textContent = n; if (n.length > 14) { t.className = 'long'; } w.appendChild(t); if (sp.colour) { t.style.background = sp.colour(voice); } }
     return w;
   }
 
@@ -121,8 +121,9 @@
       var head = UI.el('div', '', 'nm');
       head.appendChild(window.Icons ? Icons.el('note', 2) : document.createTextNode(''));
       UI.el('span', "Today's mission", '', head);
-      UI.el('span', 'Day ' + S.day + ' of ' + ((D() && D().DAYS && D().DAYS.length) || 12), 'ms-day', head);
-      var listed = S.phase === 'tasks' || S.phase === 'nap' || S.phase === 'asleep', d = listed ? dayList(S) : { list: [], now: -1 };
+      var over = !!S.free && S.phase === 'tasks' && S.visit > 2;   // the year is done (December, main.js newYear): no list, no "Go now", the street is hers
+      if (!over) { UI.el('span', 'Day ' + S.day + ' of ' + ((D() && D().DAYS && D().DAYS.length) || 12), 'ms-day', head); }
+      var listed = !over && S.phase === 'tasks' || S.phase === 'nap' || S.phase === 'asleep', d = listed ? dayList(S) : { list: [], now: -1 };
       var nowStop = d.list[d.now] || { label: q.text, pic: q.pic, word: q.word, id: q.stop || '', voice: (q.stop && (D().SHOPS[q.stop] || {}).voice) || '' };
       var card = UI.el('div', '', 'ms-now'), shown = null;
       function draw(t, i) {
@@ -132,7 +133,7 @@
         building(t.id, pic0, 'big', function (w) { pic(t.pic || q.pic || '', w, 'big', t.word); });
         if (t.voice) { person(t.voice, pic0); }
         var tx = UI.el('div', '', 'ms-t', card);
-        UI.el('div', t.done ? 'Done' : i === d.now || !listed ? 'Go now' : 'Later today', 'ms-tag' + (t.done ? ' done' : i === d.now || !listed ? ' now' : ''), tx);
+        UI.el('div', t.done ? 'Done' : over ? 'Every day' : i === d.now || !listed ? 'Go now' : 'Later today', 'ms-tag' + (t.done ? ' done' : i === d.now || !listed ? ' now' : ''), tx);
         var ln = UI.el('div', text || '', 'ms-line', tx);
         if (window.HelpLang) { HelpLang.under(ln, text || ''); }
         var sound = UI.icon(UI.el('button', '', 'ico', tx), 'speaker', '', 'Listen');
@@ -149,7 +150,7 @@
       });
       draw(nowStop, d.now);
       var foot = UI.el('div', '', 'more');
-      var fl = UI.el('div', '', 'foot-t', foot), am = aim(S);
+      var fl = UI.el('div', '', 'foot-t', foot), am = over ? '' : aim(S);
       if (am) {
         var m = am.match(/(\d+) of (\d+)/), al = UI.el('div', am, 'aim', fl);
         if (window.HelpLang) { HelpLang.under(al, am); }

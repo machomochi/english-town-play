@@ -10,7 +10,7 @@ if(!window.Jobs)return;
 const P='ying';
 Jobs.add({id:'king-asks',place:P,month:10,at:{building:'hall'},pay:false,title:'The king asks',boss:'King Zhuang',voice:'zhuang',game:'kingasks',unit:['question','questions'],
  words:['than','most','best','worst','as','enough','compare','dangerous'],
- offer:"Come and sit down. I have two things here, and I want to know which one is better.",yes:'Yes, my king.',no:'Not today, sorry.',later:'Tomorrow, then. I will keep them.'});
+ offer:"Come and sit down. I have two things here, and I want to know which one is better.",yes:'Yes, my king.',no:'Not today, sorry.',later:'Tomorrow, then. I\'ll keep them.'});
 Jobs.add({id:'jin-robes',place:P,month:10,from:15,at:{building:'silk'},title:"Lady Jin's fitter",boss:'Lady Jin',voice:'ladyjin',game:'robefit',unit:['customer','customers'],
  words:['tight','loose','comfortable','enough','than','soft'],
  offer:"Three robes to fix before lunch, and nobody can stand still! Can you help me with the pins?",later:'All right. My pins and I will be here.'});
@@ -23,8 +23,8 @@ Jobs.add({id:'ao-weights',place:P,month:10,from:25,at:{building:'minister'},titl
 Jobs.add({id:'qi-lines',place:P,month:10,from:17,at:{building:'lacquer'},title:'Lacquer painter',boss:'Mrs Qi',voice:'qi',game:'lacquer',unit:['piece','pieces'],
  words:['wide','narrow','bright','simple','special','perfect'],
  offer:"I have four pieces to paint and only two hands. Do you want to try the brush?",later:'Fine. Wash your hands before you come back.'});
-Jobs.add({id:'silk-boats',place:P,month:10,from:19,at:{building:'port'},title:'Loading the boats',boss:'The boatman',voice:'boatman',game:'loadboats',unit:['boat','boats'],
- words:['heavy','wide','narrow','than','most','empty'],
+Jobs.add({id:'silk-boats',place:P,month:10,from:19,at:{building:'port'},title:'Loading the boats',boss:'The boatman',voice:'boatman',game:'loadboats',unit:['order','orders'],
+ words:['heavy','enough','than','most','as','empty'],
  offer:"This silk goes down the river today. Can you help me put it on the right boats?",later:'All right. The river is not going anywhere.'});
 /* part of the story: no pay */
 Jobs.add({id:'photos',place:P,month:10,at:{building:'hall'},pay:false,title:'Pictures of tomorrow',boss:'King Zhuang',voice:'zhuang',game:'tomorrow',unit:['picture','pictures'],
@@ -41,7 +41,7 @@ Jobs.add({id:'stable-round',place:P,month:10,at:{building:'stables'},pay:false,t
 if(window.Breaks&&Breaks.list){Breaks.list.push(
  {id:'chariot-fun',game:'chariotrace',place:P,month:10,day:5,spot:{id:'racetrack',name:'The race track'},title:'Chariot Race',boss:'A charioteer',voice:'boatman',
   offer:"We race every afternoon. Do you want to take the reins today? Hold on tight in the corners!"},
- {id:'archery-fun',game:'archery',place:P,month:10,day:11,spot:{id:'archery',name:'The archery ground'},title:'Archery',boss:'A young officer',voice:'boatman',
+ {id:'archery-fun',game:'archery',place:P,month:10,day:11,spot:{id:'archery',name:'The archery ground'},title:'Archery',boss:'A young officer',voice:'yingman',
   offer:"They say people from tomorrow can't shoot. Do you want to show them?"},
  {id:'polish-fun',game:'polishing',place:P,month:10,day:16,until:26,spot:{id:'bianmat',name:"Old Bian's mat"},title:'Polishing',boss:'Old Bian',voice:'bian',
   offer:"Sit. Here is a ring and some wet sand. Go slowly. There is no prize for fast."});

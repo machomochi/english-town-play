@@ -2,8 +2,8 @@
    Each one opens on its own day and only when its game is loaded: until then the place, person or spot is as if it had no job
    (a getter, as jobs/breaks.js does it for spots). Two jobs at one door take turns: the one she did less today asks first.
    Paid: the café, the tray check, Dev's bench, the weather board and Ken's camera (toward the phone repair, jobs.js pays double
-   here). For herself, no pay: the slips, Daniel's questions and the shell stall. The four fun breaks join breaks.js.
-   Pier Fishing and Band Night are January's and March's own games with July's people: dress() below gives them their host.
+   here). For herself, no pay: the slips, Daniel's questions and the shell stall. The three fun breaks join breaks.js.
+   Band Night is March's own game with July's people: dress() below gives it its host. (Pier Fishing was in the plan; Daniel took that game out of her days on 22 Dec.)
    Data and small wiring only. */
 (function () {
   'use strict';
@@ -69,32 +69,26 @@
 
   // ---------- fun breaks: no English in the way, a stamp and a best score ----------
   if (window.Breaks && Breaks.list) {
-    [{ id: 'si-fishing', game: 'fishing', day: 4, spot: { id: 'fishjetty' }, title: 'Pier Fishing', boss: 'Captain Joe', voice: 'joe',
-        offer: "The fish are awake, and I have two rods. Do you want to sit down and try?", yes: 'Yes, please!', later: 'Sit down anyway. The tea is hot.' },
-      { id: 'si-sandcastle', game: 'sandcastle', day: 5, spot: { id: 'sandcastle' }, title: 'Sandcastle Before Three', boss: 'An island boy', voice: 'nar',
+    [{ id: 'si-sandcastle', game: 'sandcastle', day: 5, spot: { id: 'sandcastle' }, title: 'Sandcastle Before Three', boss: 'An island boy', voice: 'kid1',
         offer: "It's raining at three! We have one bucket and no king. Can you build with us?" },
-      { id: 'si-crabs', game: 'crabs', day: 9, spot: { id: 'crabrocks' }, title: 'Crab Catch', boss: 'An island girl', voice: 'nar',
+      { id: 'si-crabs', game: 'crabs', day: 9, spot: { id: 'crabrocks' }, title: 'Crab Catch', boss: 'An island girl', voice: 'kid2',
         offer: 'Shh! They\'re under the rocks. Are you faster than a crab?' },
       { id: 'si-band', game: 'beat', day: 10, spot: { id: 'bandstand' }, title: 'Band Night', boss: 'Mr Bao', voice: 'bao',
         offer: "The band is warm, and the front row is empty! Do you want to play one song with us?", yes: 'Yes, one song!', later: 'Then sit and listen, my friend. That is also music.' }
     ].forEach(function (r) { if (!Breaks.list.some(function (x) { return x.id === r.id; })) { Breaks.list.push(Object.assign({ place: P, month: M, early: true }, r)); } });
     if (Breaks.attach) { Breaks.attach(); }
   }
-  // the same two breaks at a second spot: the big fish by the moon rock, and the pools at the lighthouse
-  function again(id, spot) { var j = Jobs.list[id], b = window.Breaks && Breaks.list.filter(function (x) { return x.id === id; })[0]; if (j && b) { FROM[id] = b.day; AT['spot:' + spot] = [j]; } }
-  again('si-fishing', 'fishrock'); again('si-crabs', 'rockpools');
+  // the same break at a second spot: the pools at the lighthouse
+  function again(id, spot) { var j = Jobs.list && Jobs.list[id], b = window.Breaks && Breaks.list.filter(function (x) { return x.id === id; })[0]; if (j && b) { FROM[id] = b.day; AT['spot:' + spot] = [j]; } }
+  again('si-crabs', 'rockpools');
   Object.keys(AT).forEach(function (k) { var i = k.indexOf(':'); gate(k.slice(0, i), k.slice(i + 1), AT[k]); });
 
-  /* ---------- the two older games, with July's people ----------
-     fishing.js draws Uncle Chan and beat.js Finn in Central Square unless told otherwise. When July starts one of them, its host,
-     name and voice change here, and Band Night gets the bandstand in the evening round its strings. */
+  /* ---------- the older game, with July's people ----------
+     beat.js draws Finn in Central Square unless told otherwise. When July starts it, its host, name and voice change here, and
+     Band Night gets the bandstand in the evening round its strings. */
   var PIC = null;
   function dress(r) {
-    var g = r && r.game, v = r && r.ctx && r.ctx.voice; if (!g || (v !== 'joe' && v !== 'bao')) { return r; }
-    if (r.name === 'fishing' && v === 'joe') {
-      g.voice = r.voice = 'joe'; g.host = { k: '#241a14', h: '#cfcfcf', s: '#d9a066', p: '#3c5687', b: '#333', sheet: 'si-joe' };
-      g.card = Object.assign({}, g.card, { host: 'Captain Joe' });
-    }
+    var g = r && r.game, v = r && r.ctx && r.ctx.voice; if (!g || v !== 'bao') { return r; }
     if (r.name === 'beat' && v === 'bao') {
       g.voice = r.voice = 'bao'; g.title = 'BAND NIGHT'; g.card = Object.assign({}, g.card, { host: 'Mr Bao', goal: 'Play each note as it reaches the line.' });
       if (!PIC) { PIC = new Image(); PIC.src = 'assets/world/july-story-band.png'; }

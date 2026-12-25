@@ -48,12 +48,12 @@ World.unstick=function(scene,P){if(!P)return false;const tx=Math.floor(P.x/T),ty
 // A person sorted by feet. With js/core/shadow.js their shadow is their own leaning outline, drawn with the other shadows.
 function person(who,x,y,p){const sh=window.Shadow&&!p.noShadow;View.queue(y,cc=>Actors.draw(cc,who,x,y,sh?Object.assign({},p,{noShadow:true}):p),sh?cc=>Shadow.actor(cc,who,x,y,p):null)}
 World.draw=function(c,o){const sc=o.scene,P=o.P,t=o.t||performance.now()/1000,out=sc==='out';
- const cam=World.camera(sc,P);View.setCam(cam[0],cam[1]);View.zoomed=null;View.actorScale=out||!Rooms.scaleOf?1:Rooms.scaleOf(sc);/* painted rooms: people at the painting's size */const zv=out?null:Rooms.view(sc,P);View.screen(c);c.fillStyle='#000';c.fillRect(0,0,View.W,View.H);
+ const cam=World.camera(sc,P);View.setCam(cam[0],cam[1]);View.zoomed=null;View.actorScale=out||!Rooms.scaleOf?1:Rooms.scaleOf(sc);/* painted rooms: people at the painting's size */const zv=out?null:Rooms.view(sc,P);View.sharp(!out&&!zv&&View.actorScale%1!==0);View.screen(c);c.fillStyle='#000';c.fillRect(0,0,View.W,View.H);
  if(out){Town.drawGround(c,t);Town.queue(c,t,o.glow)}else{Rooms.drawGround(c,sc,t);Rooms.queue(c,sc,t,P);
   const npc=Rooms.npcOf(sc);if(npc&&!(Rooms.paints&&Rooms.paints(sc))){const q=Rooms.npcAt?Rooms.npcAt(sc,t,P):{x:Rooms.NPC.x,y:Rooms.NPC.y,dir:'down'};person(npc,q.x,q.y,{dir:q.dir,moving:q.moving,step:q.step,seed:3})}
   if(Rooms.people)Rooms.people(sc,t,P).forEach(p=>person(p.who,p.x,p.y,p))}
  (o.people||[]).forEach(p=>person(p.who,p.x,p.y,p));
- if(P&&!o.hideMe)person(o.meWho||'her',P.x,P.y,{dir:P.dir,moving:P.moving,step:P.step,talk:o.meTalk,after:c2=>Actors.worn(c2,o.worn,P.dir,P.step,P.moving)});
+ if(P&&!o.hideMe)person(o.meWho||'her',P.x,P.y,{dir:P.dir,moving:P.moving,step:P.step,talk:o.meTalk,worn:o.worn,after:c2=>Actors.worn(c2,o.worn,P.dir,P.step,P.moving)});
  View.world(c);if(o.under)o.under(c);
  // js/core/life.js: grass bending under her feet, a bird sorted with everyone, then smoke, steam and leaves after.
  if(window.Life){try{Life.ground(c,sc,t);Life.queue(c,sc,t)}catch(e){View.err(e)}View.world(c)}
@@ -61,7 +61,7 @@ World.draw=function(c,o){const sc=o.scene,P=o.P,t=o.t||performance.now()/1000,ou
  View.flush(c);
  // Behind a house or a tree she stays findable: a faint copy of her drawn over everything (where nothing covers her it
  // lands on her own pixels and changes nothing). Daniel, 18 Dec: walk behind houses and trees; the player review: hidden under the banyan.
- if(P&&!o.hideMe&&window.Actors){c.save();c.globalAlpha=.38;try{Actors.draw(c,o.meWho||'her',P.x,P.y,{dir:P.dir,moving:P.moving,step:P.step,talk:o.meTalk,noShadow:true,after:c2=>Actors.worn(c2,o.worn,P.dir,P.step,P.moving)})}catch(e){}c.restore();View.world(c)}
+ if(P&&!o.hideMe&&window.Actors){c.save();c.globalAlpha=.38;try{Actors.draw(c,o.meWho||'her',P.x,P.y,{dir:P.dir,moving:P.moving,step:P.step,talk:o.meTalk,worn:o.worn,noShadow:true,after:c2=>Actors.worn(c2,o.worn,P.dir,P.step,P.moving)})}catch(e){}c.restore();View.world(c)}
  View.actorScale=1;
  if(window.Life){try{Life.air(c,sc,t)}catch(e){View.err(e)}View.world(c)}
  // Light (js/core/light.js): the hour's colour, lamps, windows and sunbeams, on the world only. Without it, the older glows.

@@ -9,6 +9,9 @@
 .ls-top { left: 0; top: 0; display: flex; align-items: center; gap: calc(var(--u) * 8); padding: calc(var(--u) * 5) calc(var(--u) * 10); max-width: calc(100% - var(--u) * 200); }
 .ls-dots { display: flex; gap: calc(var(--u) * 4); margin-left: calc(var(--u) * 6); }
 .ls-dots > i { width: calc(var(--u) * 8); height: calc(var(--u) * 8); background: var(--et-white); box-shadow: 0 0 0 var(--u) var(--et-ink); }
+/* ten steps or more: smaller boxes, so the goal beside them keeps its room */
+body.phone .ls-dots.many { gap: 3px; margin-left: 2px; }
+body.phone .ls-dots.many > i { width: 6px; height: 9px; }
 .ls-dots > i.d { background: var(--et-gold); }
 .ls-dots > i.n { background: var(--et-paper-3); }
 
@@ -95,8 +98,8 @@ body.phone .ls-phone { width: calc(var(--u) * 410); }   /* wider on a phone held
 .ls-phone > .ls-comp > .ls-build { grid-column: 1; grid-row: 1; min-width: 0; }
 .ls-phone > .ls-comp > .ls-go { grid-column: 2; grid-row: 1; }
 .ls-phone > .ls-comp > .ls-tiles { grid-column: 1 / -1; grid-row: 2; }
-.ls-phone .ls-slots { min-width: 0; flex: 0 1 auto; }
-.ls-phone .ls-slot { flex: 0 1 calc(var(--u) * 44); min-width: calc(var(--u) * 22); }
+.ls-phone .ls-slots { min-width: min-content; flex: 1 1 0; }   /* the empty places get narrow first, so her words stay on one line as long as they can */
+.ls-phone .ls-slot { flex: 1 1 0; width: calc(var(--u) * 22); min-width: calc(var(--u) * 22); max-width: calc(var(--u) * 44); }
 .ls-chat .et-bub { max-width: 90%; }
 
 /* Listen in */
@@ -119,6 +122,10 @@ body.phone .box.lesson > .ls-goal { top: 6px; font-size: 21px; padding: 7px 16px
 body.phone .box.lesson > .ls-goal .ls-goal-k { font-size: 17px; }
 body.phone .box.lesson > .ls-goal.ls-goal-sm { line-height: 1.2; }
 body.phone .box.lesson > .ls-goal.ls-goal-sm .ls-goal-k { font-size: 14px; }
+/* a long goal in a narrow strip (formats.js, goalFit): "OBJECTIVE:" above, the words under it, as wide as the strip */
+body.phone .box.lesson > .ls-goal.ls-goal-stack { flex-wrap: wrap; gap: 0 9px; }
+body.phone .box.lesson > .ls-goal.ls-goal-stack .ls-goal-k { flex: 0 0 100%; line-height: 1.1; }
+body.phone .box.lesson > .ls-goal.ls-goal-stack .ls-goal-t { flex: 1 1 0; min-width: 0; }
 body.phone .box.lesson > .ls-goal .ls-goal-pic { width: 34px; height: 34px; }
 /* the Chinese objective (easy months): pixel font, size set in px by formats.js so each font pixel is whole screen pixels */
 .ls-goal-t.ls-goal-zh { text-wrap: balance; font-family: "ET Pixel SC", monospace; font-weight: 400; line-height: 1; letter-spacing: 0; white-space: nowrap; color: var(--et-ink); -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
@@ -128,6 +135,8 @@ body.phone .box.lesson > .ls-goal .ls-goal-pic { width: 34px; height: 34px; }
 /* phone, two-line objective: the answers start under it (formats.js fitGoal), so the hint sits beside the first answer (above her head) to keep three rows */
 body.phone .box.lesson.ls-tallgoal .ls-opts.k-reply { position: relative; }
 body.phone .box.lesson.ls-tallgoal .ls-opts.k-reply > .ls-hint { position: absolute; right: calc(100% + 10px); top: 0; }
+body.phone .box.lesson .ls-opts.k-card.ls-hint-side { position: relative; }
+body.phone .box.lesson .ls-opts.k-card.ls-hint-side > .ls-hint { position: absolute; left: calc(100% + 6px); bottom: 0; }
 
 /* Say it or write it (formats/say.js): the sentence with its gap, letter slots, letter tiles, delete, hint, Say it */
 .ls-say { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 8); }

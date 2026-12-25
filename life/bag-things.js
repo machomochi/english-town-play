@@ -69,7 +69,7 @@
       reads: ['A small green ring on a quiet hand.', 'The hand is gone. The ring goes on.'] },
     { id: 'cog', month: 8, place: 'Stillwater', at: [8, 30], kept: [11, 24], name: 'a brass cog', line: 'Mr Song gave me this. It comes from the big clock.' },
     { id: 'diary9', pic: 'diary', reads: 'diary', month: 9, place: 'Kite Hill', at: [9, 30], name: 'my diary', line: 'Thirty days with my dad.' },
-    { id: 'bell', month: 10, place: 'Ying', at: [10, 29], kept: [11, 24], name: 'a bronze bell', line: 'Lady Fan said, "Ring it when you are too proud."' },
+    { id: 'bell', month: 10, place: 'Ying', at: [10, 30], kept: [11, 24], name: 'a bronze bell', line: 'Lady Fan said, "Ring it when you are too proud."' },
     { id: 'keytag', month: 11, place: 'The Crossing', at: [11, 30], name: 'our key tag', line: '"Room for two." And we both slept in it!' }
   ];
 

@@ -31,7 +31,7 @@
     line.appendChild(inp);
     if (phone) { inp.setAttribute('inputmode', 'none'); }
     var tiles = h('div', 'ls-say-tiles', null, bd);
-    var extra = F.shuffle('aeiourstnlmdhcbkpgwy'.split('').filter(function (c) { return target.indexOf(c) < 0; })).slice(0, 4);
+    var extra = F.shuffle('aeiourstnlmdhcbkpgwy'.split('').filter(function (c) { return target.indexOf(c) < 0; })).slice(0, Math.max(1, Math.min(4, 16 - target.replace(/[^a-z']/g, '').length)));   // a long answer (air conditioner) gets fewer spare letters, or its board lies on the sentence
     var letters = F.shuffle(target.split('').filter(function (c) { return /[a-z']/.test(c); }).concat(extra));
     if (/ /.test(target)) { letters.push(' '); }
     var tbs = letters.map(function (c) {

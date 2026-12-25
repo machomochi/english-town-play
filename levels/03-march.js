@@ -6,7 +6,7 @@
    Loads after levels/levels.js and levels/words-03.js. It only registers the month (Levels.add): nothing here changes
    DATA until March is the live month, so January and February play exactly as before.
 
-   Still closed: ready is false, and Levels.missing(3) lists what is left. Open it for building with ?month=3.
+   Open since 25 December 2026 (Daniel: "you can open frb to april yes"): ready is true, so it starts when February is clear.
    The words each place teaches, and their order, come only from curriculum/words.csv (game/levels/words-03.js). */
 (function () {
   'use strict';
@@ -364,7 +364,8 @@
     repeats: true,                 // the same place on two days running is meant (checks/months.js)
     gift: { day: 29, shop: 'terrace' },   // the gold badge CHLOE from Ms Grace, the day after the shoot
     // Rent (game/life/rent.js): ¥350 every ten days, no two more days (plans/economy.md); she pays on time every time.
-    level: { objectiveLang: 'zh', money: 'yuan', moneySign: '¥', rent: { every: 10, amount: 350, landlord: 'Mr Lau' }, dry: [28, 30],
+    // she carries him home in the evening with his whole face above hers (places/film-people.js names the sheet; tools/cut_piggyback.py; Daniel, 25 Dec: "it looks wierd right now")
+    level: { costume: { 'her-carry': 'mar-her-carry' }, objectiveLang: 'zh', money: 'yuan', moneySign: '¥', rent: { every: 10, amount: 350, landlord: 'Mr Lau' }, dry: [28, 30],
       // her bag (plans/inventory.md). The keepsake, the script page of day 30, is listed in the bag's own file
       bag: [
         { id: 'script', from: 6, out: 30, pic: 'script', name: 'my script', line: 'Ten lines. They are all mine.' },
@@ -374,6 +375,7 @@
     texts: TEXTS,
     pickup: PICKUP,
     snippets: SNIPPETS,
-    ready: false
+    stands: ['set', 'tent'],   // the film's own places: places/film-set.js puts them on the square when March is live
+    ready: true
   });
 })();

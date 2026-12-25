@@ -34,9 +34,12 @@
       }
       places.forEach(function (p, i) {
         var b = UI.el('button', '', 'wbk-place' + (p.have.length ? '' : ' none'), rail); p.b = b; face(p, b);
-        var t = UI.el('span', '', 'wbk-pt', b); UI.el('b', p.name, '', t); UI.el('span', p.have.length + ' / ' + p.all.length, '', t);
+        var t = UI.el('span', '', 'wbk-pt', b), nm = UI.el('b', p.name, '', t); UI.el('span', p.have.length + ' / ' + p.all.length, '', t);
         if (p.have.some(fresh)) { UI.el('i', '', 'wbk-dot', b); }
         b.onclick = function () { o.sfx('pop'); show(i); };
+        // one long word ("Appointments") steps down until it stays inside its button
+        if (nm.scrollWidth > nm.clientWidth) { b.classList.add('long'); }
+        for (var px = parseFloat(getComputedStyle(nm).fontSize) || 13; nm.scrollWidth > nm.clientWidth && px > 10; px -= 0.5) { nm.style.fontSize = px + 'px'; }
       });
 
       function big(w) {

@@ -6,6 +6,9 @@
     var sc = F.screen(ctx.screen);
     var line = F.fill(t.line, {});
     var opts = F.shuffle([{ key: F.plain(t.answer), text: t.answer, ok: true }].concat((t.options || []).slice(0, 2).map(function (s) { return { key: F.plain(s), text: s, ok: false }; })));
+    // a goal that says "look at the picture" shows it, beside the words: Formats.linePics[row id] = a file (known-bugs #30)
+    var lp = F.linePics && F.linePics[t.id];
+    if (lp && sc.picbox) { var im = F.h('img'); im.alt = ''; im.src = lp; sc.picbox.textContent = ''; sc.picbox.appendChild(im); sc.picbox.style.display = ''; }
     sc.say(line);
     return F.choose(sc, opts, {
       kind: 'reply', hint: true, ctx: ctx, accept: t.accept, other: t.other, recall: !t.pick,

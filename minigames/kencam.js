@@ -88,11 +88,12 @@ MiniGames.register('kencam',function(){
  g.cast=function(s,a,named){const fits=q=>q.s===s&&(!named||WHO[q.id][2])&&this.ok(q.id,a);let u=this.us.find(q=>fits(q)&&q.a===a&&!q.walk);
   if(!u){const l=shuffle(this.us.filter(q=>fits(q)&&q!==this.lastU));u=l.find(q=>!this.seen(q))||l[0];
    if(!u){const id=pick(Object.keys(WHO).filter(i=>WHO[i][0]===s&&this.ok(i,a)&&(!named||WHO[i][2])&&!this.us.some(q=>q.id===i)));if(id){if(this.us.length>9)this.leave(this.us.find(q=>q.s===s&&!this.seen(q))||this.us[0]);u={id,s,a:'',place:{i:-1,k:'',x:-999,y:0},x:-999,y:0,sh:hash(id.length+this.us.length)*9,hop:0,n:0};this.us.push(u);}}
-   if(!u)return null;this.room(a,u);const p=this.free(a,null,1);if(!p)return null;this.go(u,p,a);}
+   /* nobody else can do it: then the one from the last photo again */if(!u)u=this.us.find(fits);
+   if(!u)return null;const old=u.place;u.place={i:-1,x:-999,y:0,k:''};this.room(a,u);const p=this.free(a,null,1);u.place=old;if(!p)return null;this.go(u,p,a);}
   this.us.slice().forEach(q=>{if(q!==u&&q.s===s&&q.a===a&&!this.change(q,null,a))this.leave(q);});return u;};
  g.leave=function(u){const i=this.us.indexOf(u);if(i>=0)this.us.splice(i,1);};
  /* no free place for it: whoever stands there goes home */
- g.room=function(a,u){for(let k=0;k<9&&!this.free(a,null,1);k++){const o=this.us.filter(q=>q!==u&&ACT[a].at.indexOf(q.place.k)>=0);if(!o.length)return;this.leave(o.find(q=>!this.seen(q))||o[0]);}};
+ g.room=function(a,u){for(let k=0;k<9&&!this.free(a,null,1);k++){const o=this.us.filter(q=>q!==u&&PLACE.some(p=>ACT[a].at.indexOf(p.k)>=0&&(q.place===p||Math.hypot(q.place.x-p.x,(q.place.y-p.y)*1.5)<66)));if(!o.length)return;this.leave(o.find(q=>!this.seen(q))||o[0]);}};
  /* somebody stops, walks to another place and does something else */
  g.change=function(u,a,not){const l=a?[a]:shuffle(WHO[u.id][1].split(' ').filter(q=>q!==u.a&&q!==not&&!this.has(u.s,q,u)));for(const q of l){const old=u.place;u.place={i:-1,x:-999,y:0,k:''};const near=this.seen(old),p=this.free(q,near?old:null,!near);u.place=old;if(p){this.go(u,p,q);return true;}}
   return false;};
@@ -111,6 +112,8 @@ MiniGames.register('kencam',function(){
   if(q.k==='two'){q.s='p';const on=this.us.map(u=>u.id),l=PAIRS.filter(p=>!p.some(i=>on.indexOf(i)>=0));q.u=this.add(pick(l.length?l:[PAIRS[0]]),'p',q.a,{hide:1})||(this.room(q.a),this.add(PAIRS[0],'p',q.a));}
   if(q.k==='me'){const u=this.us.find(z=>WAVE.indexOf(z.id)>=0)||this.add(pick(WAVE),'f','eat',{hide:1});q.u=u;q.s='f';if(u.place.k!=='land'){u.a='dance';const p=this.free('dance');if(p)this.go(u,p,'dance');}u.wave=1;if(u.walk){u.x=u.walk.x;u.y=u.walk.y;u.walk=null;}}
   if(q.k==='ken'){const seen=this.seen({x:1010});this.us=this.us.filter(u=>Math.abs(u.place.x-985)>70||(u.walk={x:u.place.x+(u.place.x<985?-75:75),y:u.place.y+4},u.place={i:-2,k:u.place.k,x:u.walk.x,y:u.walk.y},true));const u=q.u={id:'ken',s:'k',a:'pack',place:{i:-3,k:'land',x:985,y:282},x:this.cam+30,y:320,walk:{x:985,y:282},fast:1,sh:0,hop:0,n:0};if(!seen){u.x=Math.max(this.cam+(985>this.cam?640:-20),0);if(Math.abs(u.x-985)>300)u.x=985-Math.sign(985-u.x)*260;}this.us.push(u);this.ken=u;q.s='k';}
+  /* never a question about nobody: if no place could be found, he asks for someone who is there already */
+  if(!q.u){const z=shuffle(this.us.filter(x=>(x.s==='m'||x.s==='f')&&FIND[x.s](x.a)))[0];if(z){q.k='find';q.u=z;q.s=z.s;q.a=z.a;}}
   if(q.u)q.u.keep=1;
   this.wait('look',t.demo?0.8:0.25,()=>{this.ask();this.ph='aim';this.act=0;});};
  g.ask=function(){const q=this.q,u=q.u;if(q.k==='find'||q.k==='two'){const s=FIND[q.s](q.a);this.kenSays(s,!this.met?[[KEN,SAY.hi],[KEN,s]]:null);this.met=1;}

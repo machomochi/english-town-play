@@ -21,6 +21,8 @@
 .ms-who { position: absolute; right: calc(var(--u) * 4); bottom: 0; width: calc(var(--u) * 74); height: calc(var(--u) * 78); line-height: 0; }
 .ms-who > img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; image-rendering: auto; filter: drop-shadow(0 0 1px #fffaf0) drop-shadow(0 0 1px #fffaf0); }
 .ms-who > b { position: absolute; left: 50%; bottom: calc(var(--u) * 4); transform: translateX(-50%); padding: calc(var(--u) * 2) calc(var(--u) * 6); font: 400 max(13px, var(--et-px-key))/1 var(--et-f-px); color: var(--et-white); background: var(--et-red); box-shadow: 0 0 0 var(--u) var(--et-ink); white-space: nowrap; }
+/* a long name ("The lighthouse keeper") starts from the picture's right edge, so no letter is cut */
+.ms-who > b.long { left: auto; right: 0; transform: none; }
 .ms-t { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding-right: calc(var(--u) * 42); }
 .ms-tag { font: 400 max(14px, var(--et-px-key))/1 var(--et-f-px); padding: calc(var(--u) * 3) calc(var(--u) * 7); margin-bottom: calc(var(--u) * 6); background: var(--et-paper-2); color: var(--et-wood); }
 .ms-tag.now { background: var(--et-gold); color: var(--et-ink); }

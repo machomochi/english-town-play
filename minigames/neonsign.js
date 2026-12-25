@@ -133,7 +133,7 @@ const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
 
 MiniGames.titles.neonsign='Fix the Neon Sign';
 MiniGames.register('neonsign',function(){
- const g={view:{minH:288},voice:MA,controls:'tap',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:'FIX THE NEON SIGN',card:{host:'Mr Ma',who:MA,goal:'Turn the glass until the light reaches every letter.'}};
+ const g={view:{minH:288},voice:MA,controls:'tap',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:'FIX THE NEON SIGN',card:{host:'Mr Ma',face:'assets/characters/face-shma.png',who:MA,goal:'Turn the glass until the light reaches every letter.'}};
  g.makeBoard=makeBoard;g.trace=trace;g.turnsLeft=turns;g.LV=LV;g.WORDS=WORDS;
  g.makeWords=function(list,ctx,opts){this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));return [];};
  g.init=function(rt){this.rt=rt;MiniGames.fun(rt,this,{better:'more',unit:s=>s+' people looked up'});this.frame(rt);

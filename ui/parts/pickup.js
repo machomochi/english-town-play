@@ -12,13 +12,16 @@
 
    window.PickUp
      on()            the live month has a D.PICKUP table (else main.js keeps the old "he comes to her")
-     entry(day)      {at, with, alone, sad, inside, hold, sleep} for that day
+     entry(day)      {at, with, alone, sad, inside, hold, sleep, by} for that day
+                     by: a voice (October, days 13 to 29): he is only seen in the street, and this person talks with her about him. The
+                     day's row has the same `who`; a line of his (who bf) shows him beside them
      row(day)        the day's pickup-d row; night(day) the night-d row
      spot(S, G)      where he stands tonight: {scene, x, y} in map units (scene is 'out' only in his place)
      quest(S)        the night's mission, or null to keep main.js's own
      play(day)       the snippet screen -> Promise
      bed(day)        the caption in bed on a night alone -> Promise (null when there is none)
      slow(S)         she walks home slowly (a sad night, after the snippet)
+     beside(S)       tonight (beside: true) he walks home next to her and isn't carried; walker(S, G, P): him, for the drawing
      people(G)       the keeper standing beside him tonight, for the street drawing
      under(c, G)     what he holds or sits by (tea, a letter, chess, two bowls ...), feet-sorted, code-drawn
      caption(id)     {en, zh} of a row, for the diary
@@ -137,6 +140,25 @@
   PU.wear = function () { var S = window.ET && ET.S && ET.S(), e = S && S.phase === 'nap' && PU.entry(S.day), w = e && e.wear; return w && window.Actors && Actors.WHO && Actors.WHO[w] ? w : ''; };
   PU.slow = function (S) { var e = S && S.phase === 'nap' && PU.done(S) && PU.entry(S.day); return !!(e && e.sad); };
 
+  // An evening may say beside: true (December, days 20 and 21: they are barely talking): then nobody is carried. He walks home next to
+  // her, a step apart, looking where she looks. S.carry stays set, so the way home, the bed and the night are the same as ever.
+  PU.beside = function (S) { var e = S && S.carry && S.phase === 'nap' && PU.entry(S.day); return !!(e && e.beside); };
+  var HE = null;   // where he is now, and her last steps
+  PU.walker = function (S, G, P) {
+    if (!PU.beside(S) || !window.World || !World.free) { HE = null; return null; }
+    var now = performance.now(), key = G.scene + '|' + (G.place || ''), up = P.dir === 'up' || P.dir === 'down', i;
+    if (!HE || HE.key !== key || Math.hypot(HE.x - P.x, HE.y - P.y) > 70) { HE = { key: key, x: 0, y: 0, s: HE ? HE.s : 1, t: now, step: 0, dir: P.dir, way: [], moving: false }; }
+    var w = HE.way[HE.way.length - 1]; if (!w || Math.hypot(w[0] - P.x, w[1] - P.y) > 2) { HE.way.push([P.x, P.y]); if (HE.way.length > 14) { HE.way.shift(); } }
+    var back = P.dir === 'left' ? 17 : -17, list = up ? [[19 * HE.s, 1], [-19 * HE.s, 1]] : [[back, -5], [back, 5]], to = null;
+    for (i = 0; i < 2 && !to; i++) { if (World.free(G.scene, P.x + list[i][0], P.y + list[i][1])) { to = [P.x + list[i][0], P.y + list[i][1]]; if (i && up) { HE.s = -HE.s; } } }
+    if (!to) { to = Math.hypot(HE.way[0][0] - P.x, HE.way[0][1] - P.y) > 9 ? HE.way[0] : [P.x + 12 * HE.s, P.y - 1]; }   // a narrow place: in her steps
+    if (!HE.x) { HE.x = to[0]; HE.y = to[1]; }
+    var dt = Math.min(0.05, (now - HE.t) / 1000), dx = to[0] - HE.x, dy = to[1] - HE.y, d = Math.hypot(dx, dy), go = Math.min(d, (d > 26 ? 110 : 78) * dt); HE.t = now;
+    HE.moving = P.moving ? d > 0.4 : d > 1.5;
+    if (HE.moving && d) { HE.x += dx / d * go; HE.y += dy / d * go; HE.step += go / 6; HE.dir = P.moving && d < 9 ? P.dir : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); } else { HE.dir = P.dir; }
+    return { who: 'him', x: HE.x, y: HE.y, dir: HE.dir, moving: HE.moving, step: HE.step, seed: 2 };
+  };
+
   /* ---------- the mission ---------- */
   PU.quest = function (S) {
     if (!PU.on() || S.phase !== 'nap' || S.carry) { return null; }
@@ -175,6 +197,13 @@
       R(c, lx - 1, y - 20, 2, 5, INK); R(c, lx - 8, y - 14, 16, 20, INK); R(c, lx - 10, y - 11, 20, 14, INK);
       R(c, lx - 6, y - 12, 12, 16, '#ffe9a8'); R(c, lx - 8, y - 9, 16, 10, '#ffe9a8'); R(c, lx - 3, y - 9, 6, 10, '#fff8dc'); R(c, lx - 6, y - 12, 12, 2, '#ce2e32'); R(c, lx - 6, y + 2, 12, 2, '#ce2e32'); R(c, lx - 1, y + 6, 2, 5, '#ce2e32');
     },
+    // September: a box of oranges, one orange, the kite he can't fly yet
+    box: function (c, x, y) { y -= 8; R(c, x - 7, y - 8, 22, 18, INK); R(c, x - 6, y - 7, 20, 16, '#c08a4e'); R(c, x - 6, y - 7, 20, 3, '#d9a35b'); R(c, x - 6, y - 1, 20, 1, '#8a5a32'); R(c, x - 6, y + 5, 20, 1, '#8a5a32'); [-3, 3, 9].forEach(function (d) { R(c, x + d, y - 10, 5, 4, INK); R(c, x + d + 1, y - 9, 3, 3, '#f0932b'); }); },
+    // October: the water bucket he carries for the horses, and the strip of bamboo he counts his shells on
+    bucket: function (c, x, y) { y -= 4; for (var i = 0; i <= 14; i++) { var u = Math.round(Math.sqrt(49 - (i - 7) * (i - 7))); R(c, x - 4 + i, y - 4 - u, 2, 3, INK); } R(c, x - 6, y - 5, 19, 5, INK); R(c, x - 5, y - 1, 17, 16, INK); R(c, x - 5, y - 4, 17, 3, '#8fc3d0'); R(c, x - 3, y - 4, 6, 1, '#e8f6f8'); R(c, x - 4, y, 15, 14, '#b9814a'); R(c, x - 4, y, 3, 14, '#d9a868'); [0, 5, 9].forEach(function (d) { R(c, x + d, y, 1, 14, '#8a5a32'); }); R(c, x - 4, y + 3, 15, 2, '#5a3a24'); R(c, x - 4, y + 10, 15, 2, '#5a3a24'); },
+    slip: function (c, x, y) { y -= 12; R(c, x, y - 13, 7, 26, INK); R(c, x + 1, y - 12, 5, 24, '#e6cf98'); R(c, x + 1, y - 12, 1, 24, '#f6e8c2'); [-9, -5, -1, 3, 7].forEach(function (d, i) { R(c, x + 3, y + d, i % 2 ? 1 : 2, 2, '#5a3a20'); }); },
+    orange: function (c, x, y) { y -= 5; R(c, x, y - 4, 8, 10, INK); R(c, x - 1, y - 3, 10, 8, INK); R(c, x + 1, y - 3, 6, 8, '#f0932b'); R(c, x, y - 2, 8, 6, '#f0932b'); R(c, x + 1, y - 2, 2, 2, '#ffd08a'); R(c, x + 4, y - 6, 4, 3, INK); R(c, x + 5, y - 5, 2, 1, '#6fae4e'); },
+    kite: function (c, x, y) { y -= 26; for (var i = -15; i <= 15; i++) { var w = 11 - Math.round(Math.abs(i) * 11 / 15); R(c, x + 3 - w - 1, y + i, w * 2 + 3, 1, INK); if (w > 0) { R(c, x + 4 - w, y + i, w * 2 - 1, 1, i < 0 ? '#e0473c' : '#ce2e32'); } } R(c, x + 3, y - 13, 1, 27, '#8a5a32'); R(c, x - 6, y, 19, 1, '#8a5a32'); [[0, 17], [4, 21], [1, 25]].forEach(function (t) { R(c, x + t[0], y + t[1], 5, 4, INK); R(c, x + t[0] + 1, y + t[1] + 1, 3, 2, '#ffd98a'); }); },
     tea: function (c, x, y) { [0, 5].forEach(function (d) { R(c, x + d - 1, y - 1, 5, 6, INK); R(c, x + d, y, 3, 4, '#fafafa'); R(c, x + d, y, 3, 1, '#c08a4e'); }); },
     letter: function (c, x, y) { R(c, x - 1, y - 1, 8, 6, INK); R(c, x, y, 6, 4, '#fafafa'); R(c, x + 1, y + 1, 4, 1, '#d8d0c0'); R(c, x + 4, y, 2, 1, '#ce2e32'); },
     takeaway: function (c, x, y) { R(c, x - 1, y - 2, 8, 8, INK); R(c, x, y - 1, 6, 6, '#fafafa'); R(c, x + 1, y + 1, 4, 1, '#ce2e32'); R(c, x + 2, y - 4, 2, 2, INK); },
@@ -242,6 +271,7 @@
       break;
     }
     if (month() > 2 && sc.lineEl && sc.lineEl.textContent && c.getBoundingClientRect().bottom > low + 2) { c.style.visibility = 'hidden'; }   // still on the sound buttons at its smallest (March's day 19, his long last line): she has read it
+    var cr = c.getBoundingClientRect(); if (month() > 2 && list && cr.left < list.right && cr.top < list.bottom && cr.bottom > list.top) { c.style.visibility = 'hidden'; }   // never half under her answers (November's day 14)
   }
   // A long line makes the panel taller: everybody in the scene goes up with it, as the hear-again buttons do, and stays behind
   // it (April's day 1, 23 Dec: half of Sergeant Guo lay on top of the words).
@@ -249,7 +279,15 @@
     var box = document.getElementById('box'), p = sc.panel; if (!p || p.parentNode !== box || !p.offsetHeight) { return; }
     box.querySelectorAll(':scope > .ls-stand').forEach(function (x) { x.style.bottom = 'calc(' + p.offsetHeight + 'px - var(--u) * 2)'; });
   }
-  function fitLater(sc) { var f = function () { lift(sc); fitCap(sc); }; requestAnimationFrame(f); setTimeout(f, 400); setTimeout(f, 900); }
+  // Her answers can be long enough to reach whoever stands beside him, or her own picture: that one steps out while she picks (pickup.css)
+  function room(sc) {
+    var box = document.getElementById('box'), list = box && box.querySelector('.ls-opts.ls-list'), L = list && list.getBoundingClientRect(); if (!L) { return; }
+    [['.pu-with', 'pu-crowd-with', 'pu-with-talks'], ['.pu-me', 'pu-crowd-me', 'pu-her-talks']].forEach(function (u) {
+      var w = box.querySelector(u[0] + ' .sp-who'), r = w && w.getBoundingClientRect(); if (!r || !r.width) { return; }
+      box.classList.toggle(u[1], !box.classList.contains(u[2]) && r.left < L.right && r.right > L.left && r.top < L.bottom && r.bottom > L.top);
+    });
+  }
+  function fitLater(sc) { var f = function () { lift(sc); room(sc); fitCap(sc); }; requestAnimationFrame(f); setTimeout(f, 400); setTimeout(f, 900); }
   // the Chinese under the line in the dialogue panel
   function lineZh(sc, en) {
     var z = zh(en), px = PU.zhPx(false, sc.lineEl), el = sc.puZh; el.textContent = z; el.style.display = z ? '' : 'none'; el.style.fontSize = px + 'px';
@@ -264,7 +302,9 @@
     // on a night he is still in costume (wear) the talk box shows him in it too, helmet and all
     var me = window.Speaker && Speaker.CAST && Speaker.CAST.bf, suit = me && e.wear && Speaker.CAST[e.wear], old = me && me.face;
     if (suit && suit.face) { me.face = suit.face; }
-    var sc = F.screen({ who: 'bf', voice: 'bf', title: 'Tonight', icon: 'heart' });
+    var by = e.by && window.Speaker && Speaker.CAST && Speaker.CAST[e.by] ? e.by : 'bf';   // who talks with her tonight
+    var sc = F.screen({ who: by, voice: by, title: 'Tonight', icon: by === 'bf' ? 'heart' : 'moon' });
+    if (by !== 'bf') { sc.puMain = by; }
     if (suit && suit.face) { if (old) { me.face = old; } else { delete me.face; } }
     var box = document.getElementById('box');
     box.classList.add('pickup');
@@ -286,7 +326,7 @@
     if (window.ResizeObserver && sc.panel) { var ro = new ResizeObserver(function () { if (!sc.puCap.isConnected) { ro.disconnect(); return; } lift(sc); fitCap(sc); }); ro.observe(sc.panel); }   // as the words make it grow
     var opts = F.shuffle([{ key: plain(r.answer), text: r.answer, ok: true }].concat((r.options || []).slice(0, 2).map(function (s) { return { key: plain(s), text: s, ok: false }; })));
     return wait(1400).then(function () { return before.length ? talk(sc, before) : null; }).then(function () {
-      if (before.length) { turn(sc, 'bf'); if (boat) { box.querySelectorAll('.pu-with').forEach(function (x) { x.remove(); }); sc.puFigs = {}; onSea('I am'); } }
+      if (before.length) { turn(sc, by); if (boat) { box.querySelectorAll('.pu-with').forEach(function (x) { x.remove(); }); sc.puFigs = {}; onSea('I am'); } }
       lineZh(sc, r.line);
       return sc.say(r.line);
     }).then(function () {
@@ -296,7 +336,7 @@
     }).then(function () {
       return sc.her(r.answer);
     }).then(function () {
-      sc.react(e.alone ? 'oops' : 'happy', e.alone ? null : 'heart');
+      sc.react(e.alone && by === 'bf' ? 'oops' : 'happy', e.alone ? null : 'heart');
       if (!r.then) { return null; }
       lineZh(sc, r.then);
       if (month() > 2) { fitLater(sc); }   // a long closing line: keep the caption clear of it on a small phone
@@ -323,7 +363,7 @@
   // Who speaks: he stands at the right as always, she comes in at the left, anybody else stands beside him. The name tab sits
   // under the one who speaks and the others are a little dim. A narrator line has nobody lit and no name.
   function turn(sc, id) {
-    var box = document.getElementById('box'), spot = id === 'her' ? 'pu-me' : id === 'bf' || id === sc.puMain ? '' : 'pu-with', f = null;
+    var box = document.getElementById('box'), spot = id === 'her' ? 'pu-me' : id === (sc.puMain || 'bf') || (id === 'bf' && sc.puMain === 'nobody') ? '' : 'pu-with', f = null;
     if (id === 'nar') { f = null; }
     else if (!spot) { f = sc.fig; }
     else if (window.Speaker && Speaker.CAST[id]) {

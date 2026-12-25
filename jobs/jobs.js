@@ -58,13 +58,15 @@ async function ask(name,title,line,replies,pre,voice){
  const sc=F().screen({name,title});sc.say(line,{pre,voice:voice||'nar'});
  const r=await F().choose(sc,replies.map((t,i)=>({key:'r'+i,text:t,ok:i===0})),{kind:'reply',any:true});
  await wait(250);return +String(r.picked.key).slice(1)}
+// The word for money in what a boss says: 'coins', or the month's own ('shells' in October, DATA.LEVEL.money).
+const MW=()=>{const m=window.DATA&&DATA.LEVEL&&DATA.LEVEL.money;return m&&m!=='yuan'?m:'coins'};
 // A line from the boss with one button to go on.
 async function tell(name,title,line,btn,voice,spoken){
  if(!F()){await UI.say(name,line,voice||'nar');return}
  const sc=F().screen({name,title});sc.say(line,{spoken,voice:voice||'nar'});await sc.cont(btn||'OK')}
 // The payslip she can read: what she did, then each part of the pay.
 async function payslip(j,name,rows,total,line,spoken){
- if(!F()){await UI.say(name,line+' You earned '+total+' coins.',j.voice||'nar');return}
+ if(!F()){await UI.say(name,line+' You earned '+total+' '+MW()+'.',j.voice||'nar');return}
  const sc=F().screen({name,title:'Payslip'});sc.say(line,{spoken,voice:j.voice||'nar'});
  const p=F().h('div','et-panel jobs-slip',null,sc.area);F().h('div','jobs-slip-h',j.title,p);
  rows.forEach(r=>{const row=F().h('div','jobs-row'+(r.dim?' dim':''),null,p);F().h('span',null,r.k,row);F().h('span','n',r.v,row)});
@@ -92,7 +94,7 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
   if(window.Errand)Errand.worked(id);// today's errand (errand.js) is done
   const c=Math.max(0,Math.min(10,r.coins|0));s.coins+=c;st.n++;if(r.stars>=2&&!r.failed&&st.lv<3&&++st.good>=2){st.lv++;st.good=0}
   miss(s,r.missed);hud();save();
-  const said=r.stars>=3?'Wow, that was great!':r.stars>=2?'Well done!':'Good try! Again next time?';await tell(name,title,said+(c?' You found '+c+(c===1?' coin.':' coins.'):''),'Bye!',v,said);return true}
+  const said=r.stars>=3?'Wow, that was great!':r.stars>=2?'Well done!':'Good try! Again next time?';await tell(name,title,said+(c?' You found '+c+(c===1?' '+MW().slice(0,-1)+'.':' '+MW()+'.'):''),'Bye!',v,said);return true}
  /* paid work: the boss offers, she picks how busy (once she has earned it) */
  const L=Jobs.LEVELS,mult=Jobs.mult((window.Places&&Places.get(j.place)&&Places.get(j.place).month)||1),pay=lv=>Math.round(L[lv].pay*mult);
  const choices=[];for(let lv=st.lv;lv>=1;lv--)choices.push(lv);
@@ -118,7 +120,7 @@ async function offer(id,who,o){o=o||{};const j=Jobs.list[id];if(!j)return false;
  if(held){keep(j,s,st);st.owed+=total;rows.push({k:'Paid on day '+(+j.payday),v:'later'})}else s.coins+=total;
  st.n++;st.today++;if(perfect&&lv===3)st.stars++;
  miss(s,r.missed);
- let up='';if(good&&lv===st.lv&&st.lv<3){if(++st.good>=2){st.lv++;st.good=0;up="You're really good at this! Next time you can do the "+(st.lv===2?'busy':'busiest')+' shift. It pays '+pay(st.lv)+' coins.'}}
+ let up='';if(good&&lv===st.lv&&st.lv<3){if(++st.good>=2){st.lv++;st.good=0;up="You're really good at this! Next time you can do the "+(st.lv===2?'busy':'busiest')+' shift. It pays '+pay(st.lv)+' '+MW()+'.'}}
  hud();save();
  const verdict=perfect?'Perfect! Not one mistake!':good?'Good job!':'Good try! It gets easier.',line=(r.score?plural(j,r.score)+'. ':'')+verdict;
  await payslip(j,name,rows,total,line,verdict);

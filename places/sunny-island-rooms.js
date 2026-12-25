@@ -74,8 +74,7 @@
     pillows: [[46, 114], [101, 114]], blanket: [16, 134, 116, 118], marks: { bed: [38, 84] }, things: [{ p: 'lamp', x: 4, y: 2.96, w: 0.6, h: 0.6 }],
     uses: [{ use: 'bed', x: 38, y: 142, r: 26 }, { use: 'bed', x: 74, y: 124, r: 13 }, { use: 'photo', x: 80, y: 92, r: 12 }, { use: 'wardrobe', x: 250, y: 90, r: 16 }, { use: 'makeup-desk', x: 306, y: 92, r: 13 },
       { use: 'hat-stand', x: 284, y: 76, r: 12 }, { use: 'shoe-rack', x: 104, y: 160, r: 14 }],
-    // Auntie Pearl comes up when the day's talk is here
-    get people() { return target() === 'home' && st().phase === 'tasks' ? [{ who: 'si-pearl', x: 222, y: 134, dir: 'left', turn: 'down', seed: 3 }] : []; },
+    // Auntie Pearl comes up when the day's talk is here: home's `stand` in levels/07-july.js
     draw: function (c) { slips(c); photo(c); } });
 
   /* ---------- the counters ---------- */

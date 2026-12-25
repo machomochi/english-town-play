@@ -148,7 +148,7 @@
       bye('Little Six', 'You can come back. But knock first.', 'Bye. Mind the third step. It bites.')],
     paramount: [hi('Miss Bai', 'Is the door open again? Nobody shuts doors here.', 'Sit down, if you like. Not on the dress.'),
       t('sing', 'what', 'Ask what she sings', 'I sing at nine, at ten and at eleven.', 'What do you sing?', /\bwhat\s+do\s+you\s+sing\b/i, 'Sad songs. People love to dance to sad songs.', ['What you sing?', 'What does you sing?', 'What do you sings?']),
-      t('bag', 17, 'Say why you want the boy', 'Little Six? Why do you want him?', 'Because he has my bag.', /\bhe\s+has\s+my\s+(bag|photo)\b/i, 'Then the bag is sold. He has four sisters.', ['Because he have my bag.', 'Because he has me bag.', 'Because of he has my bag.']),
+      t('bag', 17, 'Say why you want the boy', 'Little Six? Why do you want him?', 'Because he has my bag.', /^(?!.*because\s+of).*\bhe\s+has\s+my\s+(bag|photo)\b/i, 'Then the bag is sold. He has four sisters.', ['Because he have my bag.', 'Because he has me bag.', 'Because of he has my bag.']),
       t('photo', 17, 'Tell her what you want', 'And now? Do you want to tell the police?', 'No. I want my photo.', /\bi\s+want\s+(my|the|a)\s+photo\b/i, '...A photo. Nobody ever comes here for a photo.', ['No. I wants my photo.', 'No. I want me photo.', 'No. I am want my photo.']),
       t('flowers', 19, 'Ask when the flowers come', "You again! No, I can't tell you where he lives.", 'When do the flowers come?', /\bwhen\s+do\s+the\s+flowers\s+come\b(?!s)/i, 'At six. And then a boy walks home. I said nothing.', ['When the flowers come?', 'When does the flowers come?', 'When do the flowers comes?']),
       t('ring', 25, 'Ask where her ring is', "You're looking at my hand.", 'Where is your ring?', /\bwhere('s|\s+is)\s+your\s+ring\b/i, 'It is sending my mother and father to the sea for the summer.', ['Where your ring is?', 'Where is you ring?', 'Where are your ring?']),
@@ -245,7 +245,7 @@
     // help 'off': from May on no Chinese help line (plans/subtitle-fade-plan.md).
     level: {
       help: 'off',
-      places: ['shanghai'], costume: window.SH && SH.costume, objectiveLang: '',   // her 1937 clothes: places/shanghai-cast.js
+      places: ['shanghai'], costume: window.SH && SH.costume, heads: window.SH && SH.heads, looks: window.SH && SH.looks, objectiveLang: '',   // her 1937 clothes: places/shanghai-cast.js
       notes: true,                                   // no phone here: his morning text is a paper note (formats/text.js)
       late: ['paramount', 'wonton'],                 // these two stay open in the evening (js/main.js, Town.isOpen)
       rent: { landlord: 'Mrs Zhou' },                // the back room, every ten days (game/life/rent.js, plans/economy.md)

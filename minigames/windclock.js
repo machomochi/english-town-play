@@ -57,14 +57,14 @@ const mod=(a,b)=>((a%b)+b)%b,ease=k=>k<0?0:k>1?1:k*k*(3-2*k),lerp=(a,b,k)=>a+(b-
 MiniGames.titles.windclock='Wind the Clock';
 MiniGames.register('windclock',function(){
  const g={rulebook:true,controls:'tap',outro:true,view:{minH:288},voice:V,capX:372,clock:[0,30,28,28],cfg:{warm:2,rush:7},minWords:6,maxWords:12,title:'WIND THE CLOCK',
-  card:{face:'assets/characters/face-lau.png',host:'Mr Song',goal:'Wind the big clock and set the hands.'}};
+  card:{face:'assets/characters/face-sw-song.png',host:'Mr Song',goal:'Wind the big clock and set the hands.'}};
  const wordOf=id=>{const w=g.rt&&g.rt.words&&g.rt.words.find(w=>w.id===id);if(w)return w;const o=Object.assign({},S.word(id)||{id,t:id});if(o.pic!==true)o.draw=S.hearIcon;return o;};
  g.makeWords=function(list,ctx,opts){
   const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),ids=IDS[lv],ws=S.take(list,ctx,{n:ids.length,month:8,only:w=>ids.indexOf(w.id)>=0});
   ids.forEach(id=>{if(!ws.some(w=>w.id===id)&&ws.length<ids.length)ws.push(wordOf(id));});
   this.cfg={warm:2,rush:7-Math.min(2,ws.filter(w=>w.isNew).length)};return ws;};
  g.init=function(rt){
-  this.rt=rt;this.fin=new S.Finger(this);S.preload(Object.values(IMG));['song','paul','tan','boy','girl'].forEach(k=>S.preload(S.hostPics('sw-'+k)));S.preload(CROWD.map(p=>S.hostPics(p[0]==='her'?'her':'sw-'+p[0])[0]));S.preload(S.hostPics('her'));
+  this.rt=rt;this.fin=new S.Finger(this);S.preload(Object.values(IMG));['song','paul','tan','boy','girl'].forEach(k=>S.preload(S.hostPics('sw-'+k)));S.preload(CROWD.map(p=>S.hostPics('sw-'+p[0])[0]));S.preload(S.hostPics('her'));
   this.n=0;this.sets=0;this.keys=0;this.rail=[];this.travel=0;this.spin=0;this.q=null;this.used={};this.cam={x:0,a:0,b:0,t:1,d:1};this.up=0;this.upTo=0;this.dark=0;
   this.cart=null;this.hold=null;this.pp=0;this.amp=0;this.cnt=0;this.show=0;this.wt=[0,0];this.tilt=0;this.tiltTo=0;this.kick=0;this.hand={h:7,m:0};this.sh={h:7/12,m:0};this.reply=null;this.hop={};this.loose=[];this.ring=[];this.birds=null;this.big=null;this.coach=0;this.done1={};this.shakeT=0;this.dust=[];this.out=null;this.cloth=0;this.cutT=0;this.sq=false;this.struck=0;this.turned=false;this.kick2=0;this.w={paul:{x:HUB[0]-62},tan:{x:HUB[0]+62}};for(const k in this.w)this.w[k].to=this.w[k].x;
   this.st='gap';this.stT=0.5;this.act=0;this.beat=-9;this.plates=null;this.strokes=null;this.who={};this.stage='wheels';this.lead=null;this.bells=0;this.onView(rt.vw);};
@@ -393,7 +393,7 @@ MiniGames.register('windclock',function(){
   if(n>=5&&T){c.globalAlpha=0.10+0.03*Math.sin(t*2);T.disc(c,X,Y,104,'#ffd86a');T.disc(c,X,Y,88,'#ffd86a');c.globalAlpha=1;}
   /* the crowd, on a canvas of its own so the night can fall on them too */
   const rp=this.reply,cv=this.cv||(this.cv=document.createElement('canvas'));if(cv.width!==640){cv.width=640;cv.height=150;}const d=cv.getContext('2d');d.clearRect(0,0,640,150);d.imageSmoothingEnabled=false;
-  for(const p of CROWD){const who=p[0],hp=jump(this.hop[who]),talk=this.turned&&rp&&(TM().who[who]||{}).voice===rp.v&&(rt.speaking>0||rt.talkT>0.1);S.host(d,who==='her'?'her':'sw-'+who,p[1],150+p[2]-hp,2,this.turned?{talk,t}:{row:3,fr:hp?1:0});}
+  for(const p of CROWD){const who=p[0],hp=jump(this.hop[who]),talk=this.turned&&rp&&(TM().who[who]||{}).voice===rp.v&&(rt.speaking>0||rt.talkT>0.1);S.host(d,'sw-'+who,p[1],150+p[2]-hp,2,this.turned?{talk,t}:{row:3,fr:hp?1:0});}
   if(k>0.02){d.globalCompositeOperation='source-atop';d.globalAlpha=0.42*Math.min(1,k);d.fillStyle='#1a2160';d.fillRect(0,0,640,150);d.globalAlpha=1;d.globalCompositeOperation='source-over';}
   c.drawImage(cv,0,H-150);
   if(n>=8)for(let i=0;i<16;i++){const a=t*0.5+i*2.1,x=(i*41+Math.sin(a)*22+640)%640,y=H-66-((i*37)%120)-Math.cos(a*1.3)*10;c.globalAlpha=0.35+0.45*Math.max(0,Math.sin(t*2.2+i));R(c,Math.round(x)-1,Math.round(y)-1,4,4,'#ffd86a');c.globalAlpha=1;R(c,Math.round(x),Math.round(y),2,2,'#fff6d2');}};

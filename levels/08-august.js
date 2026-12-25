@@ -53,8 +53,77 @@
                        go: 'Go to the Evening Tea House. Master Lin needs you.', goWord: 'tea' }),
     // her room over the tea house: this month nobody is there, so it takes the place of January's home (Levels.apply, own)
     home:      place({ name: 'YOUR ROOM', title: 'Your room', icon: 'house', npc: 'Your room', voice: 'nar', art: '',
-                       go: 'Go up to your room over the tea house.', goWord: 'bed' })
+                       go: 'Go up to your room over the tea house.', goWord: 'bed',
+                       stand: { x: 206, y: 86, who: 'sw-nobody' } })   // nobody stands there: the arrow is over her desk (js/main.js, keeperHome)
   };
+
+  // The first thing each person says when she comes in (js/alive.js, greet): `first` on her first visit, then the usual ones in
+  // turn, and on the days in `on` the line that fits that day. A place's own row of the day comes last in the visit.
+  function today() { var S = window.ET && ET.S && ET.S(); return (S && S.day | 0) || 1; }
+  function hello(first, usual, on) { return Object.defineProperty({ first: first }, 'daily', { enumerable: true, get: function () {
+    if (!window.ET) { return usual.concat(Object.keys(on || {}).map(function (d) { return on[d]; })); }   // the voice tool wants every line
+    var l = (on || {})[today()]; return l ? [l] : usual;
+  } }); }
+  var HELLO = {
+    dock: hello('Oh! Hello! A new face! Come and sit with me.', ['There you are! Shoes off, please.', 'Hi, Chloe! Sit with me.', "You're back! Look, the lake is still here."],
+      { 16: 'Chloe? Come here. Sit down.', 22: 'Chloe! Why are you running?', 26: 'Chloe! Chloe! Come and look at this!', 28: 'Hi, Chloe! Only two more sleeps!', 30: 'Good morning! Good MORNING, Chloe!' }),
+    station: hello('A passenger! A real passenger! Come in, miss!', ['Good evening, miss! No trains yet.', "Ah, miss! Come in. I'm not busy.", 'Good evening, miss! The platform is very clean today.'],
+      { 17: 'Good evening, miss. Sit here, next to me.', 30: 'Good morning, miss! Listen! Do you hear that?' }),
+    clocks: hello('Good evening, my dear. Come in. Every clock says hello.', ['Good evening, my dear. Come in.', "Ah, it's you. My clocks like you.", 'Come in, my dear. Mind the small ones.'],
+      { 16: "Come in, my dear. It's very quiet today.", 30: 'Good afternoon, my dear! Listen to that word. Afternoon!' }),
+    tower: hello('Oh! A visitor! Nobody comes up all these stairs.', ['Good evening, my dear. All those stairs again!', "Ah, it's you. Come and look at the lake.", "Slowly, my dear. The clock isn't going anywhere."],
+      { 16: 'Come in, my dear. You can see very far from here.', 29: 'Here you are, my dear. And the whole town, too!' }),
+    classroom: hello('Shh, children! We have a guest. Come in, dear!', ["Children, look who's here!", "Come in, dear. They're very loud today.", 'Hello, dear! Ming, sit down!'],
+      { 24: "Come in, dear. They're very quiet today." }),
+    phone: hello('Come in, love, come in! Mind the wires.', ['Hello, love! Sit, sit.', 'There you are, love!', 'Shh! Somebody is on the line. ...Okay. Hello, love!'],
+      { 17: 'Oh, love. Come in. Sit with me.', 19: "There she is! Look at that smile!", 28: "What's in that jar, love? It looks heavy." }),
+    teahouse: hello('Come in, come in. You look tired. Sit down.', ['Ah, Chloe. The tea is hot.', 'There you are. Table four is waiting.', 'Come in, come in. No hurry.'],
+      { 15: 'Come in, Chloe. Sit down. The tea is hot.', 18: 'Sit down, Chloe. Eat something first.', 29: 'Look at them, Chloe! Nobody is sitting down!' }),
+    home: hello("This is your room now. You have a bed, a desk, a window, and Dad's photo.", ["It's quiet here. You can hear the lake.", 'The window is open, and the light is gold.', 'Your room smells like tea today.'],
+      { 17: 'Your room is very quiet tonight.', 29: 'Everybody is outside today. You can hear them.' })
+  };
+  Object.keys(HELLO).forEach(function (id) { SHOPS[id].hello = HELLO[id]; });
+
+  // How a day opens here. "Good morning!" is kept for the one real morning, day 30: until then the bell rings and it is still
+  // seven in the evening (rows go-m8-wake1 to 7, curriculum/lines/08-story.csv). On day 1 she isn't in her room yet: after the
+  // story screen she stands on the dock, where the ferry has left her. And nobody hands her a present in her empty room, or a
+  // clock or a vase for January's shelf. (These parts load after this file, so they are looked for again when the page is ready.)
+  // Day 23: she puts her red scarf on again in her room, and it stays on until she has called him (places/stillwater-cast.js has it on days 1 and 30)
+  function scarf(from) {
+    var o = {}; [].slice.call(arguments, 1).forEach(function (k) {
+      Object.defineProperty(o, k, { enumerable: true, get: function () {
+        var S = window.ET && ET.S && ET.S(), v = from[k]; if (k !== 'her' || v !== 'sw-her' || !S || S.day !== 23 || S.phase === 'asleep' || S.pickDone === 23) { return v; }
+        return S.phase !== 'tasks' || S.visit > PLAN[22].indexOf('home') ? 'sw-her-scarf' : v;
+      } });
+    }); return o;
+  }
+  function wake(d) { var id = 'go-m8-wake' + (d === 1 ? 1 : d === 30 ? 7 : d === 17 || d === 18 ? 6 : 2 + d % 4), r = ((window.LINES || {}).lines || []).filter(function (x) { return x.id === id; })[0]; return r ? r.line : ''; }
+  function hook() {
+    var U = window.UI, T = window.Story, P = window.Surprise, on = function () { return Levels.live() === 8; };
+    if (U && U.say && !U.say.august) {
+      var say = U.say; U.say = function (name, text, voice, pic) {
+        var l = on() && /^Day \d+$/.test(name) && /^Good morning/.test(text) ? wake(today()) : ''; return l ? say.call(U, name, l, voice, today() === 30 ? pic : '') : say.apply(U, arguments);
+      }; U.say.august = true;
+    }
+    if (T && T.open && !T.open.august) {
+      var open = T.open; T.open = function () {
+        return Promise.resolve(open.apply(T, arguments)).then(function (r) {
+          var S = window.ET && ET.S && ET.S(), pl = Places.get && Places.get('stillwater');
+          if (on() && S && S.day === 1 && S.phase === 'new' && ET.G.scene === 'home' && pl) { ET.G.scene = 'out'; ET.P.x = pl.start.tx * 16 + 8; ET.P.y = pl.start.ty * 16 + 8; ET.P.dir = 'up'; if (ET.hud) { ET.hud(); } }
+          return r;
+        });
+      }; T.open.august = true;
+    }
+    if (P && P.after && !P.after.august) {
+      var after = P.after, give = P.give;
+      P.after = function (sh, id) { return on() && id === 'home' ? Promise.resolve(false) : after.apply(P, arguments); }; P.after.august = true;
+      P.give = function (o) { return give.call(P, on() && !(o && o.kinds) ? Object.assign({}, o, { kinds: ['toy', 'snack', 'coins'] }) : o); };
+    }
+  }
+  if (window.document) {   // the voice list reads this file without a page (tools/month-lines.js)
+    hook(); document.addEventListener('DOMContentLoaded', hook); window.addEventListener('load', hook);
+    window.addEventListener('load', function () { if (window.View && View.img) { View.img('assets/outfits/icon-cog.png'); } });   // the year page draws the prize once: its picture is ready before that
+  }
 
   // ---------- the evening talk at each place ----------
   // A right answer is the hint itself, however she writes the short forms (I'm / I am). `no`: near misses, the month's own
@@ -258,16 +327,16 @@
   // Snippets (plans/08-august/snippets.md): a painted moment with one line, once, after a job at `at` or on the evening `night`.
   // soon: 1 = its painting is not made yet, so the game skips it.
   var SNIPPETS = [
-    { id: 'snip-m8-dock', at: 'dock', soon: 1 },
+    { id: 'snip-m8-dock', at: 'dock' },
     { id: 'snip-m8-phone', night: 2, soon: 1 },
     { id: 'snip-m8-station', at: 'station', from: 7, to: 7, soon: 1 },
     { id: 'snip-m8-classroom', at: 'classroom', from: 9, soon: 1 },
     { id: 'snip-m8-home', at: 'home', from: 4, soon: 1 },
     { id: 'snip-m8-dock-2', at: 'dock', from: 11, to: 25, soon: 1 },
-    { id: 'snip-m8-phone-2', night: 16, soon: 1 },
-    { id: 'snip-m8-home-2', night: 25, soon: 1 },
+    { id: 'snip-m8-phone-2', night: 16 },
+    { id: 'snip-m8-home-2', night: 25 },
     { id: 'snip-m8-tower', night: 28, soon: 1 },   // the call on the tower is that evening's call
-    { id: 'snip-m8-dock-3', night: 30, soon: 1 }
+    { id: 'snip-m8-dock-3', at: 'dock', from: 30 }   // right after his boat comes in (ui/parts/calldaniel.js)
   ];
 
   // Which lesson rows may play, only while August is the live month (formats/lessons.js reads every row through Formats.rows):
@@ -277,7 +346,10 @@
   // - a Help out row belongs to its day (setclock from day 7, the timetable from day 13, the big clock on day 29). Lessons
   //   only opens Help out for a row with no day, so today's row is handed over without its day, and the others stay out.
   var F = window.Formats, rowsOf = F && F.rows;
-  var FROM = { 'sw-dock-x3': 11, 'sw-classroom-r1': 5, 'sw-classroom-r4': 5 };
+  var FROM = { 'sw-dock-x3': 11, 'sw-classroom-r1': 5, 'sw-classroom-r4': 5, 'sw-clocks-l1': 5, 'sw-clocks-li1': 5, 'sw-clocks-l4': 7, 'sw-station-l4': 7,   // (half past: day 5, quarter: day 7)
+    'sw-phone-l1': 2, 'sw-phone-r3': 2, 'sw-phone-r6': 2, 'sw-phone-l4': 16 };   // after her first call
+  // and some rows are wrong on some days [first, last]: he left the harbour on day 12, he doesn't answer from day 16 to 18, and on day 30 the lake is not the same
+  var SKIP = { 'sw-phone-x1': [13, 30], 'sw-phone-l1': [16, 18], 'sw-phone-l3': [16, 18], 'sw-phone-l4': [19, 30], 'sw-phone-r3': [16, 18], 'sw-phone-r5': [16, 18], 'sw-phone-r6': [16, 18], 'sw-dock-r2': [30, 30] };
   function taught(w, day, visit) { return !DAY[w] || DAY[w] < day || (DAY[w] === day && PLAN[day - 1].indexOf(AT[w]) <= visit); }
   if (rowsOf) {
     F.rows = function (fit) {
@@ -287,11 +359,13 @@
         if (!SHOPS[r.shop] || r.format === 'text' || r.format === 'intro') { return r; }
         if (r.month !== 8) { return r.shop === 'home' ? r : null; }
         if (r.format === 'help') { return r.day === day ? Object.assign({}, r, { day: 0 }) : null; }
-        if (day < (FROM[r.id] || 0)) { return null; }
+        if (day < (FROM[r.id] || 0) || (SKIP[r.id] && day >= SKIP[r.id][0] && day <= SKIP[r.id][1])) { return null; }
         return r.day || !r.answer || F.wordsIn(r.answer.replace(/\{\w+\}/g, ' ')).every(function (w) { return taught(w, day, visit); }) ? r : null;
       }).filter(function (r) { return r && fit(r); });
     };
   }
+
+  if (window.SW && SW.dress && window.Places) { SW.dress(Places.get('stillwater')); }   // the street's people in this town's clothes (places/stillwater-cast.js)
 
   Levels.add(8, {
     name: 'August',
@@ -306,6 +380,8 @@
     gift: { day: 30, shop: 'clocks' },   // the brass cog from the tower clock
     level: {
       places: ['stillwater'], away: [1, 30], alone: true,   // nobody is with her in the morning, all month, nor in her room (formats/lessons.js)
+      // her blue cotton dress and what else is in her wardrobe here (closet: the slot in dress/looks.js); Daniel on day 30; their faces in the talk box
+      costume: window.SW && scarf(SW.costume, 'her', 'him'), closet: 'sw', heads: window.SW && scarf(SW.heads, 'her', 'bf'), looks: window.SW && SW.looks,
       help: 'off', objectiveLang: '',                // no Chinese help line from May on (plans/subtitle-fade-plan.md); the goals are English
       notes: true,                                   // her mobile has no signal here: Dot writes down what he says, on paper (formats/text.js)
       rent: false,                                   // she carries trays for Master Lin, and sleeps over the tea house for it

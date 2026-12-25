@@ -14,6 +14,7 @@
      missions: [...], texts: [[his text, her reply, word id], ...],   // one per day, as January's; lines may replace texts
      pickup: {...},                             // D.PICKUP for the month (ui/parts/pickup.js), if it has one
      snippets: [...],                           // D.SNIPPETS list for the month (ui/parts/snippets.js), if it has one
+     stands: ['set'],                           // lesson places its own file builds only while the month is live (missing() doesn't ask for them)
      ready: false                               // true once its places, lines and cards exist (see Levels.missing)
    });
 
@@ -30,7 +31,7 @@
    Levels.next()          the month after the live one if it is ready, else 0
    Levels.yearDay(day)    day of the year for word memory: the earlier months' days + day
    Levels.weekday(day)    'Monday' ...: the day of the week of a day of the live month (its weekday1; March starts on a Monday)
-   Levels.money(n)        money as she reads it on screen: '¥12' in a yuan month (LEVEL.money 'yuan'), else '12 coins'.
+   Levels.money(n)        money as she reads it on screen: '¥12' in a yuan month (LEVEL.money 'yuan'), '12 shells' in October (LEVEL.money 'shells'), else '12 coins'.
                           Only for text she reads; spoken lines keep their words until their voices are recorded.
    Levels.newWords(shop, S, day, visit)   the new words a visit teaches (January's own rule, or the same rule for the month)
    Levels.why(shop, day)  why she goes there today: the live month's go-m<month>-d<day>-<shop> row of curriculum/lines.csv
@@ -78,7 +79,9 @@
     if (noShop.length) { out.push('Lesson places with no DATA.SHOPS entry: ' + noShop.join(', ') + '.'); }
     var noTalk = Object.keys(places).filter(function (p) { var s = D.SHOPS[p] || (def.shops || {})[p]; return s && !(s.talk && s.talk.length); });
     if (noTalk.length) { out.push('Places with no talk tasks yet: ' + noTalk.join(', ') + '.'); }
-    var noB = window.Places ? Object.keys(places).filter(function (p) { return !building(p); }) : [];   // (the place files load in the page only)
+    // stands: places that a month's own file puts up only while the month is live (March's film set and costume tent), so they can't be there yet
+    var stands = def.stands || [];
+    var noB = window.Places ? Object.keys(places).filter(function (p) { return stands.indexOf(p) < 0 && !building(p); }) : [];   // (the place files load in the page only)
     if (noB.length) { out.push('No building in any place file for: ' + noB.join(', ') + '.'); }
     var MW = (D.MONTH_WORDS || {})[n];
     if (!MW) { out.push('No word file (game/levels/words-' + (n < 10 ? '0' : '') + n + '.js; run node curriculum/build-words.js).'); }
@@ -171,7 +174,7 @@
     S.past = S.past && typeof S.past === 'object' && !Array.isArray(S.past) ? S.past : {};
     S.past[from] = { diary: S.diary || {}, log: S.log || [], days: (L[from] ? L[from].days.length : 0), finished: !!S.finished };
     S.month = n; S.day = 1; S.phase = 'new'; S.visit = 0; S.finished = false; S.carry = false;
-    S.testDone = 0; S.textDone = 0; S.missionDone = 0; S.napDate = '';
+    S.testDone = 0; S.textDone = 0; S.missionDone = 0; S.pickDone = 0; S.napDate = '';
     S.diary = {}; S.log = []; S.todayWords = []; S.todayStars = 0; S.errand = null; S.at = null;
     return S;
   }
@@ -214,7 +217,7 @@
     yearDay: function (day) { return dayOffset(live) + (Math.floor(+day) || 1); },
     // the day of the week of a day of the live month: 'Monday' ... (a month's weekday1: 0 Sunday, 1 Monday ...; March's day 1 is a Monday)
     weekday: function (day) { var w = (L[live] && L[live].weekday1) || 0; return DAYNAMES[((w + (Math.floor(+day) || 1) - 1) % 7 + 7) % 7]; },
-    money: function (n) { var V = (window.DATA && DATA.LEVEL) || {}; return V.money === 'yuan' ? (V.moneySign || '¥') + n : n + ' coins'; },
+    money: function (n) { var V = (window.DATA && DATA.LEVEL) || {}; return V.money === 'yuan' ? (V.moneySign || '¥') + n : n + ' ' + (V.money || 'coins'); },
     dayOffset: dayOffset,
     NAMES: NAMES
   };

@@ -49,7 +49,12 @@
     [/\b(yeah|yep|yup|yes)\b/g, 'yes'],
     [/\b(goodbye|good bye|bye bye|bye)\b/g, 'bye'],
     [/\bgoodnight\b/g, 'good night'], [/\bgoodmorning\b/g, 'good morning'],
-    [/\bi'm\b/g, 'i am'], [/\bit's\b/g, 'it is'], [/\bi'd\b/g, 'i would'], [/\bdon't\b/g, 'do not'], [/\bthat's\b/g, 'that is'], [/\bwhat's\b/g, 'what is']
+    [/\bi'm\b/g, 'i am'], [/\bit's\b/g, 'it is'], [/\bi'd\b/g, 'i would'], [/\bdon't\b/g, 'do not'], [/\bthat's\b/g, 'that is'], [/\bwhat's\b/g, 'what is'],
+    // every other short form is its long form too: "They are the same." for "They're the same." (October's reader, 24 Dec); don't and its family also without the '
+    [/\b(he|she|there|here|who|where|how)'s\b/g, '$1 is'], [/\b(you|we|they)'re\b/g, '$1 are'], [/\b(i|you|he|she|it|we|they)'ll\b/g, '$1 will'],
+    [/\b(i|you|we|they)'ve\b/g, '$1 have'], [/\b(you|he|she|we|they)'d\b/g, '$1 would'], [/\blet's\b/g, 'let us'],
+    [/\bcan'?t\b|\bcannot\b/g, 'can not'], [/\bwon'?t\b/g, 'will not'], [/\bdont\b/g, 'do not'],
+    [/\b(is|are|was|were|does|did|has|have|had|could|would|should|must)n'?t\b/g, '$1 not']
   ];
   function canon(s, name) {
     var t = norm(s);
@@ -114,9 +119,11 @@
     UI.write = one ? F.wt(word) : rightText;
 
     function writtenRight(s) {
-      if (word && hasWord(s, word) && !others.some(function (x) { return hasWord(s, x); })) { return true; }
       var c = canon(s, name);
       if (!c) { return false; }
+      // one of the wrong choices, written out as it stands, is not a typing slip ("It leave in two days."): the one-slip rule must not let it through
+      if (![rightText].concat(accept).some(function (r) { return c === canon(r, name); }) && opts.some(function (op) { return !op.ok && !op.word && c === canon(textOf(op), name); })) { return false; }
+      if (word && hasWord(s, word) && !others.some(function (x) { return hasWord(s, x); })) { return true; }
       return [rightText].concat(accept).some(function (r) { return same(c, canon(r, name)); });
     }
 

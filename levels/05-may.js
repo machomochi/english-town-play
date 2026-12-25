@@ -64,9 +64,12 @@
   function bye(who, ask, ok) { return { id: 'bye', label: 'Say goodbye to ' + who, pic: '', re: BYE, ask: ask, ok: ok, hint: 'Bye!', no: ['Hello!', 'Good morning!'] }; }
   // The right answer may be typed or said with or without Yes/No, and with the short or the full form (it's, it is).
   var FULL = { "it's": 'it\\W?s|it\\W+is', "he's": 'he\\W?s|he\\W+is', "they're": 'they\\W?re|they\\W+are', "i'm": 'i\\W?m|i\\W+am', "don't": 'don\\W?t|do\\W+not', "doesn't": 'doesn\\W?t|does\\W+not', "can't": 'can\\W?t|can\\W?not' };
+  function words(core) { return core.replace(/[^A-Za-z0-9' ]+/g, ' ').trim().split(/\s+/).map(function (w) { var f = FULL[w.toLowerCase()]; return f ? '(' + f + ')' : w; }).join('\\W+'); }
+  // Her task's own words count too: "Say you like this work" is answered "I like it." and just as well "I like this work." (known-bugs 16).
+  function own(label) { var m = /^Say (?!what )(.+)$/.exec(label); return m ? m[1].replace(/\byou two are\b/g, 'we are').replace(/\byou two\b/g, 'we').replace(/\byou are\b/g, "I'm").replace(/\byou\b/g, 'I').replace(/\byour\b/g, 'my').replace(/\b(he|it|they) (is|are)\b/gi, function (x, a, b) { return a + (b === 'is' ? "'s" : "'re"); }) : ''; }
   function t(id, label, needs, ask, say, ok, no, more) {
-    var core = say.replace(/^(Yes|No)[.,]\s*/, '').replace(/[.!?]+$/, '');
-    var re = new RegExp('^\\W*((yes|no|oh)\\W+)?' + core.replace(/[^A-Za-z0-9' ]+/g, ' ').trim().split(/\s+/).map(function (w) { var f = FULL[w.toLowerCase()]; return f ? '(' + f + ')' : w; }).join('\\W+') + '\\W*$', 'i');
+    var core = say.replace(/^(Yes|No)[.,]\s*/, '').replace(/[.!?]+$/, ''), mine = own(label);
+    var re = new RegExp('^\\W*((yes|no|oh)\\W+)?(' + words(core) + (mine ? '|' + words(mine) : '') + ')\\W*$', 'i');
     return Object.assign({ id: id, label: label, pic: '', re: re, ask: ask, ok: ok, hint: say, needs: needs, no: no }, more || {});
   }
   // days(a, b, task): only from day a to day b. The runner knows only "this one day" (task.day), so the task has no day inside

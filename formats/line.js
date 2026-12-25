@@ -48,7 +48,8 @@
       // the word is not said again after her pick (ui-spec "Sound and pace in games"); his reply carries on
       return F.wait(650).then(function () {
         return t.then ? sc.say(F.fill(t.then, { w: w })) : null;
-      }).then(function () { return sc.cont(t.then ? 'OK!' : F.plain(full)); })
+      // the button repeats a short line; a long one (78 letters in July, 87 in September) would push the line itself into one letter a row
+      }).then(function () { var p = F.plain(full); return sc.cont(t.then || p.length > 36 ? 'OK!' : p); })
         .then(function () { return { ok: r.first, missed: r.first ? [] : [w] }; });
     });
   });

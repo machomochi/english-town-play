@@ -172,12 +172,16 @@
   function goalFit(g) {
     var gz = g.querySelector('.ls-goal-zh'), gt = g.querySelector('.ls-goal-t');
     if (gz) { zhFit(gz); return; }
-    g.style.fontSize = ''; g.classList.remove('ls-goal-sm');
+    g.style.fontSize = ''; g.classList.remove('ls-goal-sm', 'ls-goal-stack');
     if (!gt || !document.body.classList.contains('phone')) { return; }
     for (var px = 21; px >= 15; px--) {
       if (px < 21) { g.style.fontSize = px + 'px'; g.classList.add('ls-goal-sm'); }
       if (gt.offsetHeight <= 44) { return; }
     }
+    // still more than two lines: "OBJECTIVE:" goes on a small line of its own, so the words get the whole width
+    // (a long place name with many steps left them a tower whose last line lay under the voice buttons; 25 Dec, November's bank)
+    g.classList.add('ls-goal-stack');
+    for (px = 18; px >= 15; px--) { g.style.fontSize = px + 'px'; if (gt.offsetHeight <= 44) { return; } }
   }
   function zhPx() {
     var dpr = window.devicePixelRatio || 1, u = (window.UIKit && UIKit.unit) || 2;
@@ -199,7 +203,7 @@
     if (o.icon) { top.appendChild(icon(o.icon, 2)); }
     h('span', 'et-title', o.title || '', top);
     if (o.total) {
-      var dots = h('span', 'ls-dots', null, top);
+      var dots = h('span', 'ls-dots' + (o.total > 9 ? ' many' : ''), null, top);
       for (var i = 0; i < o.total; i++) { h('i', i < (o.step || 0) ? 'd' : i === (o.step || 0) ? 'n' : '', null, dots); }
     }
     // the objective: what she is trying to do in this turn, with a picture when the picture is the point
@@ -244,6 +248,7 @@
     function fitGoal() {
       clearBar();
       if (!sc.area || !document.body.classList.contains('phone')) { return; }
+      var cards = sc.area.querySelector('.ls-opts.k-card'); if (cards) { cards.classList.remove('ls-hint-side'); }
       sc.area.style.top = ''; box.classList.remove('ls-tallgoal');
       if (sc.goalEl.style.display === 'none') { return; }
       var first = sc.area.querySelector('button'), g = sc.goalEl.getBoundingClientRect();
@@ -251,6 +256,8 @@
       var b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1;
       box.classList.add('ls-tallgoal');
       sc.area.style.top = Math.ceil((g.bottom - b.top) / k + 6) + 'px';
+      // cards and the hint button under them need more height than is left: the button then stands beside the cards
+      if (cards && cards.offsetHeight > sc.area.offsetHeight) { cards.classList.add('ls-hint-side'); }
     }
     sc.fitGoal = function () { requestAnimationFrame(fitGoal); setTimeout(fitGoal, 350); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitGoal); } };
     var setGoal = sc.goal;
@@ -368,6 +375,7 @@
       // on a small phone the centred objective would run over the list: it then starts just right of the list instead
       var g = box.querySelector('.ls-goal');
       if (g && g.style.display !== 'none') {
+        var gk = g.querySelector('.ls-goal-k'); if (gk) { gk.style.display = ''; } g.style.zIndex = '';
         g.style.left = ''; g.style.transform = ''; if (g.dataset.bar) { g.style.maxWidth = ''; delete g.dataset.bar; }
         var gr = g.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
         if (gr.left < wr.right + 8 * k && gr.bottom > wr.top) {   // and clear of the place bar with its progress squares, with the room to the right edge for its words (a long goal in April ran over them)
@@ -381,6 +389,8 @@
             var gb = (g.getBoundingClientRect().bottom - b.top) / k + 4, end = (tb - b.top) / k;
             if (gb + wrap.offsetHeight > end) { wrap.classList.add('ls-tight'); }
             if (gb + wrap.offsetHeight <= end + 14) { wrap.style.top = Math.round(Math.max(gb, y)) + 'px'; return; }
+            // no room under it either, and beside them only a strip too thin for words (November, 568 by 320): it stays in the top row, without its label
+            if (box.offsetWidth - gx - 8 < 230) { if (gk) { gk.style.display = 'none'; } g.style.zIndex = 5; goalFit(g); wrap.style.top = Math.round(Math.max(y, end + 14 - wrap.offsetHeight)) + 'px'; return; }
           }
           g.style.left = gx + 'px'; g.style.transform = 'none'; g.style.maxWidth = Math.max(120, box.offsetWidth - gx - 8) + 'px'; g.dataset.bar = 1;
           goalFit(g);
@@ -470,6 +480,8 @@
           hb.disabled = true;
         });
       }
+      // the cards came after the objective: a two-line objective on a small phone lay on their top edge (May, 25 Dec)
+      if (!list && sc.fitGoal) { sc.fitGoal(); }
       function mark(b, state) {
         b.classList.add(state);
         if (state === 'ok') {

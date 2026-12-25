@@ -1,9 +1,9 @@
 /* April: "Soldier Number Three" (plans/04-april/story.md). Chang'an, the Tang capital, in the spring of 751. Everybody calls
    her A-Luo at first, Daniel is one of forty soldiers, and all of the month happens in one place (game/places/changan.js).
    Ids, names, sheets, the plan of days and the spots where he waits: plans/04-april/build-notes.md. Loaded last of April's
-   files by levels/later.js, only for ?month=4 and the practice page, so January to March never see it.
+   files by levels/later.js, for ?month=4, the practice page and a save in March or later, so January and February never see it.
 
-   Still closed: ready is false, and Levels.missing(4) lists what is left. Open it for building with ?month=4.
+   Open since 25 December 2026 (Daniel: "you can open frb to april yes"): ready is true, so it starts when March is clear.
    The words each place teaches, and their order, come only from curriculum/words.csv (game/levels/words-04.js). */
 (function () {
   'use strict';
@@ -288,6 +288,8 @@
     texts: TEXTS,
     pickup: PICKUP,
     snippets: SNIPPETS,
-    ready: false
+    ready: true
   });
+  // day 30: "Look at his picture." Master Liu's ink picture of the two of them, beside his words (formats/reply.js; tools/draft/april/liugate.py)
+  if (window.Formats) { (Formats.linePics = Formats.linePics || {})['scene-m4-d30-photo-1'] = 'assets/world/closeup-april-liu-gate.png'; }
 })();

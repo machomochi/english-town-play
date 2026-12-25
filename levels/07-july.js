@@ -36,7 +36,7 @@
     ferry:      place({ name: 'FERRY PIER', title: 'The ferry pier', npc: 'Captain Joe', voice: 'joe', art: 'si-joe', go: 'Go to the ferry pier. Find Captain Joe.', goWord: 'boat' }),
     cafe:       place({ name: "MIMI'S CAFÉ", title: "Mimi's beach café", own: true, npc: 'Mimi', voice: 'mimi', art: 'si-mimi', go: "Go to Mimi's café on the main beach.", goWord: 'coffee' }),
     phone:      place({ name: "DEV'S PHONES", title: "Dev's phone shop", npc: 'Dev', voice: 'dev', art: 'si-dev', go: "Go to Dev's phone shop on Harbour Street.", goWord: 'phone' }),
-    home:       place({ name: 'ONE NIGHT INN', title: 'The One Night Inn', icon: 'house', own: true, npc: 'Auntie Pearl', voice: 'pearl', art: 'si-pearl', go: 'Go to the One Night Inn, in the village.', goWord: 'bed' }),
+    home:       place({ name: 'ONE NIGHT INN', title: 'The One Night Inn', icon: 'house', own: true, npc: 'Auntie Pearl', voice: 'pearl', art: 'si-pearl', stand: { x: 222, y: 134, who: 'si-pearl' }, go: 'Go to the One Night Inn, in the village.', goWord: 'bed' }),
     noodlehut:  place({ name: 'NOODLE HUT', title: "Cook Su's noodle hut", npc: 'Cook Su', voice: 'su', art: 'si-su', go: "Go to Cook Su's noodle hut, in the village.", goWord: 'noodles' }),
     lighthouse: place({ name: 'LIGHTHOUSE', title: 'The lighthouse', icon: 'house', npc: 'The lighthouse keeper', voice: 'keeper', art: 'si-keeper', go: 'Go up to the lighthouse.', goWord: 'light' }),
     shellstall: place({ name: 'SHELL STALL', title: "Auntie Conch's shell stall", npc: 'Auntie Conch', voice: 'conch', art: 'si-conch', go: 'Go to the shell stall on Harbour Street.', goWord: 'necklace' }),
@@ -302,12 +302,12 @@
     name: 'July', story: 'Soon', place: 'sunny-island', home: 'sunny-island', weekday1: 6,   // day 1 is a Saturday, so August's day 1 is its Tuesday, and Ken's next Monday is day 24
     level: {
       help: 'off', objectiveLang: '',
-      places: ['sunny-island'], costume: window.SI && SI.costume,
+      places: ['sunny-island'], costume: window.SI && SI.costume, heads: window.SI && SI.heads, looks: window.SI && SI.looks,
       rent: false,   // notes: by the day, above
       late: ['noodlehut', 'bandstand', 'moonrock'],
       saving: { name: 'Phone repair', total: 600, step: 40, from: 8, by: 22 }
     },
-    shops: SHOPS, people: {}, plan: PLAN, gift: { day: 30, shop: '' },   // no prize to wear in July: her keepsake is the shell with the poem, from day 29 (life/bag-things.js)
+    shops: SHOPS, people: {}, plan: PLAN, gift: { day: 30, shop: 'ferry' },   // a little shell clip that Mimi sent with Captain Joe (dress/looks.js); her keepsake is the shell with the poem, from day 29 (life/bag-things.js)
     newWords: newWords,
     missions: MISSIONS, texts: TEXTS, pickup: PICKUP, snippets: SNIPPETS, ready: false
   });

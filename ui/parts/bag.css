@@ -126,6 +126,12 @@ canvas.bag-np { image-rendering: pixelated; }
 .box button.bag-photo.bare { background: none; box-shadow: none; padding: 0 0 calc(var(--u) * 4); }
 .bag-photo.bare .bag-print { box-shadow: 0 0 0 calc(var(--u) * 1) var(--et-ink); }
 /* November: her old money, before the bank has changed it */
+/* two notes under the photo: everything a little closer, so neither runs into the other on a small phone */
+.bag-pocket.two { gap: calc(var(--u) * 7); }
+.bag-pocket.two .bag-print::before { padding-top: 53%; }
+.bag-pocket.two .bag-note.solo { flex: 1 0 auto; min-height: 0; gap: calc(var(--u) * 3); padding: calc(var(--u) * 4); }
+.bag-pocket.two .bag-np { width: calc(var(--u) * 22); height: calc(var(--u) * 25); }
+.bag-pocket.two .bag-old > span { gap: calc(var(--u) * 3) calc(var(--u) * 8); }
 .bag-old > span { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u) * 6) calc(var(--u) * 8); }
 
 /* ---------- "you got it": the picture flies to the button (life/bag.js) ---------- */

@@ -47,7 +47,7 @@ MiniGames.register('timetable',function(){
   const ws=S.take(core,ctx,{only:w=>!!ok[w.id],n:core.length,month:8});core.forEach(id=>{if(!ws.some(w=>w.id===id))ws.push(this.wordOf(id));});
   this.cfg={warm:1,rush:Math.max(1,3-Math.min(2,ws.filter(w=>w.isNew).length))};return ws;};
  g.init=function(rt){
-  this.rt=rt;this.fin=new S.Finger(this);S.preload([BACK,CART,KIT,TM.who.tan.face].concat(S.hostPics('sw-tan'),S.hostPics('her')));
+  this.rt=rt;this.fin=new S.Finger(this);S.preload([BACK,CART,KIT,TM.who.tan.face].concat(S.hostPics('sw-tan'),S.hostPics('sw-her')));
   this.rows=[0,1,2,3,4,5].map(()=>({v:{},done:false,flip:1,n:0}));this.used={};this.pool=shuffle(PLACES.slice(1)).sort((a,b)=>0);this.script=pick(rt.round===1&&this.level===1?SCRIPTS.slice(0,2):SCRIPTS).slice();
   this.tiles=[];this.q=null;this.lit=-1;this.hold=null;this.arm=null;this.reply=null;this.dust=[];this.lx=null;this.lv=0;this.beat=0;this.pace=1;this.blow=0;this.arm2=0;this.sig=0;this.act=0;this.rels=0;this.baked=null;this.glim=0;this.train=null;this.ride=null;this.shakeR=0;this.cart=0;
   const E=window.ET,s=E&&E.S&&E.S();this.day=rt.opts&&rt.opts.day||rt.ctx&&+rt.ctx.day||s&&(s.month>8?31:s.month===8&&s.day)||1;
@@ -283,7 +283,7 @@ MiniGames.register('timetable',function(){
   for(let r=0;r<6;r++)this.row(c,r,t);
   for(const o of this.tiles)if(o.st==='set'&&!(this.rows[o.r].done)){const s=this.slot(o.r,o.k);this.slate(c,o.k,o.v,s.x,s.y,s.w,s.h,{flat:true});}
   c.restore();this.ladder(c);
-  if(this.ride)S.host(c,'her',this.lx+31,this.bl+3,2,{row:this.ride.look?2:3});
+  if(this.ride)S.host(c,'sw-her',this.lx+31,this.bl+3,2,{row:this.ride.look?2:3});
   for(const p of this.dust){c.globalAlpha=Math.min(1,p.t*1.6)*0.85;R(c,Math.round(p.x),Math.round(p.y),p.s,p.s,'#fffaf0');}c.globalAlpha=1;
   S.blob(c,this.sx,this.bl+43,26);S.host(c,'sw-tan',this.sx,this.bl+44,2,{talk:rt.speaking>0||rt.talkT>0.1,t});this.whistle(c);this.tray(c);
   const sel=this.arm;for(const o of this.tiles)if(o.st==='rest'||o.st==='off'){const q=o.st==='off'?Math.max(0,o.t)/0.3:0;if(q<1){c.globalAlpha=0.5;this.slate(c,o.k,o.v,o.x,o.y+q*q*90,o.w,o.h,{flat:true});c.globalAlpha=1;}}

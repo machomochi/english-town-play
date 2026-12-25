@@ -66,13 +66,13 @@ TM.night=c=>{wash(c,'#5b68a8','multiply');};
 TM.dawn=c=>{wash(c,'#dfe2f4','multiply');wash(c,'rgba(255,190,200,.12)','source-over');};
 
 /* ---------- the people of Stillwater (plans/08-august/story.md, 4) ---------- */
-const f=n=>'assets/characters/face-'+n+'.png',p=n=>'assets/characters/portrait-'+n+'.png';
+const f=n=>'assets/characters/face-'+n+'.png';
 TM.who={
- song:{name:'Mr Song',voice:'song',sprite:'sw-song',face:f('lau')},ling:{name:'Mrs Song',voice:'ling',sprite:'sw-ling',face:f('yip')},
- lin:{name:'Master Lin',voice:'lin',sprite:'sw-lin',face:f('bo')},tan:{name:'Mr Tan',voice:'tan',sprite:'sw-tan',face:f('kwok')},
- iris:{name:'Iris',voice:'iris',sprite:'sw-iris',face:f('lily')},paul:{name:'Paul',voice:'paul',sprite:'sw-paul',face:p('barista')},
- dot:{name:'Dot',voice:'dot',sprite:'sw-dot',face:p('boutique-owner')},ho:{name:'Miss Ho',voice:'missho',sprite:'sw-ho',face:f('chen')},
- fan:{name:'Auntie Fan',voice:'fan',sprite:'sw-fan',face:f('fong')},conductor:{name:'The Conductor',voice:'conductor',sprite:'sw-conductor',face:f('wong')},
- boy:{name:'Ming',voice:'kidboy',sprite:'sw-boy',face:p('passer-bo')},girl:{name:'Mei',voice:'kidgirl',sprite:'sw-girl',face:p('student')},
- daniel:{name:'Daniel',voice:'bf',sprite:'him',face:p('him')},her:{name:'Chloe',voice:'nar',sprite:'her',face:p('her')}};
+ song:{name:'Mr Song',voice:'song',sprite:'sw-song',face:f('sw-song')},ling:{name:'Mrs Song',voice:'ling',sprite:'sw-ling',face:f('sw-ling')},
+ lin:{name:'Master Lin',voice:'lin',sprite:'sw-lin',face:f('sw-lin')},tan:{name:'Mr Tan',voice:'tan',sprite:'sw-tan',face:f('sw-tan')},
+ iris:{name:'Iris',voice:'iris',sprite:'sw-iris',face:f('sw-iris')},paul:{name:'Paul',voice:'paul',sprite:'sw-paul',face:f('sw-paul')},
+ dot:{name:'Dot',voice:'dot',sprite:'sw-dot',face:f('sw-dot')},ho:{name:'Miss Ho',voice:'missho',sprite:'sw-ho',face:f('sw-missho')},
+ fan:{name:'Auntie Fan',voice:'fan',sprite:'sw-fan',face:f('sw-fan')},conductor:{name:'The Conductor',voice:'conductor',sprite:'sw-conductor',face:f('sw-conductor')},
+ boy:{name:'Ming',voice:'kidboy',sprite:'sw-boy',face:f('sw-kidboy')},girl:{name:'Mei',voice:'kidgirl',sprite:'sw-girl',face:f('sw-kidgirl')},
+ daniel:{name:'Daniel',voice:'bf',sprite:'sw-him',face:f('sw-him')},her:{name:'Chloe',voice:'nar',sprite:'sw-her',face:f('sw-her')}};
 })(window);

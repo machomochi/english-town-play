@@ -68,7 +68,7 @@ const sameThing=(a,b)=>keyOf(a)===keyOf(b)&&String(a.in||'')===String(b.in||'');
 MiniGames.titles.lostfound='Lost and Found';
 MiniGames.register('lostfound',function(){
  const g={view:{minH:288},cfg:{warm:2,rush:2},rulebook:true,controls:'tap',clock:[0,40,36,34],minWords:4,maxWords:8,title:'LOST AND FOUND',capX:374,outro:true,voice:MA,
-  card:{host:'Mr Ma',who:MA,goal:'Listen and ask. Find the right thing!'}};
+  card:{host:'Mr Ma',face:'assets/characters/face-shma.png',who:MA,goal:'Listen and ask. Find the right thing!'}};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.cfg={warm:2,rush:[0,2,3,4][lv]};return S.take(list,ctx,{only:w=>WORDS.indexOf(w.id)>=0,n:8,month:6});};
  g.init=function(rt){this.rt=rt;S.preload([WALL,BITS].concat(...['shuniform',MA,...new Set([].concat(...CS.map(c=>c.p)))].map(S.hostPics)));
   this.ph='gap';this.w=0.5;this.slots=[];this.cs=null;this.used={};this.kinds={};this.last=null;this.lastP='';this.man=null;this.gone=null;this.open=null;this.openT=0;this.held=null;this.on=null;this.fly=[];this.chips=[];this.sel={};this.join=null;this.need=[];this.told=[];this.asks=0;this.n=0;

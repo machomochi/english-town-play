@@ -49,7 +49,7 @@ const halo=(q,x,y,r,a,c)=>{c=c||'#ffce7a';let h=HALOS[c];if(!h){h=HALOS[c]=canva
 
 MiniGames.titles.tramrun='Catch the Tram';
 MiniGames.register('tramrun',function(){
- const g={view:{minH:288},voice:CON,controls:'four',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:'CATCH THE TRAM',hearHint:false,hintKey:false,card:{host:'The conductor',who:CON,goal:'Jump, step aside, and catch the tram!'}};
+ const g={view:{minH:288},voice:CON,controls:'four',cfg:{warm:0,rush:0},minWords:0,maxWords:0,title:'CATCH THE TRAM',hearHint:false,hintKey:false,card:{host:'The conductor',face:'assets/characters/face-shtram.png',who:CON,goal:'Jump, step aside, and catch the tram!'}};
  g.makeWords=function(list,ctx,opts){this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));return [];};
  g.init=function(rt){this.rt=rt;MiniGames.fun(rt,this,{better:'more',unit:s=>s+(s===1?' ticket':' tickets')});this.frame(rt);
   S.preload(['people','bits','road','far'].map(k=>T+k+'.png').concat(['shop','old','lane','stall'].map(k=>A+'bld-'+k+'.png'),['tree','tree-1','lamp','pole-tall','flowerpot','stopsign','bench'].map(k=>A+'prop-'+k+'.png'),[A+'ahfu-street.png',CH+'shahfu-walk.png'],POOL.map(p=>CH+p+'-walk.png')));

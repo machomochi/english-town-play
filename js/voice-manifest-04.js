@@ -4299,5 +4299,9 @@ window.VOICE_MANIFEST=Object.assign(window.VOICE_MANIFEST||{},{
 "ladywei|Never mind! Let me help.": "ladywei/never-mind-let-me-help-118b.mp3",
 "guo|Never mind! Let me help.": "guo/never-mind-let-me-help-118b.mp3",
 "feng|All done! Good work, A-Luo!": "feng/all-done-good-work-a-luo-747e.mp3",
-"sis3|Thank you!": "sis3/thank-you-498c.mp3"
+"sis3|Thank you!": "sis3/thank-you-498c.mp3",
+"nar|Not today, thank you.": "nar/not-today-thank-you-8ef4.mp3",
+"nar|How much are they?": "nar/how-much-are-they-69ea.mp3",
+"bf|Say it again.": "bf/say-it-again-e209.mp3",
+"nar|Two bowls, please.": "nar/two-bowls-please-09ae.mp3"
 });

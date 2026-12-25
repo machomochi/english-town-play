@@ -34,7 +34,7 @@ const THANKS=['Here you are. It looks great on you!','Thank you! You look lovely
 const FURN_TAB={wardrobe:'clothes','makeup-desk':'face','hat-stand':'things','bag-hooks':'things','shoe-rack':'legs',rack:'clothes'};
 
 /* ---------- accessories: groups, so she wears one hat, one pair of glasses, one pin and one bow at a time ---------- */
-const GROUPS=[['beret','cap','hat'],['kucci','shades','glasses'],['bagb','bagr'],['hairpin','sunpin'],['bow','blueribbon']];
+const GROUPS=[['beret','cap','hat'],['kucci','shades','glasses'],['bagb','bagr'],['hairpin','sunpin','shellclip'],['bow','blueribbon']];
 W.wearThing=function(S,id){S.worn=Array.isArray(S.worn)?S.worn:[];if(S.worn.includes(id)){S.worn=S.worn.filter(x=>x!==id);return false}
  const g=GROUPS.find(g=>g.includes(id));if(g)S.worn=S.worn.filter(x=>!g.includes(x));S.worn.push(id);return true};
 
@@ -168,12 +168,12 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
   if(owns(x)){st.trial=null;if(x.thing){W.wearThing(S,id);cardSize=''}else Lk.wear(S,id);if(window.Snd)Snd.beep('tap');sayName(x.it.name);save();refresh();return}
   st.trial=x;sayName(x.it.name);
   if(!x.it.price){note(x.it.prize?'Finish '+x.it.prize+' to win it.':'Not for sale.');return}
-  if((S.coins|0)<x.it.price){if(window.Snd)Snd.beep('no');note('You need '+x.it.price+' coins.');return}
+  if((S.coins|0)<x.it.price){if(window.Snd)Snd.beep('no');note('You need '+x.it.price+(window.DATA&&DATA.LEVEL&&DATA.LEVEL.money==='shells'?' shells.':' coins.'));return}
   st.ask=x;refresh()}
  function answer(y){const x=st.ask;st.ask=null;if(!x){refresh();return}
   if(y){let paid=false;if(x.thing){if(!S.owned.includes(x.it.id)&&(S.coins|0)>=x.it.price){S.coins-=x.it.price;S.owned.push(x.it.id);W.wearThing(S,x.it.id);if(!S.worn.includes(x.it.id))W.wearThing(S,x.it.id);paid=true}}
    else if(Lk.buy(S,x.it.id)){Lk.wear(S,x.it.id);if(S.look[x.it.slot]!==x.it.id)Lk.wear(S,x.it.id);paid=true}
-   if(paid){st.trial=null;if(window.Snd){Snd.beep('star');Snd.say(SH?THANKS[(Math.random()*THANKS.length)|0]:'Thank you!',SH?SH.voice:world==='tang'?'silkcoco':'coco')}save();build();return}}
+   if(paid){st.trial=null;if(window.Snd){Snd.beep('star');Snd.say(SH?THANKS[(Math.random()*THANKS.length)|0]:'Thank you!',SH?SH.voice:({tang:'silkcoco',chu:'ladyjin'})[world]||'coco')}save();build();return}}
   st.trial=null;if(window.Snd)Snd.beep('tap');refresh()}
  yes.onclick=ev=>{ev.stopPropagation();answer(true)};no.onclick=ev=>{ev.stopPropagation();answer(false)};
  let done=false,raf=0;const close=()=>{if(done)return;done=true;cancelAnimationFrame(raf);if(RO)RO.disconnect();UI.close();res()};ok.onclick=ev=>{ev.stopPropagation();close()};
@@ -192,10 +192,10 @@ W.open=function(o){o=o||{};return new Promise(res=>{const e=ET(),S=e&&e.S&&e.S()
  // the mirror: her, turning on a tap, blinking now and then
  const c=View.crisp(cv,64,76);
  // Painting a frame costs a little, so the mirror repaints only when something changed.
- let lastKey='';const loop=()=>{if(done)return;if(!cv.isConnected){done=true;if(RO)RO.disconnect();res();return}const wim=world&&View.img(cosSrc(st.trial&&!st.trial.thing?st.trial.it:null,st.dir==='down'?'talk':'walk')),k=JSON.stringify([!!wim,lookNow(),wornNow().map(id=>id+(!world&&!!View.img('assets/characters/wear-'+id+'.png'))),st.dir,cv.clientWidth,cv.clientHeight]);// (again when a worn thing's picture has loaded)
+ let lastKey='';const loop=()=>{if(done)return;if(!cv.isConnected){done=true;if(RO)RO.disconnect();res();return}const wim=world&&View.img(cosSrc(st.trial&&!st.trial.thing?st.trial.it:null,st.dir==='down'?'talk':'walk')),k=JSON.stringify([!!wim,lookNow(),wornNow().map(id=>id+(!world&&!!View.img('assets/characters/wear-'+id+'.png')+(/^(cap|hat|beret)$/.test(id)&&!!View.img('assets/characters/wear-'+id+'-off.png')))),st.dir,cv.clientWidth,cv.clientHeight]);// (again when a worn thing's picture has loaded)
   if(k!==lastKey){lastKey=k;c.fit();
   const look=lookNow(),f=world?null:st.dir==='down'?Paperdoll.frame(look,'down','talk'):Paperdoll.frame(look,st.dir,0);
-  c.fillStyle='rgba(40,24,30,.28)';c.fillRect(18,69,28,3);if(wim)c.drawImage(wim,0,st.dir==='down'?0:{left:1,right:2,up:3}[st.dir]*64,48,64,8,8,48,64);if(f){c.save();c.translate(32,71);c.drawImage(f,-24,-63,48,64);if(window.Actors)Actors.worn(c,wornNow(),st.dir,0,false);c.restore()}}
+  c.fillStyle='rgba(40,24,30,.28)';c.fillRect(18,69,28,3);if(wim)c.drawImage(wim,0,st.dir==='down'?0:{left:1,right:2,up:3}[st.dir]*64,48,64,8,8,48,64);if(f){c.save();c.translate(32,71);c.drawImage(window.Actors&&Actors.under?Actors.under(f,wornNow(),'frame',{down:0,left:1,right:2,up:3}[st.dir],0):f,-24,-63,48,64);if(window.Actors)Actors.worn(c,wornNow(),st.dir,0,false);c.restore()}}
   raf=requestAnimationFrame(loop)};
  build();
  // opened from a piece of furniture whose things share a tab (the bag hooks and the hat stand both open Things): start at

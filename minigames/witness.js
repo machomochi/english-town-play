@@ -75,7 +75,7 @@ const rows=(c,s,w)=>{if(textW(c,s,14)<=w)return [{s}];const a=s.split(' ');let b
 MiniGames.titles.witness='Ask the Witness';
 MiniGames.register('witness',function(){
  const g={view:{minH:288},cfg:{warm:2,rush:3},rulebook:true,controls:'tap',clock:[0,28,23,20],minWords:4,maxWords:7,title:'ASK THE WITNESS',capX:374,outro:true,voice:'shtony',
-  card:{host:'Tony',who:'shtony',goal:'Put the tags in order. Ask a good question!'}};
+  card:{host:'Tony',face:'assets/characters/face-shtony.png',who:'shtony',goal:'Put the tags in order. Ask a good question!'}};
  g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;this.cfg={warm:2,rush:[0,3,3,4][lv]};
   const use=lv<2?WH.slice(0,5):WH,ws=S.take(list,ctx,{only:w=>use.indexOf(w.id)>=0,n:7,month:6});ws.sort((a,b)=>WH.indexOf(a.id)-WH.indexOf(b.id));return ws;};
  g.init=function(rt){this.rt=rt;this.far={rt};this.nearB={rt};

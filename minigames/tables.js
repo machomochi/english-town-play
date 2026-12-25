@@ -418,7 +418,7 @@ MiniGames.register('tables',function(){
   if(this.cur&&this.cur.me)P.say(c,this.cur.me,this.p.x+30,this.p.y-HOLD-46,{on:rt.speaking>0,t,min:PASS+4,max:634});
   for(const a of this.air){if(a.t<0){if(a.tb||a.home)item(c,a.it,a.x,a.y);continue;}const e=Math.min(1,a.t/a.d),tr=this.trayAt(),tx=a.tray?tr.x+a.q.u:a.home?a.home.x:a.tb.x+(a.i?16:-17),ty=a.tray?tr.y+a.q.v*FLAT+3:a.home?a.home.y:a.tb.b-46;item(c,a.it,a.x+(tx-a.x)*e,a.y+(ty-a.y)*e-Math.sin(e*3.14)*26,a.tb?1-0.28*e:1);}
   if(this.lab)plate(c,np(this.lab.it),Math.max(PASS+60,Math.min(560,this.lab.tb.x)),this.lab.tb.b-15,{fill:'#ffe3da',foot:'#e2a08f'});
-  if(this.talk){this.bubble(c,this.talk.by,(this.talk.s.length>18&&/[.!] /.test(this.talk.s)?this.talk.s.split(/(?<=[.!]) /):[this.talk.s]).map(s=>({s})),true);}
+  if(this.talk){this.bubble(c,this.talk.by,(this.talk.s.length>18&&/[.!] /.test(this.talk.s)?this.talk.s.replace(/([.!]) /g,'$1\n').split('\n'):[this.talk.s]).map(s=>({s})),true);}
   if(help&&this.on.length&&!want.some(n=>!this.on.some(q=>same(q.it,n)))){const o=this.open()[0];if(o&&!this.near){const y=o.tb.b-112+Math.round(Math.sin(t*6)*3);for(const [e,f] of [[2,INK],[0,GOLD]]){c.fillStyle=f;c.beginPath();c.moveTo(o.tb.x-10-e*1.4,y-e);c.lineTo(o.tb.x+10+e*1.4,y-e);c.lineTo(o.tb.x,y+12+e*1.4);c.closePath();c.fill();}}}
   if(this.held){const h=this.held,y=h.y+8-up(rt);item(c,h.s.it,h.x,y,1.06);}
   S.toastDraw(c,this,Math.max(PASS+90,this.p.x),Math.max(62,Math.round(this.p.y-HOLD-68)));this.fin.draw(c);};

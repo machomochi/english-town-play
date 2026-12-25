@@ -9,16 +9,20 @@
 'use strict';
 const View={W:640,H:360,UW:320,UH:180,S:2,T:16,cam:[0,0]};
 window.View=View;
-let disp=null,dc=null,buf=null,bc=null;
+let disp=null,dc=null,buf=null,bc=null,K=1;// K: buffer pixels per 640x360 pixel; 1 on the street, up to 4 in painted rooms
+const kOf=c=>c===bc?K:1;
 
 /* ---------- canvas and scaling ----------
    The world is drawn on a 640x360 buffer, copied to the page canvas at a whole-number size
    (2x, 3x...) with no smoothing. If the window is not an exact multiple, the browser then fits that
-   sharp picture to the window, so pixels stay even instead of some being doubled and some not. */
+   sharp picture to the window, so pixels stay even instead of some being doubled and some not.
+   In a painted room people are drawn 1.6 or 1.75 times their sheet. On a 640x360 buffer that doubles some of a face's
+   pixels and not others, which smears it (Daniel, 25 Dec: "what happened to his face?"). So there the buffer itself is
+   made as big as the page canvas (View.sharp) and every pixel of a face comes out nearly the same size. */
 // The phone's street can be wider than 16:9 (Daniel, 19 Dec: "full immersive" on the street). resize(w) sets the buffer's
 // width in screen pixels (even, 640 or more; the height stays 360) and the view's width in map units with it. Rooms,
 // mini-games and the laptop keep 640. Called by ui/parts/touch.js only.
-View.resize=function(w){w=Math.max(640,Math.round(w/2)*2);if(w===View.W)return false;View.W=w;View.UW=w/2;
+View.resize=function(w){w=Math.max(640,Math.round(w/2)*2);if(w===View.W)return false;View.W=w;View.UW=w/2;K=1;
  if(buf){buf.width=w;buf.height=View.H;bc.imageSmoothingEnabled=false}if(View._zk){View._zk.width=w;View._zk.height=View.H}fit();return true};
 View.init=function(canvas){disp=canvas;buf=document.createElement('canvas');buf.width=View.W;buf.height=View.H;bc=buf.getContext('2d');bc.imageSmoothingEnabled=false;
  fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(canvas);window.addEventListener('resize',fit);return bc};
@@ -26,7 +30,9 @@ function fit(){if(!disp)return;const r=disp.getBoundingClientRect(),dpr=window.d
  const n=Math.max(1,Math.ceil(dev/View.W-0.02));if(disp.width!==View.W*n){disp.width=View.W*n;disp.height=View.H*n}
  const exact=Math.abs(dev-View.W*n)<1.5;disp.style.imageRendering=exact?'pixelated':'auto';dc=disp.getContext('2d');dc.imageSmoothingEnabled=false;View.scale=n}
 // A still copy of the last frame, used behind close-up screens.
-View.snapshot=function(){const k=document.createElement('canvas');k.width=View.W;k.height=View.H;if(buf)k.getContext('2d').drawImage(buf,0,0);return k};
+View.snapshot=function(){const k=document.createElement('canvas');k.width=View.W;k.height=View.H;if(buf)k.getContext('2d').drawImage(buf,0,0,k.width,k.height);return k};
+// How finely the world is drawn: sharp(true) before drawing a room whose people are not a whole number of times their sheet.
+View.sharp=function(on){const k=on&&buf?Math.max(1,Math.min(4,View.scale||1)):1;if(!buf||k===K&&buf.width===View.W*k)return;K=k;buf.width=View.W*k;buf.height=View.H*k;bc.imageSmoothingEnabled=false};
 View.present=function(){if(!dc)return;dc.imageSmoothingEnabled=false;dc.setTransform(1,0,0,1,0,0);dc.drawImage(buf,0,0,disp.width,disp.height)};
 View.ctx=()=>bc;
 
@@ -34,10 +40,10 @@ View.ctx=()=>bc;
    world(c): map units, camera applied (what js/alive.js gets in drawWorld).
    at(c,ux,uy): screen pixels with (0,0) at a map point: props draw in whole pixels from their anchor.
    screen(c): screen pixels, 640x360.  half(c): screen in map units (320x180), for js/alive.js drawTop. */
-View.world=c=>c.setTransform(2,0,0,2,-View.cam[0]*2,-View.cam[1]*2);
-View.at=(c,ux,uy)=>c.setTransform(1,0,0,1,Math.round((ux-View.cam[0])*2),Math.round((uy-View.cam[1])*2));
-View.screen=c=>c.setTransform(1,0,0,1,0,0);
-View.half=c=>c.setTransform(2,0,0,2,0,0);
+View.world=c=>{const k=kOf(c);c.setTransform(2*k,0,0,2*k,-View.cam[0]*2*k,-View.cam[1]*2*k)};
+View.at=(c,ux,uy)=>{const k=kOf(c);c.setTransform(k,0,0,k,Math.round((ux-View.cam[0])*2)*k,Math.round((uy-View.cam[1])*2)*k)};
+View.screen=c=>{const k=kOf(c);c.setTransform(k,0,0,k,0,0)};
+View.half=c=>{const k=kOf(c);c.setTransform(2*k,0,0,2*k,0,0)};
 View.setCam=(x,y)=>{View.cam[0]=x;View.cam[1]=y};
 // Map point -> screen pixel, for things laid over the canvas.
 // Map units to final canvas pixels (640x360), zoom included. Use this for anything placed over the world.
@@ -48,7 +54,7 @@ View.zoomed=null;
 // The other way: a point on the 640x360 canvas -> map units, zoom included (for clicks).
 View.fromScreen=(sx,sy)=>{const z=View.zoomed;return z?[(sx/z.z+z.x)/2+View.cam[0],(sy/z.z+z.y)/2+View.cam[1]]:[sx/2+View.cam[0],sy/2+View.cam[1]]};
 View.zoom=function(c,x,y,z){const w=View.W/z,h=View.H/z;let k=View._zk;if(!k){k=View._zk=document.createElement('canvas');k.width=View.W;k.height=View.H}
- const kc=k.getContext('2d');kc.imageSmoothingEnabled=false;kc.clearRect(0,0,w,h);kc.drawImage(c.canvas,x,y,w,h,0,0,w,h);
+ const kc=k.getContext('2d');kc.imageSmoothingEnabled=false;kc.clearRect(0,0,w,h);const q=kOf(c);kc.drawImage(c.canvas,x*q,y*q,w*q,h*q,0,0,w,h);
  View.screen(c);c.imageSmoothingEnabled=false;c.fillStyle='#1c141c';c.fillRect(0,0,View.W,View.H);c.drawImage(k,0,0,w,h,0,0,View.W,View.H);View.zoomed={x,y,z}};
 
 /* ---------- feet sorting ----------

@@ -58,9 +58,9 @@ const NEAR={in:['on','under','behind'],on:['in','under','infrontof'],under:['in'
 MiniGames.titles.underbench='Under the Bench';
 MiniGames.register('underbench',function(){
  const g={view:{minH:288},cfg:{warm:2,rush:2},rulebook:true,controls:'tap',clock:[0,24,21,22],minWords:4,maxWords:8,title:'UNDER THE BENCH',capX:374,outro:true,voice:GU,
-  card:{host:'Mr Gu',who:GU,goal:'Listen for the place and tap it. Then tell Daniel where to look.'}};
+  card:{host:'Mr Gu',face:'assets/characters/face-shgu.png',who:GU,goal:'Listen for the place and tap it. Then tell Daniel where to look.'}};
  g.makeWords=function(list,ctx,opts){const lv=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.level=lv;const d=ctx&&+ctx.day||0;this.withGu=d>0&&d<19;
-  this.card={host:'Mr Gu',who:GU,goal:this.withGu?'Listen for the place and tap it. Then tell Mr Gu where to look.':'Listen for the place and tap it. Then tell Daniel where to look.'};
+  this.card={host:'Mr Gu',face:C+'face-shgu.png',who:GU,goal:this.withGu?'Listen for the place and tap it. Then tell Mr Gu where to look.':'Listen for the place and tap it. Then tell Daniel where to look.'};
   const use=lv<2?['in','on','under','behind','nextto','infrontof']:Object.keys(PT);const ws=S.take(list,ctx,{only:w=>use.indexOf(w.id)>=0,n:use.length,month:6});use.forEach(id=>{if(ws.length<use.length&&!ws.some(w=>w.id===id)&&!S.word(id))ws.push({id,t:PT[id],isNew:false,draw:S.hearIcon});});/* June's words not loaded (a check of the game alone) */
   const nw=Math.min(2,ws.filter(w=>w.isNew!==false).length);this.cfg={warm:2-nw,rush:[0,2,3,4][lv]};return ws;};
  g.init=function(rt){this.rt=rt;const SH=window.SH||{},her=(SH.costume&&SH.costume.her)||'shher';this.her=/^sh/.test(her)?her:'shher';this.man=this.withGu?'shgu':(SH.costume&&SH.costume.him)||'shhim';this.av=this.withGu?GU:DAN;

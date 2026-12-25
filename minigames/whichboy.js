@@ -36,7 +36,7 @@ const wrap=(c,s,w)=>{if(textW(c,s,14)<=w)return [s];const a=s.split(' ');let bes
 MiniGames.titles.whichboy='Which Boy?';
 MiniGames.register('whichboy',function(){
  const g={view:{minH:288},cfg:{warm:1,rush:1},rulebook:true,controls:'tap',clock:[0,75,60,50],minWords:4,maxWords:4,title:'WHICH BOY?',capX:352,outro:true,voice:DING,
-  card:{host:'Mr Ding',who:DING,goal:'Ask good questions. Find the right boy!'}};
+  card:{host:'Mr Ding',face:'assets/characters/face-shding.png',who:DING,goal:'Ask good questions. Find the right boy!'}};
  g.makeWords=function(list,ctx,opts){this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));const use=['which','person','small','tall'];return S.take(use,ctx,{only:w=>use.indexOf(w.id)>=0,n:4,month:6});};
  g.init=function(rt){this.rt=rt;S.preload([JW+'kids.png',JW+'view.png',JW+'stand.png',A+'june-prop-tram.png'].concat(S.hostPics(DING)));
   this.ph='gap';this.w=0.4;this.kids=[];this.next=null;this.papers=0;this.sel={};this.tiles=[];this.tram=null;this.fly=[];this.talk=null;this.herQ=null;this.asked=null;this.fin=new S.Finger(this);this.act=0;this.turns=0;this.used={};this.nod=0;this.said=false;this.girls=0;this.album=[];

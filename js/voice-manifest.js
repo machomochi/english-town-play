@@ -17250,5 +17250,15 @@ window.VOICE_MANIFEST={
 "nar|Here's a fork for you.": "nar/here-s-a-fork-for-you-5b72.mp3",
 "nar|Here's a knife for you.": "nar/here-s-a-knife-for-you-4c13.mp3",
 "nar|Here's a glass for you.": "nar/here-s-a-glass-for-you-ce24.mp3",
-"nar|Here's a bowl for you.": "nar/here-s-a-bowl-for-you-7e39.mp3"
+"nar|Here's a bowl for you.": "nar/here-s-a-bowl-for-you-7e39.mp3",
+"bf|Okay. I will stand still for two people.": "bf/okay-i-will-stand-still-for-tw-5d84.mp3",
+"nar|Yes! Let's run!": "nar/yes-let-s-run-593d.mp3",
+"nar|No!": "nar/no-2b49.mp3",
+"fai|Hello! Welcome!": "fai/hello-welcome-9aca.mp3",
+"fai|Bye! See you!": "fai/bye-see-you-3584.mp3",
+"fai|Hello!": "fai/hello-952d.mp3",
+"fai|My nephew gave me two of these. Do you want one?": "fai/my-nephew-gave-me-two-of-these-9d3c.mp3",
+"fai|We have one too many of these. Take it home for your room!": "fai/we-have-one-too-many-of-these--59e8.mp3",
+"fai|You look tired. Have a cookie!": "fai/you-look-tired-have-a-cookie-375b.mp3",
+"fai|Oh, wait! Is this yours? It was under the table.": "fai/oh-wait-is-this-yours-it-was-u-610b.mp3"
 };

@@ -246,7 +246,7 @@
   function sprite(id) { var A = window.Actors && Actors.WHO, k = SI.sheet ? SI.sheet(id) : 'si-' + id; return A && A[k] && !(View && View.imgBad && View.imgBad('assets/characters/char-' + k + '-walk.png')) ? k : BASE[id]; }
   function who(id, at, dir, say, o) {
     var pos = function () { return o && o.early && usual() && save().phase === 'nap' ? null : typeof at === 'function' ? at(day()) : at; };
-    var q = Object.assign({ id: id, voice: id, name: (CAST[id] || {}).name || (o && o.name) || 'Hello', dir: dir, say: say, when: function () { return !!pos(); } }, o || {});
+    var q = Object.assign({ id: id, voice: SI.voice ? SI.voice(id) : id, name: (CAST[id] || {}).name || (o && o.name) || 'Hello', dir: dir, say: say, when: function () { return !!pos(); } }, o || {});
     Object.defineProperty(q, 'who', { enumerable: true, get: function () { return sprite(id); } });
     Object.defineProperty(q, 'x', { enumerable: true, get: function () { return (pos() || [-99, -99])[0]; } });
     Object.defineProperty(q, 'y', { enumerable: true, get: function () { return (pos() || [-99, -99])[1]; } });

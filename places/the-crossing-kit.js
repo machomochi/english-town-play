@@ -7,13 +7,13 @@
    Ground letters (Places.grid takes any string): 'cx-' + a floor name, or 'cxw-' + a wall kind.
      floors   carpet wood marble tile stone snow path ice kitchen     (she walks on them)
      blocked  rail (tracks), drift (deep snow), void (outside the building)
-     walls    cream (lobby, corridors), marble (bank), green (offices), brick (luggage hall, kitchen), wood (returns),
-              rose (dining room), glass (platform side), stone (outside walls)
+     walls    green (lobby, returns, guest floors, offices: the hotel's own deep green), cream (dining room, clinic), marble (bank),
+              brick (luggage hall, kitchen), glass (platform side), stone (the outside front); wood and rose are spare
    A wall is as thick as you lay it. The two lowest wall tiles above a floor show its face (64 px: panels below, paper
    above); wall tiles above those, and walls with no floor under them, show their dark top. So a wall she sees from the
    front is 3 tiles tall (1 top + 2 face), a wall beside her or below her is 1 tile thick.
 
-   CX.C                      the palette
+   CX.C                      the palette (plans/11-november/look.md: brass, deep green, burgundy, cream and sage marble)
    CX.floor(c,name,X,Y,x,y,get)   one floor tile (get(x,y) = the letter there, optional)
    CX.wall(c,kind,X,Y,w,h,x0)     a wall face w by h px with its foot at Y+h; x0 = where its pattern starts
    CX.draw(c,id,x,y,o,t)     a prop (Props.defs) in the current transform, bottom-left corner at x, y (px)
@@ -24,10 +24,10 @@
   var Pix = window.Pix, View = window.View; if (!Pix || !View) { return; }
   var r = Pix.r, sh = Pix.shade, h3 = Pix.hash, TS = 32;
   var CX = {}; window.CX = CX;
-  var C = CX.C = { ink: '#2a1a12', red: '#8f2531', redD: '#6d1823', redL: '#ad3a42', gold: '#d9a441', goldL: '#f6d98a', goldD: '#96682a',
-    wood: '#6b3f26', woodL: '#8f5a36', woodD: '#472716', dark: '#2c1a18', cream: '#f0e2c2', creamD: '#dcc79e', green: '#3f6a58', greenD: '#2c4d41', greenL: '#5c8a74',
-    rose: '#b9675f', roseD: '#96483f', marble: '#ece6da', marbleD: '#cfc8ba', marbleG: '#a9bcb2', brick: '#9a5b45', brickD: '#7b4534', brickL: '#b57358',
-    snow: '#eaf2f9', snowS: '#cddfee', snowD: '#a9c3dc', ice: '#b8dcee', iceL: '#e4f6fc', stone: '#a8a49e', stoneL: '#c4c0b8', stoneD: '#7f7b78', brass: '#c9953a', lamp: '#ffd98a' };
+  var C = CX.C = { ink: '#2a1a12', red: '#781b29', redD: '#4c0e13', redL: '#9c3340', gold: '#c99130', goldL: '#f6cf4e', goldD: '#82592d',
+    wood: '#6b3f26', woodL: '#8f5a36', woodD: '#472716', dark: '#2c1a18', cream: '#f7e9ce', creamD: '#e6d3ab', green: '#23584b', greenD: '#1a4838', greenL: '#3a7463',
+    rose: '#b9675f', roseD: '#96483f', marble: '#eeddc4', marbleD: '#d3c0a4', marbleG: '#8ea493', brick: '#9a5b45', brickD: '#7b4534', brickL: '#b57358',
+    snow: '#eef3f7', snowS: '#cfe0ea', snowD: '#a9c9d9', ice: '#b8dcee', iceL: '#e4f6fc', stone: '#a8a49e', stoneL: '#c4c0b8', stoneD: '#7f7b78', brass: '#c9953a', lamp: '#ffd98a' };
   CX.isWall = function (t) { return typeof t === 'string' && t.slice(0, 4) === 'cxw-'; };
 
   /* ---------- floors ---------- */
@@ -87,9 +87,9 @@
   /* ---------- walls ----------
      h px tall with the foot at Y + h. Panels (the lowest 26 px of every 64), a rail, paper above, a cornice at the top. */
   var W = {
-    cream: { paper: C.cream, mark: C.creamD, panel: C.wood, rail: C.gold }, rose: { paper: '#c9756a', mark: '#b7655b', panel: '#5b3120', rail: C.gold },
-    green: { paper: '#8fae97', mark: '#7f9f88', panel: '#4a3322', rail: C.goldD }, wood: { paper: '#e3d3ae', mark: '#d2c095', panel: '#5d3a24', rail: C.woodL },
-    marble: { paper: C.marble, mark: C.marbleD, panel: '#5f7f74', rail: C.gold }, brick: { brick: 1 }, stone: { stone: 1 }, glass: { glass: 1 }
+    cream: { paper: C.cream, mark: C.creamD, panel: C.green, rail: C.gold }, rose: { paper: '#c9756a', mark: '#b7655b', panel: '#5b3120', rail: C.gold },
+    green: { paper: C.green, mark: '#2b6455', panel: '#5a2c28', rail: C.gold }, wood: { paper: '#e3d3ae', mark: '#d2c095', panel: '#5d3a24', rail: C.woodL },
+    marble: { paper: '#f1e6d2', mark: '#e0d0b4', panel: C.greenD, rail: C.goldL }, brick: { brick: 1 }, stone: { stone: 1 }, glass: { glass: 1 }
   };
   CX.walls = W;
   CX.wall = function (c, kind, X, Y, w, h, x0) {
@@ -117,8 +117,8 @@
     if (!w1) { c.save(); c.beginPath(); c.rect(X, Y, TS, TS); c.clip(); CX.wall(c, kind, X, Y - TS, TS, 64, 0); c.restore(); return; }
     if (!w2 && tile(x, y + 1) !== undefined) { c.save(); c.beginPath(); c.rect(X, Y, TS, TS); c.clip(); CX.wall(c, tile(x, y + 1).slice(4), X, Y, TS, 64, 0); c.restore(); return; }
     // the top of the wall, dark, with a lit edge where it ends
-    var out = kind === 'stone' || kind === 'glass', t = out ? C.snow : '#38211d'; r(c, X, Y, TS, TS, t); if (out) { px(c, 57, x, y, X, Y, 3, 6, 1, [C.snowS, '#ffffff']); }
-    var e = out ? C.snowD : '#5d3a30', op = function (a, b) { return !CX.isWall(tile(a, b)); };
+    var out = kind === 'stone' || kind === 'glass', t = out ? C.snow : '#2b1a1c'; r(c, X, Y, TS, TS, t); if (out) { px(c, 57, x, y, X, Y, 3, 6, 1, [C.snowS, '#ffffff']); }
+    var e = out ? C.snowD : '#5a2c28', op = function (a, b) { return !CX.isWall(tile(a, b)); };
     if (op(x - 1, y)) { r(c, X, Y, 3, TS, e); r(c, X, Y, 1, TS, C.ink); } if (op(x + 1, y)) { r(c, X + TS - 3, Y, 3, TS, e); r(c, X + TS - 1, Y, 1, TS, C.ink); } if (op(x, y - 1)) { r(c, X, Y, TS, 3, e); r(c, X, Y, TS, 1, C.ink); }
   }
   Object.keys(W).forEach(function (n) { G['cxw-' + n] = wallTile; if (window.Town && Town.BLOCK_TILES) { Town.BLOCK_TILES.add('cxw-' + n); } });

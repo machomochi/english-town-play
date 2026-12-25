@@ -36,7 +36,7 @@ const GOODS={bakery:['#c68366','#e8c48a','#f3d98b','#a0522d'],noodles:['#faeb66'
 function goods(b){return GOODS[b.id]||['#c68366','#faeb66','#f3f5f6','#ea5c5b']}
 // Rooms for every open building of a place that has none yet. Stalls and huts with no npc are talked to at the counter outside.
 Visits.rooms=function(pl){if(!pl||!window.Rooms)return;people();
- pl.B.forEach(b=>{if(!b.open||b.kind==='stall'||Rooms.ROOM[b.id])return;const mk=LAYOUT[b.kind]||LAYOUT.shop,R=window.Rooms&&Rooms.small?Rooms.small(b):mk(b);if(b.npc)R.npc=b.npc;Rooms.ROOM[b.id]=R})};
+ pl.B.forEach(b=>{if(!b.open||Visits.outside(b)||Rooms.ROOM[b.id])return;const mk=LAYOUT[b.kind]||LAYOUT.shop,R=window.Rooms&&Rooms.small?Rooms.small(b):mk(b);if(b.npc)R.npc=b.npc;Rooms.ROOM[b.id]=R})};
 Visits.isLesson=id=>!!(window.DATA&&DATA.SHOPS&&DATA.SHOPS[id]);
 Visits.building=id=>{const pl=Places.current();return pl&&pl.B.find(b=>b.id===id)};
 // A building she talks to from the street (a stall) instead of going in.

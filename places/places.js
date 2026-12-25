@@ -28,7 +28,7 @@
      DRIVER:{tx,ty}, BF:{tx,ty},                        // the bus driver and him (January only needs Old Town's)
      lost:[[x,y],...],                                 // 10 open tiles where lost words can lie
      crossings:[{x,y,w,h,v}],                          // zebra crossings painted on roads (v: stripes run down)
-     alive:{lamps,benches,board,flowers,secrets,walkers,cats,fountain}, // town life spots (js/alive.js)
+     alive:{lamps,benches,board,flowers,secrets,walkers,cats,fountain,still}, // town life spots (js/alive.js); still: true while no bird sings
      art:{'<building id>':{door:px,board:[x,y,w,h],text:'CAFE'}},   // building pictures from art.js 'bld-<id>'
      rooms:{'<building id>':{...Rooms.ROOM shape}},    // inside layouts for its buildings
      city:{x,y}                                        // where it sits on the city map page

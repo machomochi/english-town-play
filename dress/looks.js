@@ -20,7 +20,7 @@ Looks.TIE_RED=['#3a0c10','#5a191c','#861f21','#9e3b34','#b2191b'];
 Looks.SLOTS=['hair','hairCol','top','coat','bottom','socks','shoes','eyes','lips','cheeks','marks'];
 // The clothes of another world, one slot each: worn and sold only in that month (DATA.LEVEL.closet names the slot), so her own
 // clothes wait in the save and come back with her.
-Looks.WORLDS=['tang'];
+Looks.WORLDS=['tang','sw'];
 const NONE={coat:1,socks:1,lips:1,cheeks:1,marks:1};// slots that can be empty (tap the worn one again)
 // The wardrobe's tabs: icon grid name, the slots in it.
 Looks.TABS=[{id:'hair',name:'Hair',slots:['hair','hairCol']},{id:'clothes',name:'Clothes',slots:['top','coat']},
@@ -105,15 +105,31 @@ const I=[
  {id:'tang-pink',slot:'tang',name:'Pink dress',price:160,sheet:'tang-her-pink',pin:'hairpin',shop:'silkshop'},
  {id:'tang-yellow',slot:'tang',name:'Yellow dress',price:160,sheet:'tang-her-yellow',pin:'hairpin',shop:'silkshop'},
  {id:'tang-green',slot:'tang',name:'Green dress',price:180,sheet:'tang-her-green',pin:'hairpin',shop:'silkshop'},
- {id:'tang-riding',slot:'tang',name:'Riding coat and hat',price:220,sheet:'tang-her-riding',shop:'silkshop'}];
+ {id:'tang-riding',slot:'tang',name:'Riding coat and hat',price:220,sheet:'tang-her-riding',shop:'silkshop'},
+ // Stillwater, August: her blue cotton dress, and what Auntie Fan has in the big box at the tea house (tools/costume_sw.py). Bought at her own wardrobe.
+ {id:'sw-blue',slot:'sw',name:'Blue dress',price:0,sheet:'sw-her'},
+ {id:'sw-boots',slot:'sw',name:'Brown boots and a bag',price:60,sheet:'sw-her-boots'},
+ {id:'sw-hat',slot:'sw',name:'Straw hat',price:80,sheet:'sw-her-hat'},
+ {id:'sw-shawl',slot:'sw',name:'Warm shawl',price:100,sheet:'sw-her-shawl'},
+ {id:'sw-green',slot:'sw',name:'Green dress',price:140,sheet:'sw-her-green'},
+ {id:'sw-cream',slot:'sw',name:'Cream dress',price:140,sheet:'sw-her-cream'}];
 Looks.ITEMS=I;
 const BY={};I.forEach(it=>BY[it.id]=it);
 Looks.get=id=>BY[id]||null;
-Looks.DEFAULT={hair:'pony',hairCol:'black-hair',top:'shirt',coat:null,bottom:'shorts',socks:null,shoes:'sneakers',eyes:'eyes-dark',lips:null,cheeks:null,marks:null,tang:'tang-work'};
+Looks.DEFAULT={hair:'pony',hairCol:'black-hair',top:'shirt',coat:null,bottom:'shorts',socks:null,shoes:'sneakers',eyes:'eyes-dark',lips:null,cheeks:null,marks:null,tang:'tang-work',sw:'sw-blue'};
 Looks.isDefault=l=>!l||Looks.SLOTS.every(k=>(l[k]||null)===(Looks.DEFAULT[k]||null));
 Looks.free=it=>!it.price;
 Looks.owns=(S,id)=>{const it=BY[id];return!!it&&(Looks.free(it)||(S.looks||[]).includes(id))};
 Looks.inSlot=slot=>I.filter(it=>it.slot===slot);
+// Ying, October: Lady Jin's robes at the Silk Market (places/ying-cast.js says on which days she wears them). The cream court robe is hers.
+// Kite Hill, September: her cream blouse and dark trousers, and what Granny Tao has in the cupboard on the stairs (tools/draft/september/closet.py). Bought at her own wardrobe.
+[{id:'kh-blouse',name:'White blouse',price:0,sheet:'kh-her'},{id:'kh-yellow',name:'Yellow blouse',price:40,sheet:'kh-her-yellow'},{id:'kh-check',name:'Blue and white shirt',price:60,sheet:'kh-her-check'},
+ {id:'kh-hat',name:'Straw hat',price:60,sheet:'kh-her-hat'},{id:'kh-dress',name:'Green dress',price:120,sheet:'kh-her-dress'}].forEach(it=>{it.slot='kh';I.push(it);BY[it.id]=it});
+Looks.WORLDS.push('kh');Looks.DEFAULT.kh='kh-blouse';
+Looks.WORLDS.push('chu');Looks.DEFAULT.chu='chu-cream';
+[['cream','Cream court robe',0,'chu-her'],['red','Red robe',180,'chu-her-red'],['black','Black robe',180,'chu-her-black'],['gold','Robe with a gold border',220,'chu-her-gold'],
+ ['blue','Blue robe',160,'chu-her-blue'],['jadepin','Jade hair pin',80,'chu-her-jadepin'],['bronzepin','Bronze hair pin',60,'chu-her-goldpin']]
+ .forEach(q=>{const it={id:'chu-'+q[0],slot:'chu',name:q[1],price:q[2],sheet:q[3],shop:'silk'};I.push(it);BY[it.id]=it});
 // the sheet of what she wears in that world (or of one thing, id), with the keepsake in her hair when she has it on
 Looks.costume=(S,slot,id)=>{const it=BY[id||(S&&S.look&&S.look[slot])]||BY[Looks.DEFAULT[slot]];return it.sheet+(it.pin&&S&&Array.isArray(S.worn)&&S.worn.includes(it.pin)?'-pin':'')};
 
@@ -132,7 +148,16 @@ Looks.THINGS=[{id:'cap',name:'Red cap',pic:'',price:60,furniture:'hat-stand',sho
  // May's prize: the blue ribbon Mistress Ye ties in her hair on day 24, like the one on his straw hat (plans/05-may/story.md). old: as above.
  {id:'blueribbon',name:'Blue ribbon',pic:'',icon:'assets/outfits/icon-blueribbon.png',price:0,prize:'May',old:true,furniture:'makeup-desk',gift:"One ribbon for his hat, and one for your hair!"},
  // June's prize: the small brass sun from her uniform, which Mr Ma leaves for her at the steamer office, day 30 (plans/06-june/story.md). old: as above.
- {id:'sunpin',name:'Little brass sun',pic:'',icon:'assets/outfits/icon-sunpin.png',price:0,prize:'June',old:true,furniture:'makeup-desk',gift:"Mr Ma left this for you, Chloe. It's your little sun!"}];
+ {id:'sunpin',name:'Little brass sun',pic:'',icon:'assets/outfits/icon-sunpin.png',price:0,prize:'June',old:true,furniture:'makeup-desk',gift:"Mr Ma left this for you, Chloe. It's your little sun!"},
+ // July's prize: a small shell clip that Mimi sends to the pier with Captain Joe, day 30 (the shell with the poem is the keepsake in her bag, life/bag-things.js). old: as above.
+ {id:'shellclip',name:'Little shell clip',pic:'',icon:'assets/outfits/icon-shellclip.png',price:0,prize:'July',old:true,furniture:'makeup-desk',gift:"Mimi sent this for you, miss. It's a little shell for your hair!"},
+ // August's prize: the brass cog from the tower clock, from Mr Song on day 30 (plans/08-august/story.md; tools/draft/stillwater/prize.py). Nothing to wear: it stands on her shelf
+ // (the same one is the keepsake in her bag, life/bag-things.js), so furniture is no wardrobe piece and it shows only on "My year".
+ {id:'cog',name:'Brass cog',pic:'',icon:'assets/outfits/icon-cog.png',price:0,prize:'August',old:true,furniture:'shelf',gift:"This is from the big clock, my dear. A small wheel, but nothing moves without it."},
+ // September's prize: her own diary, day 30 (plans/09-september/story.md: nothing leaves Yesterday except what she wrote; tools/draft/september/prize.py). It stands on her shelf and is the keepsake in her bag.
+ {id:'kitediary',name:'My diary',pic:'',icon:'assets/outfits/icon-kitediary.png',price:0,prize:'September',old:true,furniture:'shelf',gift:"You left this on the bench, Miss. Nothing leaves Yesterday. Only what you wrote."},
+ // October's prize: Lady Fan's small bronze bell, day 30 (plans/10-october/story.md; tools/draft/ying/prize.py). Like the cog it stands on her shelf and is the keepsake in her bag.
+ {id:'bronzebell',name:'Bronze bell',pic:'',icon:'assets/outfits/icon-bronzebell.png',price:0,prize:'October',old:true,furniture:'shelf',gift:"Keep the bell by your door, and listen to it. Now run!"}];
 (function addThings(){const D=window.DATA;if(!D||!D.ITEMS)return;Looks.THINGS.forEach(t=>{if(!D.ITEMS.some(x=>x.id===t.id))D.ITEMS.push(t)})})();
 // The things that sit on her head: only one at a time.
 Looks.HEAD=['beret','cap','hat'];

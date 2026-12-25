@@ -90,7 +90,7 @@ function drawScene(c,f,st){const F=FURN[f],P=window.Pix,r=(x,y,w,h,col)=>{c.fill
  const S=st.S,who=window.Actors,im=window.View&&View.img('assets/characters/char-her-talk.png');
  c.save();c.beginPath();c.rect(MX+8,MY+8,MW-16,MH-16);c.clip();c.translate(MX+MW/2,MY+MH-14);c.scale(3,3);
  c.fillStyle='rgba(28,18,40,.3)';c.fillRect(-14,-2,28,3);
- if(im){c.imageSmoothingEnabled=false;c.drawImage(im,0,0,48,64,-24,-63,48,64)}else if(who){}
+ if(im){c.imageSmoothingEnabled=false;c.drawImage(who&&who.under?who.under(im,S.worn,'talk'):im,0,0,48,64,-24,-63,48,64)}else if(who){}
  if(who)who.worn(c,S.worn,'down',0,false);c.restore();
  // page arrows and marker
  const pages=st.pages;

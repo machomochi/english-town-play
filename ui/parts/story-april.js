@@ -37,7 +37,7 @@
   }
   // a drawing made once: the still part of a picture
   var KEPT = {};
-  function kept(c, key, fn) { var cv = KEPT[key]; if (!cv) { cv = document.createElement('canvas'); cv.width = W; cv.height = H; var k = cv.getContext('2d'); k.imageSmoothingEnabled = false; try { fn(k); } catch (e) { if (window.console) { console.warn('story-april', key, e); } } KEPT[key] = cv; } c.drawImage(cv, 0, 0); }
+  function kept(c, key, fn) { var cv = KEPT[key]; if (!cv) { cv = document.createElement('canvas'); cv.width = W; cv.height = H; var k = cv.getContext('2d'); k.imageSmoothingEnabled = false; try { fn(k); } catch (e) { if (window.console) { console.warn('story-april', key, e); } } if (!kit() || !CAK.treesReady || CAK.treesReady()) { KEPT[key] = cv; } } c.drawImage(cv, 0, 0); }   // drawn again until the painted trees are here
   function build(c, ca, x, foot, o, lit) { var A = kit(); if (!A) { return; } c.save(); c.translate(x, foot); A.building(c, Object.assign({ id: 'story', ca: ca, x: 0, y: 0, w: 6, h: 4, dx: 3 }, o), !!lit); c.restore(); }
   function prop(c, id, x, foot, w, h, o, t) { var P = window.Props && Props.defs && Props.defs[id]; if (!P || !P.draw) { return; } c.save(); c.translate(Math.round(x), Math.round(foot)); try { P.draw(c, w || 32, h || 32, Object.assign({ x: 0, y: 0, w: (w || 32) / 32, h: (h || 32) / 32 }, o), t || 0); } catch (e) {} c.restore(); }
 

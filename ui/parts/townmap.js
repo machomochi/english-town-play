@@ -178,6 +178,10 @@ TM.path=function(from,to){const p=TM.place(),W=p.W,H=p.H,key=(x,y)=>y*W+x,prev=n
 // the person wins over a building of the same name (Grandpa Lau stands outside, not in his house).
 TM.person=function(id){const pl=window.Places&&Places.current&&Places.current();return id&&pl?(pl.people||[]).find(q=>(q.id===id||q.shop===id)&&!(q.when&&!q.when()))||null:null};
 TM.goal=function(){const e=ET();if(!e)return null;const q=e.quest&&e.quest();if(!q||!q.target)return null;const p=TM.place();
+ // the goal is in another place (March: she lives on Market Lane and works on Central Square): the way out that leads there,
+ // so the yellow way, the flag and "Go there" work across places too (main.js puts its arrow on the same way out)
+ const far=q.target==='bf'&&e.G&&e.G.bf&&e.G.bf.place&&e.G.bf.place!==p.id?e.G.bf.place:q.target,wo=window.Places&&Places.wayTo?Places.wayTo(far):null;
+ if(wo&&!TM.person(q.target)&&!p.B.some(b=>b.id===q.target))return{x:wo.x+((wo.w||1)>>1),y:wo.y+((wo.h||1)>>1),id:'exit:'+wo.id,exit:wo};
  const pq=TM.person(q.target);if(pq)return{x:pq.x,y:pq.y,id:q.target,person:pq};
  const b=p.B.find(b=>b.id===q.target);if(b)return{x:b.dx,y:b.dy,id:b.id,b};
  if(q.target==='street'){const L=p.T.LILY||(p.T.BF&&{tx:p.T.BF.tx+3,ty:p.T.BF.ty});if(L&&L.tx>-50)return{x:L.tx,y:L.ty,id:'street'}}
@@ -333,7 +337,7 @@ TM.show=function(opts){opts=opts||{};return new Promise(done=>{const e=ET(),UI=w
    if(!(View.still&&View.still())){const L=way.length,head=Math.floor((t*6)%(L+8));c.globalAlpha=.35;c.fillStyle='#ffffff';
     for(let i=Math.max(0,head-4);i<Math.min(L,head);i++){const[x,y]=way[i],[vx,vy]=toV(x*k,y*k);c.fillRect(vx+(k>>2),vy+(k>>2),k>>1,k>>1)}}c.globalAlpha=1}
   const up=!(View.still&&View.still())&&Math.floor(t*2.5)%2===1,u=k>=16?2:1;
-  if(g){const[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);if(g.id==='bf')heart(c,vx,vy,u,up);else flag(c,vx,vy,u,up)}
+  if(g){let[vx,vy]=toV((g.x+.5)*k,(g.y+.6)*k);if(g.exit)vx=Math.min(vx,ox+PW-cx-17*u);/* a way out on the right edge: the whole flag stays on the map */if(g.id==='bf')heart(c,vx,vy,u,up);else flag(c,vx,vy,u,up)}
   const spot=TM.spread(stops,k,28);stops.forEach((o,i)=>{let[vx,vy]=toV(spot[i][0],spot[i][1]);if(vx>VW-15&&vx<VW+8)vx=VW-15;else if(vx<14&&vx>-8)vx=14;/* never half off the picture (stop 3 of day 1) */badge(c,vx,vy-(o.now&&up?2:0),2,o.n,o.done?'done':o.now?'now':'next')});
   if(me){const[vx,vy]=toV(me[0]*k,me[1]*k);pin(c,vx,vy,u)}};
  frame();

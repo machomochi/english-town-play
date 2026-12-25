@@ -48,7 +48,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 MiniGames.titles.liftgirl='Lift Girl';
 MiniGames.register('liftgirl',function(){
  const g={view:{minH:288},cfg:{warm:2,rush:2},rulebook:true,controls:'tap',clock:[0,38,34,31],minWords:4,maxWords:9,title:'LIFT GIRL',capX:432,outro:true,voice:PEARL,
-  card:{host:'Pearl',who:PEARL,goal:'Listen. Drive the lift to the right floor!'}};
+  card:{host:'Pearl',face:'assets/characters/face-shpearl.png',who:PEARL,goal:'Listen. Drive the lift to the right floor!'}};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1));this.cfg={warm:2,rush:[0,2,3,4][lv]};
   const t=(re,n)=>S.take(list,ctx,{only:w=>re.test(w.id),n,month:6}),a=t(WASH,[0,2,2,3][lv]),b=t(FLEX,3),d=t(SPREAD,3);
   return [a[0],b[0],d[0],b[1],d[1],a[1],b[2],d[2],a[2]].filter(Boolean);};

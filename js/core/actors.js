@@ -62,8 +62,8 @@ Actors.frame=function(who,o){o=o||{};const t=now(),dir=o.dir||'down',w=WHO[who]|
  return{kind:'walk',i:DIRS[dir]*4}};
 Actors.draw=function(c,who,ux,uy,o){o=o||{};View.at(c,ux,uy);if(View.actorScale>1)c.scale(View.actorScale,View.actorScale);/* painted rooms draw people bigger */const t=now();
  if(!o.noShadow){const s=WHO[who]&&WHO[who].small;View.oval(c,0,-1,s?11:14,s?3:4,.38)}
- const f=Actors.frame(who,o),im=sheet(who,f.kind);
- const FH=(WHO[who]&&WHO[who].fh)||64;
+ const f=Actors.frame(who,o),im=o.worn&&who==='her'&&!costume('her')?Actors.under(sheet(who,f.kind),o.worn,f.kind):sheet(who,f.kind);
+ const FH=(WHO[costume(who)||who]||{}).fh||64;
  if(im){const cols=(im.naturalWidth||im.width)/48|0,sx=(f.i%cols)*48,sy=Math.floor(f.i/cols)*FH;let flip=false;
   // Standing still, people breathe: the body above the waist sinks 1 px and comes back on a slow beat, each on their own.
   const br=FH===64&&!o.moving&&!o.still&&!View.still()&&((t+(o.seed||0)*1.3)%3.4)<1.5?1:0;
@@ -73,6 +73,15 @@ Actors.draw=function(c,who,ux,uy,o){o=o||{};View.at(c,ux,uy);if(View.actorScale>
  else if(!(WHO[who]&&WHO[who][f.kind])||View.imgBad(path(who,f.kind)))fallback(c,who,o);else{View.world(c);return f}
  if(o.after)o.after(c,f);View.world(c);return f};
 const WAIST=40;// sprite row where the legs start
+// Under a hat her hair doesn't show above the crown: her sheet once more, without the pixels of wear-<hat>-off.png (tools/wear_gen.py),
+// kept until her look or her hat changes. (row, col): where one single frame of hers comes from (the wardrobe's mirror).
+let tucked={};
+Actors.under=function(im,worn,kind,row,col){const hat=worn&&['cap','hat','beret'].find(id=>worn.includes(id));if(!im||!hat)return im;
+ const off=View.img('assets/characters/wear-'+hat+'-off.png');if(!off||!View.img('assets/characters/wear-'+hat+'.png'))return im;
+ const key=kind+'|'+hat,W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;if(row==null&&tucked[key]&&tucked[key].of===im)return tucked[key].cv;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(im,0,0);c.globalCompositeOperation='destination-out';
+ if(kind==='walk'&&row==null)c.drawImage(off,0,0);else for(let x=0;x<W;x+=48)c.drawImage(off,(col|0)*48,(row|0)*64,48,64,x,0,48,64);
+ if(row==null)tucked[key]={of:im,cv};return cv};
 // Simple stand-in figure if a sheet is missing: a body, a head, the right height.
 function fallback(c,who,o){const small=WHO[who]&&WHO[who].small;if(small){Pix.ellipse(c,0,-10,10,8,'#f3f5f6');Pix.disc(c,6,-20,6,'#f3f5f6');return}
  Pix.r(c,-8,-60,16,16,'#3b2418');Pix.r(c,-6,-54,12,12,'#f5d2b8');Pix.r(c,-9,-42,18,22,o.col||'#ce2e32');Pix.r(c,-8,-20,7,19,'#3d6895');Pix.r(c,1,-20,7,19,'#3d6895')}
@@ -104,7 +113,7 @@ const LONG_BACK=['pony','hair-long','hair-braid'];// hair that hangs over the ba
 // Gemini's drawings of each thing on her (tools/wear_gen.py -> assets/characters/wear-<id>.png, her walk sheet's layout,
 // Daniel 19 Dec: the code drawings "look pixelated"). Drawn frame for frame over her; the code drawings below are only
 // the stand-in while a picture loads or if one is missing.
-const WEAR_ORDER=['bagb','bagr','scarf','glasses','shades','kucci','flower','hairpin','sunpin','bow','blueribbon','beret','cap','hat'];// (hairpin, sunpin, blueribbon: April's to June's prizes, tools/hair_things.py)
+const WEAR_ORDER=['bagb','bagr','scarf','glasses','shades','kucci','flower','hairpin','sunpin','shellclip','bow','blueribbon','beret','cap','hat'];// (hairpin, sunpin, shellclip, blueribbon: April's to July's prizes, tools/hair_things.py)
 Actors.worn=function(c,worn,dir,step,moving){if(!worn||!worn.length||costume('her'))return;dir=dir||'down';if(!SKULL[dir])dir='down';const bob=moving&&(Math.floor(step||0)%2)?1:0;
  const hatOn=worn.includes('cap')||worn.includes('hat')||worn.includes('beret'),row={down:0,left:1,right:2,up:3}[dir],col=moving?Math.floor(step||0)%4:0,drawn={};
  for(const id of WEAR_ORDER){if(!worn.includes(id)||((id==='bow'||id==='blueribbon')&&hatOn))continue;const im=View.img('assets/characters/wear-'+id+'.png');if(im){c.drawImage(im,col*48,row*64,48,64,-24,-63,48,64);drawn[id]=1}}

@@ -25,7 +25,7 @@
   // asked for when August's files load, so the first look already has them
   ['july-story-rail', 'july-story-ferry', 'prop-ferry', 'sw-call-lake', 'sw-call-night', 'sw-call-dock', 'sw-call-booth', 'sw-call-her', 'sw-call-him', 'sw-story-morning', 'sw-story-jettygold', 'sw-story-boots', 'sw-story-label', 'sw-story-hands', 'sw-story-island', 'sw-story-sea', 'july-prop-driftwood-chair', 'july-prop-luggage',
     'sw-windclock-square', 'sw-windclock-square-night', 'sw-timetable-back', 'sw-timetable-kit', 'sw-map-prop-board', 'sw-map-prop-pavilion', 'sw-map-prop-flags', 'sw-map-prop-planter', 'sw-map-prop-suitcase', 'sw-map-prop-twobowls', 'sw-map-tex-stone'].forEach(world);
-  ['call-herwalk', 'call-himwalk', 'si-her', 'si-him', 'sw-song', 'sw-ling', 'sw-iris', 'sw-paul', 'sw-conductor', 'sw-tan', 'sw-lin', 'sw-fan', 'sw-dot', 'sw-ho', 'sw-boy', 'sw-girl'].forEach(sheet);
+  ['call-herwalk', 'call-himwalk', 'si-her', 'si-him', 'sw-her-scarf', 'sw-song', 'sw-ling', 'sw-iris', 'sw-paul', 'sw-conductor', 'sw-tan', 'sw-lin', 'sw-fan', 'sw-dot', 'sw-ho', 'sw-boy', 'sw-girl'].forEach(sheet);
 
   /* ---------- small things ---------- */
   // how long this picture has been up; a still shows the end of every movement
@@ -95,7 +95,7 @@
     var a = since('gone', t), k = ease(a / 9000), im = world('july-story-ferry'), z = k < 0.3 ? 0.8 : k < 0.6 ? 0.6 : k < 0.85 ? 0.45 : 0.32; put(c, 'sw-call-lake', 0, 0);
     if (im) { var w = Math.round(222 * z), h = Math.round(108 * z), x = 150 - k * 96, y = 196 - k * 18; c.save(); c.globalAlpha = 1 - k * 0.45; c.translate(Math.round(x + w / 2), 0); c.scale(-1, 1); c.drawImage(im, -Math.round(w / 2), Math.round(y - h), w, h); c.restore(); c.globalAlpha = 0.5; R(c, '#fff6dc', x + w * 0.2, y - 1, w * 1.1, 1); R(c, '#fff6dc', x + w * 0.5, y + 2, w, 1); c.globalAlpha = 1; }
     mist(c, 130, 190, 0.2 + k * 0.5, 0, t, ['#fdeccc', '#f4dcb4', '#fff6dc'], 300);
-    put(c, 'sw-story-jettygold', 0, -16); c.globalAlpha = 0.24; R(c, '#5a3420', 312, 190, 60, 4); c.globalAlpha = 1; put(c, 'sw-map-prop-suitcase', 216, 146, 2); person(c, 'si-her', 1, 308, 196, 2);
+    put(c, 'sw-story-jettygold', 0, -16); c.globalAlpha = 0.24; R(c, '#5a3420', 312, 190, 60, 4); c.globalAlpha = 1; put(c, 'sw-map-prop-suitcase', 216, 146, 2); person(c, 'sw-her-scarf', 1, 308, 196, 2);
   }
   // the big clock. night 0..1; strokes: how many it has struck
   var FACE = [321, 339, 74];

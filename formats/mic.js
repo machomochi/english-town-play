@@ -46,7 +46,7 @@
     function tell(t, ok, ms) {
       said.textContent = t; said.className = 'ls-heard on' + (ok ? ' ok' : '');
       clearInterval(tell.w); spot(); requestAnimationFrame(spot);
-      tell.w = setInterval(function () { if (!said.isConnected) { clearInterval(tell.w); return; } spot(); }, 200);   // someone may come in, or the words grow, while it shows
+      tell.w = setInterval(function () { if (!said.isConnected) { clearInterval(tell.w); return; } spot(); }, 100);   // someone may come in, or the words grow, while it shows
       clearTimeout(tell.t); tell.t = setTimeout(function () { clearInterval(tell.w); said.className = 'ls-heard'; }, ms || 1800);
     }
     // The bubble stands beside the one who speaks, in free room: never on a face, the sound buttons, her answers or the

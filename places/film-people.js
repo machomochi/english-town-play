@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   var WHO = window.Actors && Actors.WHO, CAST = window.Speaker && Speaker.CAST;
+  if (WHO) { WHO['mar-her-carry'] = { walk: 1, fh: 80, world: 3 }; }   // the walk home with Daniel on her back (LEVEL.costume in levels/03-march.js)
   var SHEETS = ['fang', 'kit', 'poon', 'vivian', 'lady', 'general', 'soldier', 'soldier-2', 'soldier-3', 'maid', 'him-soldier'];
   // the same names as in curriculum/lines and on the call sheet
   var FACES = {

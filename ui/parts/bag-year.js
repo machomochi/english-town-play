@@ -33,7 +33,7 @@
     if (lost) { k.name('My pockets'); k.title.querySelector('.et-ic').classList.add('lost'); }
     var old = Bag.old();
     if (old.length) {
-      var o = UI.el('div', '', 'bag-note solo bag-old', k.left); UI.el('b', 'Old money', '', o); var oi = UI.el('span', '', '', o);
+      k.left.classList.add('two'); var o = UI.el('div', '', 'bag-note solo bag-old', k.left); UI.el('b', 'Old money', '', o); var oi = UI.el('span', '', '', o);
       old.forEach(function (n) { oi.appendChild(k.icon(n, 2)); });
     }
 

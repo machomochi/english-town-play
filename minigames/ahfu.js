@@ -61,7 +61,7 @@ const rowsOf=s=>{if(s.length<31)return [s];const m=s.length/2;let b=-1;for(let i
 MiniGames.titles.ahfu='Tell Ah Fu the Way';
 MiniGames.register('ahfu',function(){
  const g={view:{minH:288},cfg:{warm:2,rush:6},rulebook:true,controls:'tap',outro:true,voice:FU,clock:[0,26,24,20],minWords:3,maxWords:6,title:'TELL AH FU THE WAY',capX:380,
-  card:{host:'Ah Fu',goal:'Read the map, then tell Ah Fu the way.'}};
+  card:{host:'Ah Fu',face:'assets/characters/face-shahfu.png',goal:'Read the map, then tell Ah Fu the way.'}};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),use=['take','corner','opposite','nextto','infrontof','between'];this.cfg={warm:2,rush:6};
   const got=S.take(list,ctx,{only:w=>use.indexOf(w.id)>=0,n:6,month:6});use.forEach(id=>{if(!got.some(w=>w.id===id)){const w=Object.assign({},S.word(id)||{id,t:PREP[id]||id});w.isNew=false;w.draw=S.hearIcon;got.push(w);}});return got;};
  g.W=function(id){return this.rt.words.find(w=>w.id===id)||this.rt.words[0];};

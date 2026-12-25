@@ -52,7 +52,8 @@
     var si = Math.round(from.x / STEP), sj = Math.round(from.y / STEP), start = -1, bd = 1e9;
     for (var dj = -2; dj <= 2; dj++) { for (var di = -2; di <= 2; di++) { if (fr(si + di, sj + dj)) { var d = Math.hypot((si + di) * STEP - from.x, (sj + dj) * STEP - from.y); if (d < bd) { bd = d; start = (sj + dj) * cw + si + di; } } } }
     if (start < 0) { return null; }
-    var dist = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), h = [];
+    // (64-bit: in 32 bits a diagonal's 1.414 was rounded down, the step after it was thrown away, and long walks stopped halfway)
+    var dist = new Float64Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), h = [];
     dist[start] = 0; heapPush(h, start, 0);
     var best = start, bg = 1e9, NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
     while (h.length) {
@@ -126,6 +127,9 @@
     if (scene === 'home') {
       var hm = [{ x: 196, y: 132 }]; if (G.bf && G.bf.scene === 'home') { hm.push({ x: G.bf.x, y: G.bf.y }); }
       var him = person(hm, x, y); if (him) { return talkTo(him); }
+      // the bed: a tap anywhere on it (or on its arrow) takes her to its side, not to the photo on the table beside it
+      var bm = Rooms.mark && Rooms.mark('home', 'bed'), side = bm && Math.abs(x - bm[0]) < 30 && y > bm[1] - 34 && y < bm[1] + 40 ? bedSide(bm) : null;
+      if (side) { return { goal: side, mark: { x: x, y: y }, arrive: true, want: function (P) { return Rooms.use('home', P.x, P.y) === 'bed'; } }; }
       var u = Rooms.use && Rooms.use('home', x, y);
       if (u) { return { goal: { x: x, y: y }, mark: { x: x, y: y }, arrive: true, want: function (P) { return Rooms.use('home', P.x, P.y) === u; } }; }
       return { goal: { x: x, y: y }, mark: { x: x, y: y } };
@@ -136,6 +140,17 @@
       return { goal: { x: cx, y: 5 * T + 10 }, mark: { x: cx, y: 5 * T + 4 }, arrive: true, want: function (P) { var tx = Math.floor(P.x / T); return row(P) === 5 && tx >= 8 && tx <= 11; } };
     }
     return { goal: { x: x, y: y }, mark: { x: x, y: y } };
+  }
+
+  // the free floor beside the bed that is nearest to her
+  function bedSide(bm) {
+    var P = ET().P, best = null, bd = 1e9;
+    for (var y = bm[1] - 10; y < bm[1] + 90; y += 4) { for (var x = bm[0] - 40; x < bm[0] + 60; x += 4) {
+      // (well inside the reach of the bed: she stops a few px short on a phone that draws slowly)
+      if (!free('home', x, y) || ![[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].every(function (o) { return Rooms.use('home', x + o[0], y + o[1]) === 'bed'; })) { continue; }
+      var d = Math.hypot(x - P.x, y - P.y); if (d < bd) { bd = d; best = { x: x, y: y }; }
+    } }
+    return best;
   }
 
   /* ---------- walking ---------- */
@@ -193,7 +208,12 @@
     while (wp && Math.abs(wp.x - P.x) <= tol && Math.abs(wp.y - P.y) <= tol) { W.i++; wp = W.pts[W.i]; }
     if (!wp) { if (it.arrive && e.target && e.target()) { use(); } else { stop(); } return; }
     var dx = wp.x - P.x, dy = wp.y - P.y;
-    setKeys({ r: dx > tol, l: dx < -tol, d: dy > tol, u: dy < -tol });
+    // a phone that draws slowly (30 a second or fewer) has a wide tol: 2 or 3 px off the line she could stand against a bench
+    // for good, so when the step ahead is blocked she first steps onto the line
+    var st = 66 * dt + 0.1, ax = Math.abs(dx), ay = Math.abs(dy), tx = tol, ty = tol;
+    if (ax > tol && ay <= tol && ay > 0.3 && !World.free(W.scene, P.x + (dx > 0 ? st : -st), P.y)) { ty = 0.3; }
+    else if (ay > tol && ax <= tol && ax > 0.3 && !World.free(W.scene, P.x, P.y + (dy > 0 ? st : -st))) { tx = 0.3; }
+    setKeys({ r: dx > tx, l: dx < -tx, d: dy > ty, u: dy < -ty });
     // no headway for a moment (someone in the way, a corner): find the way again once, then give up
     var left = pathLeft(W, P);
     if (left < W.best - 1) { W.best = left; W.tBest = now; }

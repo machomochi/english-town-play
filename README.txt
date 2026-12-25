@@ -4,6 +4,8 @@ ENGLISH TOWN - January level
 HOW TO PLAY
   Easiest: double-click Play.bat. A black window opens and the game opens in your browser at
   http://localhost:8123 . Keep the black window open while playing; close it to stop. No internet needed.
+  To play any month from its day 1: double-click "Play any month.bat" in the folder above this one. Its saves are
+  kept apart from your real game.
   Or double-click index.html. It opens in your browser (Chrome or Edge).
   No internet is needed. Nothing is installed.
   Keep the whole folder together: index.html needs the css, js, audio and fonts folders next to it.

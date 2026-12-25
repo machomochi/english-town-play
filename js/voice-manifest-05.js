@@ -5962,5 +5962,21 @@ window.VOICE_MANIFEST=Object.assign(window.VOICE_MANIFEST||{},{
 "nar|What colour is it?": "nar/what-colour-is-it-60ea.mp3",
 "nar|I like it a lot.": "nar/i-like-it-a-lot-82b8.mp3",
 "nar|It's for Daniel.": "nar/it-s-for-daniel-9ebc.mp3",
-"nar|Can I see it, please?": "nar/can-i-see-it-please-9e95.mp3"
+"nar|Can I see it, please?": "nar/can-i-see-it-please-9e95.mp3",
+"lily|This drum is for you. I sing, and you play!": "lily/this-drum-is-for-you-i-sing-an-c4e1.mp3",
+"lily|Okay! Come back any time.": "lily/okay-come-back-any-time-c5f7.mp3",
+"lily|Wow, that was great!": "lily/wow-that-was-great-3b29.mp3",
+"lily|Well done!": "lily/well-done-60e2.mp3",
+"lily|Good try! Again next time?": "lily/good-try-again-next-time-fdda.mp3",
+"lily|Next time! My drum likes you.": "lily/next-time-my-drum-likes-you-dd70.mp3",
+"nar|Yes! One, two, three!": "nar/yes-one-two-three-6a1c.mp3",
+"bjplayer|I stand on the pole, and you hold it. It's easy! Do you want to try?": "bjplayer/i-stand-on-the-pole-and-you-ho-3785.mp3",
+"bjplayer|Okay! Come back any time.": "bjplayer/okay-come-back-any-time-c5f7.mp3",
+"bjplayer|Wow, that was great!": "bjplayer/wow-that-was-great-3b29.mp3",
+"bjplayer|Well done!": "bjplayer/well-done-60e2.mp3",
+"bjplayer|Good try! Again next time?": "bjplayer/good-try-again-next-time-fdda.mp3",
+"bjplayer|Okay. My sister can hold it. She's six!": "bjplayer/okay-my-sister-can-hold-it-she-9bd0.mp3",
+"nar|Yes! Give me the pole!": "nar/yes-give-me-the-pole-6542.mp3",
+"bf|They need one more drummer on the red boat! Can you do it?": "bf/they-need-one-more-drummer-on--f79f.mp3",
+"bf|Okay. We can shout from here!": "bf/okay-we-can-shout-from-here-2e40.mp3"
 });

@@ -15,7 +15,7 @@
 'use strict';
 if(!window.MiniGames||!MiniGames.stage)return;
 const L=MiniGames.lib,P=MiniGames.parts,S=MiniGames.stage,{pick,shuffle,Sound,pic}=L,{R,step,text,textW,panel,INK,GOLD}=P;
-const A='assets/world/',WALL=A+'june-pinclue.png',BITS=A+'june-pinclue-bits.png',HIM='assets/characters/soft-him.png',DAN='bf',HER='nar';
+const A='assets/world/',WALL=A+'june-pinclue.png',BITS=A+'june-pinclue-bits.png',HIM='assets/characters/soft-shhim.png',DAN='bf',HER='nar';
 /* where each thing is on the bits picture (printed by the script that makes it) */
 const B={bagsk:[416,472,56,48],bask:[473,472,56,46],board:[0,0,468,330],book:[0,583,92,46],but:[421,655,16,16],capsk:[152,583,46,40],corner:[308,472,62,60],cup:[339,583,30,28],curt:[125,472,26,100],keyb:[322,583,16,30],lamp:[265,583,56,30],map:[93,583,58,44],news:[371,472,44,56],note1:[199,583,32,32],note2:[232,583,32,32],ping:[448,655,9,13],pinr:[438,655,9,13],s_ask:[0,630,24,24],s_bag:[450,630,24,24],s_bench:[325,655,24,24],s_bowl:[225,630,24,24],s_box:[225,655,24,24],s_boy:[300,630,24,24],s_bun:[150,655,24,24],s_button:[510,583,24,24],s_cap:[500,630,24,24],s_clock:[100,630,24,24],s_door:[175,630,24,24],s_evening:[250,630,24,24],s_floor:[75,630,24,24],s_flower:[425,630,24,24],s_girl:[400,630,24,24],s_home:[125,630,24,24],s_key:[75,655,24,24],s_left:[525,630,24,24],s_long:[575,630,24,24],s_man:[325,630,24,24],s_monday:[435,583,24,24],s_money:[125,655,24,24],s_moon:[275,630,24,24],s_morning:[200,630,24,24],s_pen:[460,583,24,24],s_people:[375,630,24,24],s_photo:[475,630,24,24],s_pin:[175,655,24,24],s_rain:[100,655,24,24],s_rickshaw:[300,655,24,24],s_run:[25,655,24,24],s_shoes:[0,655,24,24],s_shop:[50,630,24,24],s_slippers:[50,655,24,24],s_small:[250,655,24,24],s_soap:[535,583,24,24],s_station:[25,630,24,24],s_this:[550,630,24,24],s_ticket:[485,583,24,24],s_tram:[275,655,24,24],s_up:[150,630,24,24],s_walk:[200,655,24,24],s_which:[560,583,24,24],s_woman:[350,630,24,24],sash:[0,472,124,110],table:[0,331,590,140],ticket:[350,655,38,20],uni:[265,472,42,86],view:[152,472,112,96],w1:[391,583,24,24],w2:[370,583,20,28],w3:[416,583,18,24],w4:[389,655,18,18],w5:[408,655,12,18]};
 
@@ -55,7 +55,7 @@ function sheet(c,x,y,w,h,seed,o){o=o||{};x=Math.round(x);y=Math.round(y);w=Math.
 MiniGames.titles.pinclue='Pin the Clue';
 MiniGames.register('pinclue',function(){
  const g={view:{minH:288},cfg:{warm:2,rush:7},rulebook:true,controls:'tap',outro:true,voice:DAN,clock:[0,13,12,11],minWords:3,maxWords:7,title:'PIN THE CLUE',capX:352,
-  card:{host:'Daniel',goal:'Listen, then pin the clue to the question it answers.'}};
+  card:{host:'Daniel',face:'assets/characters/face-shhim.png',goal:'Listen, then pin the clue to the question it answers.'}};
  g.makeWords=function(list,ctx,opts){const lv=this.level=Math.max(1,Math.min(3,(opts&&opts.level)|0||1)),use=this.use=USE[lv];this.cfg={warm:2,rush:7};
   const got=S.take(list,ctx,{only:w=>use.indexOf(w.id)>=0,n:7,month:6});use.forEach(id=>{if(!got.some(w=>w.id===id)){const w=Object.assign({},S.word(id)||{id,t:id});w.isNew=false;w.draw=S.hearIcon;got.push(w);}});return got;};
  g.init=function(rt){this.rt=rt;

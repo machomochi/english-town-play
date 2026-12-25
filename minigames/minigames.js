@@ -222,6 +222,9 @@ Director.prototype.stars=function(lost){if(!this.total)return 1;const pct=this.r
 const GAMES={};
 const MAXCOINS=10; /* a round pays at most 10 coins (shop prices are 30 to 80) */
 let active=null;
+/* a game with letter keys on its picture (g.onType, September's diary): a laptop keyboard types on them, too */
+global.addEventListener('keydown',e=>{const rt=active,g=rt&&rt.game;if(!g||!g.onType||rt.dead||rt.state!=='play'||rt.paused||rt.auto||rt.lockT>0||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(/^([a-z' ]|Backspace|Enter)$/i.test(e.key||'')&&g.onType(e.key)){e.preventDefault();e.stopImmediatePropagation();}},true);
 const KEYMAP={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
 
 function Runner(name,opts){
@@ -609,7 +612,7 @@ const FACES={'Nurse Amy':'spring-nurse','Ben':'spring-barista','May':'face-may',
  'Mr Ho':'face-ho','Farmer Jo':'face-jo','Uncle Bo':'face-bo','Lily':'face-lily','Miss Chen':'face-chen','Mr Tam':'face-tam'};
 Runner.prototype.drawCard=function(c){
  const g=this.game,cd=g.card,t=this.t;
- if(FACES[cd.host]&&!/\/face-bj-/.test(cd.face||''))cd.face='assets/characters/'+FACES[cd.host]+'.png';// one painted face per person, whatever the game passed (May's card was still the old man's, 18 Dec); a face in Bianjing's clothes stays (the month of May)
+ if(FACES[cd.host]&&!/\/face-(bj-|sh|si-|sw-|kh-|cx-|ying-)/.test(cd.face||''))cd.face='assets/characters/'+FACES[cd.host]+'.png';// one painted face per person, whatever the game passed (May's card was still the old man's, 18 Dec); a face in another month's clothes stays (May to December)
  if(cd.who===undefined)cd.who=(!cd.face&&!cd.art&&hostWho(cd.host))||null;
  if(!this.view){c.globalAlpha=0.7;R(c,0,0,W,H,'#14161c');c.globalAlpha=1;}
  frame(c,26,22,268,136,'#e9b949');frame(c,29,25,262,130,'#fdf8ec');
@@ -799,6 +802,7 @@ Runner.prototype.again=function(){if(this.dead)return;if(this.res&&!this.res.qui
  this.dir=new Director(this.words,this.isNew,this.game.cfg);this.dir.q=this.dir.q.filter(x=>!x.demo);
  this.lives=3;this.lifeRun=0;this.failed=false;this.lostAny=false;this.tested={};this.parts=[];this.turn=null;this.openN=0;this.ending=0;this.noMore=false;
  this.res=null;this.cap=null;this.combo=0;this.selId=null;this.resultSel=-1;this.keys={};this.lastWasDemo=false;this.bubbles={};
+ this.game.then=null;/* what the lost round was still waiting to do must not run in the new one */
  try{this.game.init(this);}catch(e){console.error(e);}this.state='play';this.stateT=0;this.game.begin&&this.game.begin();};
 /* a word the round also tested (the number in "three red roses", the size in "a big fish"): reaches her word memory */
 Runner.prototype.test=function(id,ok){if(!id)return;this.tested=this.tested||{};const k=String(id);this.tested[k]=(this.tested[k]===false)?false:!!ok;};

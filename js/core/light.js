@@ -15,6 +15,7 @@ const Light={};window.Light=Light;
 const S=()=>window.ET&&ET.S?ET.S():null;
 Light.rain=function(){const s=S(),D=window.DATA;if(!s||!D||!D.TOWN||!D.TOWN.days)return false;const d=D.TOWN.days[Math.max(0,Math.min(11,(s.day||1)-1))];return!!(d&&d.rain)&&s.phase!=='asleep'};
 Light.phase=function(){const s=S(),A=window.Alive||{};if(!s)return'day';if(s.phase==='asleep'||A.night)return'night';if(s.phase==='nap')return'evening';
+ const L=window.DATA&&DATA.LEVEL,from=L&&L.evening&&L.evening[s.day];if(from!=null&&s.phase==='tasks'&&(s.visit||0)>=from)return'evening';// a day of the story that happens after dark: LEVEL.evening {day: from which visit on}
  if(s.phase==='new')return'morning';if(s.phase==='tasks'&&s.visit>=2)return'afternoon';return'day'};
 // The grade: what white turns into, per phase. Warm by day, orange in the evening, blue at night; no pure grey.
 const GRADE={morning:[255,240,222],day:[255,248,234],afternoon:[255,232,200],evening:[236,170,140],night:[92,100,164]};

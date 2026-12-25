@@ -13,6 +13,8 @@
 body.phone .box.lesson.pickup > .pu-cap { font-size: max(15px, calc(var(--u) * 13)); padding: max(6px, calc(var(--u) * 6)) max(10px, calc(var(--u) * 10)); line-height: 1.25; }   /* tablets: the unit's size (text check, 17 Dec) */
 
 /* the person standing with him: beside his figure, a little behind */
+/* somebody her answers would cover steps out while she picks (pickup.js, room) */
+.box.lesson.ls-has-list.pu-crowd-with > .pu-with, .box.lesson.ls-has-list.pu-crowd-me > .pu-me { visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
 .box.lesson.pickup > .pu-with { right: calc(var(--u) * 10 + var(--sp-bust) * .8); opacity: .95; }
 .pu-gone { transition: opacity .8s, transform .8s; opacity: 0 !important; transform: translateX(calc(var(--u) * 40)); }
 

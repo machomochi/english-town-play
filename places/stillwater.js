@@ -43,7 +43,7 @@
   var B = [], doors = [], art = {};
   function b(id, pic, name, dx, foot, o) {
     var f = SW.fronts[pic], L = (dx + 0.5) * TS - f.door, x0 = Math.floor(L / TS), h = Math.max(3, Math.ceil(f.h / TS - 0.3));
-    var q = Object.assign({ id: id, pic: pic, kind: 'house', name: name, x: x0, y: foot - h + 1, w: Math.ceil((L + f.w) / TS) - x0, h: h, dx: dx, dy: foot + 1 }, o || {});
+    var q = Object.assign({ id: id, pic: pic, kind: 'house', wall: '#efe6d2', roof: '#5d6a7c', band: '#7a8f6a', name: name, x: x0, y: foot - h + 1, w: Math.ceil((L + f.w) / TS) - x0, h: h, dx: dx, dy: foot + 1 }, o || {});
     art[id] = { door: f.door, board: f.board, text: f.text }; B.push(q); return q;
   }
   function open(id, pic, name, dx, foot, o) { return b(id, pic, name, dx, foot, Object.assign({ open: 1 }, o || {})); }
@@ -183,6 +183,7 @@
 
   /* ---------- town life (js/alive.js) ---------- */
   var alive = {
+    get still() { return light() !== 'morning'; },                    // no bird sings before the first morning
     lamps: [], benches: [], board: null, flowers: [], fountain: null, walkers: {},
     secrets: [
       { id: 'rope', x: 41, y: 38, r: 16, say: 'This rope is older than me.' },
@@ -210,7 +211,8 @@
     wait: {
       'booth-one': { where: 'the booth by the station', tx: 57, ty: 14, with: { tx: 59, ty: 15 } },
       'booth-two': { where: 'booth two', tx: 50, ty: 24, with: { tx: 53, ty: 25 } },
-      dock: { where: 'the dock', tx: 40, ty: 39, with: { tx: 42, ty: 39 } }
+      dock: { where: 'the dock', tx: 40, ty: 39, with: { tx: 42, ty: 39 } },
+      tower: { where: 'the clock tower', tx: 40, ty: 12, with: { tx: 42, ty: 12 } }   // day 28: the telephone is up there
     },
     city: { x: 0.5, y: 0.5 }
   };
@@ -226,7 +228,7 @@
     var tx = Math.floor(P.x / 16), ty = Math.floor((P.y - 2) / 16), q = OUTS.filter(function (o) { return tx >= o.x && ty >= o.y && tx < o.x + o.w && ty < o.y + o.h; })[0]; if (!q) { return; }
     ET.run(function () {
       white = 1; return new Promise(function (r) { setTimeout(r, window.TEST ? 10 : 700); }).then(function () {
-        P.x = q.back[0] * 16 + 8; P.y = q.back[1] * 16 + 12; P.dir = q.dir; if (P.path) { P.path = null; } white = 0.7; return UI.say('', 'The mist brought me back.', 'nar');
+        P.x = q.back[0] * 16 + 8; P.y = q.back[1] * 16 + 12; P.dir = q.dir; if (P.path) { P.path = null; } white = 0.7; return UI.say('', (window.StillPops && StillPops.mist && StillPops.mist()) || 'The mist brought me back.', 'nar');
       }).then(function () { white = 0; });
     });
   }

@@ -4,8 +4,7 @@
    Loads after levels/levels.js and levels/words-02.js. It only registers the month (Levels.add): nothing here changes
    DATA until February is the live month, so January plays exactly as before.
 
-   Still closed: ready is false, and Levels.missing(2) lists what is left (Market Lane's place file, the talk tasks,
-   lesson lines, picture cards). Open it for building with ?month=2 on the URL.
+   Open since 25 December 2026 (Daniel: "you can open frb to april yes"): ready is true, so it starts when January is clear.
    The words each place teaches, and their order, come only from curriculum/words.csv (game/levels/words-02.js). */
 (function () {
   'use strict';
@@ -260,6 +259,6 @@
     texts: TEXTS,
     pickup: PICKUP,
     snippets: SNIPPETS,
-    ready: false
+    ready: true
   });
 })();

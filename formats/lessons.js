@@ -70,6 +70,7 @@
     help: 'Help {name} out.', intro: 'Meet the new words.', teach: 'Answer {name}.', text: 'Write back to {name}.', order: 'Ask for this:' };
   // A story row spoken by somebody else at this place (Slick Sam on Tony's street, February day 15): they stand there and talk.
   function guest(t, shop) {
+    if (t.who === 'nar' && t.day && month() === 12) { return { who: '', voice: 'nar' }; }   // December: alone at home, she thinks (days 12 and 14)
     var sh = D().SHOPS[shop];
     return t.format === 'reply' && t.day && t.who && sh && t.who !== sh.voice && window.Speaker && Speaker.CAST[t.who] ? { who: t.who, voice: t.who, title: Speaker.name(t.who) || t.who } : {};
   }
@@ -218,6 +219,9 @@
     // practice, so the visit ends on the story beat (the fight on day 12 ends with "I'm going out", plans/story.md)
     var story = [];
     dayRows(shop, info.day || 1).forEach(function (r) { if (!used[r.id]) { used[r.id] = 1; story.push(Object.assign({}, r)); } });
+    // December (LEVEL.freeTalk): she just talks. A visit is its new words and the day's own rows, no drills and nothing to pick from
+    var free = !!(D().LEVEL && D().LEVEL.freeTalk) && story.length > 0;
+    if (free) { want = 0; extra = []; }
     while (practice.length + story.length < want && tries < want * 4) {
       var fmt = order[k % order.length]; k++; tries++;
       if (fmt === last) { continue; }
@@ -234,7 +238,7 @@
       if (t && fmt !== last) { practice.push(t); last = fmt; }
     });
     // About me (ui/parts/aboutme.js, formats/me.js): now and then a question about her own life opens the practice
-    var me = window.AboutMe && AboutMe.turn ? AboutMe.turn(shop, info) : null;
+    var me = !free && window.AboutMe && AboutMe.turn ? AboutMe.turn(shop, info) : null;
     if (me) { practice.unshift(me); }
     turns = turns.concat(practice);
     var base = { shop: shop, known: known, focus: focus, pool: known, shopWords: ((D().SHOPS[shop] || {}).words || []).filter(function (w) { return !(window.Memory && Memory.mastered(w)) && (D().WORDS[w] || {}).pic !== false; }), n: n, onHints: function (h) { if (info.ctx && h) { info.ctx.hints = (info.ctx.hints || 0) + h; } } };

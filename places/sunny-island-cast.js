@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   var SI = window.SI = window.SI || {};
-  function p(id, name, painted) { return { name: name, face: painted ? 'si-' + id : undefined, art: 'si-' + id, figure: painted ? 'si-' + id : undefined }; }
+  function p(id, name, painted) { return { name: name, face: painted ? 'si-' + id : undefined, art: 'si-' + id, figure: painted === 1 ? 'si-' + id : undefined }; }   // painted: 1 a face and a whole figure, 2 a face only (tools/draft/july/figures.py)
   SI.cast = {
     joe:      p('joe', 'Captain Joe', 1),
     mimi:     p('mimi', 'Mimi', 1),
@@ -29,18 +29,18 @@
     conch:    p('conch', 'Auntie Conch', 1),
     keeper:   p('keeper', 'The lighthouse keeper', 1),
     shho:     { name: 'Mr Ho', face: 'shho', art: 'shho', figure: 'shho' },   // June's own man, sheet and voice: days 1 and 2
-    surfer:   p('surfer', 'The surfer'),
-    fishwife: p('fishwife', 'The fish seller'),
-    monk:     p('monk', 'The temple keeper'),
-    band1:    p('band1', 'The piano player'),
-    band2:    p('band2', 'The trumpet player'),
-    band3:    p('band3', 'The singer'),
-    tang:     p('tang', 'A village woman'),      // from 751
-    song:     p('song', 'A village woman'),      // from 1102
-    lane:     p('lane', 'A village woman'),      // from 1937
-    mod:      p('mod', 'A village woman'),       // from now
-    kid1:     p('kid1', 'An island boy'),
-    kid2:     p('kid2', 'An island girl'),
+    surfer:   p('surfer', 'The surfer', 2),
+    fishwife: p('fishwife', 'The fish seller', 2),
+    monk:     p('monk', 'The temple keeper', 2),
+    band1:    p('band1', 'The piano player', 2),
+    band2:    p('band2', 'The trumpet player', 2),
+    band3:    p('band3', 'The singer', 2),
+    tang:     p('tang', 'A village woman', 2),      // from 751
+    song:     p('song', 'A village woman', 2),      // from 1102
+    lane:     p('lane', 'A village woman', 2),      // from 1937
+    mod:      p('mod', 'A village woman', 2),       // from now
+    kid1:     p('kid1', 'An island boy', 2),
+    kid2:     p('kid2', 'An island girl', 2),
     guest1:   p('guest1', 'The scholar', 1),     // Tang, with a rolled paper parasol
     guest2:   p('guest2', 'The merchant', 1),    // Song
     guest3:   p('guest3', 'The lady', 1),        // 1937, in a sun hat
@@ -52,6 +52,7 @@
   SI.band = ['band1', 'band2', 'band3'];
   SI.women = ['tang', 'song', 'lane', 'mod'];
   SI.kids = ['kid1', 'kid2'];
+  SI.voice = function (id) { return id === 'song' ? 'sisong' : id; };   // August's clockmaker is 'song' too: her recordings are kept apart from his
   SI.sheet = function (id) { return SI.cast[id] ? SI.cast[id].art : 'si-' + id; };
   SI.live = function () { return !!(window.Levels && Levels.live && Levels.live() === 7); };
 
@@ -69,10 +70,18 @@
     return !d ? '' : d < 2 ? 'shher' : at === 'cafe' && d > 3 ? 'si-her-work' : 'si-her';
   } });
   Object.defineProperty(SI.costume, 'him', { enumerable: true, get: function () { var d = day(); return !d || d > 29 ? '' : d < 2 ? 'shhim' : 'si-him'; } });
+  // the walk home with him on her back: one sheet of the two of them (painted by Gemini, cut by tools/cut_piggyback.py)
+  Object.defineProperty(SI.costume, 'her-carry', { enumerable: true, get: function () { var d = day(); return !d ? '' : d < 2 ? 'sh-her-carry' : 'si-her-carry'; } });
+  if (window.Actors) { Actors.WHO['si-her-carry'] = { walk: 1, fh: 80, world: 7 }; Actors.WHO['sh-her-carry'] = Actors.WHO['sh-her-carry'] || { walk: 1, fh: 80, world: 6 }; }
+  // the same for the talk screen and the small faces: painted, six looks each (soft-<name>.png, tools/draft/june/moods.py)
+  SI.heads = {}; SI.looks = ['her', 'bf'];
+  Object.defineProperty(SI.heads, 'her', { enumerable: true, get: function () { return SI.costume.her.replace('-work', ''); } });   // her apron is below the picture
+  Object.defineProperty(SI.heads, 'bf', { enumerable: true, get: function () { return SI.costume.him; } });
   // the talk screen and the small faces; shhim, siher and sihim are for a picture that has to show those clothes
   var CAST = window.Speaker && Speaker.CAST;
   if (CAST) {
     ids.forEach(function (id) { var c = SI.cast[id]; if (!CAST[id]) { CAST[id] = { name: c.name, art: c.art }; if (c.face) { CAST[id].face = c.face; } } });
+    CAST.sisong = CAST.song;
     if (!CAST.siher) { CAST.siher = { name: '', art: 'si-her', face: 'si-her' }; }
     if (!CAST.sihim) { CAST.sihim = { name: '', art: 'si-him', face: 'si-him' }; }
   }

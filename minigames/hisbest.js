@@ -106,7 +106,10 @@ function resultBadge(c,rt){const hb=rt._hb||{},pts=hb.final;if(pts==null&&!DANIE
   let fs=9;while(fs>7&&txtW(c,s,fs,true)>32)fs-=0.5;wtxt(c,s,300,147,'#fff',fs);}}
 function side(c,x,label,val,img){const w=36,cx=x+w/2,V=(MG.active&&MG.active()||{}).view&&MG.parts;
  if(V){V.panel(c,x-1,26,w+2,img?114:62,V.CREAM);let y=37;if(img){face(c,cx-12,y-3,24);y+=32;}
-  let fs=9;while(fs>7&&V.textW(c,label,fs)>w-4)fs-=0.5;V.text(c,label,cx,y,fs,'#6b5a45','center');V.text(c,val,cx,y+17,18,V.INK,'center','J');return;}
+  let fs=9;while(fs>7&&V.textW(c,label,fs)>w-4)fs-=0.5;V.text(c,label,cx,y,fs,'#6b5a45','center');
+  /* "14 bags" at this size is wider than the card: the number, and the unit small under it */const two=/^(\S+) (.+)$/.exec(val);
+  if(two&&V.textW(c,val,18)>w-4){let us=9;while(us>7&&V.textW(c,two[2],us)>w-4)us-=0.5;V.text(c,two[1],cx,y+15,18,V.INK,'center','J');V.text(c,two[2],cx,y+29,us,'#6b5a45','center');}
+  else V.text(c,val,cx,y+17,18,V.INK,'center','J');return;}
  c.globalAlpha=0.9;R(c,x,26,w,img?110:70,'#14161c');c.globalAlpha=1;
  let y=34;if(img){face(c,cx-12,y,24);y+=32;}
  {let fs=9;while(fs>7&&txtW(c,label,fs,true)>w-2)fs-=0.5;wtxt(c,label,cx,y,'#d9d4c7',fs);}

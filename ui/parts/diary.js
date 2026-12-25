@@ -127,14 +127,14 @@
     stickers(page, words);
   }
   function stickers(parent, words) {
-    var grid = h('div', 'dy-stickers' + (words.length > 6 ? ' many' : ''), null, parent);   // seven words and more: four in a row, so the third row is never cut off under his two lines
+    var grid = h('div', 'dy-stickers' + (words.length > 8 ? ' many five' : words.length > 6 ? ' many' : ''), null, parent);   // seven words and more: four in a row, so the third row is never cut off under his two lines; nine and ten (August, day 5): five in a row
     words.forEach(function (id) {
       var w = D().WORDS[id];
       var b = h('button', 'dy-sticker', null, grid); b.type = 'button';
       var pic = h('span', 'dy-pic', null, b);
       if (w.col) { var sw = h('span', 'et-swatch', null, pic); sw.style.background = w.col; }
       else { var im = h('img', null, null, pic); im.alt = ''; im.draggable = false; im.onerror = function () { im.remove(); pic.textContent = w.p || ''; }; im.src = 'assets/cards/card-' + id + '.png'; }
-      h('span', 'dy-word', w.t, b);
+      h('span', 'dy-word' + ((D().LEVEL || {}).sayTo && w.t.length > 8 && w.t.indexOf(' ') < 0 ? ' whole' : ''), w.t, b);   // "countdown" stays in one piece
       if (window.Memory && Memory.mastered(id)) { b.classList.add('gold'); var g = h('span', 'dy-gold', null, b); if (window.Icons && Icons.el) { g.appendChild(Icons.el('star', 1)); } }
       b.addEventListener('click', function () { say(w.t); });
     });
@@ -173,6 +173,7 @@
       K().rich(big, line); if (line.length > 40) { big.classList.add('long'); }   // two sentences (April on): smaller, so the buttons below stay on the page
       var snd = K().soundButtons(function () { say(line); }, function () { say(line, true); });
       snd.classList.add('dy-snd'); r.appendChild(snd);
+      var to = (D().LEVEL || {}).sayTo;   // {name, face}: a month whose lines are for somebody else (December: her brother)
       var unkeys = null;
       if (canRecord() && recordsTonight(day)) { unkeys = spaceKeys(recorder(r, 'day-' + day, line)); }
       // Say it to him: K, +3 coins, once a day. On a night he isn't home (ui/parts/pickup.js) she says it out loud alone.
@@ -180,8 +181,9 @@
       var pe = window.PickUp && PickUp.entry && PickUp.entry(day) || {}, away = !!(pe.alone || pe.secret);
       var him = h('div', 'dy-him', null, r);
       var src = window.Speaker && Speaker.CAST && Speaker.CAST.bf ? 'assets/characters/' + Speaker.head('bf') + '.png' : '';
+      if (to) { src = 'assets/characters/' + to.face + '.png'; away = false; }
       if (!away) { him.appendChild(K().portrait(src, 's')); }
-      h('span', 'dy-him-t', away ? 'Say it out loud.' : 'Say it to him.', him);
+      h('span', 'dy-him-t', to ? 'Say it to ' + to.name + '.' : away ? 'Say it out loud.' : 'Say it to him.', him);
       var kb = K().button({ key: 'K', label: '+3', icon: 'coin' });
       him.appendChild(kb);
       function said() {
