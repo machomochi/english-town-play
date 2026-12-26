@@ -169,7 +169,8 @@
   }
   function walkIt(scene, it) {
     var e = ET(), P = e.P;
-    if (it.want && it.want(P)) { use(); return; }
+    // (near enough and it answers: a hair too far to talk, she takes the last steps. September's conductor: a tap on him did nothing)
+    if (it.want && it.want(P) && e.target && e.target()) { use(); return; }
     var r = route(scene, P, it.goal, !!it.exit);
     if (!r || !r.pts.length) { stop(); return; }
     if (it.exit) { r.pts.push({ x: it.goal.x, y: Rooms.EXIT_Y + 6 }); }
